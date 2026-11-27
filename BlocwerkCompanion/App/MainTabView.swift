@@ -1,30 +1,22 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @State private var selection = AppTab.initial
+    /// The tab shown first. The web app opens on Walls; that page is still web-only here, so the
+    /// app opens on Tools, where the native features are.
+    @State private var selection = DebugLaunch.tab ?? .tools
 
     var body: some View {
         VStack(spacing: 0) {
             // The system's tab view keeps each screen alive; its own bar is replaced below.
             TabView(selection: $selection) {
-                ForEach(AppTab.visible, id: \.self) { tab in
+                ForEach(AppTab.allCases, id: \.self) { tab in
                     Tab(value: tab) {
-                        screen(for: tab)
+                        tab.screen
                             .toolbarVisibility(.hidden, for: .tabBar)
                     }
                 }
             }
             BWTabBar(selection: $selection)
-        }
-    }
-
-    @ViewBuilder
-    private func screen(for tab: AppTab) -> some View {
-        switch tab {
-        case .capture: CaptureScreen(isSelected: selection == .capture)
-        case .scans: PackageListView()
-        case .settings: SettingsView()
-        case .walls, .activity: EmptyView()
         }
     }
 }
