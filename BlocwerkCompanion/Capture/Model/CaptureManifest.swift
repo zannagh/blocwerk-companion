@@ -20,6 +20,8 @@ struct CaptureManifest: Codable, Equatable, Sendable {
     var conventions = CaptureConventions()
     /// False while recording, and for good if the app ended before the recording was closed.
     var complete = false
+    /// Why the recording could not be completed, if it failed.
+    var error: String?
     var video: VideoInfo?
     var cameraLock: CameraLockInfo?
     var framesFile = Self.framesFileName

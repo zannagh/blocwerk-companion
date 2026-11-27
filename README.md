@@ -25,8 +25,8 @@ scripts/build.sh              # unsigned compile check for simulator and device
 scripts/test.sh               # unit tests on a simulator (SIMULATOR="iPhone 17" picks another)
 ```
 
-The tests cover depth sampling, the manifest, depth encoding, the video and package writer and
-the address handling.
+The tests cover depth sampling, the frame queue, the space and length limits, the manifest, depth
+encoding, the video and package writer with its failure cases and the address handling.
 AR sessions do not run in the simulator, so the ARKit and camera code is only checked on a device.
 
 ## Run on a device
@@ -40,7 +40,13 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 A capture is one continuous **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so
 roughly 225 MB per minute) plus data for every frame. There are no stills and the app picks no
 keyframes; that is the server's job. When recording starts, exposure (with ISO), white balance and
-focus are locked, so aim at the wall first. They are released when recording stops.
+focus are locked, so aim at the wall first. ARKit's autofocus is off while recording so that it does
+not undo the focus lock. Both are released when recording stops. Every line of `frames.jsonl` has the
+camera's lens position, ISO, exposure duration and white-balance gains, which shows whether the lock
+held (not yet checked on a device).
+
+Recording needs 3 GB of free space to start. It stops by itself below 500 MB free or after
+10 minutes; the capture screen shows the time and space left.
 
 Each recording is a folder in the app's Documents, visible in the Files app under
 *On My iPhone > Blocwerk > Scans*. It can also be shared as a zip from the capture screen or from
@@ -65,9 +71,11 @@ once the recording is closed (`complete: true`), a `files` list with sizes and S
 Each line of `frames.jsonl` that has depth names its files and their size. How depth pixels map
 onto the 16:9 video frame still has to be verified with a recording from a device.
 
-When the iPhone gets hot, depth is sampled a third as often and the mesh overlay is hidden; at a
-critical thermal state recording stops. Leaving the capture tab or the app also ends a recording.
-There is no time limit or free-space check yet.
+At a serious (or critical) thermal state recording stops, and it cannot start again until the iPhone
+has cooled down. Leaving the capture tab or the app also ends a recording.
+
+If writing fails, or iOS gives too little background time to close a recording, what was written is
+kept and the manifest says `complete: false`, with the reason in `error` where it could be saved.
 
 ## Release (TestFlight)
 

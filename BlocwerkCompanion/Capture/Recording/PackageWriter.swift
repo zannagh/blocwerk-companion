@@ -21,6 +21,13 @@ struct PackageWriter: Sendable {
         return PackageFile(name: name, bytes: data.count, sha256: Self.hex(SHA256.hash(data: data)))
     }
 
+    /// Removes files that ended up not belonging to the package.
+    func remove(_ files: [PackageFile]) {
+        for file in files {
+            try? FileManager.default.removeItem(at: url(file.name))
+        }
+    }
+
     /// Size and hash of a file already on disk, read in pieces: videos are large.
     func describe(_ name: String) throws -> PackageFile {
         let handle = try FileHandle(forReadingFrom: url(name))
@@ -29,6 +36,7 @@ struct PackageWriter: Sendable {
         var count = 0
         var more = true
         while more {
+            try Task.checkCancellation()
             try autoreleasepool {
                 let chunk = try handle.read(upToCount: 1 << 20) ?? Data()
                 hasher.update(data: chunk)

@@ -15,11 +15,14 @@ final class CaptureController {
     private(set) var lockWarning: String?
     private(set) var thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
     private(set) var lastPackage: URL?
+    private(set) var storage: StorageStatus?
 
     @ObservationIgnored private let processor = FrameProcessor()
     @ObservationIgnored private let cameraLock = CameraLock()
     @ObservationIgnored private var recorder: CaptureRecorder?
     @ObservationIgnored private var sessionRequest = 0
+    @ObservationIgnored private var limitWatch: Task<Void, Never>?
+    @ObservationIgnored private let limits = CaptureLimits()
 
     init() {
         session.delegateQueue = processor.queue
@@ -33,6 +36,7 @@ final class CaptureController {
         errorMessage = nil
         session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])
         UIApplication.shared.isIdleTimerDisabled = true
+        refreshStorage(elapsed: 0)
     }
 
     /// Ends any recording first: a restarted session has a new world origin.
@@ -52,6 +56,14 @@ final class CaptureController {
         guard phase == .idle, thermal != .stop else {
             return
         }
+        let free = refreshStorage(elapsed: 0) ?? 0
+        guard limits.canStart(freeBytes: free) else {
+            let needed = limits.bytesToStart.formatted(.byteCount(style: .file))
+            errorMessage = "Recording needs \(needed) of free space. Delete captures or other data first."
+            return
+        }
+        // Before the lock: with autofocus on, ARKit would keep moving the lens.
+        session.run(CaptureConfiguration.make(autoFocus: false))
         var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         manifest.cameraLock = cameraLock.lock()
         lockWarning = manifest.cameraLock?.isFullyLocked == true
@@ -63,6 +75,7 @@ final class CaptureController {
         errorMessage = nil
         phase = .recording
         processor.start(recorder)
+        watchLimits()
     }
 
     func stopRecording() async {
@@ -70,21 +83,69 @@ final class CaptureController {
             return
         }
         phase = .finishing
-        // Closing the video must also finish when the app is going to the background.
-        let background = UIApplication.shared.beginBackgroundTask()
-        defer { UIApplication.shared.endBackgroundTask(background) }
-        await processor.stop()
-        cameraLock.unlock()
+        limitWatch?.cancel()
+        let closing = Task {
+            await processor.stop()
+            releaseCamera()
+            return try await recorder.finish()
+        }
+        // Closing must also finish when the app is going to the background. If iOS runs out of
+        // patience, cancelling skips the hashing and the package is saved as incomplete.
+        let background = BackgroundActivity(name: "Close recording") { closing.cancel() }
+        defer { background.end() }
         do {
-            stats = try await recorder.finish()
-            lastPackage = stats.frameCount > 0 ? recorder.directory : nil
+            stats = try await closing.value
         } catch {
             // Keep the first message: it names the cause if recording had already failed.
             errorMessage = errorMessage ?? "The recording could not be closed: \(error.localizedDescription)"
+            stats = await recorder.stats
         }
+        lastPackage = stats.frameCount > 0 ? recorder.directory : nil
         lockWarning = nil
         self.recorder = nil
         phase = .idle
+        refreshStorage(elapsed: 0)
+    }
+
+    private func releaseCamera() {
+        cameraLock.unlock()
+        // No reset options: the world origin and the mesh stay.
+        session.run(CaptureConfiguration.make())
+    }
+
+    private func watchLimits() {
+        let clock = ContinuousClock()
+        let start = clock.now
+        limitWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                let elapsed = (clock.now - start) / .seconds(1)
+                await self?.enforceLimits(elapsed: elapsed)
+            }
+        }
+    }
+
+    private func enforceLimits(elapsed: TimeInterval) async {
+        guard phase == .recording, !Task.isCancelled else {
+            return
+        }
+        let free = refreshStorage(elapsed: elapsed)
+        if let reason = limits.stopReason(freeBytes: free, elapsed: elapsed) {
+            errorMessage = reason.message
+            await stopRecording()
+        }
+    }
+
+    @discardableResult
+    private func refreshStorage(elapsed: TimeInterval) -> Int64? {
+        let free = FreeSpace.available()
+        storage = free.map {
+            StorageStatus(
+                freeBytes: $0,
+                remainingDuration: limits.remainingDuration(freeBytes: $0, elapsed: elapsed),
+                canStart: limits.canStart(freeBytes: $0))
+        }
+        return free
     }
 
     private func observeEvents() {
@@ -127,7 +188,8 @@ final class CaptureController {
 
     private func updateThermalState() async {
         thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
-        if thermal == .stop {
+        if thermal == .stop, phase == .recording {
+            errorMessage = ThermalPolicy.stopMessage
             await stopRecording()
         }
     }

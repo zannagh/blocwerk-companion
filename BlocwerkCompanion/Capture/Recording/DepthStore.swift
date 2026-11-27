@@ -6,7 +6,13 @@ struct DepthStore: Sendable {
         let name = "f" + String(format: "%06d", frame) + ".png"
         var files = [try package.write(GrayPNGEncoder.depth(sample.depth), to: "depth/\(name)")]
         if let plane = sample.confidence {
-            files.append(try package.write(GrayPNGEncoder.confidence(plane), to: "confidence/\(name)"))
+            do {
+                let data = try GrayPNGEncoder.confidence(plane)
+                files.append(try package.write(data, to: "confidence/\(name)"))
+            } catch {
+                package.remove(files)
+                throw error
+            }
         }
         let reference = DepthReference(
             file: "depth/\(name)",
