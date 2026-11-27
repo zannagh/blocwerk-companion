@@ -5,6 +5,8 @@ struct CoverageSummary: Equatable, Sendable {
     var patchCount = 0
     /// Patches that face down and lack only the view from below.
     var missingBelowCount = 0
+    /// How many patches were seen from each view bin, by bin name.
+    var binPatchCounts: [String: Int] = [:]
 
     var totalArea: Float {
         area.values.reduce(0, +)

@@ -64,8 +64,13 @@ actor CaptureRecorder: FrameRecording {
         droppedFrames += count
     }
 
-    func setWallBox(_ points: [[Float]]?) {
-        manifest.wallBox = points
+    func setWallBox(_ box: WallBox?) {
+        manifest.wallBox = box?.manifestPoints
+        manifest.wallBoxReach = box.map(WallBoxReach.init)
+    }
+
+    func setCoverage(_ report: CoverageReport?) {
+        manifest.coverage = report
     }
 
     /// Appends one frame to the segment's video and the manifest. The package directory

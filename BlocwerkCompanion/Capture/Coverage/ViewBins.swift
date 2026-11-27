@@ -13,6 +13,12 @@ struct ViewBins: OptionSet, Hashable, Sendable {
 
     static let oblique: ViewBins = [.fromLeft, .fromRight, .fromAbove, .fromBelow]
 
+    /// Every bin with the name the manifest uses for it.
+    static let named: [(String, ViewBins)] = [
+        ("frontal", .frontal), ("fromLeft", .fromLeft), ("fromRight", .fromRight),
+        ("fromAbove", .fromAbove), ("fromBelow", .fromBelow), ("lookingUp", .lookingUp),
+    ]
+
     var obliqueCount: Int {
         intersection(Self.oblique).rawValue.nonzeroBitCount
     }

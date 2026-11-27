@@ -10,4 +10,6 @@ struct FrameEntry: Codable, Equatable, Sendable {
     var intrinsics: FrameIntrinsics
     /// `normal`, `limited` or `notAvailable`.
     var tracking: String
+    /// The camera's settings at this frame, to check the lock held.
+    var camera: CameraState?
 }

@@ -38,7 +38,7 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored var worldFrame = 0
     /// `worldFrame` when the open package started; segment frames are counted from it.
     @ObservationIgnored var packageWorldFrame = 0
-    @ObservationIgnored var firstWallBox: [[Float]]?
+    @ObservationIgnored var firstWallBox: WallBox?
     @ObservationIgnored var worldMap: ARWorldMap?
     /// The mesh when the last segment was paused, in the package's origin.
     @ObservationIgnored var pausedMesh: MeshSnapshot?

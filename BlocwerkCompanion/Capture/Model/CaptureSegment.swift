@@ -8,4 +8,6 @@ struct CaptureSegment: Codable, Equatable, Sendable {
     var startTime: TimeInterval
     var endTime: TimeInterval
     var videos: [VideoPiece] = []
+    /// What was locked when the segment started, with which settings could be locked.
+    var exposureLock: ExposureLock?
 }

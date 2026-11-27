@@ -20,6 +20,10 @@ struct CaptureManifest: Codable, Equatable, Sendable {
     var exposureLock: ExposureLock?
     /// The two floor ends and the top above the first, in ARKit world.
     var wallBox: [[Float]]?
+    var wallBoxReach: WallBoxReach?
+    /// True for a package from the mock scan.
+    var synthetic: Bool?
+    var coverage: CoverageReport?
     var segments: [CaptureSegment] = []
     /// Every video frame, in recording order.
     var frames: [FrameEntry] = []

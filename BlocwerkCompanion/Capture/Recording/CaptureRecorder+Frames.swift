@@ -20,7 +20,8 @@ extension CaptureRecorder {
         }
         manifest.frames.append(FrameEntry(
             t: sample.timestamp, segment: segmentID, pose: sample.pose,
-            intrinsics: FrameIntrinsics(sample.intrinsics), tracking: sample.tracking))
+            intrinsics: FrameIntrinsics(sample.intrinsics), tracking: sample.tracking,
+            camera: sample.camera))
         if let depth {
             depthFiles.append(contentsOf: depth.1)
             manifest.depth.append(depth.0)
@@ -57,7 +58,9 @@ extension CaptureRecorder {
             manifest.exposureLock = plan.cameraLock.map { ExposureLock($0, at: sample.timestamp) }
         }
         let index = manifest.segments.count
-        manifest.segments.append(CaptureSegment(id: index, startTime: sample.timestamp, endTime: sample.timestamp))
+        manifest.segments.append(CaptureSegment(
+            id: index, startTime: sample.timestamp, endTime: sample.timestamp,
+            exposureLock: plan.cameraLock.map { ExposureLock($0, at: sample.timestamp, withFlags: true) }))
         self.plan = nil
         let opened = try openPiece(segment: index, with: sample)
         // An early manifest lets an interrupted recording still explain itself.

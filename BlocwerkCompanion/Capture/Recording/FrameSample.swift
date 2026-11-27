@@ -8,5 +8,6 @@ struct FrameSample: Sendable {
     var pose: [Float]
     /// `normal`, `limited` or `notAvailable`.
     var tracking: String
+    var camera: CameraState?
     var depth: DepthSample?
 }
