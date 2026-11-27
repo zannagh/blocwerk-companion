@@ -1,0 +1,29 @@
+import Foundation
+
+/// When a recording may start and when it has to end, by free space and length.
+struct CaptureLimits: Sendable {
+    var bytesToStart: Int64 = 3_000_000_000
+    /// Recording ends below this, which leaves room to close the package.
+    var bytesToKeep: Int64 = 500_000_000
+    var maximumDuration: TimeInterval = 600
+    /// About what the 4K video and the depth maps take, until a recording has been measured.
+    var expectedBytesPerSecond: Double = 4_500_000
+
+    func canStart(freeBytes: Int64) -> Bool {
+        freeBytes >= bytesToStart
+    }
+
+    /// Nil while the recording may go on.
+    func stopReason(freeBytes: Int64?, elapsed: TimeInterval) -> CaptureStopReason? {
+        if let freeBytes, freeBytes < bytesToKeep {
+            return .lowSpace
+        }
+        return elapsed >= maximumDuration ? .maximumDuration : nil
+    }
+
+    /// Recording time left, limited by whichever runs out first.
+    func remainingDuration(freeBytes: Int64, elapsed: TimeInterval) -> TimeInterval {
+        let bySpace = Double(max(freeBytes - bytesToKeep, 0)) / expectedBytesPerSecond
+        return max(min(bySpace, maximumDuration - elapsed), 0)
+    }
+}
