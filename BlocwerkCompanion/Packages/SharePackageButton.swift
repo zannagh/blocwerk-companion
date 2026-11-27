@@ -5,6 +5,8 @@ import SwiftUI
 struct SharePackageButton: View {
     let package: URL
     var title = "Share"
+    /// Prepares the export as soon as the button appears (mock scan screenshots).
+    var opensImmediately = false
 
     @State private var shared: SharedFile?
     @State private var isPreparing = false
@@ -21,6 +23,11 @@ struct SharePackageButton: View {
             }
         }
         .disabled(isPreparing)
+        .task {
+            if opensImmediately {
+                prepare()
+            }
+        }
         .sheet(item: $shared, onDismiss: removeArchive) { file in
             ActivityView(items: [file.url])
         }

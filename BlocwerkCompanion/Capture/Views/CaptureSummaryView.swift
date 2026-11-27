@@ -26,7 +26,9 @@ struct CaptureSummaryView: View {
             .monospacedDigit()
             HStack(spacing: BWSpace.xl) {
                 if let package = result.package {
-                    SharePackageButton(package: package, title: "Export .bwscan")
+                    SharePackageButton(
+                        package: package, title: "Export .bwscan",
+                        opensImmediately: driver.isMock && MockScanOptions.from().openExport)
                         .buttonStyle(.bwPrimary)
                 }
                 Button("New capture", systemImage: "plus") { driver.perform(.newCapture) }
