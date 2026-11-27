@@ -13,11 +13,15 @@ struct CaptureScreen: View {
     var body: some View {
         if DeviceSupport.isSupported {
             CaptureView(isSelected: isSelected && !showsMock)
-                .overlay(alignment: .topTrailing) {
+                // A bar of its own, so the button does not cover the coverage badge.
+                .safeAreaInset(edge: .top) {
                     if mockEnabled {
-                        Button("Mock scan", systemImage: "cube.transparent") { showsMock = true }
-                            .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                            .padding()
+                        HStack {
+                            Spacer()
+                            Button("Mock scan", systemImage: "cube.transparent") { showsMock = true }
+                                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                        }
+                        .padding(.horizontal, BWSpace.xxl)
                     }
                 }
                 .fullScreenCover(isPresented: $showsMock) {

@@ -10,14 +10,18 @@ struct WallScanRecorder: View {
 
     var body: some View {
         WallCaptureView()
-            .overlay(alignment: .topLeading) {
-                Button("Close", systemImage: "xmark", action: close)
-                    .buttonStyle(.bwIcon)
-                    .labelStyle(.iconOnly)
-                    .padding(BWSpace.m)
-                    .background(.bwBgSurface, in: .circle)
-                    .overlay { Circle().strokeBorder(.bwBorder) }
-                    .padding(BWSpace.xl)
+            // A bar of its own above the capture screen's badge and notices.
+            .safeAreaInset(edge: .top) {
+                HStack {
+                    Button("Close", systemImage: "xmark", action: close)
+                        .buttonStyle(.bwIcon)
+                        .labelStyle(.iconOnly)
+                        .padding(BWSpace.m)
+                        .background(.bwBgSurface, in: .circle)
+                        .overlay { Circle().strokeBorder(.bwBorder) }
+                    Spacer()
+                }
+                .padding(.horizontal, BWSpace.xl)
             }
             .onDisappear {
                 Task { await controller.pauseSession() }
