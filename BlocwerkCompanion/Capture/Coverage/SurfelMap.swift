@@ -4,8 +4,10 @@ import simd
 /// Surfels appear as the mesh grows; nothing has to be set up first. Pure value logic: the phone
 /// feeds it the ARKit mesh and frames, the mock scan its revealed synthetic mesh and path.
 struct SurfelMap: Equatable, Sendable {
-    /// A phone can be held at least this high, in metres, before one has been seen higher.
-    static let minimumPhoneHeight: Float = 2
+    /// A phone can be held at least this far above the floor, in metres, arms up.
+    static let reachAboveFloor: Float = 2
+    /// Without floor mesh, the floor is taken this far below the lowest camera seen.
+    static let cameraAboveFloor: Float = 1
 
     private(set) var surfels: [SurfelKey: Surfel] = [:]
     /// Kept by key, so views survive when the mesh is rebuilt.
@@ -22,11 +24,13 @@ struct SurfelMap: Equatable, Sendable {
     /// percentage, the strip, the hints and the overlay use only these.
     private(set) var counted: Set<SurfelKey> = []
     private(set) var reference: ReferencePlane?
-    /// The highest the phone has been so far, in metres.
-    private(set) var phoneHeight = SurfelMap.minimumPhoneHeight
+    /// Camera heights seen so far, in world y. ARKit's y = 0 is where the session started (about
+    /// chest height), not the floor.
+    private(set) var highestCamera: Float?
+    private(set) var lowestCamera: Float?
     private(set) var focalLength: Float?
-    /// The lowest point of the mesh, floor included.
-    private(set) var floorHeight: Float = 0
+    /// The floor's height from ARKit's floor-classified mesh, if there is some.
+    private(set) var meshFloor: Float?
     var greenMillimetresPerPixel = CoverageRules.greenMillimetresPerPixel
 
     /// Replaces the surface with the current mesh; views of surfels that still exist are kept.
@@ -36,7 +40,7 @@ struct SurfelMap: Equatable, Sendable {
         let samples = triangles.flatMap { $0.samples(spacing: CoverageRules.surfelSize / 2) }
         surfels = SurfelBuilder.surfels(from: samples)
         walls = MeshSurface.staticKeys(of: mesh)
-        floorHeight = mesh.vertices.map(\.y).min() ?? 0
+        meshFloor = MeshSurface.floorHeight(of: mesh)
         refreshSets()
     }
 
@@ -44,7 +48,6 @@ struct SurfelMap: Equatable, Sendable {
     mutating func setSurface(_ samples: [SurfaceSample]) {
         surfels = SurfelBuilder.surfels(from: samples)
         walls = Set(surfels.keys)
-        floorHeight = samples.map(\.position.y).min() ?? 0
         refreshSets()
     }
 
@@ -78,8 +81,20 @@ struct SurfelMap: Equatable, Sendable {
         counted.compactMap { surfels[$0] }.map { ColoredSurfel(surfel: $0, status: status(of: $0)) }
     }
 
+    /// The floor: from the floor mesh, else a metre below the lowest camera, else the lowest
+    /// surface.
+    var floorHeight: Float {
+        meshFloor ?? lowestCamera.map { $0 - Self.cameraAboveFloor } ?? surfels.values.map(\.centre.y).min() ?? 0
+    }
+
+    /// The highest a phone can be held: the highest seen, or arms up above the floor.
+    var phoneHeight: Float {
+        max(highestCamera ?? -.infinity, floorHeight + Self.reachAboveFloor)
+    }
+
     mutating func noteCamera(_ camera: CoverageCamera) {
-        phoneHeight = max(phoneHeight, camera.position.y)
+        highestCamera = max(highestCamera ?? camera.position.y, camera.position.y)
+        lowestCamera = min(lowestCamera ?? camera.position.y, camera.position.y)
         focalLength = camera.intrinsics.fx
     }
 
