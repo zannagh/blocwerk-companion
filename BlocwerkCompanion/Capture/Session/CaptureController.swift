@@ -9,6 +9,7 @@ import UIKit
 final class CaptureController: CaptureDriving {
     let session = ARSession()
     let isMock = false
+    let mockSceneTitle: String? = nil
 
     var step = CaptureStep.ready
     var coverage = CoverageDisplay()

@@ -12,6 +12,10 @@ final class MockScanController: CaptureDriving {
     nonisolated static let greenMillimetresPerPixel = CoverageRules.greenMillimetresPerPixel * 3
 
     let isMock = true
+
+    var mockSceneTitle: String? {
+        scene.title
+    }
     let scene: any MockScene
     let options: MockScanOptions
 
@@ -91,7 +95,7 @@ final class MockScanController: CaptureDriving {
 
     /// Lets the mesh grow from one pose, without recording.
     func look(from pose: simd_float4x4) async {
-        guard let frame = await renderer.render(pose: pose, time: 0, withDepth: false) else {
+        guard let frame = await renderer.render(pose: MockCameraPath.sensorPose(pose), time: 0, withDepth: false) else {
             return
         }
         absorb(frame, includeOverlay: true)

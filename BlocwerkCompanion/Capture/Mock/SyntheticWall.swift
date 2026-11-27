@@ -35,6 +35,10 @@ struct SyntheticWall: MockScene {
         .standard()
     }
 
+    var title: String {
+        "synthetic wall"
+    }
+
     var overview: simd_float4x4 {
         MockCameraPath.overview
     }
