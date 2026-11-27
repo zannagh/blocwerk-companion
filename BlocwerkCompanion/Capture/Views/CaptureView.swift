@@ -9,7 +9,7 @@ struct CaptureView: View {
     @State private var cameraAccess: Bool?
 
     private var shouldRun: Bool {
-        // `.inactive` (a notification, Control Center) must not end a recording.
+        // `.inactive` (a notification, Control Center) must not pause a recording.
         isSelected && scenePhase != .background && cameraAccess == true
     }
 
@@ -18,12 +18,15 @@ struct CaptureView: View {
             if cameraAccess == false {
                 CameraDeniedView()
             } else {
-                ZStack(alignment: .bottom) {
-                    MeshCameraView(
+                ZStack {
+                    CaptureARView(
                         session: controller.session,
-                        showsMesh: controller.thermal == .normal)
+                        box: controller.wallBox.box,
+                        coverage: controller.coverage,
+                        showsOverlay: controller.thermal == .normal,
+                        onTap: controller.handleTap)
                         .ignoresSafeArea()
-                    CaptureHUD()
+                    CaptureFlowOverlay(driver: controller)
                 }
             }
         }

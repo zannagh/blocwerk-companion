@@ -1,0 +1,21 @@
+import Foundation
+
+/// What the capture screen reads and calls. The phone's AR controller and the mock scan both
+/// drive the same views through it.
+@MainActor
+protocol CaptureDriving: AnyObject {
+    var step: CaptureStep { get }
+    var wallBox: WallBoxBuilder { get }
+    var coverage: CoverageDisplay { get }
+    var hints: [CaptureHint] { get }
+    /// Errors and warnings, most important first.
+    var notices: [String] { get }
+    var stats: RecordingStats { get }
+    var storage: StorageStatus? { get }
+    var result: CaptureResult? { get }
+    var canRecord: Bool { get }
+    /// Shown on the screen when the capture is not a real one.
+    var isMock: Bool { get }
+
+    func perform(_ action: CaptureAction)
+}

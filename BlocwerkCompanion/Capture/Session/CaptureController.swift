@@ -2,27 +2,66 @@ import ARKit
 import Observation
 import UIKit
 
-/// Owns the AR session and the recording state shown on the capture screen.
+/// Owns the AR session and drives the capture flow on the phone: wall box, recording in
+/// segments, coverage and the summary.
 @MainActor
 @Observable
-final class CaptureController {
+final class CaptureController: CaptureDriving {
     let session = ARSession()
+    let isMock = false
 
-    private(set) var phase = CapturePhase.idle
-    private(set) var stats = RecordingStats()
-    private(set) var trackingHint: String?
-    private(set) var errorMessage: String?
-    private(set) var lockWarning: String?
-    private(set) var thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
-    private(set) var lastPackage: URL?
-    private(set) var storage: StorageStatus?
+    var step = CaptureStep.markWall
+    var wallBox = WallBoxBuilder()
+    var coverage = CoverageDisplay()
+    var hints: [CaptureHint] = []
+    var stats = RecordingStats()
+    var storage: StorageStatus?
+    var result: CaptureResult?
+    var errorMessage: String?
+    var lockWarning: String?
+    var trackingHint: String?
+    var tracking = TrackingStatus.notAvailable
+    var thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
+    /// True while ARKit looks for the origin of the earlier segments.
+    var isRelocalizing = false
+    /// True while a segment's video is being closed.
+    var isClosingSegment = false
 
-    @ObservationIgnored private let processor = FrameProcessor()
-    @ObservationIgnored private let cameraLock = CameraLock()
-    @ObservationIgnored private var recorder: CaptureRecorder?
-    @ObservationIgnored private var sessionRequest = 0
-    @ObservationIgnored private var limitWatch: Task<Void, Never>?
-    @ObservationIgnored private let limits = CaptureLimits()
+    @ObservationIgnored let processor = FrameProcessor()
+    @ObservationIgnored let cameraLock = CameraLock()
+    @ObservationIgnored let limits = CaptureLimits()
+    @ObservationIgnored var recorder: CaptureRecorder?
+    @ObservationIgnored var sessionRequest = 0
+    @ObservationIgnored var limitWatch: Task<Void, Never>?
+    @ObservationIgnored var relocalizationWatch: Task<Void, Never>?
+    /// Counts world origins: it rises whenever the session starts over without the old one.
+    @ObservationIgnored var worldFrame = 0
+    /// `worldFrame` when the open package started; segment frames are counted from it.
+    @ObservationIgnored var packageWorldFrame = 0
+    @ObservationIgnored var firstWallBox: WallBoxRecord?
+    @ObservationIgnored var worldMap: ARWorldMap?
+
+    var notices: [String] {
+        [errorMessage, lockWarning, thermal.warning, trackingHint].compactMap(\.self)
+    }
+
+    var canRecord: Bool {
+        guard wallBox.box != nil, tracking == .normal, !isRelocalizing, !isClosingSegment,
+              thermal != .stop
+        else {
+            return false
+        }
+        switch step {
+        case .markWall: return storage?.canStart ?? true
+        case .paused: return true
+        default: return false
+        }
+    }
+
+    /// Taps place the wall box while marking it, or after the origin was lost during a pause.
+    var acceptsTaps: Bool {
+        step == .markWall || (step == .paused && wallBox.box == nil)
+    }
 
     init() {
         session.delegateQueue = processor.queue
@@ -31,174 +70,45 @@ final class CaptureController {
         observeThermalState()
     }
 
-    func startSession() {
-        sessionRequest += 1
-        errorMessage = nil
-        session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])
-        UIApplication.shared.isIdleTimerDisabled = true
-        refreshStorage(elapsed: 0)
+    func perform(_ action: CaptureAction) {
+        switch action {
+        case .resetWallBox: changeWallBox { $0.reset() }
+        case .setWallHeight(let height): changeWallBox { $0.setHeight(height) }
+        case .setWallFront(let front): changeWallBox { $0.setFront(front) }
+        case .record: startRecording()
+        case .pause: Task { await pauseRecording() }
+        case .resume: resumeRecording()
+        case .finish: Task { await finishRecording() }
+        case .newCapture: startOver()
+        }
     }
 
-    /// Ends any recording first: a restarted session has a new world origin.
-    func pauseSession() async {
-        sessionRequest += 1
-        let request = sessionRequest
-        await stopRecording()
-        // The screen may have come back while the recording was being closed.
-        guard request == sessionRequest else {
+    func handleTap(_ tap: WallTap) {
+        guard acceptsTaps else {
             return
         }
-        session.pause()
-        UIApplication.shared.isIdleTimerDisabled = false
+        changeWallBox { $0.tap(hit: tap.hit, ray: tap.ray, camera: tap.camera) }
     }
 
-    func startRecording() {
-        guard phase == .idle, thermal != .stop else {
+    private func changeWallBox(_ change: (inout WallBoxBuilder) -> Void) {
+        guard acceptsTaps else {
             return
         }
-        let free = refreshStorage(elapsed: 0) ?? 0
-        guard limits.canStart(freeBytes: free) else {
-            let needed = limits.bytesToStart.formatted(.byteCount(style: .file))
-            errorMessage = "Recording needs \(needed) of free space. Delete captures or other data first."
+        let before = wallBox.box
+        change(&wallBox)
+        if wallBox.box != before {
+            processor.coverage.setBox(wallBox.box)
+        }
+    }
+
+    private func startOver() {
+        guard step == .finished else {
             return
         }
-        // Before the lock: with autofocus on, ARKit would keep moving the lens.
-        session.run(CaptureConfiguration.make(autoFocus: false))
-        let manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
-        let lock = cameraLock.lock()
-        lockWarning = lock?.isFullyLocked == true ? nil : "The camera settings could not all be locked."
-        let recorder = CaptureRecorder(
-            root: PackageStore.defaultRoot, manifest: manifest,
-            firstSegment: SegmentPlan(worldFrame: 0, cameraLock: lock))
-        self.recorder = recorder
+        result = nil
         stats = RecordingStats()
-        lastPackage = nil
         errorMessage = nil
-        phase = .recording
-        processor.start(recorder)
-        watchLimits()
-    }
-
-    func stopRecording() async {
-        guard phase == .recording, let recorder else {
-            return
-        }
-        phase = .finishing
-        limitWatch?.cancel()
-        let anchors = MeshAnchors(session.currentFrame?.anchors ?? [])
-        let closing = Task {
-            await processor.stop()
-            releaseCamera()
-            return try await recorder.finish(mesh: await Self.meshSnapshot(anchors))
-        }
-        // Closing must also finish when the app is going to the background. If iOS runs out of
-        // patience, cancelling skips the hashing and the package is saved as incomplete.
-        let background = BackgroundActivity(name: "Close recording") { closing.cancel() }
-        defer { background.end() }
-        do {
-            stats = try await closing.value
-        } catch {
-            // Keep the first message: it names the cause if recording had already failed.
-            errorMessage = errorMessage ?? "The recording could not be closed: \(error.localizedDescription)"
-            stats = await recorder.stats
-        }
-        lastPackage = stats.frameCount > 0 ? recorder.directory : nil
-        lockWarning = nil
-        self.recorder = nil
-        phase = .idle
-        refreshStorage(elapsed: 0)
-    }
-
-    /// The ARKit mesh at the end of the recording, in the recording's world frame.
-    @concurrent
-    private static func meshSnapshot(_ anchors: MeshAnchors) async -> MeshSnapshot {
-        ARMeshExtractor.snapshot(of: anchors.anchors, worldFrame: 0)
-    }
-
-    private func releaseCamera() {
-        cameraLock.unlock()
-        // No reset options: the world origin and the mesh stay.
-        session.run(CaptureConfiguration.make())
-    }
-
-    private func watchLimits() {
-        let clock = ContinuousClock()
-        let start = clock.now
-        limitWatch = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                let elapsed = (clock.now - start) / .seconds(1)
-                await self?.enforceLimits(elapsed: elapsed)
-            }
-        }
-    }
-
-    private func enforceLimits(elapsed: TimeInterval) async {
-        guard phase == .recording, !Task.isCancelled else {
-            return
-        }
-        let free = refreshStorage(elapsed: elapsed)
-        if let reason = limits.stopReason(freeBytes: free, elapsed: elapsed) {
-            errorMessage = reason.message
-            await stopRecording()
-        }
-    }
-
-    @discardableResult
-    private func refreshStorage(elapsed: TimeInterval) -> Int64? {
-        let free = FreeSpace.available()
-        storage = free.map {
-            StorageStatus(
-                freeBytes: $0,
-                remainingDuration: limits.remainingDuration(freeBytes: $0, elapsed: elapsed),
-                canStart: limits.canStart(freeBytes: $0))
-        }
-        return free
-    }
-
-    private func observeEvents() {
-        let events = processor.events
-        Task { [weak self] in
-            for await event in events {
-                await self?.handle(event)
-            }
-        }
-    }
-
-    private func handle(_ event: CaptureEvent) async {
-        switch event {
-        case .recorded(let latest):
-            // A late event of a finished recording must not overwrite its final numbers.
-            if phase == .recording, latest.frameCount > stats.frameCount {
-                stats = latest
-            }
-        case .trackingChanged(let hint):
-            trackingHint = hint
-        case .recordingFailed(let message):
-            errorMessage = "Recording stopped: \(message)"
-            await stopRecording()
-        case .interrupted:
-            await stopRecording()
-        case .sessionFailed(let message):
-            errorMessage = message
-            await stopRecording()
-        }
-    }
-
-    private func observeThermalState() {
-        let name = ProcessInfo.thermalStateDidChangeNotification
-        Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
-                await self?.updateThermalState()
-            }
-        }
-    }
-
-    private func updateThermalState() async {
-        thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
-        if thermal == .stop, phase == .recording {
-            errorMessage = ThermalPolicy.stopMessage
-            await stopRecording()
-        }
+        step = .markWall
+        processor.coverage.setBox(wallBox.box)
     }
 }
