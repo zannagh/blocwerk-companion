@@ -135,3 +135,45 @@ struct SurfelMapTests {
         #expect(!overlay.contains { $0.status == .green })
     }
 }
+
+struct ConfinedSurfelTests {
+    /// Two walls 0.3 m apart facing each other, like a narrow alcove.
+    private func alcove() -> SurfelMap {
+        var mesh = MeshSnapshot()
+        // Each wall faces the other one.
+        let left: [SIMD3<Float>] = [[0, 0.001, -1], [0, 0.001, -2], [0, 1, -2], [0, 1, -1]]
+        let right: [SIMD3<Float>] = [[0.3, 0.001, -2], [0.3, 0.001, -1], [0.3, 1, -1], [0.3, 1, -2]]
+        for corners in [left, right] {
+            for triangle in [
+                SurfaceTriangle(a: corners[0], b: corners[1], c: corners[2]),
+                SurfaceTriangle(a: corners[0], b: corners[2], c: corners[3]),
+            ] {
+                for piece in triangle.split(spacing: 0.08) {
+                    mesh.append(vertices: [piece.a, piece.b, piece.c], indices: [0, 1, 2], classifications: [1])
+                }
+            }
+        }
+        var map = SurfelMap()
+        map.setMesh(mesh)
+        return map
+    }
+
+    @Test func surfelsWithoutRoomInFrontAreConfined() {
+        let map = alcove()
+        var open = SurfelMap()
+        open.setMesh(CoverageFixtures.wallMesh())
+
+        #expect(map.confined.count == map.surfels.count)
+        #expect(open.confined.isEmpty)
+    }
+
+    @Test func aConfinedSurfelIsDoneWhenSharpEnough() {
+        var views = SurfelViews()
+        views.add(.fromLeft, millimetresPerPixel: 2)
+        #expect(views.status(facesDown: false, isConfined: true) == .yellow)
+        views.add(.fromLeft, millimetresPerPixel: 0.8)
+        #expect(views.status(facesDown: false, isConfined: true) == .green)
+        #expect(views.status(facesDown: false, isConfined: false) == .orange)
+        #expect(HintNeed(views: views, facesDown: false, greenMillimetresPerPixel: 1, isConfined: true) == nil)
+    }
+}

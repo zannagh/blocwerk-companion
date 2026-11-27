@@ -57,7 +57,9 @@ Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
    red not seen, orange seen from one side only, yellow missing a direction or detail, green seen
    straight on, from two other directions and at least 1 mm per pixel (4K from about 2.9 m).
    Cells facing down (overhangs, roofs, volume undersides) also need a view from at least 20°
-   below. Floor faces are left out. A second pass from closer or another angle upgrades cells; the
+   below. Where there is no room to step back (surface in front closer than 0.75 m, like the
+   walls of a narrow alcove), a sharp enough view from any direction is enough. Floor faces are
+   left out. A second pass from closer or another angle upgrades cells; the
    same pass again changes nothing. The percentage and the strip cover what has been seen so
    far. Hints say when to step back, come closer, move more slowly or add light, and point to the
    weakest part nearby ("Up: not filmed yet", "Right: film it from the side").

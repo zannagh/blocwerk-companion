@@ -26,7 +26,8 @@ enum WeakSpotFinder {
         guard let best,
               let need = HintNeed(
                   views: map.views[best.surfel.key] ?? SurfelViews(), facesDown: best.surfel.facesDown,
-                  greenMillimetresPerPixel: map.greenMillimetresPerPixel)
+                  greenMillimetresPerPixel: map.greenMillimetresPerPixel,
+                  isConfined: map.confined.contains(best.surfel.key))
         else {
             return nil
         }
