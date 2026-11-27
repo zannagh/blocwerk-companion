@@ -42,8 +42,8 @@ struct ThemeTests {
         #expect(licence.text?.contains("SIL Open Font License") == true)
     }
 
-    @Test func hidesTabsWithoutScreens() {
-        #expect(AppTab.visible == [.capture, .scans, .settings])
+    @Test func showsTheWebAppsTabs() {
+        #expect(AppTab.allCases == [.walls, .activity, .tools, .profile])
     }
 
     @Test func remembersTheTheme() throws {
