@@ -24,12 +24,17 @@ struct CoverageMap: Equatable, Sendable {
     @discardableResult
     mutating func observe(_ camera: CoverageCamera, visibility: some VisibilityTesting) -> FrameObservation {
         var distances: [Float] = []
+        var central: [Float] = []
         var seen: [(PatchKey, ViewBins)] = []
         for patch in patches.values {
             guard let point = camera.project(patch.centre) else {
                 continue
             }
-            distances.append(simd_distance(camera.position, patch.centre))
+            let distance = simd_distance(camera.position, patch.centre)
+            distances.append(distance)
+            if Self.isCentral(point, in: camera.intrinsics) {
+                central.append(distance)
+            }
             guard visibility.isVisible(point),
                   let bin = ViewClassifier.bin(of: patch, from: camera.position, wallRight: box.right)
             else {
@@ -43,7 +48,9 @@ struct CoverageMap: Equatable, Sendable {
                 views[key, default: PatchViews()].add(bin)
             }
         }
-        return FrameObservation(counted: counted, seenPatches: seen.count, medianDistance: median(distances))
+        // The distance hint is about what the camera aims at, not the far end of the wall.
+        let aimed = central.isEmpty ? distances : central
+        return FrameObservation(counted: counted, seenPatches: seen.count, medianDistance: median(aimed))
     }
 
     func status(of patch: CoveragePatch) -> CoverageStatus {
@@ -70,6 +77,12 @@ struct CoverageMap: Equatable, Sendable {
         patches.values
             .map { ColoredPatch(patch: $0, status: status(of: $0)) }
             .sorted { ($0.patch.key.x, $0.patch.key.y, $0.patch.key.z) < ($1.patch.key.x, $1.patch.key.y, $1.patch.key.z) }
+    }
+
+    /// In the middle half of the image, both ways.
+    private static func isCentral(_ point: ProjectedPoint, in intrinsics: CameraIntrinsics) -> Bool {
+        abs(point.pixel.x - intrinsics.cx) < Float(intrinsics.width) / 4
+            && abs(point.pixel.y - intrinsics.cy) < Float(intrinsics.height) / 4
     }
 
     private func median(_ values: [Float]) -> Float? {
