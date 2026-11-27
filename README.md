@@ -37,10 +37,10 @@ The tests cover the address handling.
 
 Everything runs locally with `xcodebuild`; there is no fastlane or CI.
 
-One-time prerequisites:
+Prerequisites (the first two exist for this team):
 
-1. An app record in App Store Connect for the bundle id `me.zannagh.blocwerk.ios`.
-2. An App Store provisioning profile for that bundle id with the team's Apple Distribution
+1. An app record (name Blocwerk) in App Store Connect for the bundle id `me.zannagh.blocwerk.ios`.
+2. The App Store provisioning profile for that bundle id with the team's Apple Distribution
    certificate, named `Blocwerk iOS App Store`, installed in
    `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. For another name, set
    `ASC_PROFILE_NAME`.
@@ -59,7 +59,10 @@ export ASC_KEY_PATH=...       # absolute path of the .p8 file
 scripts/upload-testflight.sh  # signs manually (ExportOptions.plist) and uploads
 ```
 
-The archive is unsigned on purpose: the team's builds are signed manually during the export.
+The archive is made without a signing identity on purpose: the team's builds are signed manually
+during the export. `archive.sh` ad-hoc signs the app so that it carries
+`BlocwerkCompanion.entitlements` (only the increased memory limit; the profile allows more than
+the app uses).
 `ExportOptions.plist` sets `manageAppVersionAndBuildNumber`, so Xcode raises a build number that
 App Store Connect already has. Set `MARKETING_VERSION` in `Signing.xcconfig` for a new version.
 
