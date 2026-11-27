@@ -10,6 +10,8 @@ struct OnboardingView: View {
 
     var body: some View {
         BWPage {
+            BWBrandMark()
+                .frame(maxWidth: .infinity)
             BWPageTitle("Welcome")
             BWCard(title: "Blocwerk instance") {
                 InstanceAddressSection(address: $address)

@@ -33,6 +33,10 @@ struct ThemeTests {
         #expect(abs(red) < 0.001)
     }
 
+    @Test func shipsTheBrandMark() {
+        #expect(UIImage(named: "BrandMark") != nil)
+    }
+
     @Test(arguments: FontLicence.all)
     func shipsTheFontLicences(licence: FontLicence) {
         #expect(licence.text?.contains("SIL Open Font License") == true)
