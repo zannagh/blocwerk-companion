@@ -6,21 +6,23 @@ struct CoverageBadge: View {
     let isMock: Bool
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        VStack(spacing: BWSpace.s) {
+            HStack(alignment: .firstTextBaseline, spacing: BWSpace.s) {
                 Text(summary.greenFraction, format: .percent.precision(.fractionLength(0)))
-                    .font(.title.weight(.bold).monospacedDigit())
+                    .bwFont(.pageTitle)
+                    .monospacedDigit()
+                    .foregroundStyle(.bwTextHeading)
                     .contentTransition(.numericText())
                 Text(isMock ? "covered (mock)" : "covered")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .bwFont(.secondary)
+                    .foregroundStyle(.bwTextSecondary)
             }
             CoverageBar(summary: summary)
                 .frame(width: 200, height: 8)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: .rect(cornerRadius: 18))
+        .padding(.horizontal, BWSpace.xxl)
+        .padding(.vertical, BWSpace.l)
+        .bwHUDPanel()
         .accessibilityElement(children: .combine)
     }
 }

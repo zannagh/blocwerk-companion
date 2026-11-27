@@ -3,10 +3,11 @@ import SwiftUI
 struct MockBadge: View {
     var body: some View {
         Label("Mock scan: synthetic wall", systemImage: "cube.transparent")
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(.purple.opacity(0.85), in: .capsule)
-            .foregroundStyle(.white)
+            .bwFont(.chip)
+            .padding(.vertical, BWSpace.s)
+            .padding(.horizontal, BWSpace.xl)
+            .foregroundStyle(BWNoticeKind.info.foreground)
+            .background(Color.bwBgSurface.opacity(0.92), in: .capsule)
+            .overlay { Capsule().strokeBorder(BWNoticeKind.info.foreground.opacity(0.4)) }
     }
 }

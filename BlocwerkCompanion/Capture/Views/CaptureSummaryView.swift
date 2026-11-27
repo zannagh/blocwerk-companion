@@ -6,13 +6,13 @@ struct CaptureSummaryView: View {
     let driver: any CaptureDriving
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: BWSpace.xl) {
             Label(
                 result.isComplete ? "Capture saved" : "Capture saved incomplete",
                 systemImage: result.isComplete ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(result.isComplete ? .green : .orange)
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                .bwFont(.sectionTitle)
+                .foregroundStyle(result.isComplete ? Color.bwSuccessText : .bwWarningText)
+            Grid(alignment: .leading, horizontalSpacing: BWSpace.xxl, verticalSpacing: BWSpace.s) {
                 row("Covered", result.greenFraction.formatted(.percent.precision(.fractionLength(0))))
                 row("Length", Duration.seconds(result.stats.duration).formatted(.time(pattern: .minuteSecond)))
                 row("Segments", "\(result.stats.segmentCount)")
@@ -22,24 +22,25 @@ struct CaptureSummaryView: View {
                 }
                 row("Size", result.stats.byteCount.formatted(.byteCount(style: .file)))
             }
-            .font(.subheadline.monospacedDigit())
-            HStack(spacing: 12) {
+            .bwFont(.secondary)
+            .monospacedDigit()
+            HStack(spacing: BWSpace.xl) {
                 if let package = result.package {
                     SharePackageButton(package: package, title: "Export .bwscan")
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.bwPrimary)
                 }
                 Button("New capture", systemImage: "plus") { driver.perform(.newCapture) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.bwSecondary)
             }
-            .controlSize(.large)
         }
     }
 
     private func row(_ title: String, _ value: String) -> some View {
         GridRow {
             Text(title)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.bwTextSecondary)
             Text(value)
+                .foregroundStyle(.bwText)
         }
     }
 }

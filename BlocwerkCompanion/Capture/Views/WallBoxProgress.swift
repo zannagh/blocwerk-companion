@@ -14,10 +14,10 @@ struct WallBoxProgress: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: BWSpace.m) {
             ForEach(0..<3) { index in
                 Capsule()
-                    .fill(index < done ? Color.accentColor : Color.secondary.opacity(0.35))
+                    .fill(index < done ? Color.bwAccent : Color.bwBorder)
                     .frame(width: 28, height: 5)
             }
         }

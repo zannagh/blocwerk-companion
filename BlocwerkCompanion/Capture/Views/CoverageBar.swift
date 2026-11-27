@@ -13,7 +13,7 @@ struct CoverageBar: View {
                 }
             }
             .clipShape(.capsule)
-            .background(Color.secondary.opacity(0.3), in: .capsule)
+            .background(Color.bwBorder, in: .capsule)
         }
     }
 

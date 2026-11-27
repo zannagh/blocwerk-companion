@@ -9,41 +9,37 @@ struct WallBoxPanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: BWSpace.xl) {
             WallBoxProgress(step: builder.step)
             Text(builder.step.prompt)
-                .font(.headline)
+                .bwFont(.sectionTitle)
+                .foregroundStyle(.bwTextHeading)
                 .multilineTextAlignment(.center)
             if let problem = builder.problem {
-                Text(problem)
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-                    .multilineTextAlignment(.center)
+                BWNotice(text: problem)
             }
             if let box = builder.box {
                 WallBoxAdjuster(box: box, driver: driver)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: BWSpace.xl) {
                 if builder.step != .floorStart {
                     Button("Mark again", systemImage: "arrow.counterclockwise") {
                         driver.perform(.resetWallBox)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.bwSecondary)
                 }
                 if driver.step == .markWall {
                     Button("Record", systemImage: "record.circle") {
                         driver.perform(.record)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .buttonStyle(.bwPrimary)
                     .disabled(!driver.canRecord)
                 }
             }
-            .controlSize(.large)
             if driver.step == .markWall, builder.box != nil {
                 Text("Exposure, white balance and focus lock when recording starts: aim at the wall.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
                     .multilineTextAlignment(.center)
             }
         }
