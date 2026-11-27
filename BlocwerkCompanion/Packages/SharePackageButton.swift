@@ -11,6 +11,7 @@ struct SharePackageButton: View {
     @State private var shared: SharedFile?
     @State private var isPreparing = false
     @State private var errorMessage: String?
+    @State private var export: Task<Void, Never>?
 
     var body: some View {
         Button {
@@ -28,6 +29,10 @@ struct SharePackageButton: View {
                 prepare()
             }
         }
+        .onDisappear {
+            // A half-written archive is removed by the archiver when it is cancelled.
+            export?.cancel()
+        }
         .sheet(item: $shared, onDismiss: removeArchive) { file in
             ActivityView(items: [file.url])
         }
@@ -40,9 +45,11 @@ struct SharePackageButton: View {
 
     private func prepare() {
         isPreparing = true
-        Task {
+        export = Task {
             do {
                 shared = SharedFile(url: try await PackageArchiver.archive(package))
+            } catch is CancellationError {
+                // The view went away.
             } catch {
                 errorMessage = error.localizedDescription
             }

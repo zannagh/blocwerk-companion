@@ -12,13 +12,18 @@ struct MockFrameRenderer: Sendable {
     /// Short, like a bright gym: the path moves at a brisk pace.
     static let exposureDuration = 1.0 / 500
     static let ambientIntensity = 1000.0
+    /// What the virtual camera "locks" at the start of a segment: plausible values for a
+    /// bright gym, all locked.
+    static let cameraLock = CameraLockInfo(
+        exposureLocked: true, whiteBalanceLocked: true, focusLocked: true,
+        exposureDuration: exposureDuration, iso: 200, lensPosition: 0.6, whiteBalanceGains: [1.9, 1, 1.7])
     /// Start of the virtual clock, like an ARFrame timestamp.
     static let clockStart: TimeInterval = 1000
 
     let rasterizer: SoftwareRasterizer
 
-    init(wall: SyntheticWall) {
-        rasterizer = SoftwareRasterizer(triangles: wall.triangles)
+    init(scene: any MockScene) {
+        rasterizer = SoftwareRasterizer(triangles: scene.triangles)
     }
 
     @concurrent

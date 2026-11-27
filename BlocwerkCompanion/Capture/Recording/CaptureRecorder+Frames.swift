@@ -18,10 +18,12 @@ extension CaptureRecorder {
             package.remove(depth?.1 ?? [])
             throw error
         }
-        manifest.frames.append(FrameEntry(
+        let entry = FrameEntry(
             t: sample.timestamp, segment: segmentID, pose: sample.pose,
             intrinsics: FrameIntrinsics(sample.intrinsics), tracking: sample.tracking,
-            camera: sample.camera))
+            camera: sample.camera)
+        manifest.frames.append(entry)
+        try? journal?.append(entry)
         if let depth {
             depthFiles.append(contentsOf: depth.1)
             manifest.depth.append(depth.0)
@@ -41,18 +43,17 @@ extension CaptureRecorder {
         }
         let video = output.video
         closingPieces.append(Task { try await video.finish() })
-        let next = try openPiece(segment: output.index, with: sample)
-        // The manifest on disk stays current a minute at a time.
-        try writeManifest()
-        return next
+        return try openPiece(segment: output.index, with: sample)
     }
 
     private func openSegment(with sample: FrameSample) throws -> SegmentOutput {
         guard let plan else {
             throw RecordingError.paused
         }
-        if manifest.frames.isEmpty {
+        let isFirst = manifest.frames.isEmpty
+        if isFirst {
             try package.createDirectories(["video", "depth", "confidence"])
+            journal = try FrameJournal(url: package.url(FrameJournal.fileName))
             manifest.video = VideoFormat(
                 width: sample.image.width, height: sample.image.height, fps: framesPerSecond)
             manifest.exposureLock = plan.cameraLock.map { ExposureLock($0, at: sample.timestamp) }
@@ -63,8 +64,11 @@ extension CaptureRecorder {
             exposureLock: plan.cameraLock.map { ExposureLock($0, at: sample.timestamp, withFlags: true) }))
         self.plan = nil
         let opened = try openPiece(segment: index, with: sample)
-        // An early manifest lets an interrupted recording still explain itself.
-        try writeManifest()
+        // An early manifest lets an interrupted recording still explain itself. Later
+        // segments write theirs at the pause, off the actor.
+        if isFirst {
+            try writeManifest()
+        }
         return opened
     }
 

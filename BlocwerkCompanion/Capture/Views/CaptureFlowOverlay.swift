@@ -6,7 +6,7 @@ struct CaptureFlowOverlay: View {
     let driver: any CaptureDriving
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: BWSpace.m) {
             if driver.step == .recording || driver.step == .paused {
                 CoverageBadge(summary: driver.coverage.summary, isMock: driver.isMock)
             } else if driver.isMock {
@@ -26,8 +26,8 @@ struct CaptureFlowOverlay: View {
     @ViewBuilder
     private var bottomPanel: some View {
         switch driver.step {
-        case .markWall:
-            WallBoxPanel(driver: driver)
+        case .ready:
+            ReadyPanel(driver: driver)
         case .recording, .paused:
             RecordingPanel(driver: driver)
         case .finishing:

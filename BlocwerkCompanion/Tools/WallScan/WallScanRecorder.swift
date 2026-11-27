@@ -9,7 +9,7 @@ struct WallScanRecorder: View {
     @Environment(CaptureController.self) private var controller
 
     var body: some View {
-        CaptureScreen(isSelected: true)
+        WallCaptureView()
             .overlay(alignment: .topLeading) {
                 Button("Close", systemImage: "xmark", action: close)
                     .buttonStyle(.bwIcon)

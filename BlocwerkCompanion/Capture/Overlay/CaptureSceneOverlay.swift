@@ -1,88 +1,60 @@
 import RealityKit
 import UIKit
 
-/// The wall box outline and the coloured coverage patches, drawn into a RealityKit scene. Used
-/// over the camera on the phone and over the synthetic wall in the mock scan.
+/// The mesh coloured by coverage and a quiet marker for the reference direction, drawn into a
+/// RealityKit scene. Used over the camera on the phone and over the synthetic wall in the mock.
 @MainActor
 final class CaptureSceneOverlay {
     let root = AnchorEntity(world: .zero)
 
-    private let boxEntity = Entity()
     private let coverageEntity = Entity()
-    private var shownBox: WallBox?
+    private let referenceEntity = Entity()
+    private var shownReference: ReferencePlane?
     private var shownVersion = -1
-    private var shownPatchCount = -1
-    private var generation = 0
 
     init() {
-        root.addChild(boxEntity)
         root.addChild(coverageEntity)
+        root.addChild(referenceEntity)
     }
 
-    func update(box: WallBox?, coverage: CoverageDisplay, showsCoverage: Bool) {
-        if box != shownBox {
-            shownBox = box
-            rebuildBox(box)
+    /// - Parameter version: rises when `overlay` changed; an unchanged version is not redrawn.
+    func update(reference: ReferencePlane?, overlay: [OverlayGeometry], version: Int, showsCoverage: Bool) {
+        if reference != shownReference {
+            shownReference = reference
+            showReference(reference)
         }
         coverageEntity.isEnabled = showsCoverage
-        let patchCount = coverage.patches.count
-        guard showsCoverage, let box,
-              coverage.version != shownVersion || patchCount != shownPatchCount
-        else {
+        guard showsCoverage, version != shownVersion else {
             return
         }
-        shownVersion = coverage.version
-        shownPatchCount = patchCount
-        rebuildCoverage(coverage.patches, wallRight: box.right)
+        shownVersion = version
+        show(overlay)
     }
 
-    private func rebuildBox(_ box: WallBox?) {
-        boxEntity.children.removeAll()
-        guard let box else {
-            return
-        }
-        let corners = box.faceCorners
-        let material = UnlitMaterial(color: .white)
-        for index in corners.indices {
-            let edge = WallBoxEdge.entity(
-                from: corners[index], to: corners[(index + 1) % corners.count], material: material)
-            boxEntity.addChild(edge)
-        }
-        for corner in [box.floorStart, box.floorEnd] {
-            let marker = ModelEntity(mesh: .generateSphere(radius: 0.03), materials: [material])
-            marker.position = corner
-            boxEntity.addChild(marker)
-        }
-    }
-
-    /// The vertices are worked out off the main thread; a newer update wins over an older one.
-    private func rebuildCoverage(_ patches: [ColoredPatch], wallRight: SIMD3<Float>) {
-        generation += 1
-        let current = generation
-        Task { [weak self] in
-            let groups = await Self.geometry(patches, wallRight: wallRight)
-            guard let self, current == self.generation else {
-                return
-            }
-            self.show(groups)
-        }
-    }
-
-    @concurrent
-    private static func geometry(_ patches: [ColoredPatch], wallRight: SIMD3<Float>) async -> [PatchGeometry] {
-        PatchGeometry.make(from: patches, wallRight: wallRight)
-    }
-
-    private func show(_ groups: [PatchGeometry]) {
+    private func show(_ groups: [OverlayGeometry]) {
         coverageEntity.children.removeAll()
         for group in groups {
             guard let mesh = try? MeshResource.generate(from: [PatchMeshBuilder.descriptor(for: group)]) else {
                 continue
             }
             var material = UnlitMaterial(color: group.status.uiColor)
-            material.blending = .transparent(opacity: .init(floatLiteral: 0.6))
+            material.blending = .transparent(opacity: .init(floatLiteral: 0.55))
             material.faceCulling = .none
             coverageEntity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
+    }
+
+    /// A thin translucent disc on the reference surface, facing out of it.
+    private func showReference(_ reference: ReferencePlane?) {
+        referenceEntity.children.removeAll()
+        guard let reference else {
+            return
+        }
+        var material = UnlitMaterial(color: .white)
+        material.blending = .transparent(opacity: .init(floatLiteral: 0.45))
+        let disc = ModelEntity(mesh: .generateCylinder(height: 0.004, radius: 0.12), materials: [material])
+        disc.position = reference.origin + reference.direction * 0.02
+        disc.orientation = simd_quatf(from: SIMD3<Float>(0, 1, 0), to: reference.direction)
+        referenceEntity.addChild(disc)
     }
 }

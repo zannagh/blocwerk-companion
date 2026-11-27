@@ -2,7 +2,7 @@ import ARKit
 
 extension CaptureController {
     func startRecording() {
-        guard step == .markWall, canRecord, let box = wallBox.box else {
+        guard step == .ready, canRecord else {
             return
         }
         let free = refreshStorage() ?? 0
@@ -12,7 +12,6 @@ extension CaptureController {
             return
         }
         packageWorldFrame = worldFrame
-        firstWallBox = box
         var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         manifest.synthetic = false
         let recorder = CaptureRecorder(
@@ -75,12 +74,12 @@ extension CaptureController {
         let anchors = MeshAnchors(current ? session.currentFrame?.anchors ?? [] : [])
         let saved = current ? nil : pausedMesh
         let summary = coverage.summary
-        let wallBoxPoints = firstWallBox
+        let reference = coverage.reference
         let closing = Task {
             await processor.stop()
             releaseCamera()
             let mesh = if let saved { saved } else { await Self.meshSnapshot(anchors, worldFrame: 0) }
-            await recorder.setWallBox(wallBoxPoints)
+            await recorder.setReferencePlane(reference)
             await recorder.setCoverage(CoverageReport(summary))
             return (try await recorder.finish(mesh: mesh), mesh.faceCount)
         }

@@ -8,4 +8,6 @@ struct GuidanceInput: Equatable, Sendable {
     /// ARKit's ambient light estimate; nil when there is none.
     var ambientIntensity: Double?
     var summary: CoverageSummary
+    /// Where the weakest nearby part is and what it needs.
+    var weakSpot: CaptureHint?
 }

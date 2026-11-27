@@ -72,8 +72,7 @@ struct CoverageVisibilityTests {
 
     @Test func coverageSessionCountsOnlyWhileRecording() {
         var session = CoverageSession()
-        session.setBox(CoverageFixtures.box)
-        session.setSurface(CoverageFixtures.wallSamples())
+        session.setMesh(CoverageFixtures.wallMesh())
         let frame = CoverageFrame(
             camera: CoverageFixtures.camera(at: [1, 0.5, -0.8], lookingAt: [1, 0.5, -2]),
             timestamp: 1, depth: nil, exposureDuration: 0.01, ambientIntensity: 1000)
