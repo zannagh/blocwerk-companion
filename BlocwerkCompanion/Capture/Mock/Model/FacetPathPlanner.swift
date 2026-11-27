@@ -1,6 +1,6 @@
 import simd
 
-/// A camera path for any faceted wall, filmed the way Patrick films: a wide pass first, then
+/// A camera path for any faceted wall, filmed like a hand-held capture: a wide pass first, then
 /// each facet in rows straight on and turned left and right, close-ups of the main wall, the
 /// phone between crouching and arms up.
 enum FacetPathPlanner {
