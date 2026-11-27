@@ -16,7 +16,6 @@ struct MainTabView: View {
             }
             BWTabBar(selection: $selection)
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     @ViewBuilder
