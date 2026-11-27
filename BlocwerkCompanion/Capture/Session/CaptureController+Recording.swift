@@ -12,7 +12,7 @@ extension CaptureController {
             return
         }
         packageWorldFrame = worldFrame
-        firstWallBox = WallBoxRecord(box, worldFrame: 0)
+        firstWallBox = box.manifestPoints
         let manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         let recorder = CaptureRecorder(
             root: PackageStore.defaultRoot, manifest: manifest, firstSegment: runLocked())
@@ -66,22 +66,21 @@ extension CaptureController {
         guard step == .recording || step == .paused, let recorder else {
             return
         }
-        step = .finishing
-        endFrameIntake()
         // While paused the session may have lost the package's origin: then the mesh saved at
         // the pause is the one that fits the package.
         let current = step == .recording && worldFrame == packageWorldFrame && !isRelocalizing
+        step = .finishing
+        endFrameIntake()
         let anchors = MeshAnchors(current ? session.currentFrame?.anchors ?? [] : [])
         let saved = current ? nil : pausedMesh
         let summary = coverage.summary
-        let wallBoxRecord = firstWallBox
+        let wallBoxPoints = firstWallBox
         let closing = Task {
             await processor.stop()
             releaseCamera()
             let mesh = if let saved { saved } else { await Self.meshSnapshot(anchors, worldFrame: 0) }
-            await recorder.setWallBox(wallBoxRecord)
-            await recorder.setCoverage(CoverageRecord(summary))
-            return try await recorder.finish(mesh: mesh)
+            await recorder.setWallBox(wallBoxPoints)
+            return (try await recorder.finish(mesh: mesh), mesh.faceCount)
         }
         // Closing must also finish when the app is going to the background. If iOS runs out of
         // patience, cancelling skips the hashing and the package is saved as incomplete.
@@ -91,21 +90,22 @@ extension CaptureController {
     }
 
     private func complete(
-        _ closing: Task<RecordingStats, any Error>, recorder: CaptureRecorder, greenFraction: Float
+        _ closing: Task<(RecordingStats, Int), any Error>, recorder: CaptureRecorder, greenFraction: Float
     ) async {
-        var isComplete = true
+        var meshFaces: Int?
         do {
-            stats = try await closing.value
+            let closed = try await closing.value
+            stats = closed.0
+            meshFaces = closed.1
         } catch {
             // Keep the first message: it names the cause if recording had already failed.
             errorMessage = errorMessage ?? "The recording could not be closed: \(error.localizedDescription)"
             stats = await recorder.stats
-            isComplete = false
         }
         result = CaptureResult(
             package: stats.frameCount > 0 ? recorder.directory : nil, stats: stats,
-            greenFraction: greenFraction, isComplete: isComplete,
-            meshFaces: await recorder.manifest.mesh?.faceCount)
+            greenFraction: greenFraction, isComplete: await recorder.manifest.isComplete,
+            meshFaces: meshFaces.flatMap { $0 > 0 ? $0 : nil })
         lockWarning = nil
         self.recorder = nil
         worldMap = nil
@@ -127,7 +127,7 @@ extension CaptureController {
         session.run(CaptureConfiguration.make(autoFocus: false))
         let lock = cameraLock.lock()
         lockWarning = lock?.isFullyLocked == true ? nil : "The camera settings could not all be locked."
-        return SegmentPlan(worldFrame: 0, cameraLock: lock)
+        return SegmentPlan(cameraLock: lock)
     }
 
     private func endFrameIntake() {

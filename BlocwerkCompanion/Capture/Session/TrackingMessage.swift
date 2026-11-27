@@ -1,15 +1,11 @@
 import ARKit
 
 enum TrackingMessage {
-    /// The name stored with each frame.
+    /// The value stored with each frame: `normal`, `limited` or `notAvailable`.
     static func code(for state: ARCamera.TrackingState) -> String {
         switch state {
         case .normal: "normal"
         case .notAvailable: "notAvailable"
-        case .limited(.initializing): "limited.initializing"
-        case .limited(.excessiveMotion): "limited.excessiveMotion"
-        case .limited(.insufficientFeatures): "limited.insufficientFeatures"
-        case .limited(.relocalizing): "limited.relocalizing"
         case .limited: "limited"
         }
     }

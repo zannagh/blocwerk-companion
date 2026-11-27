@@ -29,27 +29,45 @@ struct SegmentRecordingTests {
         try await record(recorder, from: 10, count: 5)
         try await recorder.pause()
         #expect(try await recorder.record(Fixtures.frame(at: 11, withDepth: false)) == false)
-        await recorder.resume(SegmentPlan(worldFrame: 1))
+        await recorder.resume(SegmentPlan())
         try await record(recorder, from: 20, count: 5)
-        await recorder.setWallBox(WallBoxRecord(CoverageFixtures.box, worldFrame: 0))
+        await recorder.setWallBox(CoverageFixtures.box.manifestPoints)
 
         let stats = try await recorder.finish(mesh: mesh())
 
         let manifest = try manifest(in: recorder.directory)
-        let lines = try String(contentsOf: recorder.directory.appending(path: "frames.jsonl"), encoding: .utf8)
-            .split(separator: "\n")
-            .map { try JSONDecoder().decode(FrameRecord.self, from: Data($0.utf8)) }
-        #expect(manifest.complete)
+        #expect(manifest.isComplete)
         #expect(stats.segmentCount == 2)
-        #expect(manifest.segments.map(\.worldFrame) == [0, 1])
-        #expect(manifest.segments.map(\.frameCount).reduce(0, +) == manifest.frameCount)
-        #expect(manifest.segments[1].video?.file == "video/seg1-000.mov")
-        #expect(manifest.segments[1].video?.timeOffset == 20)
-        #expect(lines.filter { $0.segment == 1 }.first?.videoTime == 0)
-        #expect(Set(lines.map(\.segment)) == [0, 1])
-        #expect(manifest.mesh?.faceCount == 1 && manifest.wallBox != nil)
+        #expect(manifest.segments.map(\.id) == [0, 1])
+        #expect(manifest.segments[1].videos == [VideoPiece(file: "video/seg1-000.mov", startTime: 20)])
+        #expect(manifest.segments[1].startTime == 20)
+        #expect(Set(manifest.frames.map(\.segment)) == [0, 1])
+        #expect(manifest.frames.allSatisfy { frame in
+            let segment = manifest.segments[frame.segment]
+            return frame.t >= segment.startTime && frame.t <= segment.endTime
+        })
+        #expect(manifest.depth.map(\.segment) == [0, 1])
+        #expect(manifest.mesh?.file == "mesh/arkit.ply" && manifest.wallBox?.count == 3)
         let names = Set(manifest.files.map(\.name))
-        #expect(names.isSuperset(of: ["video/seg0-000.mov", "video/seg1-000.mov", "mesh/arkit.ply", "frames.jsonl"]))
+        #expect(names == Set(["video/seg0-000.mov", "video/seg1-000.mov", "mesh/arkit.ply"]
+            + manifest.depth.map(\.file) + manifest.depth.compactMap(\.confidenceFile)))
+    }
+
+    @Test func cutsALongSegmentIntoVideoPieces() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let recorder = CaptureRecorder(root: root, manifest: Fixtures.manifest(), pieceDuration: 0.1)
+        try await record(recorder, from: 10, count: 8)
+
+        _ = try await recorder.finish()
+
+        let manifest = try manifest(in: recorder.directory)
+        let pieces = manifest.segments[0].videos
+        #expect(manifest.isComplete)
+        #expect(pieces.count >= 2)
+        #expect(pieces.first?.file == "video/seg0-000.mov" && pieces.last?.file.hasPrefix("video/seg0-00") == true)
+        #expect(pieces.map(\.startTime) == pieces.map(\.startTime).sorted())
+        #expect(Set(manifest.files.map(\.name)).isSuperset(of: pieces.map(\.file)))
     }
 
     @Test func resumingAClosedPackageDoesNothing() async throws {
@@ -59,7 +77,7 @@ struct SegmentRecordingTests {
         try await record(recorder, from: 1, count: 2)
         _ = try await recorder.finish()
 
-        await recorder.resume(SegmentPlan(worldFrame: 0))
+        await recorder.resume(SegmentPlan())
 
         #expect(try await recorder.record(Fixtures.frame(at: 5, withDepth: false)) == false)
         #expect(await recorder.isPaused)

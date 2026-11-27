@@ -2,10 +2,10 @@ import Foundation
 
 extension CaptureRecorder {
     /// Closes the video, saves the mesh, hashes the files and writes the final manifest. After a
-    /// failure, or when the task is cancelled, what was written is kept and the manifest says
-    /// `complete: false`.
+    /// failure, or when the task is cancelled, what was written is kept and the manifest has no
+    /// file list, which marks it incomplete.
     func finish(mesh: MeshSnapshot? = nil) async throws -> RecordingStats {
-        guard !isClosed, let log else {
+        guard !isClosed, !manifest.segments.isEmpty else {
             isClosed = true
             return stats
         }
@@ -13,8 +13,7 @@ extension CaptureRecorder {
         plan = nil
         var problem: (any Error)?
         do {
-            try log.close()
-            // The counts are on disk even if the app is suspended before the end.
+            // The frames are on disk even if the app is suspended before the end.
             try writeManifest()
         } catch {
             problem = error
@@ -26,14 +25,13 @@ extension CaptureRecorder {
         }
         do {
             try saveMesh(mesh)
-            manifest.files = try describeFiles()
+            let files = try describeFiles()
+            manifest.files = failure == nil && problem == nil ? files : []
         } catch is CancellationError {
             problem = problem ?? RecordingError.outOfTimeToClose
         } catch {
             problem = problem ?? error
         }
-        manifest.error = failure ?? problem?.localizedDescription
-        manifest.complete = manifest.error == nil
         try writeManifest()
         if let problem {
             throw problem
@@ -41,16 +39,22 @@ extension CaptureRecorder {
         return stats
     }
 
+    /// Closes the open piece and waits for the earlier ones.
     func closeSegment() async throws {
-        guard let output = segment else {
-            return
+        if let output = segment {
+            segment = nil
+            let video = output.video
+            closingPieces.append(Task { try await video.finish() })
         }
-        segment = nil
-        do {
-            try await output.video.finish()
-        } catch {
-            failure = failure ?? error.localizedDescription
-            throw error
+        let pieces = closingPieces
+        closingPieces = []
+        for piece in pieces {
+            do {
+                try await piece.value
+            } catch {
+                failure = failure ?? error.localizedDescription
+                throw error
+            }
         }
     }
 
@@ -65,17 +69,14 @@ extension CaptureRecorder {
         }
         try package.createDirectories(["mesh"])
         extraFiles.append(try package.write(PLYWriter.data(for: mesh), to: Self.meshName))
-        manifest.mesh = MeshInfo(
-            file: Self.meshName, vertexCount: mesh.vertices.count, faceCount: mesh.faceCount,
-            worldFrame: mesh.worldFrame)
+        manifest.mesh = MeshFile(file: Self.meshName)
     }
 
     private func describeFiles() throws -> [PackageFile] {
         var files = [PackageFile]()
-        for video in manifest.segments.compactMap(\.video) {
+        for video in manifest.segments.flatMap(\.videos) {
             files.append(try package.describe(video.file))
         }
-        files.append(try package.describe(CaptureManifest.framesFileName))
         return files + depthFiles + extraFiles
     }
 }
