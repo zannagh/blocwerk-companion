@@ -13,6 +13,7 @@ struct ModelScene: MockScene {
     var facets: [ModelFacet]
     var path: MockCameraPath
     var overview: simd_float4x4
+    var title = "wall model"
 
     @MainActor
     func makeEntity() -> Entity {
@@ -44,6 +45,7 @@ struct ModelScene: MockScene {
         let path = FacetPathPlanner.path(for: facets, textures: textures, scene: triangles)
         return ModelScene(
             triangles: triangles, textures: textures, facets: facets, path: path,
-            overview: FacetPathPlanner.overview(for: facets, textures: textures))
+            overview: FacetPathPlanner.overview(for: facets, textures: textures),
+            title: "wall model (\(folder.lastPathComponent))")
     }
 }

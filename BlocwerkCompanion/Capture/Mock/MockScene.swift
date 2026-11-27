@@ -9,6 +9,8 @@ protocol MockScene: Sendable {
     /// The scene's surfaces with colours; `isWall == false` marks floor.
     var triangles: [ColoredTriangle] { get }
     var path: MockCameraPath { get }
+    /// What the badge on the screen calls it.
+    var title: String { get }
     /// The textures the triangles refer to; none for a plain-coloured scene.
     var textures: [ModelTexture] { get }
     /// Where the camera waits before recording.
