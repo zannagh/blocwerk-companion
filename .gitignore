@@ -60,3 +60,15 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Local worktrees and build output
+.worktrees/
+build/
+
+# Secrets never belong in the repository
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision

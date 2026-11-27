@@ -1,0 +1,62 @@
+import Foundation
+
+/// The capture packages on this iPhone, one directory each under Documents/Scans.
+struct PackageStore: Sendable {
+    static var defaultRoot: URL {
+        URL.documentsDirectory.appending(path: "Scans", directoryHint: .isDirectory)
+    }
+
+    var root = PackageStore.defaultRoot
+    var sizes = PackageSizeCache.shared
+
+    /// `packages()` off the main actor: sizing a capture walks thousands of files.
+    @concurrent
+    func load() async throws -> [CapturePackage] {
+        try packages()
+    }
+
+    /// Newest first.
+    func packages() throws -> [CapturePackage] {
+        guard FileManager.default.fileExists(atPath: root.path) else {
+            return []
+        }
+        return try FileManager.default
+            .contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey])
+            .filter { try $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true }
+            .map(describe)
+            .sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
+    }
+
+    func delete(_ package: CapturePackage) throws {
+        try FileManager.default.removeItem(at: package.url)
+        sizes.remove(package.url)
+    }
+
+    private func describe(_ url: URL) -> CapturePackage {
+        let manifestURL = url.appending(path: CaptureManifest.fileName)
+        let manifest = (try? Data(contentsOf: manifestURL)).flatMap {
+            try? CaptureManifest.decoder().decode(CaptureManifest.self, from: $0)
+        }
+        // Only a completed package is sure not to change any more.
+        let isComplete = manifest?.complete ?? false
+        let byteCount = isComplete ? sizes.size(of: url) { size(of: url) } : size(of: url)
+        return CapturePackage(
+            url: url, byteCount: byteCount,
+            startedAt: manifest?.startedAt, frameCount: manifest?.frameCount,
+            isComplete: isComplete)
+    }
+
+    private func size(of directory: URL) -> Int64 {
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .isRegularFileKey]
+        let enumerator = FileManager.default.enumerator(
+            at: directory, includingPropertiesForKeys: Array(keys))
+        var total: Int64 = 0
+        while let file = enumerator?.nextObject() as? URL {
+            let values = try? file.resourceValues(forKeys: keys)
+            if values?.isRegularFile == true {
+                total += Int64(values?.fileSize ?? 0)
+            }
+        }
+        return total
+    }
+}
