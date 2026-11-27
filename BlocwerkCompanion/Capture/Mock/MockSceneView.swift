@@ -2,7 +2,7 @@ import RealityKit
 import SwiftUI
 
 /// The synthetic wall rendered by RealityKit without AR, seen through the virtual camera, with
-/// the same wall box and coverage overlay as the real capture.
+/// the same coverage overlay as the real capture.
 struct MockSceneView: UIViewRepresentable {
     let controller: MockScanController
 
@@ -14,8 +14,7 @@ struct MockSceneView: UIViewRepresentable {
         let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.environment.background = .color(UIColor(red: 0.29, green: 0.31, blue: 0.34, alpha: 1))
         let anchor = AnchorEntity(world: .zero)
-        anchor.addChild(SyntheticWallEntity.make(controller.wall))
-        anchor.addChild(SyntheticWallEntity.light())
+        anchor.addChild(controller.scene.makeEntity())
         anchor.addChild(context.coordinator.camera)
         view.scene.addAnchor(anchor)
         view.scene.addAnchor(context.coordinator.overlay.root)
@@ -28,6 +27,7 @@ struct MockSceneView: UIViewRepresentable {
     func updateUIView(_ view: ARView, context: Context) {
         context.coordinator.camera.transform = Transform(matrix: controller.cameraTransform)
         context.coordinator.overlay.update(
-            box: controller.wallBox.box, coverage: controller.coverage, showsCoverage: true)
+            reference: controller.coverage.reference, overlay: controller.overlay,
+            version: controller.overlayVersion, showsCoverage: true)
     }
 }

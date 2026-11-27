@@ -6,7 +6,7 @@ struct DepthEntry: Codable, Equatable, Sendable {
     var t: TimeInterval
     var segment: Int
     var file: String
-    var confidenceFile: String?
+    var confidenceFile: String
     var width: Int
     var height: Int
 }

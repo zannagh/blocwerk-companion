@@ -22,9 +22,8 @@ struct CaptureManifestTests {
         let json = try object(Fixtures.filledManifest())
 
         #expect(json.keys.sorted() == [
-            "app", "coverage", "depth", "device", "exposureLock", "files", "frames", "mesh", "scanId",
-            "schemaVersion", "segments", "startedAt", "synthetic", "video", "wallBox", "wallBoxReach",
-            "wallId",
+            "app", "coverage", "depth", "device", "exposureLock", "files", "frames", "mesh", "referencePlane",
+            "scanId", "schemaVersion", "segments", "startedAt", "synthetic", "video", "wallId",
         ])
         #expect(json["schemaVersion"] as? String == "blocwerk-scan/1")
         #expect(json["scanId"] as? String == "1A2B3C4D-0000-4000-8000-000000000001")
@@ -52,7 +51,7 @@ struct CaptureManifestTests {
         #expect(frame.keys.sorted() == ["camera", "intrinsics", "pose", "segment", "t", "tracking"])
         #expect(try keys(frame["intrinsics"]) == ["cx", "cy", "fx", "fy"])
         #expect(try keys(frame["camera"]) == ["exposureDurationSeconds", "iso", "lensPosition", "whiteBalanceGains"])
-        #expect(try keys(json["wallBoxReach"]) == ["backMeters", "frontMeters"])
+        #expect(try keys(json["referencePlane"]) == ["normal", "point"])
         #expect(try keys(json["coverage"]) == ["bins", "patchSizeMeters", "percentGreen"])
         #expect(try first(json["depth"]).keys.sorted() == [
             "confidenceFile", "file", "height", "segment", "t", "width",
@@ -67,7 +66,9 @@ struct CaptureManifestTests {
         let video = try #require(json["video"] as? [String: Any])
         let lock = try #require(json["exposureLock"] as? [String: Any])
 
-        #expect(json["wallBox"] as? [[Double]] == [[-2, 0, -2], [2, 0, -2], [-2, 3, -2]])
+        let plane = try #require(json["referencePlane"] as? [String: Any])
+        #expect(plane["point"] as? [Double] == [0, 1.5, -2] && plane["normal"] as? [Double] == [0, 0, 1])
+        #expect(json["wallBox"] == nil)
         #expect((frame["pose"] as? [Double])?.count == 16)
         #expect(frame["tracking"] as? String == "normal")
         #expect(video["codec"] as? String == "hevc" && video["fps"] as? Int == 30)
@@ -83,7 +84,7 @@ struct CaptureManifestTests {
         let json = try object(Fixtures.manifest())
 
         #expect(json["wallId"] == nil && json["video"] == nil && json["mesh"] == nil)
-        #expect(json["synthetic"] == nil && json["coverage"] == nil && json["wallBoxReach"] == nil)
+        #expect(json["synthetic"] == nil && json["coverage"] == nil && json["referencePlane"] == nil)
         #expect(!Fixtures.manifest().isComplete)
     }
 

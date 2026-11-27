@@ -21,6 +21,7 @@ actor CaptureRecorder: FrameRecording {
     let package: PackageWriter
     var manifest: CaptureManifest
     var segment: SegmentOutput?
+    var journal: FrameJournal?
     /// Pieces whose video is still being closed.
     var closingPieces: [Task<Void, any Error>] = []
     /// Set while frames are taken; nil while paused.
@@ -73,9 +74,8 @@ actor CaptureRecorder: FrameRecording {
         droppedFrames += count
     }
 
-    func setWallBox(_ box: WallBox?) {
-        manifest.wallBox = box?.manifestPoints
-        manifest.wallBoxReach = box.map(WallBoxReach.init)
+    func setReferencePlane(_ plane: ReferencePlane?) {
+        manifest.referencePlane = plane
     }
 
     func setCoverage(_ report: CoverageReport?) {
@@ -104,7 +104,7 @@ actor CaptureRecorder: FrameRecording {
         plan = nil
         try await closeSegment()
         if failure == nil, !manifest.segments.isEmpty {
-            try writeManifest()
+            try await saveManifest()
         }
     }
 

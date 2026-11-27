@@ -11,8 +11,18 @@ enum MeshSurface {
             if index < mesh.classifications.count, excludedClasses.contains(mesh.classifications[index]) {
                 continue
             }
-            samples.append(contentsOf: triangle.samples(spacing: CoverageRules.patchSize / 2))
+            samples.append(contentsOf: triangle.samples(spacing: CoverageRules.surfelSize / 2))
         }
         return samples
+    }
+}
+
+extension MeshSurface {
+    /// The mesh's triangles without the floor.
+    static func triangles(of mesh: MeshSnapshot) -> [SurfaceTriangle] {
+        mesh.triangles.enumerated().compactMap { index, triangle in
+            index < mesh.classifications.count && excludedClasses.contains(mesh.classifications[index])
+                ? nil : triangle
+        }
     }
 }

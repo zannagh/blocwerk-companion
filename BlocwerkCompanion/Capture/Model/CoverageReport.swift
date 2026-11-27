@@ -9,7 +9,7 @@ struct CoverageReport: Codable, Equatable, Sendable {
 
     init(_ summary: CoverageSummary) {
         percentGreen = (summary.greenFraction * 1000).rounded() / 10
-        patchSizeMeters = CoverageRules.patchSize
+        patchSizeMeters = CoverageRules.surfelSize
         bins = summary.binPatchCounts
     }
 }

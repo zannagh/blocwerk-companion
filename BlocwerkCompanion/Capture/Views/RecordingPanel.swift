@@ -8,8 +8,9 @@ struct RecordingPanel: View {
 
     var body: some View {
         VStack(spacing: BWSpace.xl) {
-            CoverageStrip(coverage: driver.coverage)
+            CoverageStrip(cells: driver.coverage.strip)
                 .frame(height: 90)
+            ReferenceLine(coverage: driver.coverage)
             CaptureStatsView(stats: driver.stats, isPaused: driver.step == .paused)
             if let storage = driver.storage {
                 StorageStatusView(status: storage, isIdle: false)
@@ -17,7 +18,7 @@ struct RecordingPanel: View {
             controls
         }
         .confirmationDialog(
-            "Finish with less than 90 % covered?", isPresented: $confirmsEarlyFinish,
+            "Finish with less than 90 % of what was seen covered?", isPresented: $confirmsEarlyFinish,
             titleVisibility: .visible
         ) {
             Button("Finish anyway") { driver.perform(.finish) }

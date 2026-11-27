@@ -15,7 +15,7 @@ final class MockSceneCoordinator: NSObject {
         super.init()
     }
 
-    /// Taps on the synthetic wall mark the wall box, like taps on the camera view.
+    /// Taps on the scene pick the reference surface, like taps on the camera view.
     @objc func tapped(_ recognizer: UITapGestureRecognizer) {
         guard let view = recognizer.view as? ARView,
               let ray = view.ray(through: recognizer.location(in: view))
@@ -23,6 +23,6 @@ final class MockSceneCoordinator: NSObject {
             return
         }
         let wallRay = Ray(origin: ray.origin, direction: simd_normalize(ray.direction))
-        controller.handleTap(WallTap(hit: controller.wall.raycast(wallRay), ray: wallRay, camera: ray.origin))
+        controller.handleTap(WallTap(hit: controller.scene.raycast(wallRay), ray: wallRay, camera: ray.origin))
     }
 }

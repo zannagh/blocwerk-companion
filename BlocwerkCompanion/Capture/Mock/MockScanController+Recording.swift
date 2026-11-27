@@ -2,15 +2,14 @@ import Foundation
 
 extension MockScanController {
     func startRecording() {
-        guard step == .markWall, let box = wallBox.box else {
+        guard step == .ready else {
             return
         }
         var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         manifest.synthetic = true
-        manifest.wallBox = box.manifestPoints
-        manifest.wallBoxReach = WallBoxReach(box)
         recorder = CaptureRecorder(
-            root: root, manifest: manifest, framesPerSecond: Int(path.framesPerSecond))
+            root: root, manifest: manifest, firstSegment: SegmentPlan(cameraLock: MockFrameRenderer.cameraLock),
+            framesPerSecond: Int(path.framesPerSecond))
         frameIndex = 0
         stats = RecordingStats()
         errorMessage = nil
@@ -44,7 +43,7 @@ extension MockScanController {
         step = .recording
         session.isCounting = true
         Task {
-            await recorder.resume(SegmentPlan())
+            await recorder.resume(SegmentPlan(cameraLock: MockFrameRenderer.cameraLock))
             run()
         }
     }
@@ -59,8 +58,9 @@ extension MockScanController {
         runner?.cancel()
         await runner?.value
         let summary = coverage.summary
-        let mesh = wall.mesh
+        let mesh = reveal.mesh
         await recorder.setCoverage(CoverageReport(summary))
+        await recorder.setReferencePlane(coverage.reference)
         do {
             stats = try await recorder.finish(mesh: mesh)
         } catch {
@@ -109,15 +109,17 @@ extension MockScanController {
         let pose = path.pose(at: time)
         // Depth at 5 per second, like the phone.
         let withDepth = frameIndex % 2 == 0
-        guard let frame = await renderer.render(pose: pose, time: time, withDepth: withDepth),
-              let recorder
-        else {
+        guard let recorder else {
+            return
+        }
+        guard let frame = await renderer.render(pose: pose, time: time, withDepth: withDepth) else {
+            // Skip a frame that could not be drawn rather than trying it forever.
+            frameIndex += 1
             return
         }
         cameraTransform = pose
-        let update = session.observe(frame.coverage)
-        coverage = update.display
-        hints = update.hints
+        // The mesh and its colours catch up about once a second, like on the phone.
+        absorb(frame, includeOverlay: frameIndex % 10 == 0)
         var waits = 0
         while waits < 50, await !recorder.isReadyForFrame {
             try? await Task.sleep(for: .milliseconds(10))

@@ -7,6 +7,8 @@ enum CaptureHint: Equatable, Hashable, Sendable {
     case longExposure
     case aimUpIntoOverhang
     case pointAtWall
+    /// The weakest part near the camera, where it is and what it needs.
+    case weakArea(HintDirection, HintNeed)
 
     var text: String {
         switch self {
@@ -17,6 +19,7 @@ enum CaptureHint: Equatable, Hashable, Sendable {
         case .longExposure: "Long exposure: move slowly"
         case .aimUpIntoOverhang: "Aim up into the overhang"
         case .pointAtWall: "Point at the wall"
+        case .weakArea(let direction, let need): "\(direction.label): \(need.text)"
         }
     }
 
@@ -29,6 +32,7 @@ enum CaptureHint: Equatable, Hashable, Sendable {
         case .longExposure: "camera.aperture"
         case .aimUpIntoOverhang: "arrow.up.to.line"
         case .pointAtWall: "viewfinder"
+        case .weakArea(let direction, _): direction.systemImage
         }
     }
 }

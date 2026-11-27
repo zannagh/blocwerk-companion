@@ -1,12 +1,12 @@
-/// The colour a patch is drawn in.
+/// The colour a surfel is drawn in.
 enum CoverageStatus: Int, CaseIterable, Comparable, Sendable {
     /// Not seen.
     case red
-    /// Seen once.
+    /// Seen from one direction only, not straight on.
     case orange
-    /// Seen more than once, but missing a frontal view, oblique views or views.
+    /// Seen straight on or from several directions, but missing a direction or detail.
     case yellow
-    /// Frontal, two oblique directions, four views, and from below if it faces down.
+    /// Straight on, from two other directions, sharp enough, and from below if it faces down.
     case green
 
     static func < (lhs: CoverageStatus, rhs: CoverageStatus) -> Bool {
