@@ -30,11 +30,13 @@ extension CaptureController {
             return
         }
         relocalizationWatch?.cancel()
+        isRelocalizing = false
         session.pause()
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    /// The old origin is gone: the wall box has to be marked again in the new one.
+    /// The old origin is gone: the wall box has to be marked again in the new one. A package
+    /// keeps one origin; a paused one is closed before this (see `relocalizationFailed`).
     func newWorldFrame() {
         worldFrame += 1
         worldMap = nil
@@ -52,7 +54,7 @@ extension CaptureController {
             guard !Task.isCancelled else {
                 return
             }
-            self?.relocalizationFailed()
+            await self?.relocalizationFailed()
         }
     }
 
@@ -64,12 +66,17 @@ extension CaptureController {
         }
     }
 
-    private func relocalizationFailed() {
+    /// After 20 s without the old origin the paused capture is saved as it is (its mesh from the
+    /// pause, its wall box and coverage), so Resume never stays disabled and the package keeps one
+    /// origin. A new capture starts in a fresh session.
+    private func relocalizationFailed() async {
         guard isRelocalizing else {
             return
         }
+        isRelocalizing = false
+        errorMessage = "The earlier position was not found, so the capture was saved as it is. Start a new one for the rest of the wall."
+        await finishRecording()
         session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])
         newWorldFrame()
-        errorMessage = "The earlier position was not found. Mark the wall again: the next segment gets its own origin."
     }
 }

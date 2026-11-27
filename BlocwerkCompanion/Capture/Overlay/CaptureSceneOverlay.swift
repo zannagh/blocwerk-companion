@@ -12,6 +12,7 @@ final class CaptureSceneOverlay {
     private var shownBox: WallBox?
     private var shownVersion = -1
     private var shownPatchCount = -1
+    private var generation = 0
 
     init() {
         root.addChild(boxEntity)
@@ -54,17 +55,32 @@ final class CaptureSceneOverlay {
         }
     }
 
+    /// The vertices are worked out off the main thread; a newer update wins over an older one.
     private func rebuildCoverage(_ patches: [ColoredPatch], wallRight: SIMD3<Float>) {
+        generation += 1
+        let current = generation
+        Task { [weak self] in
+            let groups = await Self.geometry(patches, wallRight: wallRight)
+            guard let self, current == self.generation else {
+                return
+            }
+            self.show(groups)
+        }
+    }
+
+    @concurrent
+    private static func geometry(_ patches: [ColoredPatch], wallRight: SIMD3<Float>) async -> [PatchGeometry] {
+        PatchGeometry.make(from: patches, wallRight: wallRight)
+    }
+
+    private func show(_ groups: [PatchGeometry]) {
         coverageEntity.children.removeAll()
-        for status in CoverageStatus.allCases {
-            let group = patches.filter { $0.status == status }.map(\.patch)
-            guard let descriptor = PatchMeshBuilder.descriptor(for: group, wallRight: wallRight),
-                  let mesh = try? MeshResource.generate(from: [descriptor])
-            else {
+        for group in groups {
+            guard let mesh = try? MeshResource.generate(from: [PatchMeshBuilder.descriptor(for: group)]) else {
                 continue
             }
-            var material = UnlitMaterial(color: status.uiColor)
-            material.blending = .transparent(opacity: .init(floatLiteral: 0.5))
+            var material = UnlitMaterial(color: group.status.uiColor)
+            material.blending = .transparent(opacity: .init(floatLiteral: 0.6))
             material.faceCulling = .none
             coverageEntity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }

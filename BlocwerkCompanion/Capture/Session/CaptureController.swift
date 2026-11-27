@@ -40,14 +40,17 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored var packageWorldFrame = 0
     @ObservationIgnored var firstWallBox: WallBoxRecord?
     @ObservationIgnored var worldMap: ARWorldMap?
+    /// The mesh when the last segment was paused, in the package's origin.
+    @ObservationIgnored var pausedMesh: MeshSnapshot?
 
     var notices: [String] {
         [errorMessage, lockWarning, thermal.warning, trackingHint].compactMap(\.self)
     }
 
     var canRecord: Bool {
-        guard wallBox.box != nil, tracking == .normal, !isRelocalizing, !isClosingSegment,
-              thermal != .stop
+        // Limited tracking (few features, fast motion) does not block: the frames say so.
+        guard wallBox.box != nil, tracking != .notAvailable, tracking != .relocalizing,
+              !isRelocalizing, !isClosingSegment, thermal != .stop
         else {
             return false
         }
@@ -58,9 +61,9 @@ final class CaptureController: CaptureDriving {
         }
     }
 
-    /// Taps place the wall box while marking it, or after the origin was lost during a pause.
+    /// Taps place the wall box while it is being marked.
     var acceptsTaps: Bool {
-        step == .markWall || (step == .paused && wallBox.box == nil)
+        step == .markWall
     }
 
     init() {

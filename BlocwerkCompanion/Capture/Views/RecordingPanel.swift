@@ -10,9 +10,6 @@ struct RecordingPanel: View {
         VStack(spacing: 12) {
             CoverageStrip(coverage: driver.coverage)
                 .frame(height: 90)
-            if driver.step == .paused, driver.wallBox.box == nil {
-                WallBoxPanel(driver: driver)
-            }
             CaptureStatsView(stats: driver.stats, isPaused: driver.step == .paused)
             if let storage = driver.storage {
                 StorageStatusView(status: storage, isIdle: false)
