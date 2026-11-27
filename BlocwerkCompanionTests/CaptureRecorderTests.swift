@@ -89,9 +89,10 @@ struct CaptureRecorderTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let (recorder, _) = try await record(in: root)
 
-        let archive = try await PackageArchiver.zip(recorder.directory)
+        let archive = try await PackageArchiver.archive(recorder.directory)
         defer { try? FileManager.default.removeItem(at: archive) }
 
+        #expect(archive.pathExtension == "bwscan")
         #expect(try Data(contentsOf: archive).prefix(2) == Data("PK".utf8))
     }
 
