@@ -49,6 +49,23 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 2. Connect a LiDAR iPhone with Developer Mode on, select it and press Run. Signing is automatic
    (`Signing.xcconfig`); the first run registers the device with the team.
 
+## Capturing a wall
+
+1. **Mark the wall.** Tap where the wall meets the floor at its left end, then at its right end,
+   then tap the top edge. Adjust the height and how far the box reaches out (overhangs, volumes)
+   with the sliders. The box limits the coverage and is the server's crop.
+2. **Record.** The wall is covered in 10 cm patches: red not seen, orange seen once, yellow
+   missing a frontal view or angles, green seen frontally, from two other directions and at least
+   four times (patches facing down, like an overhang, also need a view from below). Only views
+   from 0.5 to 2 m and flatter than 65° count. The percentage is the green share of the area; the
+   strip at the bottom shows the whole wall. Hints say when to step back, come closer, move more
+   slowly, add light or aim up into the overhang.
+3. **Pause / resume** closes the segment and starts a new one in the same package. Leaving the app,
+   an interruption or a hot iPhone pause too. On return ARKit looks for the old origin for 20 s;
+   if it is not found, the next segment gets a new origin and the wall has to be marked again.
+4. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
+   package; the summary offers the `.bwscan` export.
+
 ## Capture packages (`blocwerk-scan/1`)
 
 A capture is **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so roughly 225 MB per
