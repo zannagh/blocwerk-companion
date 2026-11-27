@@ -102,6 +102,22 @@ struct CoverageMapTests {
         #expect(map.summary.canFinish == (map.summary.greenFraction >= 0.9))
     }
 
+    @Test func measuresDistanceToWhatTheCameraAimsAt() {
+        let wide = WallBox(floorStart: [0, 0, -2], floorEnd: [8, 0, -2], height: 1)
+        var map = CoverageMap(box: wide)
+        let wall = [
+            SurfaceTriangle(a: [0, 0, -2], b: [8, 0, -2], c: [8, 1, -2]),
+            SurfaceTriangle(a: [0, 0, -2], b: [8, 1, -2], c: [0, 1, -2]),
+        ].flatMap { $0.samples(spacing: 0.05) }
+        map.setSurface(wall)
+        // Looking along the wall at a slant: the far end is in the picture, the aim is close.
+        let camera = CoverageFixtures.camera(at: [1, 0.5, -1], lookingAt: [2, 0.5, -2])
+
+        let observation = map.observe(camera, visibility: AlwaysVisible())
+
+        #expect((observation.medianDistance ?? 0) < 1.8)
+    }
+
     @Test func keepsViewsWhenTheSurfaceIsRebuilt() {
         var map = CoverageMap(box: box)
         map.setSurface(CoverageFixtures.wallSamples())

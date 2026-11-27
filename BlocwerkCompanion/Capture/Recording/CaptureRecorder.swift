@@ -60,6 +60,15 @@ actor CaptureRecorder: FrameRecording {
         plan == nil
     }
 
+    /// Whether the video encoder takes a frame now; a feed that is not real time (the mock scan)
+    /// waits for it instead of dropping frames.
+    var isReadyForFrame: Bool {
+        guard let segment else {
+            return true
+        }
+        return (try? segment.video.isReady()) ?? true
+    }
+
     func noteDroppedFrames(_ count: Int) {
         droppedFrames += count
     }
