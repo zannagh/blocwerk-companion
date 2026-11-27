@@ -1,16 +1,30 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @State private var selection = AppTab.capture
+    @State private var selection = AppTab.initial
 
     var body: some View {
-        TabView(selection: $selection) {
-            Tab("Capture", systemImage: "camera.metering.matrix", value: AppTab.capture) {
-                CaptureScreen(isSelected: selection == .capture)
+        VStack(spacing: 0) {
+            // The system's tab view keeps each screen alive; its own bar is replaced below.
+            TabView(selection: $selection) {
+                ForEach(AppTab.visible, id: \.self) { tab in
+                    Tab(value: tab) {
+                        screen(for: tab)
+                            .toolbarVisibility(.hidden, for: .tabBar)
+                    }
+                }
             }
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView()
-            }
+            BWTabBar(selection: $selection)
+        }
+    }
+
+    @ViewBuilder
+    private func screen(for tab: AppTab) -> some View {
+        switch tab {
+        case .capture: CaptureScreen(isSelected: selection == .capture)
+        case .scans: PackageListView()
+        case .settings: SettingsView()
+        case .walls, .activity: EmptyView()
         }
     }
 }

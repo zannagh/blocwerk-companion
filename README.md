@@ -7,8 +7,20 @@ An iOS companion app for the Blocwerk web app. Used for health data upload and e
 First scaffold:
 
 - Onboarding and settings for the Blocwerk instance address. **Sign-in is not built yet.**
+- The web app's look: its colours, type and phone layout (see *Styling*).
 - LiDAR capture prototype: live mesh overlay, 4K video with per-frame data, share or Files export.
 - No upload to an instance yet, and no HealthKit.
+
+## Styling
+
+`BlocwerkCompanion/Theme` holds the web app's design tokens (colours for light and dark, type,
+spacing, radii, shadows) and the shared buttons and components. The bottom bar shows Capture, Scans
+and Settings; the web app's other items are listed in `AppTab` and hidden until their screens exist.
+The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font License 1.1, with
+their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.
+The app icon (with its dark and tinted variants) and the logo on the first screen are the web app's
+mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds the launch
+argument `-bwInitialTab scans` (or `settings`) picks the first tab.
 
 ## Requirements
 
@@ -50,7 +62,7 @@ Recording needs 3 GB of free space to start. It stops by itself below 500 MB fre
 
 Each recording is a folder in the app's Documents, visible in the Files app under
 *On My iPhone > Blocwerk > Scans*. It can also be shared as a zip from the capture screen or from
-*Settings > Captures*.
+the *Scans* tab.
 
 ```
 Scans/<scanId>/
