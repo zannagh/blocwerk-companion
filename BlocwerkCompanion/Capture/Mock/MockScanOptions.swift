@@ -11,6 +11,8 @@ struct MockScanOptions: Equatable, Sendable {
     var autoFinish = false
     /// Opens the export sheet on the summary.
     var openExport = false
+    /// Opens the recorder from the Wall scan tool at once.
+    var opensRecorder = false
     /// 1 is real time; larger runs the path faster.
     var speed: Double = 1
 
@@ -21,6 +23,7 @@ struct MockScanOptions: Equatable, Sendable {
         options.holdAt = hold > 0 ? Float(hold) : nil
         options.autoFinish = defaults.bool(forKey: "mockAutoFinish")
         options.openExport = defaults.bool(forKey: "mockOpenExport")
+        options.opensRecorder = defaults.bool(forKey: "mockOpenRecorder")
         let speed = defaults.double(forKey: "mockSpeed")
         options.speed = speed > 0 ? speed : 1
         return options
