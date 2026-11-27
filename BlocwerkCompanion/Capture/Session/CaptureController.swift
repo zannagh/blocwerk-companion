@@ -79,7 +79,8 @@ final class CaptureController {
             stats = try await recorder.finish()
             lastPackage = stats.frameCount > 0 ? recorder.directory : nil
         } catch {
-            errorMessage = "The recording could not be closed: \(error.localizedDescription)"
+            // Keep the first message: it names the cause if recording had already failed.
+            errorMessage = errorMessage ?? "The recording could not be closed: \(error.localizedDescription)"
         }
         lockWarning = nil
         self.recorder = nil
