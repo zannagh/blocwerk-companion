@@ -1,0 +1,305 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		B10C00000000000000000201 /* Blocwerk.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Blocwerk.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		B10C00000000000000000211 /* BlocwerkCompanionTests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = BlocwerkCompanionTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		B10C00000000000000000202 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000203 /* Signing.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Signing.xcconfig;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000204 /* ExportOptions.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = ExportOptions.plist;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000401 /* BlocwerkCompanion */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BlocwerkCompanion;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000411 /* BlocwerkCompanionTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BlocwerkCompanionTests;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000732 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B10C00000000000000000801 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10C00000000000000000701;
+			remoteInfo = BlocwerkCompanion;
+		};
+		B10C00000000000000000731 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10C00000000000000000701 /* BlocwerkCompanion */;
+			targetProxy = B10C00000000000000000732 /* PBXContainerItemProxy */;
+		};
+		B10C00000000000000000501 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000702 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000703 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000722 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000723 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000601 /* Main group */ = {
+			isa = PBXGroup;
+			children = (
+				B10C00000000000000000401 /* BlocwerkCompanion */,
+				B10C00000000000000000411 /* BlocwerkCompanionTests */,
+				B10C00000000000000000202 /* Info.plist */,
+				B10C00000000000000000203 /* Signing.xcconfig */,
+				B10C00000000000000000204 /* ExportOptions.plist */,
+				B10C00000000000000000602 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000602 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10C00000000000000000201 /* Blocwerk.app */,
+				B10C00000000000000000211 /* BlocwerkCompanionTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000701 /* BlocwerkCompanion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10C00000000000000000902;
+			buildPhases = (
+				B10C00000000000000000702,
+				B10C00000000000000000501,
+				B10C00000000000000000703,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B10C00000000000000000401,
+			);
+			name = BlocwerkCompanion;
+			productName = BlocwerkCompanion;
+			productReference = B10C00000000000000000201 /* Blocwerk.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B10C00000000000000000721 /* BlocwerkCompanionTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10C00000000000000000903;
+			buildPhases = (
+				B10C00000000000000000722,
+				B10C00000000000000000723,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10C00000000000000000731,
+			);
+			fileSystemSynchronizedGroups = (
+				B10C00000000000000000411,
+			);
+			name = BlocwerkCompanionTests;
+			productName = BlocwerkCompanionTests;
+			productReference = B10C00000000000000000211 /* BlocwerkCompanionTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B10C00000000000000000801 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = B10C00000000000000000901;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B10C00000000000000000601;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B10C00000000000000000602;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B10C00000000000000000701 /* BlocwerkCompanion */,
+				B10C00000000000000000721 /* BlocwerkCompanionTests */,
+			);
+		};
+		B10C00000000000000000911 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B10C00000000000000000912 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B10C00000000000000000913 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10C00000000000000000203 /* Signing.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_MODULE_NAME = Blocwerk;
+				PRODUCT_NAME = Blocwerk;
+			};
+			name = Debug;
+		};
+		B10C00000000000000000914 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10C00000000000000000203 /* Signing.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_MODULE_NAME = Blocwerk;
+				PRODUCT_NAME = Blocwerk;
+			};
+			name = Release;
+		};
+		B10C00000000000000000915 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.zannagh.blocwerk.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Blocwerk.app/Blocwerk";
+			};
+			name = Debug;
+		};
+		B10C00000000000000000916 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.zannagh.blocwerk.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Blocwerk.app/Blocwerk";
+			};
+			name = Release;
+		};
+		B10C00000000000000000901 /* Configurations of project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10C00000000000000000911,
+				B10C00000000000000000912,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10C00000000000000000902 /* Configurations of BlocwerkCompanion */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10C00000000000000000913,
+				B10C00000000000000000914,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10C00000000000000000903 /* Configurations of BlocwerkCompanionTests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10C00000000000000000915,
+				B10C00000000000000000916,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = B10C00000000000000000801 /* Project object */;
+}
