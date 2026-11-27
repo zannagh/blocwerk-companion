@@ -10,15 +10,10 @@ struct OverlayGeometry: Sendable {
     var normals: [SIMD3<Float>] = []
     var indices: [UInt32] = []
 
-    /// One entry per colour present; triangles without a surfel are left out.
-    static func make(
-        from triangles: [SurfaceTriangle], status: (SurfaceTriangle) -> CoverageStatus?
-    ) -> [OverlayGeometry] {
+    /// One entry per colour present.
+    static func make(pairs: [(SurfaceTriangle, CoverageStatus)]) -> [OverlayGeometry] {
         var groups = Dictionary(uniqueKeysWithValues: CoverageStatus.allCases.map { ($0, OverlayGeometry(status: $0)) })
-        for triangle in triangles {
-            guard let colour = status(triangle) else {
-                continue
-            }
+        for (triangle, colour) in pairs {
             groups[colour]?.add(triangle)
         }
         return CoverageStatus.allCases.compactMap { groups[$0] }.filter { !$0.indices.isEmpty }

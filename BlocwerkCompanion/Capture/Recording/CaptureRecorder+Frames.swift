@@ -21,7 +21,7 @@ extension CaptureRecorder {
         let entry = FrameEntry(
             t: sample.timestamp, segment: segmentID, pose: sample.pose,
             intrinsics: FrameIntrinsics(sample.intrinsics), tracking: sample.tracking,
-            camera: sample.camera)
+            camera: sample.camera?.sanitized)
         manifest.frames.append(entry)
         try? journal?.append(entry)
         if let depth {
@@ -56,12 +56,12 @@ extension CaptureRecorder {
             journal = try FrameJournal(url: package.url(FrameJournal.fileName))
             manifest.video = VideoFormat(
                 width: sample.image.width, height: sample.image.height, fps: framesPerSecond)
-            manifest.exposureLock = plan.cameraLock.map { ExposureLock($0, at: sample.timestamp) }
+            manifest.exposureLock = ExposureLock(lock(for: plan, sample), at: sample.timestamp)
         }
         let index = manifest.segments.count
         manifest.segments.append(CaptureSegment(
             id: index, startTime: sample.timestamp, endTime: sample.timestamp,
-            exposureLock: plan.cameraLock.map { ExposureLock($0, at: sample.timestamp, withFlags: true) }))
+            exposureLock: ExposureLock(lock(for: plan, sample), at: sample.timestamp, withFlags: true)))
         self.plan = nil
         let opened = try openPiece(segment: index, with: sample)
         // An early manifest lets an interrupted recording still explain itself. Later
@@ -80,5 +80,10 @@ extension CaptureRecorder {
         let opened = SegmentOutput(video: video, pieceStart: sample.timestamp, index: index)
         segment = opened
         return opened
+    }
+
+    /// The segment's lock, or the frame's settings marked as not locked: the server needs one.
+    private func lock(for plan: SegmentPlan, _ sample: FrameSample) -> CameraLockInfo {
+        plan.cameraLock ?? .unlocked(from: sample.camera)
     }
 }

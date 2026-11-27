@@ -1,15 +1,16 @@
 import Foundation
 import simd
 
-/// Picks the wall's main direction without asking: the largest vertical surface facing the
-/// camera. A tap can pick another one.
+/// Picks the wall's main direction without asking: the largest surface facing the camera that
+/// is no steeper than about 53° from vertical (steep overhangs count), its normal laid level.
+/// A tap can pick another one.
 enum ReferenceFinder {
     static let minimumArea: Float = 0.5
     private static let bucketDegrees: Float = 15
 
     static func find(in surfels: [SurfelKey: Surfel], camera: SIMD3<Float>) -> ReferencePlane? {
         var buckets: [Int: (area: Float, point: SIMD3<Float>, normal: SIMD3<Float>)] = [:]
-        for surfel in surfels.values where abs(surfel.normal.y) < 0.35 {
+        for surfel in surfels.values where abs(surfel.normal.y) < 0.8 {
             let toCamera = camera - surfel.centre
             let distance = simd_length(toCamera)
             guard distance < 5, simd_dot(toCamera / distance, surfel.normal) > 0.3 else {

@@ -1,33 +1,40 @@
 extension SurfelMap {
-    /// Totals over the surfels found so far.
+    /// Totals over the counted surfels found so far.
     var summary: CoverageSummary {
-        var summary = CoverageSummary(patchCount: surfels.count)
-        for surfel in surfels.values {
+        var summary = CoverageSummary(patchCount: counted.count)
+        for surfel in counted.compactMap({ surfels[$0] }) {
             let surfelViews = views[surfel.key] ?? SurfelViews()
             let status = status(of: surfel)
             summary.area[status, default: 0] += surfel.area
             for (name, bin) in ViewBins.named where surfelViews.bins.contains(bin) {
                 summary.binPatchCounts[name, default: 0] += 1
             }
-            if surfelViews.onlyMissesBelow(facesDown: surfel.facesDown, greenMillimetresPerPixel: greenMillimetresPerPixel) {
+            if !isRelaxed(surfel),
+               surfelViews.onlyMissesBelow(facesDown: surfel.facesDown, greenMillimetresPerPixel: greenThreshold(for: surfel)) {
                 summary.missingBelowCount += 1
             }
         }
         return summary
     }
 
-    /// The mesh coloured by the state of the surfel each triangle lies in.
-    func overlay() -> [OverlayGeometry] {
-        OverlayGeometry.make(from: triangles) { triangle in
-            surfels[SurfelKey((triangle.a + triangle.b + triangle.c) / 3)].map(status(of:))
+    /// The counted part of the mesh, coloured by surfel state, in chunks of about a metre.
+    func overlay() -> [OverlayChunk] {
+        OverlayChunk.make(from: triangles) { triangle in
+            let key = SurfelKey((triangle.a + triangle.b + triangle.c) / 3)
+            guard counted.contains(key), let surfel = surfels[key] else {
+                return nil
+            }
+            return status(of: surfel)
         }
     }
 
-    /// Every surfel on the reference plane's strip; empty without a reference.
-    var stripCells: [StripCell] {
+    /// The counted surfels drawn onto the reference plane, as a small image; nil without a
+    /// reference.
+    func strip() -> StripImage? {
         guard let reference else {
-            return []
+            return nil
         }
-        return surfels.values.map { StripCell(position: reference.project($0.centre), status: status(of: $0)) }
+        let cells = coloredSurfels.map { StripCell(position: reference.project($0.surfel.centre), status: $0.status) }
+        return StripImage(cells: cells)
     }
 }

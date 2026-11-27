@@ -14,7 +14,7 @@ final class CaptureController: CaptureDriving {
     var step = CaptureStep.ready
     var coverage = CoverageDisplay()
     /// The mesh coloured by coverage, rebuilt about once a second.
-    var overlay: [OverlayGeometry] = []
+    var overlay: [OverlayChunk] = []
     var overlayVersion = 0
     var hints: [CaptureHint] = []
     var stats = RecordingStats()
@@ -46,6 +46,8 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored var worldMap: ARWorldMap?
     /// The mesh when the last segment was paused, in the package's origin.
     @ObservationIgnored var pausedMesh: MeshSnapshot?
+    /// ARKit started its mesh over after a resume from the background.
+    @ObservationIgnored var meshRebuilt = false
 
     var notices: [String] {
         [errorMessage, lockWarning, thermal.warning, trackingHint].compactMap(\.self)

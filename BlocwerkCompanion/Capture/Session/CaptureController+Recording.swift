@@ -57,8 +57,10 @@ extension CaptureController {
         }
         stats = await recorder.stats
         worldMap = try? await session.currentWorldMap()
-        // The mesh in the package's origin, in case the origin is lost before finishing.
-        pausedMesh = await Self.meshSnapshot(MeshAnchors(session.currentFrame?.anchors ?? []), worldFrame: 0)
+        // The mesh in the package's origin, in case the origin is lost before finishing. After an
+        // earlier rebuild, the part from before it is kept too.
+        let snapshot = await Self.meshSnapshot(MeshAnchors(session.currentFrame?.anchors ?? []), worldFrame: 0)
+        pausedMesh = meshRebuilt ? (pausedMesh?.merged(with: snapshot) ?? snapshot) : snapshot
         isClosingSegment = false
     }
 
@@ -66,19 +68,22 @@ extension CaptureController {
         guard step == .recording || step == .paused, let recorder else {
             return
         }
-        // While paused the session may have lost the package's origin: then the mesh saved at
-        // the pause is the one that fits the package.
-        let current = step == .recording && worldFrame == packageWorldFrame && !isRelocalizing
+        // If the session lost the package's origin, only the mesh saved at the pause fits the
+        // package. After a resume from the background ARKit rebuilt its mesh: the part from
+        // before the pause is merged back in.
+        let keepsOrigin = worldFrame == packageWorldFrame && !isRelocalizing
         step = .finishing
         endFrameIntake()
-        let anchors = MeshAnchors(current ? session.currentFrame?.anchors ?? [] : [])
-        let saved = current ? nil : pausedMesh
+        let anchors = MeshAnchors(keepsOrigin ? session.currentFrame?.anchors ?? [] : [])
+        let saved = keepsOrigin ? (meshRebuilt ? pausedMesh : nil) : pausedMesh
+        let addsCurrent = keepsOrigin
         let summary = coverage.summary
         let reference = coverage.reference
         let closing = Task {
             await processor.stop()
             releaseCamera()
-            let mesh = if let saved { saved } else { await Self.meshSnapshot(anchors, worldFrame: 0) }
+            let current = addsCurrent ? await Self.meshSnapshot(anchors, worldFrame: 0) : MeshSnapshot()
+            let mesh = saved.map { $0.merged(with: current) } ?? current
             await recorder.setReferencePlane(reference)
             await recorder.setCoverage(CoverageReport(summary))
             return (try await recorder.finish(mesh: mesh), mesh.faceCount)
@@ -111,6 +116,7 @@ extension CaptureController {
         self.recorder = nil
         worldMap = nil
         pausedMesh = nil
+        meshRebuilt = false
         step = .finished
         refreshStorage()
     }

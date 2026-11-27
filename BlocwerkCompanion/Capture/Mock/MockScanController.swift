@@ -21,7 +21,7 @@ final class MockScanController: CaptureDriving {
 
     var step = CaptureStep.ready
     var coverage = CoverageDisplay()
-    var overlay: [OverlayGeometry] = []
+    var overlay: [OverlayChunk] = []
     var overlayVersion = 0
     var hints: [CaptureHint] = []
     var stats = RecordingStats()

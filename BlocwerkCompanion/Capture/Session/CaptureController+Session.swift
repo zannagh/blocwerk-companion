@@ -12,6 +12,9 @@ extension CaptureController {
             let configuration = CaptureConfiguration.make()
             configuration.initialWorldMap = worldMap
             session.run(configuration, options: [.resetTracking])
+            meshRebuilt = true
+            // Coverage keeps what was meshed before the pause until ARKit has it again.
+            processor.coverage.retain(pausedMesh)
             watchRelocalization()
         } else if step == .paused {
             isRelocalizing = true

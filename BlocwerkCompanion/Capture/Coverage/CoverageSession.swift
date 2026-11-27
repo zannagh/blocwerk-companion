@@ -25,24 +25,22 @@ struct CoverageSession: Sendable {
         map.greenMillimetresPerPixel = greenMillimetresPerPixel
     }
 
+    /// A mesh from before a pause, kept next to the current one after ARKit started over.
+    var retainedMesh: MeshSnapshot?
+
     mutating func setMesh(_ mesh: MeshSnapshot) {
-        map.setMesh(mesh)
+        map.setMesh(retainedMesh.map { $0.merged(with: mesh) } ?? mesh)
         version += 1
     }
 
-    /// The surface from triangles already without floor, for example after a reset.
-    mutating func setSurfaceTriangles(_ triangles: [SurfaceTriangle]) {
-        var mesh = MeshSnapshot()
-        for triangle in triangles {
-            mesh.append(vertices: [triangle.a, triangle.b, triangle.c], indices: [0, 1, 2], classifications: [0])
-        }
-        setMesh(mesh)
-    }
 
-    /// Starts over for a new capture: no views, a new reference.
+
+    /// Starts over for a new capture: no views, a new reference. The mesh stays.
     mutating func reset() {
         let threshold = map.greenMillimetresPerPixel
+        let mesh = map.mesh
         self = CoverageSession(greenMillimetresPerPixel: threshold)
+        map.setMesh(mesh)
     }
 
     /// Uses the surface at a tapped point as the reference. Returns false when nothing is there.
@@ -51,7 +49,7 @@ struct CoverageSession: Sendable {
         guard let plane = ReferenceFinder.plane(at: point, in: map.surfels) else {
             return false
         }
-        map.reference = plane
+        map.setReference(plane)
         referenceIsManual = true
         version += 1
         return true
@@ -88,7 +86,7 @@ struct CoverageSession: Sendable {
 
     func update(hints: [CaptureHint], includeOverlay: Bool = false) -> CoverageUpdate {
         let display = CoverageDisplay(
-            summary: map.summary, strip: map.stripCells, reference: map.reference,
+            summary: map.summary, strip: map.strip(), reference: map.reference,
             referenceIsManual: referenceIsManual, version: version)
         return CoverageUpdate(display: display, hints: hints, overlay: includeOverlay ? map.overlay() : nil)
     }
@@ -102,7 +100,7 @@ struct CoverageSession: Sendable {
             return
         }
         if let found = ReferenceFinder.find(in: map.surfels, camera: frame.camera.position), found != map.reference {
-            map.reference = found
+            map.setReference(found)
             version += 1
         }
     }
