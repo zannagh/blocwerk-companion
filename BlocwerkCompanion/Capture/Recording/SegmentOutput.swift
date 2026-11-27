@@ -1,8 +1,8 @@
-/// The open video of the segment being recorded.
+/// The open video piece of the segment being recorded.
 struct SegmentOutput {
     let video: VideoWriter
-    /// ARFrame timestamp of the segment's first video frame.
-    let startTime: Double
+    /// Session time of the piece's first frame.
+    let pieceStart: Double
     /// Index into the manifest's segments.
     let index: Int
 }

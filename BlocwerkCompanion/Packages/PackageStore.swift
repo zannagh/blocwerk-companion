@@ -38,11 +38,11 @@ struct PackageStore: Sendable {
             try? CaptureManifest.decoder().decode(CaptureManifest.self, from: $0)
         }
         // Only a completed package is sure not to change any more.
-        let isComplete = manifest?.complete ?? false
+        let isComplete = manifest?.isComplete ?? false
         let byteCount = isComplete ? sizes.size(of: url) { size(of: url) } : size(of: url)
         return CapturePackage(
             url: url, byteCount: byteCount,
-            startedAt: manifest?.startedAt, frameCount: manifest?.frameCount,
+            startedAt: manifest?.startedAt, frameCount: manifest?.frames.count,
             isComplete: isComplete)
     }
 

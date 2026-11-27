@@ -27,16 +27,13 @@ struct CaptureRecorderTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let (recorder, stats) = try await record(in: root)
 
-        let log = try String(contentsOf: recorder.directory.appending(path: "frames.jsonl"), encoding: .utf8)
-        let lines = try log.split(separator: "\n").map {
-            try JSONDecoder().decode(FrameRecord.self, from: Data($0.utf8))
-        }
+        let frames = try manifest(in: recorder.directory).frames
         let video = AVURLAsset(url: recorder.directory.appending(path: "video/seg0-000.mov"))
         let track = try #require(try await video.loadTracks(withMediaType: .video).first)
 
         #expect(stats.frameCount + stats.droppedFrameCount == 10)
-        #expect(lines.map(\.index) == Array(0..<stats.frameCount))
-        #expect(lines.first?.videoTime == 0)
+        #expect(frames.count == stats.frameCount)
+        #expect(frames.map(\.t) == frames.map(\.t).sorted())
         #expect(try sampleCount(of: track, in: video) == stats.frameCount)
         #expect(try await track.load(.naturalSize) == CGSize(width: 640, height: 480))
     }
@@ -49,10 +46,11 @@ struct CaptureRecorderTests {
         let manifest = try manifest(in: recorder.directory)
         let package = try #require(try PackageStore(root: root).packages().first)
 
-        #expect(manifest.complete)
-        #expect(manifest.frameCount == stats.frameCount)
-        #expect(manifest.depthFrameCount == stats.depthFrameCount)
-        #expect(manifest.files.count == 2 + 2 * stats.depthFrameCount)
+        #expect(manifest.isComplete)
+        #expect(manifest.frames.count == stats.frameCount)
+        #expect(manifest.depth.count == stats.depthFrameCount)
+        #expect(manifest.files.count == 1 + 2 * stats.depthFrameCount)
+        #expect(manifest.video == VideoFormat(width: 640, height: 480, fps: 30))
         #expect(package.isComplete && package.byteCount == stats.byteCount)
         for file in manifest.files {
             let data = try Data(contentsOf: recorder.directory.appending(path: file.name))
@@ -66,7 +64,7 @@ struct CaptureRecorderTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let recorder = CaptureRecorder(root: root, manifest: Fixtures.manifest())
         try await recorder.record(Fixtures.frame(at: 1, withDepth: true))
-        #expect(try manifest(in: recorder.directory).complete == false)
+        #expect(try manifest(in: recorder.directory).isComplete == false)
 
         _ = try await recorder.finish()
         try await recorder.record(Fixtures.frame(at: 2, withDepth: true))

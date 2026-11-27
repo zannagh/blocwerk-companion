@@ -80,11 +80,8 @@ struct WallBoxTests {
 
     @Test func recordsThreePointsForTheManifest() throws {
         let box = WallBox(floorStart: [-2, 0, -2], floorEnd: [2, 0, -2], height: 3, front: 1.2)
-        let record = WallBoxRecord(box, worldFrame: 0)
+        let points = box.manifestPoints
 
-        #expect(record.floorStart == [-2, 0, -2])
-        #expect(record.top == [-2, 3, -2])
-        #expect(record.normal == [0, 0, 1])
-        #expect(try #require(record.box) == box)
+        #expect(points == [[-2, 0, -2], [2, 0, -2], [-2, 3, -2]])
     }
 }

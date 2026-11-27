@@ -44,4 +44,46 @@ struct CoverageVisibilityTests {
         #expect(!seen(10, 300))
         #expect(!seen(400, 300))
     }
+
+    @Test func hintsFollowDistanceBlurLightAndOverhang() {
+        var summary = CoverageSummary(area: [.green: 0.5, .yellow: 0.5], patchCount: 100)
+        summary.missingBelowCount = 3
+        func hints(distance: Float?, blur: Float = 0, ambient: Double = 1000) -> [CaptureHint] {
+            CaptureGuidance.hints(for: GuidanceInput(
+                observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: distance),
+                blurPixels: blur, exposureDuration: 1.0 / 60, ambientIntensity: ambient, summary: summary))
+        }
+
+        #expect(hints(distance: 0.3) == [.stepBack, .aimUpIntoOverhang])
+        #expect(hints(distance: 2.5).first == .moveCloser)
+        #expect(hints(distance: nil).first == .pointAtWall)
+        #expect(hints(distance: 1, blur: 3, ambient: 100) == [.slower, .tooDark, .aimUpIntoOverhang])
+    }
+
+    @Test func blurGrowsWithTurningSpeed() {
+        let a = CoverageFixtures.camera(at: [0, 0, 0], lookingAt: [0, 0, -1])
+        let b = CoverageFixtures.camera(at: [0, 0, 0], lookingAt: [0.1, 0, -1])
+
+        let slow = MotionBlur.pixels(from: a, to: b, interval: 1, exposureDuration: 0.01, distance: 1.5)
+        let fast = MotionBlur.pixels(from: a, to: b, interval: 0.1, exposureDuration: 0.01, distance: 1.5)
+
+        #expect(slow < 1.5 && fast > 1.5)
+    }
+
+    @Test func coverageSessionCountsOnlyWhileRecording() {
+        var session = CoverageSession()
+        session.setBox(CoverageFixtures.box)
+        session.setSurface(CoverageFixtures.wallSamples())
+        let frame = CoverageFrame(
+            camera: CoverageFixtures.camera(at: [1, 0.5, -0.8], lookingAt: [1, 0.5, -2]),
+            timestamp: 1, depth: nil, exposureDuration: 0.01, ambientIntensity: 1000)
+
+        let idle = session.observe(frame)
+        session.isCounting = true
+        let counted = session.observe(frame)
+
+        #expect(idle.display.summary.area[.orange] == nil)
+        #expect((counted.display.summary.area[.orange] ?? 0) > 0)
+        #expect(counted.display.version > idle.display.version)
+    }
 }

@@ -68,3 +68,10 @@ struct WallBox: Codable, Equatable, Sendable {
         return box
     }
 }
+
+extension WallBox {
+    /// The manifest's `wallBox`: the two floor ends and the top above the first, in ARKit world.
+    var manifestPoints: [[Float]] {
+        [floorStart, floorEnd, top].map { [$0.x, $0.y, $0.z] }
+    }
+}

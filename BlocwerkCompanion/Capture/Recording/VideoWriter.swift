@@ -1,7 +1,10 @@
 import AVFoundation
 
-/// Encodes camera frames to HEVC. Not Sendable: owned by the recorder actor.
-final class VideoWriter {
+/// Encodes camera frames to HEVC.
+///
+/// `@unchecked Sendable`: it has one user at a time. The recorder actor appends frames, then
+/// hands a finished piece to a task that only closes it and never touches it again.
+final class VideoWriter: @unchecked Sendable {
     /// Bits per second at 4K; the video is the only source of imagery.
     static let bitRate = 30_000_000
 
