@@ -17,9 +17,17 @@ enum HintNeed: Equatable, Hashable, Sendable {
     }
 
     /// The first thing a surfel lacks for green.
-    init?(views: SurfelViews, facesDown: Bool, greenMillimetresPerPixel: Float) {
+    init?(views: SurfelViews, facesDown: Bool, greenMillimetresPerPixel: Float, isConfined: Bool = false) {
         guard let sharpest = views.bestMillimetresPerPixel else {
             self = .notSeen
+            return
+        }
+        if isConfined {
+            // No room for a frontal view: only detail is asked for.
+            guard sharpest > greenMillimetresPerPixel else {
+                return nil
+            }
+            self = .closer
             return
         }
         if !views.bins.contains(.frontal) {

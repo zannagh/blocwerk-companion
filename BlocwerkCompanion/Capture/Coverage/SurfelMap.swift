@@ -9,6 +9,9 @@ struct SurfelMap: Equatable, Sendable {
     private(set) var views: [SurfelKey: SurfelViews] = [:]
     /// The mesh without floor faces, for colouring it.
     private(set) var triangles: [SurfaceTriangle] = []
+    /// Surfels with surface in front of them closer than the shortest counting distance, like
+    /// the walls of a narrow alcove: a frontal view is impossible there.
+    private(set) var confined: Set<SurfelKey> = []
     var reference: ReferencePlane?
     var greenMillimetresPerPixel = CoverageRules.greenMillimetresPerPixel
 
@@ -20,6 +23,7 @@ struct SurfelMap: Equatable, Sendable {
 
     mutating func setSurface(_ samples: [SurfaceSample]) {
         surfels = SurfelBuilder.surfels(from: samples)
+        confined = ConfinedSurfels.find(in: surfels)
     }
 
     /// Looks at the surface through one frame and keeps what is new: a direction not seen
@@ -58,7 +62,8 @@ struct SurfelMap: Equatable, Sendable {
 
     func status(of surfel: Surfel) -> CoverageStatus {
         (views[surfel.key] ?? SurfelViews()).status(
-            facesDown: surfel.facesDown, greenMillimetresPerPixel: greenMillimetresPerPixel)
+            facesDown: surfel.facesDown, greenMillimetresPerPixel: greenMillimetresPerPixel,
+            isConfined: confined.contains(surfel.key))
     }
 
     var coloredSurfels: [ColoredSurfel] {

@@ -14,9 +14,17 @@ struct SurfelViews: Equatable, Sendable {
         return self != before
     }
 
-    func status(facesDown: Bool, greenMillimetresPerPixel: Float = CoverageRules.greenMillimetresPerPixel) -> CoverageStatus {
+    /// - Parameter isConfined: there is no room in front for a frontal view; then a sharp
+    ///   enough view from any direction is enough.
+    func status(
+        facesDown: Bool, greenMillimetresPerPixel: Float = CoverageRules.greenMillimetresPerPixel,
+        isConfined: Bool = false
+    ) -> CoverageStatus {
         guard let sharpest = bestMillimetresPerPixel else {
             return .red
+        }
+        if isConfined {
+            return sharpest <= greenMillimetresPerPixel ? .green : .yellow
         }
         let directions = bins.subtracting(.lookingUp).rawValue.nonzeroBitCount
         if directions <= 1, !bins.contains(.frontal) {
