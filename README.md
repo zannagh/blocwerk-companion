@@ -17,7 +17,9 @@ First scaffold:
 spacing, radii, shadows) and the shared buttons and components. The bottom bar shows Capture, Scans
 and Settings; the web app's other items are listed in `AppTab` and hidden until their screens exist.
 The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font License 1.1, with
-their licences in `Theme/Fonts` and under *Settings > Acknowledgements*. In debug builds the launch
+their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.
+The app icon (with its dark and tinted variants) and the logo on the first screen are the web app's
+mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds the launch
 argument `-bwInitialTab scans` (or `settings`) picks the first tab.
 
 ## Requirements
