@@ -6,7 +6,7 @@ struct BWTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(AppTab.visible, id: \.self) { tab in
+            ForEach(AppTab.allCases, id: \.self) { tab in
                 BWTabBarItem(tab: tab, isSelected: tab == selection) {
                     selection = tab
                 }

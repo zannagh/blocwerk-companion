@@ -11,7 +11,7 @@ struct PackageListView: View {
         // A list, for swipe to delete, styled as the web app's rows.
         List {
             Group {
-                BWPageTitle("Scans")
+                BWBackTitle(title: "Saved scans")
                     .padding(.top, BWSpace.l)
                     .padding(.bottom, BWSpace.m)
                 if let errorMessage {
@@ -41,7 +41,7 @@ struct PackageListView: View {
                 .frame(maxWidth: .infinity)
                 .padding(48)
         } else if packages.isEmpty && errorMessage == nil {
-            BWEmptyState(message: "No captures yet. Recordings from the Capture tab show up here.")
+            BWEmptyState(message: "No captures yet. Recordings from Tools > Wall scan show up here.")
         }
     }
 
