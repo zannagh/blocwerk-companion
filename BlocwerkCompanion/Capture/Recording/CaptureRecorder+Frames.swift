@@ -56,7 +56,8 @@ extension CaptureRecorder {
             journal = try FrameJournal(url: package.url(FrameJournal.fileName))
             manifest.video = VideoFormat(
                 width: sample.image.width, height: sample.image.height, fps: framesPerSecond)
-            manifest.exposureLock = ExposureLock(lock(for: plan, sample), at: sample.timestamp)
+            // With the flags: a lock that failed must not read as locked.
+            manifest.exposureLock = ExposureLock(lock(for: plan, sample), at: sample.timestamp, withFlags: true)
         }
         let index = manifest.segments.count
         manifest.segments.append(CaptureSegment(
