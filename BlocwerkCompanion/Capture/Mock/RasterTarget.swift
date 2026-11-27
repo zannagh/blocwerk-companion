@@ -24,9 +24,10 @@ struct RasterTarget {
 
     /// Fills one projected triangle (screen x, y, 1/depth per corner).
     mutating func fill(
-        _ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>,
+        _ va: RasterVertex, _ vb: RasterVertex, _ vc: RasterVertex,
         shade: RasterShade, lens: RasterLens, camera: CoverageCamera
     ) {
+        let (a, b, c) = (va.screen, vb.screen, vc.screen)
         let area = edge(a, b, c)
         guard abs(area) > 1e-6 else {
             return
@@ -54,7 +55,13 @@ struct RasterTarget {
                 }
                 inverseDepth[index] = inverse
                 if shaded {
-                    pixels[index] = color(shade, x: p.x, y: p.y, depth: 1 / inverse, lens: lens, camera: camera)
+                    if let texture = shade.texture {
+                        // Perspective-correct: interpolate uv / depth, then divide.
+                        let uv = (va.uv * (w0 * a.z) + vb.uv * (w1 * b.z) + vc.uv * (w2 * c.z)) / inverse
+                        pixels[index] = texture.sample(uv)
+                    } else {
+                        pixels[index] = color(shade, x: p.x, y: p.y, depth: 1 / inverse, lens: lens, camera: camera)
+                    }
                 }
             }
         }

@@ -18,7 +18,13 @@ struct MockCameraPath: Sendable {
         Double(index) / framesPerSecond
     }
 
-    /// Camera-to-world at `time` seconds; clamped to the path.
+    /// The pose ARKit reports for an upright phone: the sensor lies sideways, so its x axis
+    /// points down the screen and its y axis to the right. The image stays landscape.
+    static func sensorPose(_ upright: simd_float4x4) -> simd_float4x4 {
+        upright * simd_float4x4(simd_quatf(angle: -.pi / 2, axis: [0, 0, 1]))
+    }
+
+    /// Camera-to-world at `time` seconds for an upright view (the screen); clamped to the path.
     func pose(at time: Double) -> simd_float4x4 {
         var remaining = max(time, 0)
         for leg in legs {

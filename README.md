@@ -87,6 +87,16 @@ geometry, exact poses and intrinsics, the revealed mesh and a plausible exposure
 test the server upload. In debug builds on a LiDAR iPhone the capture screen has a *Mock scan*
 button; in release builds it appears once *Profile > Settings > Developer > Mock scan* is on.
 
+**A real wall model** can replace the synthetic wall: *Developer > Mock scene > Wall model*, with
+the model folder given by `-mockModelPath <folder>` or `BLOCWERK_MOCK_MODEL`. The folder holds a
+Blocwerk export: `model.json` (the wall-geometry model row; facet planes in millimetres, z up),
+`textures.json` (facet textures with their facet-plane bounds) and `files/` (the JPEG textures
+and PNG masks). Each textured facet is cut into 10 cm cells where its mask has surface and shown
+with its texture; the camera path is planned from the facets (a wide pass, rows straight on and
+turned, close-ups, the phone between 0.25 and 2.4 m) and filmed in portrait like a hand-held
+capture: the recorded pose is the sensor's, the video stays landscape. **Model files never go
+into the repository.**
+
 Launch arguments script it, for example for screenshots (with a debug build):
 
 ```sh
