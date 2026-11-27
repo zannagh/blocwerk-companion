@@ -8,8 +8,10 @@ struct BWButtonState: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .offset(y: isPressed ? 1 : 0)
-            .saturation(isEnabled ? 1 : 0.5)
+            .grayscale(isEnabled ? 0 : 0.5)
+            // Fade the button as one layer, not its fill and label separately.
+            .compositingGroup()
             .opacity(isEnabled ? 1 : 0.45)
+            .offset(y: isPressed ? 1 : 0)
     }
 }

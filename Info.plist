@@ -17,7 +17,6 @@
   <key>UIRequiredDeviceCapabilities</key>
   <array>
     <string>arm64</string>
-    <string>arkit</string>
   </array>
   <key>UILaunchScreen</key><dict/>
   <!-- Bundled under the SIL Open Font License; the licence texts ship next to the files. -->
