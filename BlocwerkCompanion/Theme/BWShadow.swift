@@ -36,6 +36,8 @@ enum BWShadow {
 
 extension View {
     func bwShadow(_ shadow: BWShadow) -> some View {
-        self.shadow(color: shadow.color, radius: shadow.radius, y: shadow.offset)
+        // Composited first, so the box casts the shadow and not each text inside it.
+        compositingGroup()
+            .shadow(color: shadow.color, radius: shadow.radius, y: shadow.offset)
     }
 }
