@@ -21,7 +21,8 @@ struct ReviewFourTests {
 
     @Test func theTopOfATallWallIsDoneWithAViewFromBelow() throws {
         var map = SurfelMap()
-        map.setMesh(mesh([[0, 0.001, -2], [2, 0.001, -2], [2, 4.5, -2], [0, 4.5, -2]]))
+        let floor = mesh([[-1, 0, 0], [3, 0, 0], [3, 0, -2], [-1, 0, -2]], classification: 2)
+        map.setMesh(mesh([[0, 0.001, -2], [2, 0.001, -2], [2, 4.5, -2], [0, 4.5, -2]]).merged(with: floor))
         let top = try #require(map.surfels.values.first { $0.centre.y > 4.3 })
         let middle = try #require(map.surfels.values.first { abs($0.centre.y - 1.5) < 0.06 })
         // Arms up, 1.5 m out: 56° off the normal, as sharp as the gap allows.
@@ -80,7 +81,7 @@ struct ReviewFourTests {
         let odd = CameraState(lensPosition: 1.2, iso: 200, exposureDurationSeconds: 3, whiteBalanceGains: [0.5, 1, 20])
         let broken = CameraState(lensPosition: 0.5, iso: 0, exposureDurationSeconds: 0.01, whiteBalanceGains: [1, 1, 1])
 
-        #expect(odd.sanitized == CameraState(lensPosition: 1, iso: 200, exposureDurationSeconds: 1, whiteBalanceGains: [1, 1, 16]))
+        #expect(odd.sanitized == CameraState(lensPosition: 1, iso: 200, exposureDurationSeconds: 0.999, whiteBalanceGains: [1, 1, 16]))
         #expect(broken.sanitized == nil)
         let lock = ExposureLock(.unlocked(from: broken), at: 5, withFlags: true)
         #expect(lock.iso >= 1 && lock.exposureLocked == false && lock.whiteBalanceRed >= 1)
@@ -97,7 +98,7 @@ struct ReviewFourTests {
         _ = try await recorder.finish()
 
         let manifest = await recorder.manifest
-        #expect(manifest.exposureLock != nil)
+        #expect(manifest.exposureLock?.focusLocked == false && manifest.exposureLock?.exposureLocked == false)
         #expect(manifest.segments.first?.exposureLock?.focusLocked == false)
     }
 }

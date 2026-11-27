@@ -52,7 +52,14 @@ final class CaptureSceneOverlay {
             let fingerprint = chunk.fingerprint
             let groups = chunk.groups
             Task { [weak self] in
-                let models = await Self.models(groups)
+                // MeshResource's async initialiser does its work off the main actor; only the
+                // Sendable vertex data and the finished resource pass through here.
+                var models: [(MeshResource, CoverageStatus)] = []
+                for group in groups {
+                    if let mesh = try? await MeshResource(from: [PatchMeshBuilder.descriptor(for: group)]) {
+                        models.append((mesh, group.status))
+                    }
+                }
                 guard let self, self.chunks[chunk.id]?.fingerprint == fingerprint else {
                     return
                 }
@@ -62,17 +69,6 @@ final class CaptureSceneOverlay {
                 }
             }
         }
-    }
-
-    /// Builds the meshes away from the main actor.
-    nonisolated private static func models(_ groups: [OverlayGeometry]) async -> [(MeshResource, CoverageStatus)] {
-        var models: [(MeshResource, CoverageStatus)] = []
-        for group in groups {
-            if let mesh = try? await MeshResource(from: [PatchMeshBuilder.descriptor(for: group)]) {
-                models.append((mesh, group.status))
-            }
-        }
-        return models
     }
 
     private static func material(_ status: CoverageStatus) -> UnlitMaterial {
