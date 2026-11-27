@@ -58,5 +58,10 @@ struct ReferenceAndHintTests {
         #expect(HintDirection(of: [0, 0, -2], from: camera) == .ahead)
         #expect(HintDirection(of: [-1, 0, -1], from: camera) == .left)
         #expect(HintDirection(of: [0, 1, -1], from: camera) == .up)
+        // An upright phone: ARKit's camera x axis points down the screen.
+        var portrait = camera
+        portrait.transform = camera.transform * simd_float4x4(simd_quatf(angle: -.pi / 2, axis: [0, 0, 1]))
+        #expect(HintDirection(of: [0, 1, -1], from: portrait) == .up)
+        #expect(HintDirection(of: [1, 0, -1], from: portrait) == .right)
     }
 }

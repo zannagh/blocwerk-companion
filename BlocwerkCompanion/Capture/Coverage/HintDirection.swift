@@ -8,12 +8,18 @@ enum HintDirection: Equatable, Hashable, Sendable {
     case up
     case down
 
-    /// Within about 15° of the viewing direction counts as ahead.
+    /// Within about 15° of the viewing direction counts as ahead. Left, right, up and down are
+    /// judged against gravity around the viewing direction, not the camera's own axes: ARKit's
+    /// camera axes follow the sensor, which lies sideways when the phone is held upright.
     init(of point: SIMD3<Float>, from camera: CoverageCamera) {
-        let local = camera.transform.inverse * SIMD4<Float>(point, 1)
-        let forward = -local.z
-        let sideways = local.x
-        let upwards = local.y
+        let look = camera.forward
+        var right = simd_cross(look, SIMD3<Float>(0, 1, 0))
+        right = simd_length(right) > 1e-3 ? simd_normalize(right) : SIMD3<Float>(1, 0, 0)
+        let up = simd_cross(right, look)
+        let offset = point - camera.position
+        let forward = simd_dot(offset, look)
+        let sideways = simd_dot(offset, right)
+        let upwards = simd_dot(offset, up)
         if forward > 0, max(abs(sideways), abs(upwards)) < forward * 0.27 {
             self = .ahead
         } else if abs(sideways) >= abs(upwards) {
