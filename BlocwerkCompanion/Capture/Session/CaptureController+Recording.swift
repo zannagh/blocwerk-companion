@@ -15,7 +15,7 @@ extension CaptureController {
         firstWallBox = WallBoxRecord(box, worldFrame: 0)
         let manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         let recorder = CaptureRecorder(
-            root: PackageStore.defaultRoot, manifest: manifest, firstSegment: lockedSegment())
+            root: PackageStore.defaultRoot, manifest: manifest, firstSegment: runLocked())
         self.recorder = recorder
         stats = RecordingStats()
         result = nil
@@ -28,8 +28,9 @@ extension CaptureController {
             return
         }
         errorMessage = nil
+        let plan = runLocked()
         Task {
-            await recorder.resume(lockedSegment())
+            await recorder.resume(plan)
             beginSegment(with: recorder)
         }
     }
@@ -56,6 +57,8 @@ extension CaptureController {
         }
         stats = await recorder.stats
         worldMap = try? await session.currentWorldMap()
+        // The mesh in the package's origin, in case the origin is lost before finishing.
+        pausedMesh = await Self.meshSnapshot(MeshAnchors(session.currentFrame?.anchors ?? []), worldFrame: 0)
         isClosingSegment = false
     }
 
@@ -65,14 +68,17 @@ extension CaptureController {
         }
         step = .finishing
         endFrameIntake()
-        let anchors = MeshAnchors(session.currentFrame?.anchors ?? [])
-        let meshFrame = worldFrame - packageWorldFrame
+        // While paused the session may have lost the package's origin: then the mesh saved at
+        // the pause is the one that fits the package.
+        let current = step == .recording && worldFrame == packageWorldFrame && !isRelocalizing
+        let anchors = MeshAnchors(current ? session.currentFrame?.anchors ?? [] : [])
+        let saved = current ? nil : pausedMesh
         let summary = coverage.summary
         let wallBoxRecord = firstWallBox
         let closing = Task {
             await processor.stop()
             releaseCamera()
-            let mesh = await Self.meshSnapshot(anchors, worldFrame: meshFrame)
+            let mesh = if let saved { saved } else { await Self.meshSnapshot(anchors, worldFrame: 0) }
             await recorder.setWallBox(wallBoxRecord)
             await recorder.setCoverage(CoverageRecord(summary))
             return try await recorder.finish(mesh: mesh)
@@ -103,24 +109,25 @@ extension CaptureController {
         lockWarning = nil
         self.recorder = nil
         worldMap = nil
+        pausedMesh = nil
         step = .finished
         refreshStorage()
     }
 
     private func beginSegment(with recorder: CaptureRecorder) {
-        // Before the lock: with autofocus on, ARKit would keep moving the lens.
-        session.run(CaptureConfiguration.make(autoFocus: false))
         step = .recording
         processor.start(recorder)
         processor.coverage.setCounting(true)
         watchLimits()
     }
 
-    /// Locks the camera for the next segment and says what could be locked.
-    private func lockedSegment() -> SegmentPlan {
+    /// Turns autofocus off, then locks the camera for the next segment and says what could be
+    /// locked. The run comes first: with autofocus on, ARKit would keep moving the lens.
+    private func runLocked() -> SegmentPlan {
+        session.run(CaptureConfiguration.make(autoFocus: false))
         let lock = cameraLock.lock()
         lockWarning = lock?.isFullyLocked == true ? nil : "The camera settings could not all be locked."
-        return SegmentPlan(worldFrame: worldFrame - packageWorldFrame, cameraLock: lock)
+        return SegmentPlan(worldFrame: 0, cameraLock: lock)
     }
 
     private func endFrameIntake() {
@@ -136,7 +143,7 @@ extension CaptureController {
     }
 
     @concurrent
-    private static func meshSnapshot(_ anchors: MeshAnchors, worldFrame: Int) async -> MeshSnapshot {
+    static func meshSnapshot(_ anchors: MeshAnchors, worldFrame: Int) async -> MeshSnapshot {
         ARMeshExtractor.snapshot(of: anchors.anchors, worldFrame: worldFrame)
     }
 }
