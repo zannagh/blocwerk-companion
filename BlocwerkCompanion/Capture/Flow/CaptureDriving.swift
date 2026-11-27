@@ -15,6 +15,8 @@ protocol CaptureDriving: AnyObject {
     var canRecord: Bool { get }
     /// Shown on the screen when the capture is not a real one.
     var isMock: Bool { get }
+    /// What a mock scan films, for its badge; nil for a real capture.
+    var mockSceneTitle: String? { get }
 
     func perform(_ action: CaptureAction)
 }

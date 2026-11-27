@@ -12,6 +12,10 @@ final class MockScanController: CaptureDriving {
     nonisolated static let greenMillimetresPerPixel = CoverageRules.greenMillimetresPerPixel * 3
 
     let isMock = true
+
+    var mockSceneTitle: String? {
+        scene.title
+    }
     let scene: any MockScene
     let options: MockScanOptions
 
