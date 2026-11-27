@@ -37,6 +37,12 @@
 			path = ExportOptions.plist;
 			sourceTree = "<group>";
 		};
+		B10C00000000000000000205 /* BlocwerkCompanion.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = BlocwerkCompanion.entitlements;
+			sourceTree = "<group>";
+		};
 		B10C00000000000000000401 /* BlocwerkCompanion */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BlocwerkCompanion;
@@ -102,6 +108,7 @@
 				B10C00000000000000000202 /* Info.plist */,
 				B10C00000000000000000203 /* Signing.xcconfig */,
 				B10C00000000000000000204 /* ExportOptions.plist */,
+				B10C00000000000000000205 /* BlocwerkCompanion.entitlements */,
 				B10C00000000000000000602 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -230,6 +237,7 @@
 			baseConfigurationReference = B10C00000000000000000203 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = BlocwerkCompanion.entitlements;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -243,6 +251,7 @@
 			baseConfigurationReference = B10C00000000000000000203 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = BlocwerkCompanion.entitlements;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
