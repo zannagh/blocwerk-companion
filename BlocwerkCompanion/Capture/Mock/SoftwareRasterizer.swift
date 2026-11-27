@@ -8,6 +8,7 @@ struct SoftwareRasterizer {
     private static let light = simd_normalize(SIMD3<Float>(0.3, 0.8, 0.6))
 
     let triangles: [ColoredTriangle]
+    var textures: [ModelTexture] = []
 
     /// Renders at `width` × `height`, keeping the camera's horizontal field of view. Another
     /// aspect ratio adds or cuts rows top and bottom, like ARKit's 4:3 depth for 16:9 video.
@@ -17,16 +18,20 @@ struct SoftwareRasterizer {
         var target = RasterTarget(width: width, height: height, shaded: shaded, background: Self.background)
         let view = camera.transform.inverse
         for item in triangles {
-            let corners = [item.triangle.a, item.triangle.b, item.triangle.c].map {
-                let local = view * SIMD4<Float>($0, 1)
-                return ClipVertex(position: SIMD3(local.x, local.y, local.z))
+            let uvs = item.texture.map { [$0.a, $0.b, $0.c] } ?? [.zero, .zero, .zero]
+            let corners = zip([item.triangle.a, item.triangle.b, item.triangle.c], uvs).map { point, uv in
+                let local = view * SIMD4<Float>(point, 1)
+                return ClipVertex(position: SIMD3(local.x, local.y, local.z), uv: uv)
             }
             let polygon = clip(corners)
             guard polygon.count >= 3 else {
                 continue
             }
-            let shade = shaded ? Self.shade(item) : RasterShade(base: .zero, pattern: nil)
-            let projected = polygon.map { lens.project($0.position) }
+            var shade = shaded ? Self.shade(item) : RasterShade(base: .zero, pattern: nil)
+            if shaded, let ref = item.texture, ref.index < textures.count {
+                shade.texture = textures[ref.index]
+            }
+            let projected = polygon.map { RasterVertex(screen: lens.project($0.position), uv: $0.uv) }
             for index in 1..<(projected.count - 1) {
                 target.fill(projected[0], projected[index], projected[index + 1], shade: shade, lens: lens, camera: camera)
             }

@@ -9,4 +9,6 @@ struct ColoredTriangle: Equatable, Sendable {
     var isPlywood = false
     /// Floor and mats are drawn, but are not wall.
     var isWall = true
+    /// Takes its colour from a texture of the scene instead.
+    var texture: TextureRef?
 }

@@ -9,6 +9,8 @@ protocol MockScene: Sendable {
     /// The scene's surfaces with colours; `isWall == false` marks floor.
     var triangles: [ColoredTriangle] { get }
     var path: MockCameraPath { get }
+    /// The textures the triangles refer to; none for a plain-coloured scene.
+    var textures: [ModelTexture] { get }
     /// Where the camera waits before recording.
     var overview: simd_float4x4 { get }
 
@@ -17,6 +19,10 @@ protocol MockScene: Sendable {
 }
 
 extension MockScene {
+    var textures: [ModelTexture] {
+        []
+    }
+
     /// The nearest surface point along a ray, for taps on the mock view.
     func raycast(_ ray: Ray) -> SIMD3<Float>? {
         var nearest: Float = .infinity

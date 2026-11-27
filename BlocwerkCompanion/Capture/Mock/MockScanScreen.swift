@@ -1,20 +1,28 @@
 import SwiftUI
 
-/// The capture screen over a synthetic wall: for the simulator, demos and screenshots.
+/// The capture screen over a mock scene (the synthetic wall or a loaded wall model): for the
+/// simulator, demos and screenshots.
 struct MockScanScreen: View {
-    /// Nil when the mock is the capture tab itself (simulator).
+    /// Nil when the mock is the capture screen itself (simulator).
     var onClose: (() -> Void)?
 
-    @State private var controller = MockScanController(options: .from())
+    @State private var controller: MockScanController?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            MockSceneView(controller: controller)
-                .ignoresSafeArea()
-            CaptureFlowOverlay(driver: controller)
+            if let controller {
+                MockSceneView(controller: controller)
+                    .ignoresSafeArea()
+                CaptureFlowOverlay(driver: controller)
+                    .task { await controller.start() }
+            } else {
+                ProgressView("Loading the scene…")
+                    .bwFont(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             if let onClose {
                 Button("Close", systemImage: "xmark.circle.fill") {
-                    controller.stop()
+                    controller?.stop()
                     onClose()
                 }
                 .labelStyle(.iconOnly)
@@ -23,7 +31,15 @@ struct MockScanScreen: View {
                 .padding(BWSpace.xxl)
             }
         }
-        .task { await controller.start() }
-        .onDisappear { controller.stop() }
+        .task {
+            guard controller == nil else {
+                return
+            }
+            let (scene, problem) = await MockSceneChoice.load()
+            let loaded = MockScanController(scene: scene, options: .from())
+            loaded.errorMessage = problem
+            controller = loaded
+        }
+        .onDisappear { controller?.stop() }
     }
 }
