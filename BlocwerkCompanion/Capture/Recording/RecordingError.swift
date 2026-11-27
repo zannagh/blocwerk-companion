@@ -4,12 +4,14 @@ enum RecordingError: LocalizedError {
     case videoFailed(String)
     case depthEncodingFailed
     case outOfTimeToClose
+    case paused
 
     var errorDescription: String? {
         switch self {
         case .videoFailed(let reason): "The video could not be written. \(reason)"
         case .depthEncodingFailed: "The depth data could not be encoded."
         case .outOfTimeToClose: "iOS ran out of background time before the recording was closed."
+        case .paused: "The recording is paused."
         }
     }
 }

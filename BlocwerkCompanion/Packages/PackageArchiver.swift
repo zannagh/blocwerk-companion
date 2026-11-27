@@ -1,28 +1,51 @@
 import Foundation
 
+/// Exports a package directory as one `.bwscan` file: a stored (uncompressed) zip with the
+/// manifest first.
 enum PackageArchiver {
-    /// Zips a package directory into the temporary directory, off the main actor.
+    static let fileExtension = "bwscan"
+
+    static func archiveURL(for package: URL) -> URL {
+        URL.temporaryDirectory.appending(path: package.lastPathComponent + "." + fileExtension)
+    }
+
+    /// Writes the archive into the temporary directory, off the main actor.
     @concurrent
-    static func zip(_ package: URL) async throws -> URL {
-        let target = URL.temporaryDirectory.appending(path: package.lastPathComponent + ".zip")
-        var coordinationError: NSError?
-        var copyError: (any Error)?
-        // Reading a directory "for uploading" makes the system hand out a zip of it.
-        NSFileCoordinator().coordinate(
-            readingItemAt: package, options: .forUploading, error: &coordinationError
-        ) { archive in
-            do {
-                if FileManager.default.fileExists(atPath: target.path) {
-                    try FileManager.default.removeItem(at: target)
-                }
-                try FileManager.default.copyItem(at: archive, to: target)
-            } catch {
-                copyError = error
-            }
+    static func archive(_ package: URL) async throws -> URL {
+        let target = archiveURL(for: package)
+        if FileManager.default.fileExists(atPath: target.path) {
+            try FileManager.default.removeItem(at: target)
         }
-        if let error = coordinationError ?? copyError {
+        do {
+            let writer = try StoredZipWriter(url: target)
+            for name in try entryNames(in: package) {
+                try writer.add(file: package.appending(path: name), as: name)
+            }
+            try writer.close()
+        } catch {
+            try? FileManager.default.removeItem(at: target)
             throw error
         }
         return target
+    }
+
+    /// Paths inside the package, manifest first, then sorted.
+    static func entryNames(in package: URL) throws -> [String] {
+        let root = package.standardizedFileURL.path + "/"
+        guard let enumerator = FileManager.default.enumerator(
+            at: package, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+        else {
+            return []
+        }
+        var names: [String] = []
+        while let file = enumerator.nextObject() as? URL {
+            guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                continue
+            }
+            names.append(String(file.standardizedFileURL.path.dropFirst(root.count)))
+        }
+        return names.sorted { lhs, rhs in
+            (lhs == CaptureManifest.fileName ? 0 : 1, lhs) < (rhs == CaptureManifest.fileName ? 0 : 1, rhs)
+        }
     }
 }

@@ -64,11 +64,12 @@ final class CaptureController {
         }
         // Before the lock: with autofocus on, ARKit would keep moving the lens.
         session.run(CaptureConfiguration.make(autoFocus: false))
-        var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
-        manifest.cameraLock = cameraLock.lock()
-        lockWarning = manifest.cameraLock?.isFullyLocked == true
-            ? nil : "The camera settings could not all be locked."
-        let recorder = CaptureRecorder(root: PackageStore.defaultRoot, manifest: manifest)
+        let manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
+        let lock = cameraLock.lock()
+        lockWarning = lock?.isFullyLocked == true ? nil : "The camera settings could not all be locked."
+        let recorder = CaptureRecorder(
+            root: PackageStore.defaultRoot, manifest: manifest,
+            firstSegment: SegmentPlan(worldFrame: 0, cameraLock: lock))
         self.recorder = recorder
         stats = RecordingStats()
         lastPackage = nil
@@ -84,10 +85,11 @@ final class CaptureController {
         }
         phase = .finishing
         limitWatch?.cancel()
+        let anchors = MeshAnchors(session.currentFrame?.anchors ?? [])
         let closing = Task {
             await processor.stop()
             releaseCamera()
-            return try await recorder.finish()
+            return try await recorder.finish(mesh: await Self.meshSnapshot(anchors))
         }
         // Closing must also finish when the app is going to the background. If iOS runs out of
         // patience, cancelling skips the hashing and the package is saved as incomplete.
@@ -105,6 +107,12 @@ final class CaptureController {
         self.recorder = nil
         phase = .idle
         refreshStorage(elapsed: 0)
+    }
+
+    /// The ARKit mesh at the end of the recording, in the recording's world frame.
+    @concurrent
+    private static func meshSnapshot(_ anchors: MeshAnchors) async -> MeshSnapshot {
+        ARMeshExtractor.snapshot(of: anchors.anchors, worldFrame: 0)
     }
 
     private func releaseCamera() {

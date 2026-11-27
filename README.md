@@ -8,7 +8,7 @@ First scaffold:
 
 - Onboarding and settings for the Blocwerk instance address. **Sign-in is not built yet.**
 - The web app's look: its colours, type and phone layout (see *Styling*).
-- LiDAR capture prototype: live mesh overlay, 4K video with per-frame data, share or Files export.
+- LiDAR capture: 4K video with per-frame data, depth and the ARKit mesh, exported as one `.bwscan` file.
 - No upload to an instance yet, and no HealthKit.
 
 ## Styling
@@ -49,41 +49,51 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 2. Connect a LiDAR iPhone with Developer Mode on, select it and press Run. Signing is automatic
    (`Signing.xcconfig`); the first run registers the device with the team.
 
-## Capture packages (prototype format)
+## Capture packages (`blocwerk-scan/1`)
 
-A capture is one continuous **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so
-roughly 225 MB per minute) plus data for every frame. There are no stills and the app picks no
-keyframes; that is the server's job. When recording starts, exposure (with ISO), white balance and
-focus are locked, so aim at the wall first. ARKit's autofocus is off while recording so that it does
-not undo the focus lock. Both are released when recording stops. Every line of `frames.jsonl` has the
-camera's lens position, ISO, exposure duration and white-balance gains, which shows whether the lock
-held (not yet checked on a device).
+A capture is **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so roughly 225 MB per
+minute) plus data for every frame. There are no stills and the app picks no keyframes; that is the
+server's job. When recording starts, exposure (with ISO), white balance and focus are locked, so aim
+at the wall first. ARKit's autofocus is off while recording so that it does not undo the focus lock.
+Both are released when recording stops. Every line of `frames.jsonl` has the camera's lens position,
+ISO, exposure duration and white-balance gains, which shows whether the lock held (not yet checked
+on a device).
 
 Recording needs 3 GB of free space to start. It stops by itself below 500 MB free or after
-10 minutes; the capture screen shows the time and space left.
+10 minutes of recorded time; the capture screen shows the time and space left.
 
 Each recording is a folder in the app's Documents, visible in the Files app under
-*On My iPhone > Blocwerk > Scans*. It can also be shared as a zip from the capture screen or from
-the *Scans* tab.
+*On My iPhone > Blocwerk > Scans*. It is exported as one `.bwscan` file (a zip with every entry
+stored uncompressed, `manifest.json` first) through the share sheet (AirDrop, Files) from the
+capture summary or from the *Scans* tab.
 
 ```
 Scans/<scanId>/
-  manifest.json            schemaVersion 0, schema "blocwerk-scan/0-prototype"
-  video/seg0-000.mov       4K HEVC, native sensor orientation
-  frames.jsonl             one line per video frame: pose, intrinsics, times, exposure, tracking
+  manifest.json            schemaVersion 1, schema "blocwerk-scan/1"
+  video/seg0-000.mov       4K HEVC of segment 0, native sensor orientation; seg1-000.mov, ...
+  frames.jsonl             one line per video frame: segment, pose, intrinsics, times, exposure, tracking
   depth/f000000.png        raw scene depth, 16-bit millimetres, 0 = no value (5 per second)
   confidence/f000000.png   depth confidence, 8-bit, 0 low to 2 high
+  mesh/arkit.ply           ARKit mesh at the end, binary little-endian PLY, world metres, per-face class
 ```
 
-**`schemaVersion` 0 is a prototype and may change without migration.** Field names follow the
-planned `blocwerk-scan/1` package. Not recorded yet: a wall box and the ARKit mesh (the mesh is
-shown on screen only). The planned binary pose stream and 60 s video pieces are replaced here by
-`frames.jsonl` and a single video file, and the zip is an ordinary one, not `.bwscan`.
+The manifest has a `conventions` object that explains every unit and frame, plus:
 
-The manifest has a `conventions` object, the camera lock values, frame counts, one segment and,
-once the recording is closed (`complete: true`), a `files` list with sizes and SHA-256 hashes.
-Each line of `frames.jsonl` that has depth names its files and their size. How depth pixels map
-onto the 16:9 video frame still has to be verified with a recording from a device.
+- `segments[]`: `id`, `worldFrame`, `start`/`end` (ARFrame timestamps), `frameCount`, `video`
+  (`file`, `codec`, `width`, `height`, `timeOffset` = timestamp of the video's first frame) and the
+  `cameraLock` of that segment. Pausing closes a segment; resuming starts the next one in the same
+  package. Segments with the same `worldFrame` share one ARKit origin; a new number means ARKit
+  could not find the old origin again and the server has to register that segment to the others.
+- `wallBox`: `floorStart`, `floorEnd` and `top` in ARKit world, with `width`, `height`, `front`
+  (metres out of the wall), `back`, `normal` (out of the wall) and its `worldFrame`.
+- `mesh`: `file`, `format`, `vertexCount`, `faceCount`, `worldFrame`.
+- `coverage`: the coverage helper's result (`patchSize`, `patchCount`, `area`, `greenFraction`).
+- `synthetic`: true for packages from the mock scan; `wallId` once the app knows the wall.
+- Once the recording is closed (`complete: true`), `files[]` with size and SHA-256 of every file.
+
+The planned binary pose stream and 60 s video pieces are replaced by `frames.jsonl` and one video
+per segment. How depth pixels map onto the 16:9 video frame still has to be verified with a
+recording from a device.
 
 At a serious (or critical) thermal state recording stops, and it cannot start again until the iPhone
 has cooled down. Leaving the capture tab or the app also ends a recording.

@@ -1,35 +1,38 @@
 import Foundation
 
-/// `manifest.json` of a capture package. This is a PROTOTYPE (schema version 0). Field names
-/// follow the planned `blocwerk-scan/1` format, but it is incomplete (no wall box or mesh) and
-/// can change without migration.
+/// `manifest.json` of a capture package, schema `blocwerk-scan/1` (capture design, section 2).
+/// The video holds every frame; `frames.jsonl` describes each one.
 struct CaptureManifest: Codable, Equatable, Sendable {
-    static let currentSchemaVersion = 0
-    static let schemaName = "blocwerk-scan/0-prototype"
+    static let currentSchemaVersion = 1
+    static let schemaName = "blocwerk-scan/1"
     static let fileName = "manifest.json"
     static let framesFileName = "frames.jsonl"
 
     var schemaVersion = Self.currentSchemaVersion
     var schema = Self.schemaName
-    var prototype = true
     var scanId: UUID
+    /// The Blocwerk wall this scan is for, once the app knows it.
+    var wallId: String?
     var startedAt: Date
     var appVersion: String
     var deviceModel: String
     var iosVersion: String
+    /// True for a package made by the mock scan from a synthetic wall.
+    var synthetic = false
     var conventions = CaptureConventions()
     /// False while recording, and for good if the app ended before the recording was closed.
     var complete = false
     /// Why the recording could not be completed, if it failed.
     var error: String?
-    var video: VideoInfo?
-    var cameraLock: CameraLockInfo?
+    var wallBox: WallBoxRecord?
     var framesFile = Self.framesFileName
     var frameCount = 0
     var depthFrameCount = 0
     /// Frames ARKit delivered that are not in the video.
     var droppedFrameCount = 0
     var segments: [CaptureSegment] = []
+    var mesh: MeshInfo?
+    var coverage: CoverageRecord?
     /// Filled when the recording is closed.
     var files: [PackageFile] = []
 
