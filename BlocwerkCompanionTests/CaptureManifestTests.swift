@@ -3,31 +3,74 @@ import Testing
 import simd
 @testable import Blocwerk
 
+/// The manifest must match the server's `blocwerk-scan/1` (`docs/scan-package.md`) name for name.
 struct CaptureManifestTests {
     private func object(_ value: some Encodable) throws -> [String: Any] {
         let data = try CaptureManifest.encoder().encode(value)
         return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
-    @Test func marksItselfAsSchemaOne() throws {
-        let json = try object(Fixtures.manifest())
-
-        #expect(json["schemaVersion"] as? Int == 1)
-        #expect(json["schema"] as? String == "blocwerk-scan/1")
-        #expect(json["synthetic"] as? Bool == false)
-        #expect(json["startedAt"] as? String == "2027-01-15T08:00:00Z")
-        #expect(json["scanId"] as? String == "1A2B3C4D-0000-4000-8000-000000000001")
-        #expect(json["conventions"] is [String: Any])
+    private func keys(_ value: Any?) throws -> [String] {
+        try #require(value as? [String: Any]).keys.sorted()
     }
 
-    @Test func usesTheExpectedTopLevelKeys() throws {
-        let expected = [
-            "appVersion", "complete", "conventions", "depthFrameCount", "deviceModel",
-            "droppedFrameCount", "files", "frameCount", "framesFile", "iosVersion",
-            "scanId", "schema", "schemaVersion", "segments", "startedAt", "synthetic",
-        ]
+    private func first(_ value: Any?) throws -> [String: Any] {
+        try #require((value as? [[String: Any]])?.first)
+    }
 
-        #expect(try object(Fixtures.manifest()).keys.sorted() == expected)
+    @Test func usesTheServersTopLevelFieldNames() throws {
+        let json = try object(Fixtures.filledManifest())
+
+        #expect(json.keys.sorted() == [
+            "app", "depth", "device", "exposureLock", "files", "frames", "mesh", "scanId",
+            "schemaVersion", "segments", "startedAt", "video", "wallBox", "wallId",
+        ])
+        #expect(json["schemaVersion"] as? String == "blocwerk-scan/1")
+        #expect(json["scanId"] as? String == "1A2B3C4D-0000-4000-8000-000000000001")
+        #expect(json["startedAt"] as? String == "2027-01-15T08:00:00Z")
+    }
+
+    @Test func usesTheServersNestedFieldNames() throws {
+        let json = try object(Fixtures.filledManifest())
+        let segment = try first(json["segments"])
+        let frame = try first(json["frames"])
+
+        #expect(try keys(json["app"]) == ["build", "version"])
+        #expect(try keys(json["device"]) == ["model", "osVersion"])
+        #expect(try keys(json["video"]) == ["codec", "fps", "height", "width"])
+        #expect(try keys(json["exposureLock"]) == [
+            "exposureDurationSeconds", "iso", "lensPosition", "lockedAt",
+            "whiteBalanceBlue", "whiteBalanceGreen", "whiteBalanceRed",
+        ])
+        #expect(segment.keys.sorted() == ["endTime", "id", "startTime", "videos"])
+        #expect(try first(segment["videos"]).keys.sorted() == ["file", "startTime"])
+        #expect(frame.keys.sorted() == ["intrinsics", "pose", "segment", "t", "tracking"])
+        #expect(try keys(frame["intrinsics"]) == ["cx", "cy", "fx", "fy"])
+        #expect(try first(json["depth"]).keys.sorted() == [
+            "confidenceFile", "file", "height", "segment", "t", "width",
+        ])
+        #expect(try keys(json["mesh"]) == ["file"])
+        #expect(try first(json["files"]).keys.sorted() == ["bytes", "name", "sha256"])
+    }
+
+    @Test func writesValuesInTheServersShapes() throws {
+        let json = try object(Fixtures.filledManifest())
+        let frame = try first(json["frames"])
+        let video = try #require(json["video"] as? [String: Any])
+        let lock = try #require(json["exposureLock"] as? [String: Any])
+
+        #expect(json["wallBox"] as? [[Double]] == [[-2, 0, -2], [2, 0, -2], [-2, 3, -2]])
+        #expect((frame["pose"] as? [Double])?.count == 16)
+        #expect(frame["tracking"] as? String == "normal")
+        #expect(video["codec"] as? String == "hevc" && video["fps"] as? Int == 30)
+        #expect(lock["whiteBalanceRed"] as? Double == 2 && lock["lockedAt"] as? Double == 99.5)
+    }
+
+    @Test func leavesOutWhatIsNotKnownYet() throws {
+        let json = try object(Fixtures.manifest())
+
+        #expect(json["wallId"] == nil && json["video"] == nil && json["mesh"] == nil)
+        #expect(!Fixtures.manifest().isComplete)
     }
 
     @Test func roundTripsAFilledManifest() throws {
@@ -35,38 +78,6 @@ struct CaptureManifestTests {
         let data = try CaptureManifest.encoder().encode(manifest)
 
         #expect(try CaptureManifest.decoder().decode(CaptureManifest.self, from: data) == manifest)
-        #expect(manifest.segments[0].cameraLock?.isFullyLocked == false)
-    }
-
-    @Test func writesSegmentsWallBoxMeshAndCoverageWithTheirNames() throws {
-        let json = try object(Fixtures.filledManifest())
-        let segment = try #require((json["segments"] as? [[String: Any]])?.last)
-        let video = try #require(segment["video"] as? [String: Any])
-        let box = try #require(json["wallBox"] as? [String: Any])
-        let mesh = try #require(json["mesh"] as? [String: Any])
-        let coverage = try #require(json["coverage"] as? [String: Any])
-
-        #expect(segment.keys.sorted() == ["cameraLock", "end", "frameCount", "id", "start", "video", "worldFrame"])
-        #expect(segment["worldFrame"] as? Int == 1)
-        #expect(video.keys.sorted() == ["codec", "file", "height", "timeOffset", "width"])
-        #expect(box.keys.sorted() == [
-            "back", "floorEnd", "floorStart", "front", "height", "normal", "top", "width", "worldFrame",
-        ])
-        #expect(box["top"] as? [Double] == [-2, 3, -2])
-        #expect(mesh.keys.sorted() == ["faceCount", "file", "format", "vertexCount", "worldFrame"])
-        #expect(coverage.keys.sorted() == ["area", "greenFraction", "patchCount", "patchSize"])
-    }
-
-    @Test func usesTheExpectedFrameKeys() throws {
-        let json = try object(Fixtures.frameRecord())
-        let expected = [
-            "camera", "depth", "exposure", "index", "intrinsics", "pose", "segment", "timestamp",
-            "trackingState", "videoTime",
-        ]
-        let intrinsics = try #require(json["intrinsics"] as? [String: Any])
-
-        #expect(json.keys.sorted() == expected)
-        #expect(intrinsics.keys.sorted() == ["cx", "cy", "fx", "fy", "height", "width"])
     }
 
     @Test func readsPoseAndIntrinsicsInTheDocumentedOrder() {

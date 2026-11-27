@@ -5,8 +5,8 @@ extension CaptureDevice {
     static var current: CaptureDevice {
         CaptureDevice(
             model: hardwareIdentifier,
-            systemVersion: UIDevice.current.systemVersion,
-            appVersion: "\(AppInfo.version) (\(AppInfo.build))")
+            osVersion: UIDevice.current.systemVersion,
+            appVersion: AppInfo.version, appBuild: AppInfo.build)
     }
 
     /// For example `iPhone18,1`.
