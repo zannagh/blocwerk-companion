@@ -51,46 +51,52 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 
 ## Capturing a wall
 
-1. **Mark the wall.** Tap where the wall meets the floor at its left end, then at its right end,
-   then tap the top edge. Adjust the height and how far the box reaches out (overhangs, volumes)
-   with the sliders. The box limits the coverage and is the server's crop.
-2. **Record.** The wall is covered in 10 cm patches: red not seen, orange seen once, yellow
-   missing a frontal view or angles, green seen frontally, from two other directions and at least
-   four times (patches facing down, like an overhang, also need a view from at least 20° below). Only views
-   from 0.5 to 2 m and flatter than 65° count. The percentage is the green share of the area; the
-   strip at the bottom shows the whole wall. Hints say when to step back, come closer, move more
-   slowly, add light or aim up into the overhang.
+Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
+
+1. **Record.** The phone's mesh of the room is coloured as you film it, in 10 cm cells (surfels):
+   red not seen, orange seen from one side only, yellow missing a direction or detail, green seen
+   straight on, from two other directions and at least 1 mm per pixel (4K from about 2.9 m).
+   Cells facing down (overhangs, roofs, volume undersides) also need a view from at least 20°
+   below. Floor faces are left out. A second pass from closer or another angle upgrades cells; the
+   same pass again changes nothing. The percentage and the strip cover what has been seen so
+   far. Hints say when to step back, come closer, move more slowly or add light, and point to the
+   weakest part nearby ("Up: not filmed yet", "Right: film it from the side").
+2. **Wall direction.** The largest vertical surface facing the camera is taken as the wall's
+   direction a few seconds into recording (a quiet disc marks it); tap a surface to choose another.
+   It orients the side views and the strip and goes into the manifest as `referencePlane`.
 3. **Pause / resume** closes the segment and starts a new one in the same package. Leaving the app,
    an interruption or a hot iPhone pause too. On return ARKit looks for the old origin for 20 s;
-   if it is not found, the capture is saved as it is and a new one starts from marking the wall.
+   if it is not found, the capture is saved as it is and a new one starts.
 4. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
    package; the summary offers the `.bwscan` export.
 
 ## Mock scan (simulator and debug builds)
 
-In the simulator the capture tab runs a **mock scan**: a synthetic home wall (4 m × 3 m, a 30°
-overhang panel on the right, hold-like bumps, a mat floor) drawn by RealityKit without AR, and a
-scripted camera path (about two minutes) sweeping it from the front, both sides, low and high and
-up into the overhang. It drives the same capture screen, coverage helper and recorder as a real
-capture. Taps on the wall mark the wall box like taps on the camera view.
+In the simulator *Tools > Wall scan > Start mock scan* runs a **mock scan**: a synthetic home wall
+(4 m × 3 m, a 30° overhang panel on the right, hold-like bumps, a mat floor) drawn by RealityKit
+without AR, and a scripted camera path (under three minutes) sweeping it from the front, both
+sides, low and high, up into the overhang and along its side walls. Its mesh appears as the
+virtual camera sees it, like ARKit's. It drives the same capture screen, coverage helper and
+recorder as a real capture; taps on the wall pick the wall direction.
 
 It writes a real package with `synthetic: true`: 1280×720 HEVC video drawn by a small software
 renderer from the virtual camera (plywood with a T-nut grid), depth and confidence from the
-geometry (exact, all high confidence), exact poses and intrinsics, and the geometry as the mesh.
-Use it to test the server upload. In debug builds on a LiDAR iPhone the capture tab has a
-*Mock scan* button; in release builds it appears once *Settings > Developer > Mock scan* is on.
+geometry, exact poses and intrinsics, the revealed mesh and a plausible exposure lock. Use it to
+test the server upload. In debug builds on a LiDAR iPhone the capture screen has a *Mock scan*
+button; in release builds it appears once *Profile > Settings > Developer > Mock scan* is on.
 
-Launch arguments script it, for example for screenshots:
+Launch arguments script it, for example for screenshots (with a debug build):
 
 ```sh
 xcrun simctl launch <device> me.zannagh.blocwerk.ios -instanceURL https://blocwerk.example \
-  -mockAutoWallBox YES -mockAutoRecord YES -mockHoldAt 0.6 -mockSpeed 4
+  -bwInitialTab tools -bwOpenTool wall-scan -mockOpenRecorder YES \
+  -mockAutoRecord YES -mockHoldAt 0.6 -mockSpeed 4
 ```
 
-`-mockAutoWallBox` places the box, `-mockAutoRecord` starts recording, `-mockHoldAt 0.6` stops
-feeding frames at 60 % green, `-mockAutoFinish` finishes at the end of the path,
+`-mockOpenRecorder` opens the recorder, `-mockAutoRecord` starts recording, `-mockHoldAt 0.6`
+stops feeding frames at 60 % green, `-mockAutoFinish` finishes at the end of the path,
 `-mockOpenExport` opens the export sheet on the summary, `-mockSpeed` runs the path faster
-(a Release build keeps up best).
+(build with `SWIFT_OPTIMIZATION_LEVEL=-O` so the software renderer keeps up).
 
 ## Capture packages (`blocwerk-scan/1`)
 
