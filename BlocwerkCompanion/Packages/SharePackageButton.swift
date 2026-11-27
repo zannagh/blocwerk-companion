@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Zips a package and opens the share sheet (AirDrop, Files, …). A plain button rather than a
+/// Exports a package as one .bwscan file and opens the share sheet (AirDrop, Files, …). A plain button rather than a
 /// ShareLink: the zip is made on demand, and ShareLink can fail to present inside a Form.
 struct SharePackageButton: View {
     let package: URL
+    var title = "Share"
 
     @State private var shared: SharedFile?
     @State private var isPreparing = false
@@ -16,7 +17,7 @@ struct SharePackageButton: View {
             if isPreparing {
                 ProgressView()
             } else {
-                Label("Share", systemImage: "square.and.arrow.up")
+                Label(title, systemImage: "square.and.arrow.up")
             }
         }
         .disabled(isPreparing)
@@ -34,7 +35,7 @@ struct SharePackageButton: View {
         isPreparing = true
         Task {
             do {
-                shared = SharedFile(url: try await PackageArchiver.zip(package))
+                shared = SharedFile(url: try await PackageArchiver.archive(package))
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -43,7 +44,6 @@ struct SharePackageButton: View {
     }
 
     private func removeArchive() {
-        let archive = URL.temporaryDirectory.appending(path: package.lastPathComponent + ".zip")
-        try? FileManager.default.removeItem(at: archive)
+        try? FileManager.default.removeItem(at: PackageArchiver.archiveURL(for: package))
     }
 }
