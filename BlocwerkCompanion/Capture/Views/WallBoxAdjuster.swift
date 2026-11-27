@@ -6,7 +6,7 @@ struct WallBoxAdjuster: View {
     let driver: any CaptureDriving
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: BWSpace.xs) {
             LabeledContent("Width", value: metres(box.width))
             slider(
                 "Height", value: box.height, range: WallBoxBuilder.heightRange,
@@ -15,7 +15,8 @@ struct WallBoxAdjuster: View {
                 "Reaches out", value: box.front, range: WallBoxBuilder.frontRange,
                 action: CaptureAction.setWallFront)
         }
-        .font(.subheadline)
+        .bwFont(.secondary)
+        .tint(.bwAccent)
     }
 
     private func slider(

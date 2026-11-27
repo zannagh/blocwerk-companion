@@ -7,7 +7,7 @@ struct RecordingPanel: View {
     @State private var confirmsEarlyFinish = false
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: BWSpace.xl) {
             CoverageStrip(coverage: driver.coverage)
                 .frame(height: 90)
             CaptureStatsView(stats: driver.stats, isPaused: driver.step == .paused)
@@ -28,26 +28,22 @@ struct RecordingPanel: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: BWSpace.xl) {
             if driver.step == .recording {
                 Button("Pause", systemImage: "pause.fill") { driver.perform(.pause) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.bwSecondary)
             } else {
                 Button("Resume", systemImage: "record.circle") { driver.perform(.resume) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .buttonStyle(.bwPrimary)
                     .disabled(!driver.canRecord)
             }
-            Button("Finish", systemImage: "checkmark") {
+            FinishButton(canFinish: driver.coverage.summary.canFinish) {
                 if driver.coverage.summary.canFinish {
                     driver.perform(.finish)
                 } else {
                     confirmsEarlyFinish = true
                 }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(driver.coverage.summary.canFinish ? .green : .gray)
         }
-        .controlSize(.large)
     }
 }

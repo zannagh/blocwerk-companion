@@ -9,8 +9,8 @@ struct CaptureStatsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 16) {
+        VStack(spacing: BWSpace.xs) {
+            HStack(spacing: BWSpace.xxl) {
                 Label(duration, systemImage: isPaused ? "pause.circle" : "video")
                 Label(
                     stats.byteCount.formatted(.byteCount(style: .file)),
@@ -19,10 +19,13 @@ struct CaptureStatsView: View {
                     Label("\(stats.segmentCount)", systemImage: "square.split.1x2")
                 }
             }
-            .font(.headline.monospacedDigit())
+            .bwFont(.itemName)
+            .monospacedDigit()
+            .foregroundStyle(.bwTextHeading)
             Text("\(stats.frameCount) frames, \(stats.depthFrameCount) depth maps, \(stats.droppedFrameCount) dropped")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .bwFont(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.bwTextSecondary)
         }
     }
 }

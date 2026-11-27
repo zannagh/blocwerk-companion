@@ -15,12 +15,12 @@ struct CaptureFlowOverlay: View {
             NoticeList(notices: driver.notices, hints: driver.hints)
             Spacer(minLength: 0)
             bottomPanel
-                .padding(16)
+                .padding(BWSpace.xxl)
                 .frame(maxWidth: 480)
-                .background(.regularMaterial, in: .rect(cornerRadius: 24))
+                .bwHUDPanel()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, BWSpace.xxl)
+        .padding(.vertical, BWSpace.m)
     }
 
     @ViewBuilder
@@ -32,6 +32,7 @@ struct CaptureFlowOverlay: View {
             RecordingPanel(driver: driver)
         case .finishing:
             ProgressView("Saving the capture…")
+                .bwFont(.secondary)
                 .frame(maxWidth: .infinity)
         case .finished:
             if let result = driver.result {

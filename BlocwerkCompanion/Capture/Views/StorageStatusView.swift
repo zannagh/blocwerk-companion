@@ -14,7 +14,8 @@ struct StorageStatusView: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .bwFont(.caption)
+            .monospacedDigit()
+            .foregroundStyle(.bwTextSecondary)
     }
 }

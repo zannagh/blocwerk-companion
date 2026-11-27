@@ -5,24 +5,15 @@ struct NoticeList: View {
     let hints: [CaptureHint]
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: BWSpace.s) {
             ForEach(notices, id: \.self) { notice in
-                Text(notice)
-                    .font(.callout)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                BWNotice(text: notice)
+                    .bwShadow(.lg)
             }
             if !hints.isEmpty {
-                HStack(spacing: 6) {
+                HStack(spacing: BWSpace.s) {
                     ForEach(hints, id: \.self) { hint in
-                        Label(hint.text, systemImage: hint.systemImage)
-                            .font(.callout.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(.orange, in: .capsule)
-                            .foregroundStyle(.black)
+                        HintChip(hint: hint)
                     }
                 }
             }
