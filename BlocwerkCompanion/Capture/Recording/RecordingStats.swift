@@ -6,4 +6,5 @@ struct RecordingStats: Equatable, Sendable {
     var droppedFrameCount = 0
     var duration: TimeInterval = 0
     var byteCount: Int64 = 0
+    var segmentCount = 0
 }

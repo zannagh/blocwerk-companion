@@ -20,6 +20,27 @@ enum Fixtures {
             device: CaptureDevice(model: "iPhone18,1", systemVersion: "26.0", appVersion: "0.1 (1)"))
     }
 
+    static func filledManifest() -> CaptureManifest {
+        var manifest = manifest()
+        let lock = CameraLockInfo(
+            exposureLocked: true, whiteBalanceLocked: true, focusLocked: false,
+            exposureDuration: 0.008, iso: 200, lensPosition: 0.7, whiteBalanceGains: [2, 1, 1.8])
+        manifest.segments = [0, 1].map { id in
+            CaptureSegment(
+                id: id, worldFrame: id, start: Double(id * 10), end: Double(id * 10 + 5), frameCount: 150,
+                video: VideoInfo(
+                    file: CaptureRecorder.videoName(segment: id), codec: "hevc", width: 3840, height: 2160,
+                    timeOffset: Double(id * 10)),
+                cameraLock: lock)
+        }
+        let box = WallBox(floorStart: [-2, 0, -2], floorEnd: [2, 0, -2], height: 3)
+        manifest.wallBox = WallBoxRecord(box, worldFrame: 0)
+        manifest.mesh = MeshInfo(file: CaptureRecorder.meshName, vertexCount: 3, faceCount: 1, worldFrame: 1)
+        manifest.coverage = CoverageRecord(CoverageSummary(area: [.green: 9, .red: 1], patchCount: 1000))
+        manifest.files = [PackageFile(name: "frames.jsonl", bytes: 3, sha256: "abc")]
+        return manifest
+    }
+
     static func frameRecord() -> FrameRecord {
         FrameRecord(
             index: 6, timestamp: 12.5, videoTime: 0.2, segment: 0,

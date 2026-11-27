@@ -1,0 +1,32 @@
+/// Checks a point against a depth map of the same view, such as ARKit's scene depth: the point
+/// is seen when the depth there matches and the confidence is at least medium.
+struct DepthMapVisibility: VisibilityTesting {
+    /// Metres along the viewing axis, row by row; 0 or less means no value.
+    var depth: [Float]
+    /// 0 low, 1 medium, 2 high; nil counts as high.
+    var confidence: [UInt8]?
+    var width: Int
+    var height: Int
+    /// Size of the camera image the projected pixels refer to.
+    var imageWidth: Int
+    var imageHeight: Int
+    var minimumConfidence: UInt8 = 1
+
+    func isVisible(_ point: ProjectedPoint) -> Bool {
+        let column = Int(point.pixel.x * Float(width) / Float(imageWidth))
+        let row = Int(point.pixel.y * Float(height) / Float(imageHeight))
+        guard column >= 0, row >= 0, column < width, row < height else {
+            return false
+        }
+        let index = row * width + column
+        if let confidence, confidence[index] < minimumConfidence {
+            return false
+        }
+        let measured = depth[index]
+        guard measured > 0 else {
+            return false
+        }
+        // LiDAR depth is coarse: 5 cm plus 3 % of the distance.
+        return abs(measured - point.depth) <= 0.05 + 0.03 * point.depth
+    }
+}
