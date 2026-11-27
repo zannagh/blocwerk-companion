@@ -7,6 +7,13 @@ struct PackageStore: Sendable {
     }
 
     var root = PackageStore.defaultRoot
+    var sizes = PackageSizeCache.shared
+
+    /// `packages()` off the main actor: sizing a capture walks thousands of files.
+    @concurrent
+    func load() async throws -> [CapturePackage] {
+        try packages()
+    }
 
     /// Newest first.
     func packages() throws -> [CapturePackage] {
@@ -22,6 +29,7 @@ struct PackageStore: Sendable {
 
     func delete(_ package: CapturePackage) throws {
         try FileManager.default.removeItem(at: package.url)
+        sizes.remove(package.url)
     }
 
     private func describe(_ url: URL) -> CapturePackage {
@@ -29,10 +37,13 @@ struct PackageStore: Sendable {
         let manifest = (try? Data(contentsOf: manifestURL)).flatMap {
             try? CaptureManifest.decoder().decode(CaptureManifest.self, from: $0)
         }
+        // Only a completed package is sure not to change any more.
+        let isComplete = manifest?.complete ?? false
+        let byteCount = isComplete ? sizes.size(of: url) { size(of: url) } : size(of: url)
         return CapturePackage(
-            url: url, byteCount: size(of: url),
+            url: url, byteCount: byteCount,
             startedAt: manifest?.startedAt, frameCount: manifest?.frameCount,
-            isComplete: manifest?.complete ?? false)
+            isComplete: isComplete)
     }
 
     private func size(of directory: URL) -> Int64 {

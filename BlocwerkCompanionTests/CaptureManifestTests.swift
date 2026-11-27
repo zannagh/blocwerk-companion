@@ -47,7 +47,7 @@ struct CaptureManifestTests {
     @Test func usesTheExpectedFrameKeys() throws {
         let json = try object(Fixtures.frameRecord())
         let expected = [
-            "depth", "exposure", "index", "intrinsics", "pose", "segment", "timestamp",
+            "camera", "depth", "exposure", "index", "intrinsics", "pose", "segment", "timestamp",
             "trackingState", "videoTime",
         ]
         let intrinsics = try #require(json["intrinsics"] as? [String: Any])

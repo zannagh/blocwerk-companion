@@ -10,6 +10,9 @@ enum Fixtures {
     static let exposure = ExposureInfo(
         duration: 0.008, offset: 0, ambientIntensity: 900, colorTemperature: 5200)
 
+    static let camera = CameraState(
+        lensPosition: 0.7, iso: 200, exposureDuration: 0.008, whiteBalanceGains: [2, 1, 1.8])
+
     static func manifest() -> CaptureManifest {
         CaptureManifest(
             scanId: UUID(uuidString: "1A2B3C4D-0000-4000-8000-000000000001")!,
@@ -21,7 +24,7 @@ enum Fixtures {
         FrameRecord(
             index: 6, timestamp: 12.5, videoTime: 0.2, segment: 0,
             pose: matrix_identity_float4x4.columnMajorElements,
-            intrinsics: intrinsics, exposure: exposure, trackingState: "normal",
+            intrinsics: intrinsics, exposure: exposure, camera: camera, trackingState: "normal",
             depth: DepthReference(
                 file: "depth/f000006.png", confidence: "confidence/f000006.png",
                 width: 256, height: 192))
@@ -36,7 +39,7 @@ enum Fixtures {
         return FrameSample(
             timestamp: timestamp, image: CameraImage(pixelBuffer: image),
             intrinsics: intrinsics, pose: matrix_identity_float4x4.columnMajorElements,
-            exposure: exposure, trackingState: "normal",
+            exposure: exposure, camera: camera, trackingState: "normal",
             depth: withDepth ? DepthSample(depth: depth, confidence: confidence) : nil)
     }
 

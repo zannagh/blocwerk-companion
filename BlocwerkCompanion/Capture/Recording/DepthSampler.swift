@@ -5,22 +5,35 @@ struct DepthSampler: Sendable {
     /// Seconds between depth samples: 5 per second.
     var interval: TimeInterval = 0.2
 
-    private var lastSample: TimeInterval?
+    private var lastWritten: TimeInterval?
+    private var isPending = false
 
     init(interval: TimeInterval = 0.2) {
         self.interval = interval
     }
 
-    /// - Parameter intervalScale: values above 1 sample less often (thermal pressure).
-    func isDue(at time: TimeInterval, intervalScale: Double = 1) -> Bool {
-        guard let lastSample else {
+    /// False while a sample is on its way to disk.
+    func isDue(at time: TimeInterval) -> Bool {
+        guard !isPending else {
+            return false
+        }
+        guard let lastWritten else {
             return true
         }
         // Half a millisecond of slack, so frame timestamp jitter does not skip a whole frame.
-        return time - lastSample >= interval * intervalScale - 0.0005
+        return time - lastWritten >= interval - 0.0005
     }
 
-    mutating func markSampled(at time: TimeInterval) {
-        lastSample = time
+    /// A frame with depth was queued for writing.
+    mutating func markQueued() {
+        isPending = true
+    }
+
+    /// The queued frame was handled. Only written depth counts as a sample.
+    mutating func markHandled(at time: TimeInterval, written: Bool) {
+        isPending = false
+        if written {
+            lastWritten = time
+        }
     }
 }

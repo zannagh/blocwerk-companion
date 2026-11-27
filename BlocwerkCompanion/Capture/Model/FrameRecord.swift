@@ -9,6 +9,7 @@ struct FrameRecord: Codable, Equatable, Sendable {
     var pose: [Float]
     var intrinsics: CameraIntrinsics
     var exposure: ExposureInfo
+    var camera: CameraState?
     var trackingState: String
     /// Present on the frames where depth was sampled.
     var depth: DepthReference?

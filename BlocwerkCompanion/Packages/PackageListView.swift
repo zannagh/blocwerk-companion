@@ -3,6 +3,7 @@ import SwiftUI
 struct PackageListView: View {
     @State private var packages: [CapturePackage] = []
     @State private var errorMessage: String?
+    @State private var isLoading = true
 
     private let store = PackageStore()
 
@@ -18,20 +19,23 @@ struct PackageListView: View {
             .onDelete(perform: delete)
         }
         .overlay {
-            if packages.isEmpty && errorMessage == nil {
+            if packages.isEmpty && isLoading {
+                ProgressView()
+            } else if packages.isEmpty && errorMessage == nil {
                 ContentUnavailableView("No captures yet", systemImage: "square.stack.3d.up.slash")
             }
         }
         .navigationTitle("Captures")
-        .onAppear(perform: reload)
+        .task { await reload() }
     }
 
-    private func reload() {
+    private func reload() async {
         do {
-            packages = try store.packages()
+            packages = try await store.load()
         } catch {
             errorMessage = error.localizedDescription
         }
+        isLoading = false
     }
 
     private func delete(_ offsets: IndexSet) {
@@ -42,6 +46,7 @@ struct PackageListView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
-        reload()
+        packages.remove(atOffsets: offsets)
+        Task { await reload() }
     }
 }

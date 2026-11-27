@@ -16,8 +16,20 @@ enum FrameSampleFactory {
                 offset: camera.exposureOffset,
                 ambientIntensity: frame.lightEstimate.map { Double($0.ambientIntensity) },
                 colorTemperature: frame.lightEstimate.map { Double($0.ambientColorTemperature) }),
+            camera: cameraState(),
             trackingState: TrackingMessage.code(for: camera.trackingState),
             depth: includingDepth ? depth(of: frame) : nil)
+    }
+
+    private static func cameraState() -> CameraState? {
+        guard let device = ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera else {
+            return nil
+        }
+        let gains = device.deviceWhiteBalanceGains
+        return CameraState(
+            lensPosition: device.lensPosition, iso: device.iso,
+            exposureDuration: device.exposureDuration.seconds,
+            whiteBalanceGains: [gains.redGain, gains.greenGain, gains.blueGain])
     }
 
     /// Raw scene depth. Smoothed depth is not recorded.

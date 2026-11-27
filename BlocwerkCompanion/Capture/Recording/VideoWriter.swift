@@ -25,22 +25,29 @@ final class VideoWriter {
         writer.startSession(atSourceTime: .zero)
     }
 
-    /// Returns false when the encoder is busy and the frame has to be dropped.
-    func append(_ image: CameraImage, at seconds: TimeInterval) throws -> Bool {
+    /// False when the encoder is busy and the frame has to be dropped. Throws once the writer
+    /// has failed.
+    func isReady() throws -> Bool {
         guard writer.status == .writing else {
             throw Self.failure(of: writer)
         }
-        guard input.isReadyForMoreMediaData else {
-            return false
-        }
+        return input.isReadyForMoreMediaData
+    }
+
+    /// Only call after `isReady()` returned true.
+    func append(_ image: CameraImage, at seconds: TimeInterval) throws {
         let time = CMTime(seconds: seconds, preferredTimescale: 1_000_000)
         guard adaptor.append(image.pixelBuffer, withPresentationTime: time) else {
             throw Self.failure(of: writer)
         }
-        return true
     }
 
+    /// A writer that already failed is left alone: finishing it would raise an exception, and
+    /// cancelling it would delete what is on disk.
     func finish() async throws {
+        guard writer.status == .writing else {
+            throw Self.failure(of: writer)
+        }
         input.markAsFinished()
         await withCheckedContinuation { continuation in
             writer.finishWriting { continuation.resume() }

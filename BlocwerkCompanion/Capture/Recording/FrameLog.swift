@@ -13,11 +13,24 @@ final class FrameLog {
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     }
 
+    /// Either the whole line is added or nothing.
     func append(_ record: FrameRecord) throws {
         var line = try encoder.encode(record)
         line.append(UInt8(ascii: "\n"))
-        try handle.write(contentsOf: line)
+        do {
+            try handle.write(contentsOf: line)
+        } catch {
+            try? truncate(to: byteCount)
+            throw error
+        }
         byteCount += line.count
+    }
+
+    /// Takes back everything after the first `count` bytes.
+    func truncate(to count: Int) throws {
+        try handle.truncate(atOffset: UInt64(count))
+        try handle.seek(toOffset: UInt64(count))
+        byteCount = count
     }
 
     func close() throws {

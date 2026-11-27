@@ -23,6 +23,9 @@ struct CaptureHUD: View {
                     .multilineTextAlignment(.center)
             }
             CaptureStatsView(stats: controller.stats)
+            if let storage = controller.storage {
+                StorageStatusView(status: storage, isIdle: controller.phase == .idle)
+            }
             HStack(spacing: 16) {
                 RecordButton()
                 if controller.phase == .idle, let package = controller.lastPackage {

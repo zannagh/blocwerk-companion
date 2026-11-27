@@ -15,9 +15,14 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     }
 
     func start(_ recorder: CaptureRecorder) {
-        let pipeline = FramePipeline(recorder: recorder) { [continuation] event in
-            continuation.yield(event)
-        }
+        let pipeline = FramePipeline(
+            recorder: recorder,
+            depthHandled: { [weak self] time, written in
+                self?.active.withLock { $0?.depthSampler.markHandled(at: time, written: written) }
+            },
+            report: { [continuation] event in
+                continuation.yield(event)
+            })
         active.withLock { $0 = ActiveRecording(pipeline: pipeline) }
     }
 
@@ -36,21 +41,19 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
-        let policy = ThermalPolicy(ProcessInfo.processInfo.thermalState)
-        guard policy != .stop else {
+        guard ThermalPolicy(ProcessInfo.processInfo.thermalState) != .stop else {
             return
         }
         active.withLock { state in
             guard var recording = state else {
                 return
             }
-            let isDue = recording.depthSampler.isDue(
-                at: frame.timestamp, intervalScale: policy.intervalScale)
-            let sample = FrameSampleFactory.make(from: frame, includingDepth: isDue)
+            let sample = FrameSampleFactory.make(
+                from: frame, includingDepth: recording.depthSampler.isDue(at: frame.timestamp))
             if !recording.pipeline.offer(sample) {
                 recording.droppedFrames += 1
             } else if sample.depth != nil {
-                recording.depthSampler.markSampled(at: frame.timestamp)
+                recording.depthSampler.markQueued()
             }
             state = recording
         }
