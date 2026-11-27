@@ -3,46 +3,56 @@ import Foundation
 /// Writes one capture package. All encoding, hashing and file I/O happens on this actor.
 ///
 /// A package holds one or more segments: pausing closes the segment's video, resuming starts a
-/// new segment with its own video file. The frame log and depth maps are shared.
+/// new segment. Each segment's video is cut into pieces of about a minute (the server takes at
+/// most 1 GiB per file). Frames and depth maps are listed in the manifest.
 actor CaptureRecorder: FrameRecording {
-    static let videoName = videoName(segment: 0)
+    static let videoName = videoName(segment: 0, piece: 0)
     static let meshName = "mesh/arkit.ply"
 
-    static func videoName(segment: Int) -> String {
-        "video/seg\(segment)-000.mov"
+    static func videoName(segment: Int, piece: Int) -> String {
+        "video/seg\(segment)-" + String(format: "%03d", piece) + ".mov"
     }
 
     nonisolated let directory: URL
+    /// Seconds per video piece.
+    let pieceDuration: TimeInterval
+    let framesPerSecond: Int
 
     let package: PackageWriter
     var manifest: CaptureManifest
-    var log: FrameLog?
     var segment: SegmentOutput?
+    /// Pieces whose video is still being closed.
+    var closingPieces: [Task<Void, any Error>] = []
     /// Set while frames are taken; nil while paused.
     var plan: SegmentPlan?
     var depthFiles: [PackageFile] = []
     var extraFiles: [PackageFile] = []
+    var droppedFrames = 0
     var isClosed = false
     /// Why recording a frame failed. Such a package is not complete.
     var failure: String?
 
-    init(root: URL, manifest: CaptureManifest, firstSegment: SegmentPlan = SegmentPlan(worldFrame: 0)) {
+    init(
+        root: URL, manifest: CaptureManifest, firstSegment: SegmentPlan = SegmentPlan(),
+        framesPerSecond: Int = 30, pieceDuration: TimeInterval = 60
+    ) {
         directory = root.appending(path: manifest.scanId.uuidString, directoryHint: .isDirectory)
         package = PackageWriter(directory: directory)
         self.manifest = manifest
+        self.framesPerSecond = framesPerSecond
+        self.pieceDuration = pieceDuration
         plan = firstSegment
     }
 
     var stats: RecordingStats {
-        let videos = manifest.segments.compactMap(\.video).reduce(Int64(0)) { $0 + package.size($1.file) }
+        let videos = manifest.segments.flatMap(\.videos).reduce(Int64(0)) { $0 + package.size($1.file) }
         let stored = (depthFiles + extraFiles).reduce(Int64(0)) { $0 + Int64($1.bytes) }
-        let duration = manifest.segments.reduce(0) { $0 + ($1.end - $1.start) }
         return RecordingStats(
-            frameCount: manifest.frameCount,
-            depthFrameCount: manifest.depthFrameCount,
-            droppedFrameCount: manifest.droppedFrameCount,
-            duration: duration,
-            byteCount: videos + Int64(log?.byteCount ?? 0) + stored + package.size(CaptureManifest.fileName),
+            frameCount: manifest.frames.count,
+            depthFrameCount: manifest.depth.count,
+            droppedFrameCount: droppedFrames,
+            duration: manifest.segments.reduce(0) { $0 + ($1.endTime - $1.startTime) },
+            byteCount: videos + stored + package.size(CaptureManifest.fileName),
             segmentCount: manifest.segments.count)
     }
 
@@ -51,19 +61,21 @@ actor CaptureRecorder: FrameRecording {
     }
 
     func noteDroppedFrames(_ count: Int) {
-        manifest.droppedFrameCount += count
+        droppedFrames += count
     }
 
-    func setWallBox(_ record: WallBoxRecord?) {
-        manifest.wallBox = record
+    func setWallBox(_ box: WallBox?) {
+        manifest.wallBox = box?.manifestPoints
+        manifest.wallBoxReach = box.map(WallBoxReach.init)
     }
 
-    func setCoverage(_ record: CoverageRecord?) {
-        manifest.coverage = record
+    func setCoverage(_ report: CoverageReport?) {
+        manifest.coverage = report
     }
 
-    /// Appends one frame to the frame log and the segment's video. The package directory appears
-    /// with the first frame. A frame the encoder cannot take is counted and leaves no trace.
+    /// Appends one frame to the segment's video and the manifest. The package directory
+    /// appears with the first frame. A frame the encoder cannot take is counted and leaves no
+    /// trace.
     /// - Returns: whether the frame, with its depth, is in the package.
     @discardableResult
     func record(_ sample: FrameSample) throws -> Bool {

@@ -1,16 +1,22 @@
 import ARKit
 import Synchronization
 
-/// Receives AR frames on its own queue and feeds them to the recording pipeline.
+/// Receives AR frames on its own queue, feeds them to the recording pipeline and passes some
+/// to the coverage helper.
 final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     let queue = DispatchQueue(label: "me.zannagh.blocwerk.ios.frames", qos: .userInitiated)
     let events: AsyncStream<CaptureEvent>
+    let coverage: CoverageEngine
 
     private let continuation: AsyncStream<CaptureEvent>.Continuation
     private let active = Mutex<ActiveRecording?>(nil)
+    private let timing = Mutex(CoverageTiming())
 
     override init() {
-        (events, continuation) = AsyncStream.makeStream()
+        let (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
+        self.events = events
+        self.continuation = continuation
+        coverage = CoverageEngine { continuation.yield(.coverage($0)) }
         super.init()
     }
 
@@ -44,6 +50,19 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         guard ThermalPolicy(ProcessInfo.processInfo.thermalState) != .stop else {
             return
         }
+        record(frame)
+        let (frameDue, meshDue) = timing.withLock {
+            ($0.frameDue(at: frame.timestamp), $0.meshDue(at: frame.timestamp))
+        }
+        if meshDue {
+            coverage.submitMesh(MeshAnchors(frame.anchors))
+        }
+        if frameDue, case .normal = frame.camera.trackingState {
+            coverage.submit(CoverageFrameFactory.make(from: frame))
+        }
+    }
+
+    private func record(_ frame: ARFrame) {
         active.withLock { state in
             guard var recording = state else {
                 return
@@ -60,11 +79,22 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     }
 
     func session(_ session: ARSession, cameraDidChangeTrackingState camera: ARCamera) {
-        continuation.yield(.trackingChanged(TrackingMessage.text(for: camera.trackingState)))
+        continuation.yield(.trackingChanged(
+            hint: TrackingMessage.text(for: camera.trackingState),
+            status: TrackingStatus(camera.trackingState)))
     }
 
     func sessionWasInterrupted(_ session: ARSession) {
         continuation.yield(.interrupted)
+    }
+
+    func sessionInterruptionEnded(_ session: ARSession) {
+        continuation.yield(.interruptionEnded)
+    }
+
+    /// Lets ARKit find the old origin again after an interruption, so the next segment shares it.
+    func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool {
+        true
     }
 
     func session(_ session: ARSession, didFailWithError error: any Error) {

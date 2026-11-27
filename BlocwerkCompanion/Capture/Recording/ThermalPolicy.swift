@@ -18,5 +18,5 @@ enum ThermalPolicy: Equatable, Sendable {
         self == .stop ? "iPhone is hot: let it cool down before recording." : nil
     }
 
-    static let stopMessage = "Recording stopped: the iPhone got too hot."
+    static let stopMessage = "Recording paused: the iPhone got too hot. Finish, or resume once it has cooled down."
 }

@@ -1,5 +1,5 @@
-/// What the next segment will be, once its first frame arrives.
+/// What the next segment starts with, once its first frame arrives.
 struct SegmentPlan: Equatable, Sendable {
-    var worldFrame: Int
+    /// The settings locked for it; the package keeps those of its first segment.
     var cameraLock: CameraLockInfo?
 }

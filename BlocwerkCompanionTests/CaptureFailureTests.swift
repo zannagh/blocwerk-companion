@@ -9,9 +9,8 @@ struct CaptureFailureTests {
         return try CaptureManifest.decoder().decode(CaptureManifest.self, from: data)
     }
 
-    private func logLines(in directory: URL) throws -> Int {
-        let url = directory.appending(path: "frames.jsonl")
-        return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").count
+    private func frameCount(in directory: URL) throws -> Int {
+        try manifest(in: directory).frames.count
     }
 
     private func videoFrames(in directory: URL) async throws -> Int {
@@ -50,10 +49,8 @@ struct CaptureFailureTests {
         }
 
         let manifest = try manifest(in: recorder.directory)
-        #expect(!manifest.complete)
-        #expect(manifest.error != nil)
-        #expect(manifest.frameCount >= 1)
-        #expect(try logLines(in: recorder.directory) == manifest.frameCount)
+        #expect(!manifest.isComplete)
+        #expect(manifest.frames.count >= 1)
     }
 
     @Test func finishingAWriterThatIsNotWritingThrowsInsteadOfCrashing() async throws {
@@ -86,9 +83,9 @@ struct CaptureFailureTests {
 
         let manifest = try manifest(in: recorder.directory)
         #expect(try await videoFrames(in: recorder.directory) == 1)
-        #expect(try logLines(in: recorder.directory) == 1)
-        #expect(manifest.frameCount == 1 && manifest.depthFrameCount == 0)
-        #expect(!manifest.complete && manifest.error != nil)
+        #expect(try frameCount(in: recorder.directory) == 1)
+        #expect(manifest.frames.count == 1 && manifest.depth.isEmpty)
+        #expect(!manifest.isComplete)
     }
 
     @Test func aCancelledCloseKeepsTheFramesAndSaysItIsIncomplete() async throws {
@@ -106,23 +103,8 @@ struct CaptureFailureTests {
         }
 
         let manifest = try manifest(in: recorder.directory)
-        #expect(!manifest.complete && manifest.error != nil)
-        #expect(manifest.frameCount == 1)
+        #expect(!manifest.isComplete)
+        #expect(manifest.frames.count == 1)
         #expect(try await videoFrames(in: recorder.directory) == 1)
-    }
-
-    @Test func theFrameLogCanTakeALineBack() throws {
-        let url = Fixtures.temporaryDirectory().appendingPathExtension("jsonl")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let log = try FrameLog(url: url)
-        try log.append(Fixtures.frameRecord())
-        let mark = log.byteCount
-        try log.append(Fixtures.frameRecord())
-
-        try log.truncate(to: mark)
-        try log.append(Fixtures.frameRecord())
-        try log.close()
-
-        #expect(try Data(contentsOf: url).count == 2 * mark)
     }
 }

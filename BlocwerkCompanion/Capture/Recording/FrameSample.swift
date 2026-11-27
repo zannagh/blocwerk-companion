@@ -6,8 +6,8 @@ struct FrameSample: Sendable {
     var image: CameraImage
     var intrinsics: CameraIntrinsics
     var pose: [Float]
-    var exposure: ExposureInfo
+    /// `normal`, `limited` or `notAvailable`.
+    var tracking: String
     var camera: CameraState?
-    var trackingState: String
     var depth: DepthSample?
 }

@@ -1,0 +1,90 @@
+import Foundation
+
+extension CaptureController {
+    func watchLimits() {
+        limitWatch?.cancel()
+        limitWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                await self?.enforceLimits()
+            }
+        }
+    }
+
+    /// Recorded time counts over all segments.
+    private func enforceLimits() async {
+        guard step == .recording, !Task.isCancelled else {
+            return
+        }
+        let free = refreshStorage()
+        if let reason = limits.stopReason(freeBytes: free, elapsed: stats.duration) {
+            errorMessage = reason.message
+            await finishRecording()
+        }
+    }
+
+    @discardableResult
+    func refreshStorage() -> Int64? {
+        let free = FreeSpace.available()
+        storage = free.map {
+            StorageStatus(
+                freeBytes: $0,
+                remainingDuration: limits.remainingDuration(freeBytes: $0, elapsed: stats.duration),
+                canStart: limits.canStart(freeBytes: $0))
+        }
+        return free
+    }
+
+    func observeEvents() {
+        let events = processor.events
+        Task { [weak self] in
+            for await event in events {
+                await self?.handle(event)
+            }
+        }
+    }
+
+    private func handle(_ event: CaptureEvent) async {
+        switch event {
+        case .recorded(let latest):
+            // A late event of a closed segment must not overwrite its final numbers.
+            if step == .recording, latest.frameCount > stats.frameCount {
+                stats = latest
+            }
+        case .trackingChanged(let hint, let status):
+            trackingHint = hint
+            trackingChanged(to: status)
+        case .coverage(let update):
+            coverage = update.display
+            hints = step == .recording ? update.hints : []
+        case .recordingFailed(let message):
+            errorMessage = "Recording stopped: \(message)"
+            await finishRecording()
+        case .interrupted:
+            await pauseRecording()
+        case .interruptionEnded:
+            break
+        case .sessionFailed(let message):
+            errorMessage = message
+            await finishRecording()
+        }
+    }
+
+    func observeThermalState() {
+        let name = ProcessInfo.thermalStateDidChangeNotification
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
+                await self?.updateThermalState()
+            }
+        }
+    }
+
+    /// Hot: the segment is paused, so what was recorded is safe and can be finished or resumed.
+    private func updateThermalState() async {
+        thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
+        if thermal == .stop, step == .recording {
+            errorMessage = ThermalPolicy.stopMessage
+            await pauseRecording()
+        }
+    }
+}
