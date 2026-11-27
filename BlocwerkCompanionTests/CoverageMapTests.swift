@@ -41,7 +41,7 @@ struct CoverageMapTests {
         #expect(bin([1.85, 0.55, -1]) == .fromRight)
         #expect(bin([0.25, 0.55, -1]) == .fromLeft)
         #expect(bin([1.05, 1.35, -1]) == .fromAbove)
-        #expect(bin([1.05, -0.25, -1]) == .fromBelow)
+        #expect(bin([1.05, -0.25, -1]) == [.fromBelow, .lookingUp])
         #expect(bin([1.05, 0.55, -1.8]) == nil)
         #expect(bin([1.05, 0.55, 1]) == nil)
         #expect(bin([3.5, 0.55, -1.8]) == nil)
@@ -61,6 +61,8 @@ struct CoverageMapTests {
         #expect(views.status(facesDown: true) == .yellow)
         #expect(views.onlyMissesBelow(facesDown: true))
         views.add(.fromBelow)
+        #expect(views.status(facesDown: true) == .yellow)
+        views.add([.frontal, .lookingUp])
         #expect(views.status(facesDown: true) == .green)
     }
 

@@ -16,9 +16,11 @@ enum PackageArchiver {
         if FileManager.default.fileExists(atPath: target.path) {
             try FileManager.default.removeItem(at: target)
         }
+        let names = try entryNames(in: package)
+        try checkSpace(for: names.map { package.appending(path: $0) })
         do {
             let writer = try StoredZipWriter(url: target)
-            for name in try entryNames(in: package) {
+            for name in names {
                 try writer.add(file: package.appending(path: name), as: name)
             }
             try writer.close()
@@ -27,6 +29,16 @@ enum PackageArchiver {
             throw error
         }
         return target
+    }
+
+    /// The archive is a full copy: the files plus headers have to fit.
+    static func checkSpace(for files: [URL], free: Int64? = FreeSpace.available(at: .temporaryDirectory)) throws {
+        let needed = files.reduce(Int64(0)) { total, file in
+            total + Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        } + Int64(files.count) * 200 + 1_000_000
+        if let free, free < needed {
+            throw ArchiveError.notEnoughSpace(needed: needed, free: free)
+        }
     }
 
     /// Paths inside the package, manifest first, then sorted.

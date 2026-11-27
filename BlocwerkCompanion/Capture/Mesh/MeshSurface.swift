@@ -1,7 +1,8 @@
-/// Turns a mesh into coverage samples, leaving out what ARKit calls floor or ceiling.
+/// Turns a mesh into coverage samples, leaving out what ARKit calls floor.
 enum MeshSurface {
-    /// ARMeshClassification raw values that are never wall.
-    static let excludedClasses: Set<UInt8> = [2, 3]
+    /// ARMeshClassification raw values that are never wall. Ceiling (3) stays: ARKit gives that
+    /// class to roofs and the undersides of volumes.
+    static let excludedClasses: Set<UInt8> = [2]
 
     static func samples(of mesh: MeshSnapshot) -> [SurfaceSample] {
         var samples: [SurfaceSample] = []

@@ -4,6 +4,7 @@ import simd
 enum ViewClassifier {
     private static let maximumIncidenceCosine = cos(CoverageRules.maximumIncidenceDegrees * .pi / 180)
     private static let frontalCosine = cos(CoverageRules.frontalDegrees * .pi / 180)
+    private static let lookingUpSine = sin(CoverageRules.lookingUpDegrees * .pi / 180)
 
     /// Nil when the camera is too close, too far or looks at the patch too flat.
     static func bin(of patch: CoveragePatch, from camera: SIMD3<Float>, wallRight: SIMD3<Float>) -> ViewBins? {
@@ -17,10 +18,19 @@ enum ViewClassifier {
         guard cosine >= maximumIncidenceCosine else {
             return nil
         }
+        let below: ViewBins = direction.y <= -lookingUpSine ? .lookingUp : []
+        return patchBin(direction, cosine: cosine, normal: patch.normal, wallRight: wallRight).union(below)
+    }
+
+    /// The patch-relative bin. Under a roof, "below" in the patch's own frame would put the
+    /// camera between patch and wall, so looking up is judged separately against gravity.
+    private static func patchBin(
+        _ direction: SIMD3<Float>, cosine: Float, normal: SIMD3<Float>, wallRight: SIMD3<Float>
+    ) -> ViewBins {
         if cosine >= frontalCosine {
             return .frontal
         }
-        let (right, up) = tangents(of: patch.normal, wallRight: wallRight)
+        let (right, up) = tangents(of: normal, wallRight: wallRight)
         let sideways = simd_dot(direction, right)
         let upwards = simd_dot(direction, up)
         if abs(upwards) >= abs(sideways) {

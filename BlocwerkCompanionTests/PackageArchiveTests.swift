@@ -41,6 +41,17 @@ struct PackageArchiveTests {
         #expect(data.count > payload && data.count < payload + 400)
     }
 
+    @Test func refusesToExportWithoutSpaceForTheCopy() throws {
+        let package = try makePackage()
+        defer { try? FileManager.default.removeItem(at: package) }
+        let files = try PackageArchiver.entryNames(in: package).map { package.appending(path: $0) }
+
+        #expect(throws: ArchiveError.self) {
+            try PackageArchiver.checkSpace(for: files, free: 3_500_000)
+        }
+        try PackageArchiver.checkSpace(for: files, free: 10_000_000)
+    }
+
     @Test func recordsSizesAndChecksumsInTheLocalHeaders() async throws {
         let package = try makePackage()
         defer { try? FileManager.default.removeItem(at: package) }
