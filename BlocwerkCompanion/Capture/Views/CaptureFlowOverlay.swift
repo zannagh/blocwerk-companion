@@ -9,8 +9,8 @@ struct CaptureFlowOverlay: View {
         VStack(spacing: BWSpace.m) {
             if driver.step == .recording || driver.step == .paused {
                 CoverageBadge(summary: driver.coverage.summary, isMock: driver.isMock)
-            } else if driver.isMock {
-                MockBadge()
+            } else if let scene = driver.mockSceneTitle {
+                MockBadge(scene: scene)
             }
             NoticeList(notices: driver.notices, hints: driver.hints)
             Spacer(minLength: 0)

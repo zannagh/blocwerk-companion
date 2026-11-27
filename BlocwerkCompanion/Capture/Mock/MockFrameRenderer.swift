@@ -23,7 +23,7 @@ struct MockFrameRenderer: Sendable {
     let rasterizer: SoftwareRasterizer
 
     init(scene: any MockScene) {
-        rasterizer = SoftwareRasterizer(triangles: scene.triangles)
+        rasterizer = SoftwareRasterizer(triangles: scene.triangles, textures: scene.textures)
     }
 
     @concurrent

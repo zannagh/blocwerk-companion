@@ -1,8 +1,10 @@
 import SwiftUI
 
 struct MockBadge: View {
+    let scene: String
+
     var body: some View {
-        Label("Mock scan: synthetic wall", systemImage: "cube.transparent")
+        Label("Mock scan: \(scene)", systemImage: "cube.transparent")
             .bwFont(.chip)
             .padding(.vertical, BWSpace.s)
             .padding(.horizontal, BWSpace.xl)
