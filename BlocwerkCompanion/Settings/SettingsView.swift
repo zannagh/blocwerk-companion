@@ -13,27 +13,24 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            BWPage {
-                BWPageTitle("Settings")
-                BWCard(title: "Blocwerk instance") {
-                    InstanceAddressSection(address: $address)
-                    Button("Save address", action: save)
-                        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                        .disabled(!canSave)
-                }
-                BWCard(title: "Account") {
-                    SignInSection()
-                }
-                AppearanceCard()
-                AboutSection()
+        BWPage {
+            BWBackTitle(title: "Settings")
+            BWCard(title: "Blocwerk instance") {
+                InstanceAddressSection(address: $address)
+                Button("Save address", action: save)
+                    .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                    .disabled(!canSave)
             }
-            .bwTopBar()
-            .bwToast($toast)
-            .toolbarVisibility(.hidden, for: .navigationBar)
-            .onAppear {
-                address = settings.instanceURL?.absoluteString ?? InstanceURL.defaultText
+            BWCard(title: "Account") {
+                SignInSection()
             }
+            AppearanceCard()
+            AboutSection()
+        }
+        .bwTopBar()
+        .bwToast($toast)
+        .onAppear {
+            address = settings.instanceURL?.absoluteString ?? InstanceURL.defaultText
         }
     }
 

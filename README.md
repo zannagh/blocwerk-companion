@@ -14,19 +14,21 @@ First scaffold:
 ## Styling
 
 `BlocwerkCompanion/Theme` holds the web app's design tokens (colours for light and dark, type,
-spacing, radii, shadows) and the shared buttons and components. The bottom bar shows Capture, Scans
-and Settings; the web app's other items are listed in `AppTab` and hidden until their screens exist.
+spacing, radii, shadows) and the shared buttons and components. The bottom bar is the web app's phone
+bar: Walls, Activity, Tools and Profile (`AppTab`). `AppTab+Screen.swift` is the page registry: a
+page is a native view or `WebPagePlaceholder`, which opens the same page of the instance in the
+browser. Wall scan is a tool (Tools > Wall scan, with Saved scans); settings live under Profile.
 The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font License 1.1, with
 their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.
 The app icon (with its dark and tinted variants) and the logo on the first screen are the web app's
 mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds the launch
-argument `-bwInitialTab scans` (or `settings`) picks the first tab.
+arguments in `DebugLaunch` open a tab, tool or settings directly.
 
 ## Requirements
 
 - Xcode 27.2 or later. No third-party dependencies; the Xcode project is checked in.
 - iOS 26, iPhone only. Capture needs a LiDAR iPhone (Pro models). On other devices and in the
-  simulator the capture tab says so; the rest of the app works.
+  simulator Wall scan says so; the rest of the app works.
 
 New Swift files are picked up from the folders automatically; the project file needs no edit.
 
