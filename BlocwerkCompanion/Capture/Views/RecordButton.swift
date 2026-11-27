@@ -19,9 +19,7 @@ struct RecordButton: View {
                 isRecording ? "Stop" : "Record",
                 systemImage: isRecording ? "stop.circle.fill" : "record.circle")
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.red)
-        .controlSize(.large)
+        .buttonStyle(.bwPrimary)
         .disabled(controller.phase == .finishing || (!isRecording && controller.thermal == .stop))
     }
 }

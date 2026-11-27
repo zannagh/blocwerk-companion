@@ -9,18 +9,20 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
+        BWPage {
+            BWPageTitle("Welcome")
+            BWCard(title: "Blocwerk instance") {
                 InstanceAddressSection(address: $address)
-                SignInSection()
-                Section {
-                    Button("Continue") {
-                        settings.setInstance(address)
-                    }
-                    .disabled(!isValid)
+                Button("Continue") {
+                    settings.setInstance(address)
                 }
+                .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                .disabled(!isValid)
             }
-            .navigationTitle("Blocwerk instance")
+            BWCard(title: "Account") {
+                SignInSection()
+            }
         }
+        .bwTopBar()
     }
 }

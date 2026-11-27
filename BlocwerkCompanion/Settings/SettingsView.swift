@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @State private var address = ""
+    @State private var toast: String?
 
     private var canSave: Bool {
         guard let url = InstanceURL.parse(address) else {
@@ -13,27 +14,32 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                InstanceAddressSection(address: $address)
-                Section {
-                    Button("Save address") {
-                        settings.setInstance(address)
-                        address = settings.instanceURL?.absoluteString ?? address
-                    }
-                    .disabled(!canSave)
+            BWPage {
+                BWPageTitle("Settings")
+                BWCard(title: "Blocwerk instance") {
+                    InstanceAddressSection(address: $address)
+                    Button("Save address", action: save)
+                        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                        .disabled(!canSave)
                 }
-                SignInSection()
-                Section("Data") {
-                    NavigationLink("Captures") {
-                        PackageListView()
-                    }
+                BWCard(title: "Account") {
+                    SignInSection()
                 }
+                AppearanceCard()
                 AboutSection()
             }
-            .navigationTitle("Settings")
+            .bwTopBar()
+            .bwToast($toast)
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .onAppear {
                 address = settings.instanceURL?.absoluteString ?? InstanceURL.defaultText
             }
         }
+    }
+
+    private func save() {
+        settings.setInstance(address)
+        address = settings.instanceURL?.absoluteString ?? address
+        toast = "Address saved"
     }
 }
