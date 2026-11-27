@@ -7,6 +7,8 @@ struct BWGlow: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
 
     func body(content: Content) -> some View {
-        content.shadow(color: isEnabled ? color : .clear, radius: 6, y: 3)
+        content
+            .compositingGroup()
+            .shadow(color: isEnabled ? color : .clear, radius: 6, y: 3)
     }
 }
