@@ -26,3 +26,18 @@ extension MeshSurface {
         }
     }
 }
+
+extension MeshSurface {
+    /// ARMeshClassification raw values of surface that does not move: wall and ceiling.
+    static let staticClasses: Set<UInt8> = [1, 3]
+
+    /// The surfel cells that hold static surface.
+    static func staticKeys(of mesh: MeshSnapshot) -> Set<SurfelKey> {
+        var keys = Set<SurfelKey>()
+        for (index, triangle) in mesh.triangles.enumerated()
+        where index < mesh.classifications.count && staticClasses.contains(mesh.classifications[index]) {
+            keys.insert(SurfelKey((triangle.a + triangle.b + triangle.c) / 3))
+        }
+        return keys
+    }
+}

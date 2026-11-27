@@ -17,13 +17,14 @@ struct ExposureLock: Codable, Equatable, Sendable {
     var focusLocked: Bool?
 
     init(_ lock: CameraLockInfo, at time: TimeInterval, withFlags: Bool = false) {
-        exposureDurationSeconds = lock.exposureDuration
-        iso = lock.iso
-        let gains = lock.whiteBalanceGains + [1, 1, 1]
+        // Clamped: one value outside the server's ranges would reject the package.
+        exposureDurationSeconds = ServerRanges.clamp(lock.exposureDuration, to: ServerRanges.exposureSeconds)
+        iso = lock.iso.isFinite ? max(lock.iso, ServerRanges.minimumISO) : ServerRanges.minimumISO
+        let gains = (lock.whiteBalanceGains + [1, 1, 1]).map { ServerRanges.clamp($0, to: ServerRanges.whiteBalanceGain) }
         whiteBalanceRed = gains[0]
         whiteBalanceGreen = gains[1]
         whiteBalanceBlue = gains[2]
-        lensPosition = lock.lensPosition
+        lensPosition = ServerRanges.clamp(lock.lensPosition, to: ServerRanges.lensPosition)
         lockedAt = time
         if withFlags {
             exposureLocked = lock.exposureLocked

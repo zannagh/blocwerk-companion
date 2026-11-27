@@ -21,9 +21,7 @@ final class CoverageEngine: Sendable {
     func reset() {
         queue.async { [self] in
             let update = state.withLock { session in
-                let mesh = session.map.triangles
                 session.reset()
-                session.setSurfaceTriangles(mesh)
                 return session.update(hints: [], includeOverlay: true)
             }
             onUpdate(update)
@@ -43,6 +41,13 @@ final class CoverageEngine: Sendable {
     func setCounting(_ isCounting: Bool) {
         queue.async { [self] in
             state.withLock { $0.isCounting = isCounting }
+        }
+    }
+
+    /// Keeps a mesh from before a pause in the coverage, next to whatever ARKit meshes now.
+    func retain(_ mesh: MeshSnapshot?) {
+        queue.async { [self] in
+            state.withLock { $0.retainedMesh = mesh }
         }
     }
 

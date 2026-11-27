@@ -7,7 +7,7 @@ import SwiftUI
 struct CaptureARView: UIViewRepresentable {
     let session: ARSession
     let coverage: CoverageDisplay
-    let overlay: [OverlayGeometry]
+    let overlay: [OverlayChunk]
     let overlayVersion: Int
     /// The overlay costs GPU time, so it goes when the iPhone is hot.
     let showsOverlay: Bool
