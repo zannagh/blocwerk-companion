@@ -57,10 +57,8 @@ extension CaptureController {
         }
         stats = await recorder.stats
         worldMap = try? await session.currentWorldMap()
-        // The mesh in the package's origin, in case the origin is lost before finishing. After an
-        // earlier rebuild, the part from before it is kept too.
-        let snapshot = await Self.meshSnapshot(MeshAnchors(session.currentFrame?.anchors ?? []), worldFrame: 0)
-        pausedMesh = meshRebuilt ? (pausedMesh?.merged(with: snapshot) ?? snapshot) : snapshot
+        // The mesh in the package's origin, in case the origin is lost before finishing.
+        meshArchive.pause(with: await Self.meshByAnchor(MeshAnchors(session.currentFrame?.anchors ?? [])))
         isClosingSegment = false
     }
 
@@ -75,15 +73,13 @@ extension CaptureController {
         step = .finishing
         endFrameIntake()
         let anchors = MeshAnchors(keepsOrigin ? session.currentFrame?.anchors ?? [] : [])
-        let saved = keepsOrigin ? (meshRebuilt ? pausedMesh : nil) : pausedMesh
-        let addsCurrent = keepsOrigin
+        let archive = meshArchive
         let summary = coverage.summary
         let reference = coverage.reference
         let closing = Task {
             await processor.stop()
             releaseCamera()
-            let current = addsCurrent ? await Self.meshSnapshot(anchors, worldFrame: 0) : MeshSnapshot()
-            let mesh = saved.map { $0.merged(with: current) } ?? current
+            let mesh = archive.final(current: await Self.meshByAnchor(anchors), keepsOrigin: keepsOrigin)
             await recorder.setReferencePlane(reference)
             await recorder.setCoverage(CoverageReport(summary))
             return (try await recorder.finish(mesh: mesh), mesh.faceCount)
@@ -115,8 +111,7 @@ extension CaptureController {
         lockWarning = nil
         self.recorder = nil
         worldMap = nil
-        pausedMesh = nil
-        meshRebuilt = false
+        meshArchive = MeshArchive()
         step = .finished
         refreshStorage()
     }
@@ -147,6 +142,11 @@ extension CaptureController {
         cameraLock.unlock()
         // No reset options: the world origin and the mesh stay.
         session.run(CaptureConfiguration.make())
+    }
+
+    @concurrent
+    static func meshByAnchor(_ anchors: MeshAnchors) async -> [UUID: MeshSnapshot] {
+        ARMeshExtractor.byAnchor(anchors.anchors)
     }
 
     @concurrent

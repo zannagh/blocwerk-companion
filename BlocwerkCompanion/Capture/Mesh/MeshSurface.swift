@@ -41,3 +41,18 @@ extension MeshSurface {
         return keys
     }
 }
+
+extension MeshSurface {
+    /// ARMeshClassification raw value of the floor.
+    static let floorClass: UInt8 = 2
+
+    /// The median height of the floor-classified triangles, nil when there are none.
+    static func floorHeight(of mesh: MeshSnapshot) -> Float? {
+        var heights: [Float] = []
+        for (index, triangle) in mesh.triangles.enumerated()
+        where index < mesh.classifications.count && mesh.classifications[index] == floorClass {
+            heights.append((triangle.a.y + triangle.b.y + triangle.c.y) / 3)
+        }
+        return heights.isEmpty ? nil : heights.sorted()[heights.count / 2]
+    }
+}
