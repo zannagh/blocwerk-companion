@@ -8,30 +8,47 @@ struct PackageListView: View {
     private let store = PackageStore()
 
     var body: some View {
+        // A list, for swipe to delete, styled as the web app's rows.
         List {
-            if let errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.red)
+            Group {
+                BWPageTitle("Scans")
+                    .padding(.top, BWSpace.l)
+                    .padding(.bottom, BWSpace.m)
+                if let errorMessage {
+                    BWNotice(text: errorMessage, kind: .danger)
+                }
+                status
             }
+            .bwListRow()
             ForEach(packages) { package in
                 PackageRow(package: package)
+                    .bwListRow()
             }
             .onDelete(perform: delete)
         }
-        .overlay {
-            if packages.isEmpty && isLoading {
-                ProgressView()
-            } else if packages.isEmpty && errorMessage == nil {
-                ContentUnavailableView("No captures yet", systemImage: "square.stack.3d.up.slash")
-            }
-        }
-        .navigationTitle("Captures")
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(.bwBg)
+        .bwTopBar()
         .task { await reload() }
+        .refreshable { await reload() }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if packages.isEmpty && isLoading {
+            ProgressView("Loading...")
+                .frame(maxWidth: .infinity)
+                .padding(48)
+        } else if packages.isEmpty && errorMessage == nil {
+            BWEmptyState(message: "No captures yet. Recordings from the Capture tab show up here.")
+        }
     }
 
     private func reload() async {
         do {
             packages = try await store.load()
+            errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
         }

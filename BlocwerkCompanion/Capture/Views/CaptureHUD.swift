@@ -30,13 +30,13 @@ struct CaptureHUD: View {
                 RecordButton()
                 if controller.phase == .idle, let package = controller.lastPackage {
                     SharePackageButton(package: package)
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.bwSecondary)
                 }
             }
         }
         .padding()
         .frame(maxWidth: 480)
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 20))
+        .bwHUDPanel()
         .padding()
     }
 }
