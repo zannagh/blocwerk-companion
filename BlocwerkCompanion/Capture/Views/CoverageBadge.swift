@@ -13,7 +13,7 @@ struct CoverageBadge: View {
                     .monospacedDigit()
                     .foregroundStyle(.bwTextHeading)
                     .contentTransition(.numericText())
-                Text(isMock ? "covered (mock)" : "covered")
+                Text(isMock ? "of what's been seen (mock)" : "of what's been seen")
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
             }

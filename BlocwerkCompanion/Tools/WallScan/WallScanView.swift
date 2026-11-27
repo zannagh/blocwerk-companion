@@ -3,6 +3,7 @@ import SwiftUI
 /// The Wall scan tool: record a scan, or open the saved ones.
 struct WallScanView: View {
     @State private var isRecording = false
+    @AppStorage(MockScanAvailability.settingKey) private var mockSetting = false
 
     var body: some View {
         BWPage {
@@ -13,6 +14,11 @@ struct WallScanView: View {
                     .foregroundStyle(.bwTextSecondary)
                 if DeviceSupport.isSupported {
                     Button("Start recording", systemImage: "camera.viewfinder") {
+                        isRecording = true
+                    }
+                    .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                } else if MockScanAvailability.isEnabled(setting: mockSetting) {
+                    Button("Start mock scan", systemImage: "cube.transparent") {
                         isRecording = true
                     }
                     .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
@@ -32,6 +38,11 @@ struct WallScanView: View {
             }
         }
         .bwTopBar()
+        .onAppear {
+            if MockScanOptions.from().opensRecorder {
+                isRecording = true
+            }
+        }
         .fullScreenCover(isPresented: $isRecording) {
             WallScanRecorder { isRecording = false }
         }

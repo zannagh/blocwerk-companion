@@ -5,7 +5,6 @@ import Foundation
 @MainActor
 protocol CaptureDriving: AnyObject {
     var step: CaptureStep { get }
-    var wallBox: WallBoxBuilder { get }
     var coverage: CoverageDisplay { get }
     var hints: [CaptureHint] { get }
     /// Errors and warnings, most important first.

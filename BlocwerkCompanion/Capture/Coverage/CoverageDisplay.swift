@@ -1,9 +1,11 @@
-/// What the screen shows of the coverage: the patches with their colours and the totals.
+/// What the screen shows of the coverage.
 struct CoverageDisplay: Equatable, Sendable {
-    var patches: [ColoredPatch] = []
     var summary = CoverageSummary()
-    /// Width and height of the wall box, for the strip.
-    var wallSize = SIMD2<Float>(1, 1)
+    /// Every surfel on the reference plane, for the strip of the whole wall.
+    var strip: [StripCell] = []
+    var reference: ReferencePlane?
+    /// Whether the reference was tapped rather than picked automatically.
+    var referenceIsManual = false
     /// Rises with every change, so a view can skip redrawing an unchanged overlay.
     var version = 0
 }

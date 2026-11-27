@@ -1,36 +1,38 @@
 import simd
 
-/// Whether a camera sees a patch well enough to count, and from which direction.
+/// Whether a camera sees a surfel well enough to count, and from which direction.
 enum ViewClassifier {
     private static let maximumIncidenceCosine = cos(CoverageRules.maximumIncidenceDegrees * .pi / 180)
     private static let frontalCosine = cos(CoverageRules.frontalDegrees * .pi / 180)
     private static let lookingUpSine = sin(CoverageRules.lookingUpDegrees * .pi / 180)
 
-    /// Nil when the camera is too close, too far or looks at the patch too flat.
-    static func bin(of patch: CoveragePatch, from camera: SIMD3<Float>, wallRight: SIMD3<Float>) -> ViewBins? {
-        let toCamera = camera - patch.centre
+    /// Nil when the camera is too close, too far or looks at the surfel too flat.
+    /// - Parameter referenceRight: the wall's right, for surfels without a horizontal right of
+    ///   their own (roofs).
+    static func bin(of surfel: Surfel, from camera: SIMD3<Float>, referenceRight: SIMD3<Float>? = nil) -> ViewBins? {
+        let toCamera = camera - surfel.centre
         let distance = simd_length(toCamera)
         guard CoverageRules.distance.contains(distance) else {
             return nil
         }
         let direction = toCamera / distance
-        let cosine = simd_dot(direction, patch.normal)
+        let cosine = simd_dot(direction, surfel.normal)
         guard cosine >= maximumIncidenceCosine else {
             return nil
         }
         let below: ViewBins = direction.y <= -lookingUpSine ? .lookingUp : []
-        return patchBin(direction, cosine: cosine, normal: patch.normal, wallRight: wallRight).union(below)
+        return surfelBin(direction, cosine: cosine, normal: surfel.normal, referenceRight: referenceRight).union(below)
     }
 
-    /// The patch-relative bin. Under a roof, "below" in the patch's own frame would put the
-    /// camera between patch and wall, so looking up is judged separately against gravity.
-    private static func patchBin(
-        _ direction: SIMD3<Float>, cosine: Float, normal: SIMD3<Float>, wallRight: SIMD3<Float>
+    /// The bin relative to the surfel's own normal. Under a roof, "below" in the surfel's frame
+    /// would put the camera behind the wall, so looking up is judged against gravity instead.
+    private static func surfelBin(
+        _ direction: SIMD3<Float>, cosine: Float, normal: SIMD3<Float>, referenceRight: SIMD3<Float>?
     ) -> ViewBins {
         if cosine >= frontalCosine {
             return .frontal
         }
-        let (right, up) = tangents(of: normal, wallRight: wallRight)
+        let (right, up) = tangents(of: normal, referenceRight: referenceRight)
         let sideways = simd_dot(direction, right)
         let upwards = simd_dot(direction, up)
         if abs(upwards) >= abs(sideways) {
@@ -39,12 +41,13 @@ enum ViewClassifier {
         return sideways > 0 ? .fromRight : .fromLeft
     }
 
-    /// The patch's own right and up: the wall's right laid into the surface, and the direction
-    /// up the surface. On a roof, "up" points out from the wall.
-    static func tangents(of normal: SIMD3<Float>, wallRight: SIMD3<Float>) -> (SIMD3<Float>, SIMD3<Float>) {
-        var right = wallRight - normal * simd_dot(wallRight, normal)
-        if simd_length(right) < 1e-3 {
-            right = simd_cross(WallBox.up, normal)
+    /// The surfel's own right (horizontal, along the surface) and up (up the surface). A roof
+    /// has no horizontal right of its own: it uses the reference's, or world x.
+    static func tangents(of normal: SIMD3<Float>, referenceRight: SIMD3<Float>? = nil) -> (SIMD3<Float>, SIMD3<Float>) {
+        var right = simd_cross(SIMD3<Float>(0, 1, 0), normal)
+        if simd_length(right) < 0.3 {
+            let fallback = referenceRight ?? SIMD3<Float>(1, 0, 0)
+            right = fallback - normal * simd_dot(fallback, normal)
         }
         right = simd_normalize(right)
         return (right, simd_cross(normal, right))

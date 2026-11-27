@@ -14,7 +14,7 @@ extension CaptureRecorder {
         var problem: (any Error)?
         do {
             // The frames are on disk even if the app is suspended before the end.
-            try writeManifest()
+            try await saveManifest()
         } catch {
             problem = error
         }
@@ -32,17 +32,26 @@ extension CaptureRecorder {
         } catch {
             problem = problem ?? error
         }
-        try writeManifest()
+        try await saveManifest()
+        if manifest.isComplete {
+            journal?.close()
+            journal = nil
+            try? FileManager.default.removeItem(at: package.url(FrameJournal.fileName))
+        }
         if let problem {
             throw problem
         }
         return stats
     }
 
-    /// Closes the open piece and waits for the earlier ones.
+    /// Closes the open piece and waits for the earlier ones. A segment of one frame lasts one
+    /// frame interval, so its start comes before its end.
     func closeSegment() async throws {
         if let output = segment {
             segment = nil
+            if manifest.segments[output.index].endTime <= manifest.segments[output.index].startTime {
+                manifest.segments[output.index].endTime += 1 / Double(framesPerSecond)
+            }
             let video = output.video
             closingPieces.append(Task { try await video.finish() })
         }
@@ -61,6 +70,17 @@ extension CaptureRecorder {
     func writeManifest() throws {
         let data = try CaptureManifest.encoder().encode(manifest)
         try package.write(data, to: CaptureManifest.fileName)
+    }
+
+    /// Encodes a copy of the manifest off the actor (it lists every frame), then writes it.
+    func saveManifest() async throws {
+        let data = try await Self.encode(manifest)
+        try package.write(data, to: CaptureManifest.fileName)
+    }
+
+    @concurrent
+    private static func encode(_ manifest: CaptureManifest) async throws -> Data {
+        try CaptureManifest.encoder().encode(manifest)
     }
 
     private func saveMesh(_ mesh: MeshSnapshot?) throws {

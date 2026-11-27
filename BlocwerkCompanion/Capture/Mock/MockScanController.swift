@@ -2,52 +2,61 @@ import Foundation
 import Observation
 import simd
 
-/// Drives the capture screen from a synthetic wall and a scripted camera path, with the same
+/// Drives the capture screen from a mock scene and its scripted camera path, with the same
 /// coverage helper, recorder and package as a real capture.
 @MainActor
 @Observable
 final class MockScanController: CaptureDriving {
+    /// The software-rendered video is 720p, a third of 4K across: green asks for the detail
+    /// 4K gives at the same distance.
+    nonisolated static let greenMillimetresPerPixel = CoverageRules.greenMillimetresPerPixel * 3
+
     let isMock = true
-    let wall = SyntheticWall.home()
-    let path = MockCameraPath.standard()
+    let scene: any MockScene
     let options: MockScanOptions
 
-    var step = CaptureStep.markWall
-    var wallBox = WallBoxBuilder()
+    var step = CaptureStep.ready
     var coverage = CoverageDisplay()
+    var overlay: [OverlayGeometry] = []
+    var overlayVersion = 0
     var hints: [CaptureHint] = []
     var stats = RecordingStats()
     var result: CaptureResult?
     var errorMessage: String?
-    var cameraTransform = MockCameraPath.overview
+    var cameraTransform: simd_float4x4
     let storage: StorageStatus? = nil
 
-    @ObservationIgnored var session = CoverageSession()
+    @ObservationIgnored var session = CoverageSession(greenMillimetresPerPixel: MockScanController.greenMillimetresPerPixel)
+    @ObservationIgnored var reveal: MockMeshReveal
     @ObservationIgnored var recorder: CaptureRecorder?
     @ObservationIgnored var frameIndex = 0
     @ObservationIgnored var runner: Task<Void, Never>?
     @ObservationIgnored let renderer: MockFrameRenderer
     @ObservationIgnored let root: URL
 
+    var path: MockCameraPath {
+        scene.path
+    }
+
     var notices: [String] {
         [errorMessage].compactMap(\.self)
     }
 
     var canRecord: Bool {
-        wallBox.box != nil && (step == .markWall || step == .paused)
+        step == .ready || step == .paused
     }
 
-    init(options: MockScanOptions, root: URL = PackageStore.defaultRoot) {
+    init(scene: any MockScene = SyntheticWall.home(), options: MockScanOptions, root: URL = PackageStore.defaultRoot) {
+        self.scene = scene
         self.options = options
         self.root = root
-        renderer = MockFrameRenderer(wall: wall)
+        cameraTransform = scene.overview
+        renderer = MockFrameRenderer(scene: scene)
+        reveal = MockMeshReveal(scene: scene)
     }
 
     func perform(_ action: CaptureAction) {
         switch action {
-        case .resetWallBox: changeWallBox { $0.reset() }
-        case .setWallHeight(let height): changeWallBox { $0.setHeight(height) }
-        case .setWallFront(let front): changeWallBox { $0.setFront(front) }
         case .record: startRecording()
         case .pause: Task { await pause() }
         case .resume: resume()
@@ -56,27 +65,19 @@ final class MockScanController: CaptureDriving {
         }
     }
 
+    /// A tap on a surface makes it the reference direction.
     func handleTap(_ tap: WallTap) {
-        guard step == .markWall else {
+        guard let hit = tap.hit, session.setReference(at: hit) else {
             return
         }
-        changeWallBox { $0.tap(hit: tap.hit, ray: tap.ray, camera: tap.camera) }
+        publish(session.update(hints: hints, includeOverlay: false))
     }
 
-    /// Runs the scripted parts the options ask for.
+    /// Shows what the camera sees from where it waits, then runs the scripted parts.
     func start() async {
-        guard options.autoWallBox, wallBox.box == nil else {
-            return
-        }
-        let camera = cameraTransform.columns.3
-        let eye = SIMD3<Float>(camera.x, camera.y, camera.z)
-        for target in [SIMD3<Float>(-2, 0.02, -2), [2, 0.02, -2], [-0.4, 3, -2]] {
-            try? await Task.sleep(for: .milliseconds(500))
-            let ray = Ray(origin: eye, direction: simd_normalize(target - eye))
-            handleTap(WallTap(hit: wall.raycast(ray), ray: ray, camera: eye))
-        }
+        await look(from: cameraTransform)
         if options.autoRecord {
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: .seconds(1.5))
             startRecording()
         }
     }
@@ -88,18 +89,30 @@ final class MockScanController: CaptureDriving {
         }
     }
 
-    private func changeWallBox(_ change: (inout WallBoxBuilder) -> Void) {
-        guard step == .markWall else {
+    /// Lets the mesh grow from one pose, without recording.
+    func look(from pose: simd_float4x4) async {
+        guard let frame = await renderer.render(pose: pose, time: 0, withDepth: false) else {
             return
         }
-        let before = wallBox.box
-        change(&wallBox)
-        guard wallBox.box != before else {
-            return
+        absorb(frame, includeOverlay: true)
+    }
+
+    /// The mesh grows from the frame, then the frame goes to the coverage helper.
+    func absorb(_ frame: MockFrame, includeOverlay: Bool) {
+        if let depth = frame.coverage.depth, reveal.reveal(from: frame.coverage.camera, visibility: depth),
+           includeOverlay {
+            session.setMesh(reveal.mesh)
         }
-        session.setBox(wallBox.box)
-        session.setSurface(wall.surfaceSamples())
-        coverage = session.update(hints: []).display
+        publish(session.observe(frame.coverage, includeOverlay: includeOverlay))
+    }
+
+    func publish(_ update: CoverageUpdate) {
+        coverage = update.display
+        hints = step == .recording ? update.hints : []
+        if let geometry = update.overlay {
+            overlay = geometry
+            overlayVersion += 1
+        }
     }
 
     private func startOver() {
@@ -109,10 +122,10 @@ final class MockScanController: CaptureDriving {
         result = nil
         stats = RecordingStats()
         frameIndex = 0
-        cameraTransform = MockCameraPath.overview
-        session.setBox(wallBox.box)
-        session.setSurface(wall.surfaceSamples())
-        coverage = session.update(hints: []).display
-        step = .markWall
+        cameraTransform = scene.overview
+        session.reset()
+        session.setMesh(reveal.mesh)
+        publish(session.update(hints: [], includeOverlay: true))
+        step = .ready
     }
 }

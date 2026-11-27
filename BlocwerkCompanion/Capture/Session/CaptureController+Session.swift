@@ -3,15 +3,19 @@ import UIKit
 
 extension CaptureController {
     /// Starts or restarts the AR session. With a paused recording it tries to find the earlier
-    /// origin again; otherwise it starts over with a new one.
+    /// origin again from the saved world map; without one the capture is saved as it is and a
+    /// new one starts.
     func startSession() {
         sessionRequest += 1
         errorMessage = nil
-        if step == .paused {
+        if step == .paused, let worldMap {
             let configuration = CaptureConfiguration.make()
             configuration.initialWorldMap = worldMap
-            session.run(configuration, options: worldMap == nil ? [] : [.resetTracking])
+            session.run(configuration, options: [.resetTracking])
             watchRelocalization()
+        } else if step == .paused {
+            isRelocalizing = true
+            Task { await relocalizationFailed() }
         } else {
             session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])
             newWorldFrame()
@@ -35,19 +39,19 @@ extension CaptureController {
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    /// The old origin is gone: the wall box has to be marked again in the new one. A package
-    /// keeps one origin; a paused one is closed before this (see `relocalizationFailed`).
+    /// The old origin is gone, and with it the mesh and the coverage. A package keeps one
+    /// origin; a paused one is closed before this (see `relocalizationFailed`).
     func newWorldFrame() {
         worldFrame += 1
         worldMap = nil
         isRelocalizing = false
-        // Its points belong to the old origin, also after a finished capture.
-        wallBox.reset()
-        processor.coverage.setBox(nil)
+        processor.coverage.reset()
     }
 
-    private func watchRelocalization() {
+    /// Waits 20 s for ARKit to report that it found the old origin.
+    func watchRelocalization() {
         isRelocalizing = true
+        sawRelocalizing = false
         relocalizationWatch?.cancel()
         relocalizationWatch = Task { [weak self] in
             try? await Task.sleep(for: .seconds(20))
@@ -58,9 +62,15 @@ extension CaptureController {
         }
     }
 
+    /// Relocalised only on evidence: ARKit reported relocalising and then normal tracking.
     func trackingChanged(to status: TrackingStatus) {
         tracking = status
-        if isRelocalizing, status == .normal {
+        guard isRelocalizing else {
+            return
+        }
+        if status == .relocalizing {
+            sawRelocalizing = true
+        } else if status == .normal, sawRelocalizing {
             isRelocalizing = false
             relocalizationWatch?.cancel()
         }
@@ -69,7 +79,7 @@ extension CaptureController {
     /// After 20 s without the old origin the paused capture is saved as it is (its mesh from the
     /// pause, its wall box and coverage), so Resume never stays disabled and the package keeps one
     /// origin. A new capture starts in a fresh session.
-    private func relocalizationFailed() async {
+    func relocalizationFailed() async {
         guard isRelocalizing else {
             return
         }
