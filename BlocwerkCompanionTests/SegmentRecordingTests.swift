@@ -31,7 +31,7 @@ struct SegmentRecordingTests {
         #expect(try await recorder.record(Fixtures.frame(at: 11, withDepth: false)) == false)
         await recorder.resume(SegmentPlan())
         try await record(recorder, from: 20, count: 5)
-        await recorder.setWallBox(CoverageFixtures.box.manifestPoints)
+        await recorder.setWallBox(CoverageFixtures.box)
 
         let stats = try await recorder.finish(mesh: mesh())
 
@@ -48,6 +48,7 @@ struct SegmentRecordingTests {
         })
         #expect(manifest.depth.map(\.segment) == [0, 1])
         #expect(manifest.mesh?.file == "mesh/arkit.ply" && manifest.wallBox?.count == 3)
+        #expect(manifest.wallBoxReach == WallBoxReach(CoverageFixtures.box))
         let names = Set(manifest.files.map(\.name))
         #expect(names == Set(["video/seg0-000.mov", "video/seg1-000.mov", "mesh/arkit.ply"]
             + manifest.depth.map(\.file) + manifest.depth.compactMap(\.confidenceFile)))

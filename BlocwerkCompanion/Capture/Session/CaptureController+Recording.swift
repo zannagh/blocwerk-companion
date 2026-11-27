@@ -12,8 +12,9 @@ extension CaptureController {
             return
         }
         packageWorldFrame = worldFrame
-        firstWallBox = box.manifestPoints
-        let manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
+        firstWallBox = box
+        var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
+        manifest.synthetic = false
         let recorder = CaptureRecorder(
             root: PackageStore.defaultRoot, manifest: manifest, firstSegment: runLocked())
         self.recorder = recorder
@@ -80,6 +81,7 @@ extension CaptureController {
             releaseCamera()
             let mesh = if let saved { saved } else { await Self.meshSnapshot(anchors, worldFrame: 0) }
             await recorder.setWallBox(wallBoxPoints)
+            await recorder.setCoverage(CoverageReport(summary))
             return (try await recorder.finish(mesh: mesh), mesh.faceCount)
         }
         // Closing must also finish when the app is going to the background. If iOS runs out of

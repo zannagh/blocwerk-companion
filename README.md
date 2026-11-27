@@ -97,7 +97,11 @@ field for field: `schemaVersion`, `scanId`, `wallId` (left out until the app kno
 above the first, ARKit world), `segments[]` with their `videos[]` pieces, `frames[]` (every video
 frame: session time `t`, segment, column-major camera-to-world `pose`, intrinsics in pixels of the
 video frame, `tracking`), `depth[]`, `mesh` and, once the recording is closed without errors,
-`files[]` with size and SHA-256. A manifest without `files` is an incomplete recording. Times are
+`files[]` with size and SHA-256. A manifest without `files` is an incomplete recording. Optional fields the server
+also takes: `wallBoxReach` (`frontMeters`, `backMeters`), `synthetic`, `coverage` (`percentGreen`,
+`patchSizeMeters`, `bins`: patches seen per view bin), each segment's `exposureLock` with
+`exposureLocked`, `whiteBalanceLocked` and `focusLocked`, and each frame's `camera` (lens position,
+ISO, exposure duration, white-balance gains) to check that the lock held. Times are
 `ARFrame.timestamp` seconds. All segments of a package share one ARKit origin.
 
 How depth pixels map onto the 16:9 video frame (the app assumes the video is the middle band of

@@ -11,8 +11,12 @@ struct ExposureLock: Codable, Equatable, Sendable {
     var lensPosition: Float
     /// Session time of the lock.
     var lockedAt: TimeInterval
+    /// Whether each setting could be locked; written per segment, left out at the top level.
+    var exposureLocked: Bool?
+    var whiteBalanceLocked: Bool?
+    var focusLocked: Bool?
 
-    init(_ lock: CameraLockInfo, at time: TimeInterval) {
+    init(_ lock: CameraLockInfo, at time: TimeInterval, withFlags: Bool = false) {
         exposureDurationSeconds = lock.exposureDuration
         iso = lock.iso
         let gains = lock.whiteBalanceGains + [1, 1, 1]
@@ -21,5 +25,10 @@ struct ExposureLock: Codable, Equatable, Sendable {
         whiteBalanceBlue = gains[2]
         lensPosition = lock.lensPosition
         lockedAt = time
+        if withFlags {
+            exposureLocked = lock.exposureLocked
+            whiteBalanceLocked = lock.whiteBalanceLocked
+            focusLocked = lock.focusLocked
+        }
     }
 }

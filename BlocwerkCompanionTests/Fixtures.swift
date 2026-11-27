@@ -7,6 +7,9 @@ import Testing
 enum Fixtures {
     static let intrinsics = CameraIntrinsics(fx: 2800, fy: 2800, cx: 1920, cy: 1080, width: 3840, height: 2160)
 
+    static let camera = CameraState(
+        lensPosition: 0.7, iso: 200, exposureDurationSeconds: 0.008, whiteBalanceGains: [2, 1, 1.8])
+
     static func manifest() -> CaptureManifest {
         CaptureManifest(
             scanId: UUID(uuidString: "1A2B3C4D-0000-4000-8000-000000000001")!,
@@ -23,15 +26,22 @@ enum Fixtures {
             exposureLocked: true, whiteBalanceLocked: true, focusLocked: false,
             exposureDuration: 0.008, iso: 200, lensPosition: 0.7, whiteBalanceGains: [2, 1, 1.8])
         manifest.exposureLock = ExposureLock(lock, at: 99.5)
-        manifest.wallBox = WallBox(floorStart: [-2, 0, -2], floorEnd: [2, 0, -2], height: 3).manifestPoints
+        let box = WallBox(floorStart: [-2, 0, -2], floorEnd: [2, 0, -2], height: 3)
+        manifest.wallBox = box.manifestPoints
+        manifest.wallBoxReach = WallBoxReach(box)
+        manifest.synthetic = false
+        var summary = CoverageSummary(area: [.green: 9, .red: 1], patchCount: 1000)
+        summary.binPatchCounts = ["frontal": 950, "lookingUp": 40]
+        manifest.coverage = CoverageReport(summary)
         manifest.segments = [0, 1].map { id in
             CaptureSegment(
                 id: id, startTime: Double(100 + id * 10), endTime: Double(105 + id * 10),
-                videos: [VideoPiece(file: CaptureRecorder.videoName(segment: id, piece: 0), startTime: Double(100 + id * 10))])
+                videos: [VideoPiece(file: CaptureRecorder.videoName(segment: id, piece: 0), startTime: Double(100 + id * 10))],
+                exposureLock: ExposureLock(lock, at: Double(100 + id * 10), withFlags: true))
         }
         manifest.frames = [FrameEntry(
             t: 100, segment: 0, pose: matrix_identity_float4x4.columnMajorElements,
-            intrinsics: FrameIntrinsics(intrinsics), tracking: "normal")]
+            intrinsics: FrameIntrinsics(intrinsics), tracking: "normal", camera: camera)]
         manifest.depth = [DepthEntry(
             t: 100, segment: 0, file: "depth/f000000.png", confidenceFile: "confidence/f000000.png",
             width: 256, height: 192)]
@@ -49,7 +59,7 @@ enum Fixtures {
         return FrameSample(
             timestamp: timestamp, image: CameraImage(pixelBuffer: image),
             intrinsics: intrinsics, pose: matrix_identity_float4x4.columnMajorElements,
-            tracking: "normal",
+            tracking: "normal", camera: camera,
             depth: withDepth ? DepthSample(depth: depth, confidence: confidence) : nil)
     }
 

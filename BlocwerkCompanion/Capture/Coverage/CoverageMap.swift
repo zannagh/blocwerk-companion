@@ -55,6 +55,9 @@ struct CoverageMap: Equatable, Sendable {
         for patch in patches.values {
             let patchViews = views[patch.key] ?? PatchViews()
             summary.area[patchViews.status(facesDown: patch.facesDown), default: 0] += patch.area
+            for (name, bin) in ViewBins.named where patchViews.bins.contains(bin) {
+                summary.binPatchCounts[name, default: 0] += 1
+            }
             if patchViews.onlyMissesBelow(facesDown: patch.facesDown) {
                 summary.missingBelowCount += 1
             }
