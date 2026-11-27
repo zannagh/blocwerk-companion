@@ -26,6 +26,7 @@ struct SettingsView: View {
             }
             AppearanceCard()
             AboutSection()
+            DeveloperSection()
         }
         .bwTopBar()
         .bwToast($toast)
