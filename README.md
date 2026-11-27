@@ -66,6 +66,32 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 4. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
    package; the summary offers the `.bwscan` export.
 
+## Mock scan (simulator and debug builds)
+
+In the simulator the capture tab runs a **mock scan**: a synthetic home wall (4 m × 3 m, a 30°
+overhang panel on the right, hold-like bumps, a mat floor) drawn by RealityKit without AR, and a
+scripted camera path (about two minutes) sweeping it from the front, both sides, low and high and
+up into the overhang. It drives the same capture screen, coverage helper and recorder as a real
+capture. Taps on the wall mark the wall box like taps on the camera view.
+
+It writes a real package with `synthetic: true`: 1280×720 HEVC video drawn by a small software
+renderer from the virtual camera (plywood with a T-nut grid), depth and confidence from the
+geometry (exact, all high confidence), exact poses and intrinsics, and the geometry as the mesh.
+Use it to test the server upload. In debug builds on a LiDAR iPhone the capture tab has a
+*Mock scan* button; in release builds it appears once *Settings > Developer > Mock scan* is on.
+
+Launch arguments script it, for example for screenshots:
+
+```sh
+xcrun simctl launch <device> me.zannagh.blocwerk.ios -instanceURL https://blocwerk.example \
+  -mockAutoWallBox YES -mockAutoRecord YES -mockHoldAt 0.6 -mockSpeed 4
+```
+
+`-mockAutoWallBox` places the box, `-mockAutoRecord` starts recording, `-mockHoldAt 0.6` stops
+feeding frames at 60 % green, `-mockAutoFinish` finishes at the end of the path,
+`-mockOpenExport` opens the export sheet on the summary, `-mockSpeed` runs the path faster
+(a Release build keeps up best).
+
 ## Capture packages (`blocwerk-scan/1`)
 
 A capture is **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so roughly 225 MB per
