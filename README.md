@@ -7,7 +7,7 @@ An iOS companion app for the Blocwerk web app. Used for health data upload and e
 First scaffold:
 
 - Onboarding and settings for the Blocwerk instance address. **Sign-in is not built yet.**
-- No capture yet.
+- LiDAR capture prototype: live mesh overlay, 4K video with per-frame data, share or Files export.
 - No upload to an instance yet, and no HealthKit.
 
 ## Requirements
@@ -25,13 +25,49 @@ scripts/build.sh              # unsigned compile check for simulator and device
 scripts/test.sh               # unit tests on a simulator (SIMULATOR="iPhone 17" picks another)
 ```
 
-The tests cover the address handling.
+The tests cover depth sampling, the manifest, depth encoding, the video and package writer and
+the address handling.
+AR sessions do not run in the simulator, so the ARKit and camera code is only checked on a device.
 
 ## Run on a device
 
 1. Open `BlocwerkCompanion.xcodeproj` in Xcode, signed in with an account of team `5MAFJY995R`.
 2. Connect a LiDAR iPhone with Developer Mode on, select it and press Run. Signing is automatic
    (`Signing.xcconfig`); the first run registers the device with the team.
+
+## Capture packages (prototype format)
+
+A capture is one continuous **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so
+roughly 225 MB per minute) plus data for every frame. There are no stills and the app picks no
+keyframes; that is the server's job. When recording starts, exposure (with ISO), white balance and
+focus are locked, so aim at the wall first. They are released when recording stops.
+
+Each recording is a folder in the app's Documents, visible in the Files app under
+*On My iPhone > Blocwerk > Scans*. It can also be shared as a zip from the capture screen or from
+*Settings > Captures*.
+
+```
+Scans/<scanId>/
+  manifest.json            schemaVersion 0, schema "blocwerk-scan/0-prototype"
+  video/seg0-000.mov       4K HEVC, native sensor orientation
+  frames.jsonl             one line per video frame: pose, intrinsics, times, exposure, tracking
+  depth/f000000.png        raw scene depth, 16-bit millimetres, 0 = no value (5 per second)
+  confidence/f000000.png   depth confidence, 8-bit, 0 low to 2 high
+```
+
+**`schemaVersion` 0 is a prototype and may change without migration.** Field names follow the
+planned `blocwerk-scan/1` package. Not recorded yet: a wall box and the ARKit mesh (the mesh is
+shown on screen only). The planned binary pose stream and 60 s video pieces are replaced here by
+`frames.jsonl` and a single video file, and the zip is an ordinary one, not `.bwscan`.
+
+The manifest has a `conventions` object, the camera lock values, frame counts, one segment and,
+once the recording is closed (`complete: true`), a `files` list with sizes and SHA-256 hashes.
+Each line of `frames.jsonl` that has depth names its files and their size. How depth pixels map
+onto the 16:9 video frame still has to be verified with a recording from a device.
+
+When the iPhone gets hot, depth is sampled a third as often and the mesh overlay is hidden; at a
+critical thermal state recording stops. Leaving the capture tab or the app also ends a recording.
+There is no time limit or free-space check yet.
 
 ## Release (TestFlight)
 
