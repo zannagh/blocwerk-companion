@@ -26,9 +26,7 @@ enum Fixtures {
             exposureLocked: true, whiteBalanceLocked: true, focusLocked: false,
             exposureDuration: 0.008, iso: 200, lensPosition: 0.7, whiteBalanceGains: [2, 1, 1.8])
         manifest.exposureLock = ExposureLock(lock, at: 99.5)
-        let box = WallBox(floorStart: [-2, 0, -2], floorEnd: [2, 0, -2], height: 3)
-        manifest.wallBox = box.manifestPoints
-        manifest.wallBoxReach = WallBoxReach(box)
+        manifest.referencePlane = ReferencePlane(point: [0, 1.5, -2], normal: [0, 0, 1])
         manifest.synthetic = false
         var summary = CoverageSummary(area: [.green: 9, .red: 1], patchCount: 1000)
         summary.binPatchCounts = ["frontal": 950, "lookingUp": 40]

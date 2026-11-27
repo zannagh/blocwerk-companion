@@ -57,13 +57,20 @@ extension CaptureController {
         case .coverage(let update):
             coverage = update.display
             hints = step == .recording ? update.hints : []
+            if let geometry = update.overlay {
+                overlay = geometry
+                overlayVersion += 1
+            }
         case .recordingFailed(let message):
             errorMessage = "Recording stopped: \(message)"
             await finishRecording()
         case .interrupted:
             await pauseRecording()
         case .interruptionEnded:
-            break
+            // ARKit looks for the old origin itself; give it the same 20 s.
+            if step == .paused {
+                watchRelocalization()
+            }
         case .sessionFailed(let message):
             errorMessage = message
             await finishRecording()

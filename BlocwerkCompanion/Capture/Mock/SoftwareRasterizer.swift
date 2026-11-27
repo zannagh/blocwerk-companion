@@ -57,7 +57,7 @@ struct SoftwareRasterizer {
         guard item.isPlywood else {
             return RasterShade(base: base, pattern: nil)
         }
-        let axes = ViewClassifier.tangents(of: normal, wallRight: [1, 0, 0])
+        let axes = ViewClassifier.tangents(of: normal)
         return RasterShade(base: base, pattern: PlywoodPattern(right: axes.0, up: axes.1))
     }
 }

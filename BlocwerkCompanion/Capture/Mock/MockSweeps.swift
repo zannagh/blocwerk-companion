@@ -23,10 +23,23 @@ enum MockSweeps {
             sweep(y: 0.5, z: -0.6, lookY: 0.35, side: 0, reversed: false),
             sweep(y: 0.5, z: -0.6, lookY: 0.35, side: turn, reversed: true),
             sweep(y: 0.5, z: -0.6, lookY: 0.35, side: -turn, reversed: false),
-            sweep(y: 2.2, z: -0.6, lookY: 2.75, side: 0, reversed: true),
-            sweep(y: 2.2, z: -0.6, lookY: 2.75, side: turn, reversed: false),
-            sweep(y: 2.2, z: -0.6, lookY: 2.75, side: -turn, reversed: true),
+            sweep(y: 2.4, z: -0.4, lookY: 2.8, side: 0, reversed: true),
+            sweep(y: 2.4, z: -0.4, lookY: 2.8, side: turn, reversed: false),
+            sweep(y: 2.4, z: -0.4, lookY: 2.8, side: -turn, reversed: true),
         ]
+    }
+
+    /// The overhang's side walls, filmed from beside them: walking in towards the wall.
+    static func sides() -> [PathLeg] {
+        let walls: [(x: Float, facing: Float)] = [(0.6, -1), (2, 1)]
+        return walls.flatMap { wall -> [PathLeg] in
+            let x = wall.x + wall.facing * 1.2
+            return [(Float(2.0), Float(2.4)), (2.6, 2.4)].map { height, lookY in
+                PathLeg(
+                    from: [x, height, -0.6], to: [x, height, -1.9],
+                    lookFrom: [wall.x, lookY, -1.0], lookTo: [wall.x, lookY, -1.9], duration: 3)
+            }
+        }
     }
 
     /// Under the overhang, looking up into it.

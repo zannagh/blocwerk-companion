@@ -2,18 +2,27 @@ import simd
 @testable import Blocwerk
 
 enum CoverageFixtures {
-    /// 2 m wide, 1 m high, at z = -2, facing +z.
-    static let box = WallBox(floorStart: [0, 0, -2], floorEnd: [2, 0, -2], height: 1)
+    static let reference = ReferencePlane(point: [1, 0.5, -2], normal: [0, 0, 1])
 
     static let intrinsics = CameraIntrinsics(fx: 500, fy: 500, cx: 320, cy: 240, width: 640, height: 480)
 
-    /// A vertical wall surface filling the box.
-    static func wallSamples() -> [SurfaceSample] {
-        let corners: [SIMD3<Float>] = [[0, 0, -2], [2, 0, -2], [2, 1, -2], [0, 1, -2]]
-        return [
+    /// A vertical wall 2 m wide and 1 m high at z = -2, facing +z, cut like an ARKit mesh.
+    static func wallMesh() -> MeshSnapshot {
+        let corners: [SIMD3<Float>] = [[0, 0.001, -2], [2, 0.001, -2], [2, 1, -2], [0, 1, -2]]
+        var mesh = MeshSnapshot()
+        for triangle in [
             SurfaceTriangle(a: corners[0], b: corners[1], c: corners[2]),
             SurfaceTriangle(a: corners[0], b: corners[2], c: corners[3]),
-        ].flatMap { $0.samples(spacing: 0.05) }
+        ] {
+            for piece in triangle.split(spacing: 0.08) {
+                mesh.append(vertices: [piece.a, piece.b, piece.c], indices: [0, 1, 2], classifications: [1])
+            }
+        }
+        return mesh
+    }
+
+    static func wallSamples() -> [SurfaceSample] {
+        MeshSurface.triangles(of: wallMesh()).flatMap { $0.samples(spacing: 0.05) }
     }
 
     /// A camera at `position` looking at `target`.

@@ -2,17 +2,19 @@ import ARKit
 import Observation
 import UIKit
 
-/// Owns the AR session and drives the capture flow on the phone: wall box, recording in
-/// segments, coverage and the summary.
+/// Owns the AR session and drives the capture flow on the phone: recording in segments,
+/// coverage and the summary. There is nothing to set up before recording.
 @MainActor
 @Observable
 final class CaptureController: CaptureDriving {
     let session = ARSession()
     let isMock = false
 
-    var step = CaptureStep.markWall
-    var wallBox = WallBoxBuilder()
+    var step = CaptureStep.ready
     var coverage = CoverageDisplay()
+    /// The mesh coloured by coverage, rebuilt about once a second.
+    var overlay: [OverlayGeometry] = []
+    var overlayVersion = 0
     var hints: [CaptureHint] = []
     var stats = RecordingStats()
     var storage: StorageStatus?
@@ -34,11 +36,12 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored var sessionRequest = 0
     @ObservationIgnored var limitWatch: Task<Void, Never>?
     @ObservationIgnored var relocalizationWatch: Task<Void, Never>?
+    /// ARKit reported relocalising since the watch started.
+    @ObservationIgnored var sawRelocalizing = false
     /// Counts world origins: it rises whenever the session starts over without the old one.
     @ObservationIgnored var worldFrame = 0
     /// `worldFrame` when the open package started; segment frames are counted from it.
     @ObservationIgnored var packageWorldFrame = 0
-    @ObservationIgnored var firstWallBox: WallBox?
     @ObservationIgnored var worldMap: ARWorldMap?
     /// The mesh when the last segment was paused, in the package's origin.
     @ObservationIgnored var pausedMesh: MeshSnapshot?
@@ -49,22 +52,18 @@ final class CaptureController: CaptureDriving {
 
     var canRecord: Bool {
         // Limited tracking (few features, fast motion) does not block: the frames say so.
-        guard wallBox.box != nil, tracking != .notAvailable, tracking != .relocalizing,
+        guard tracking != .notAvailable, tracking != .relocalizing,
               !isRelocalizing, !isClosingSegment, thermal != .stop
         else {
             return false
         }
         switch step {
-        case .markWall: return storage?.canStart ?? true
+        case .ready: return storage?.canStart ?? true
         case .paused: return true
         default: return false
         }
     }
 
-    /// Taps place the wall box while it is being marked.
-    var acceptsTaps: Bool {
-        step == .markWall
-    }
 
     init() {
         session.delegateQueue = processor.queue
@@ -75,9 +74,6 @@ final class CaptureController: CaptureDriving {
 
     func perform(_ action: CaptureAction) {
         switch action {
-        case .resetWallBox: changeWallBox { $0.reset() }
-        case .setWallHeight(let height): changeWallBox { $0.setHeight(height) }
-        case .setWallFront(let front): changeWallBox { $0.setFront(front) }
         case .record: startRecording()
         case .pause: Task { await pauseRecording() }
         case .resume: resumeRecording()
@@ -86,21 +82,10 @@ final class CaptureController: CaptureDriving {
         }
     }
 
+    /// A tap on a surface makes it the reference direction.
     func handleTap(_ tap: WallTap) {
-        guard acceptsTaps else {
-            return
-        }
-        changeWallBox { $0.tap(hit: tap.hit, ray: tap.ray, camera: tap.camera) }
-    }
-
-    private func changeWallBox(_ change: (inout WallBoxBuilder) -> Void) {
-        guard acceptsTaps else {
-            return
-        }
-        let before = wallBox.box
-        change(&wallBox)
-        if wallBox.box != before {
-            processor.coverage.setBox(wallBox.box)
+        if let hit = tap.hit {
+            processor.coverage.setReference(at: hit)
         }
     }
 
@@ -111,7 +96,7 @@ final class CaptureController: CaptureDriving {
         result = nil
         stats = RecordingStats()
         errorMessage = nil
-        step = .markWall
-        processor.coverage.setBox(wallBox.box)
+        step = .ready
+        processor.coverage.reset()
     }
 }

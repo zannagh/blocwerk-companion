@@ -5,19 +5,17 @@ import simd
 /// Roofs and overhangs: patches facing down must be reachable to green from where a climber can
 /// stand, in front of and below them.
 struct DownFacingCoverageTests {
-    private let box = WallBox(floorStart: [0, 0, -2], floorEnd: [2, 0, -2], height: 3, front: 1.5)
 
-    private func patch(normal: SIMD3<Float>, at centre: SIMD3<Float> = [1, 2.6, -1.4]) -> CoveragePatch {
-        CoveragePatch(
-            key: PatchKey(x: 0, y: 0, z: 0), centre: centre, normal: simd_normalize(normal), area: 0.01,
-            wallPosition: [1, 2.6])
+    private func patch(normal: SIMD3<Float>, at centre: SIMD3<Float> = [1, 2.6, -1.4]) -> Surfel {
+        Surfel(
+            key: SurfelKey(x: 0, y: 0, z: 0), centre: centre, normal: simd_normalize(normal), area: 0.01)
     }
 
-    private func views(of patch: CoveragePatch, from cameras: [SIMD3<Float>]) -> PatchViews {
-        var views = PatchViews()
+    private func views(of patch: Surfel, from cameras: [SIMD3<Float>]) -> SurfelViews {
+        var views = SurfelViews()
         for camera in cameras {
-            if let bin = ViewClassifier.bin(of: patch, from: camera, wallRight: box.right) {
-                views.add(bin)
+            if let bin = ViewClassifier.bin(of: patch, from: camera) {
+                views.add(bin, millimetresPerPixel: 0.5)
             }
         }
         return views
@@ -40,7 +38,7 @@ struct DownFacingCoverageTests {
         let normal = SIMD3<Float>(0, -sin(Float.pi / 6), cos(Float.pi / 6))
         let overhang = patch(normal: normal, at: [1, 2.2, -1.5])
 
-        let bin = try #require(ViewClassifier.bin(of: overhang, from: overhang.centre + normal * 1.2, wallRight: box.right))
+        let bin = try #require(ViewClassifier.bin(of: overhang, from: overhang.centre + normal * 1.2))
 
         #expect(bin == [.frontal, .lookingUp])
     }
@@ -48,9 +46,9 @@ struct DownFacingCoverageTests {
     @Test func aViewFromLevelOrAboveDoesNotCountAsLookingUp() throws {
         let overhang = patch(normal: [0, -0.5, 0.866], at: [1, 1.5, -1.7])
 
-        let level = try #require(ViewClassifier.bin(of: overhang, from: [1, 1.5, -0.5], wallRight: box.right))
+        let level = try #require(ViewClassifier.bin(of: overhang, from: [1, 1.5, -0.5]))
 
         #expect(!level.contains(.lookingUp))
-        #expect(PatchViews(count: 5, bins: [.frontal, .fromLeft, .fromRight]).status(facesDown: true) == .yellow)
+        #expect(SurfelViews(bins: [.frontal, .fromLeft, .fromRight], bestMillimetresPerPixel: 0.5).status(facesDown: true) == .yellow)
     }
 }

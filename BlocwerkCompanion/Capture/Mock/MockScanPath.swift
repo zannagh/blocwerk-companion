@@ -1,7 +1,7 @@
 import simd
 
 extension MockCameraPath {
-    /// Where the camera stands while the wall box is marked: far enough to see the whole wall.
+    /// Where the camera waits before recording: far enough to see the whole wall.
     /// Aimed low, so the wall shows above the panel at the bottom of the screen.
     static let overviewPosition = SIMD3<Float>(0.2, 1.6, 1.9)
     static let overviewTarget = SIMD3<Float>(0.2, 0.3, -2)
@@ -12,7 +12,7 @@ extension MockCameraPath {
     /// holding the phone up for the top (the frontal view the coverage rules need there); then
     /// passes under the overhang looking up into it.
     static func standard(framesPerSecond: Double = 10) -> MockCameraPath {
-        let sweeps = MockSweeps.standing() + MockSweeps.lowAndHigh() + MockSweeps.overhang()
+        let sweeps = MockSweeps.standing() + MockSweeps.lowAndHigh() + MockSweeps.overhang() + MockSweeps.sides()
         let first = PathLeg(
             from: overviewPosition, to: sweeps[0].from, lookFrom: overviewTarget, lookTo: sweeps[0].lookFrom,
             duration: 2.5)

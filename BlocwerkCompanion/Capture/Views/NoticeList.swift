@@ -10,12 +10,8 @@ struct NoticeList: View {
                 BWNotice(text: notice)
                     .bwShadow(.lg)
             }
-            if !hints.isEmpty {
-                HStack(spacing: BWSpace.s) {
-                    ForEach(hints, id: \.self) { hint in
-                        HintChip(hint: hint)
-                    }
-                }
+            ForEach(hints, id: \.self) { hint in
+                HintChip(hint: hint)
             }
         }
     }

@@ -18,9 +18,8 @@ struct CaptureManifest: Codable, Equatable, Sendable {
     var video: VideoFormat?
     /// Set with the first frame, when the camera could be configured.
     var exposureLock: ExposureLock?
-    /// The two floor ends and the top above the first, in ARKit world.
-    var wallBox: [[Float]]?
-    var wallBoxReach: WallBoxReach?
+    /// The wall's main direction: a point on it and its normal, out of the wall.
+    var referencePlane: ReferencePlane?
     /// True for a package from the mock scan.
     var synthetic: Bool?
     var coverage: CoverageReport?

@@ -21,8 +21,9 @@ struct CaptureView: View {
                 ZStack {
                     CaptureARView(
                         session: controller.session,
-                        box: controller.wallBox.box,
                         coverage: controller.coverage,
+                        overlay: controller.overlay,
+                        overlayVersion: controller.overlayVersion,
                         showsOverlay: controller.thermal == .normal,
                         onTap: controller.handleTap)
                         .ignoresSafeArea()

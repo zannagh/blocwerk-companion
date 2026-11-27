@@ -31,6 +31,17 @@ enum PackageArchiver {
         return target
     }
 
+    /// Removes exports left in the temporary directory, for example when the app ended while
+    /// the share sheet was open.
+    @concurrent
+    static func removeStaleArchives() async {
+        let folder = URL.temporaryDirectory
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.pathExtension == fileExtension {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     /// The archive is a full copy: the files plus headers have to fit.
     static func checkSpace(for files: [URL], free: Int64? = FreeSpace.available(at: .temporaryDirectory)) throws {
         let needed = files.reduce(Int64(0)) { total, file in
