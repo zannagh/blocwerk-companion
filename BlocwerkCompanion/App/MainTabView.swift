@@ -6,7 +6,7 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Capture", systemImage: "camera.metering.matrix", value: AppTab.capture) {
-                ContentUnavailableView("Capture is not built yet", systemImage: "camera.metering.matrix")
+                CaptureScreen(isSelected: selection == .capture)
             }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView()

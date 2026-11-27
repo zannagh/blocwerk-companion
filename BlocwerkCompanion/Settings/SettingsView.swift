@@ -23,6 +23,11 @@ struct SettingsView: View {
                     .disabled(!canSave)
                 }
                 SignInSection()
+                Section("Data") {
+                    NavigationLink("Captures") {
+                        PackageListView()
+                    }
+                }
                 AboutSection()
             }
             .navigationTitle("Settings")
