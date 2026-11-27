@@ -7,6 +7,9 @@ struct ViewBins: OptionSet, Hashable, Sendable {
     static let fromRight = ViewBins(rawValue: 1 << 2)
     static let fromAbove = ViewBins(rawValue: 1 << 3)
     static let fromBelow = ViewBins(rawValue: 1 << 4)
+    /// The camera was clearly below the patch, in world terms (gravity), whatever the patch's
+    /// own bin. Patches facing down need it; it is not an oblique direction.
+    static let lookingUp = ViewBins(rawValue: 1 << 5)
 
     static let oblique: ViewBins = [.fromLeft, .fromRight, .fromAbove, .fromBelow]
 

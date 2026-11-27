@@ -11,6 +11,9 @@ enum CoverageRules {
     static let greenObliqueBins = 2
     /// A normal with less height than this faces down.
     static let facingDownBelow: Float = -0.25
+    /// A view looks up at a patch when the camera is at least this far below the patch's
+    /// horizontal, seen from the patch.
+    static let lookingUpDegrees: Float = 20
     /// Samples lower than this above the floor are floor, not wall.
     static let floorMargin: Float = 0.05
     /// Upward surfaces lower than this are mats or the floor.

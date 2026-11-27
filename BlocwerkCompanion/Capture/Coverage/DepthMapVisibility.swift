@@ -1,5 +1,9 @@
 /// Checks a point against a depth map of the same view, such as ARKit's scene depth: the point
 /// is seen when the depth there matches and the confidence is at least medium.
+///
+/// The depth map and the camera image share the horizontal field of view. When their aspect
+/// ratios differ (4K video is 16:9, scene depth 256×192 is 4:3), the image is the middle band
+/// of the depth map. Not yet checked against a device recording.
 struct DepthMapVisibility: VisibilityTesting {
     /// Metres along the viewing axis, row by row; 0 or less means no value.
     var depth: [Float]
@@ -13,8 +17,10 @@ struct DepthMapVisibility: VisibilityTesting {
     var minimumConfidence: UInt8 = 1
 
     func isVisible(_ point: ProjectedPoint) -> Bool {
-        let column = Int(point.pixel.x * Float(width) / Float(imageWidth))
-        let row = Int(point.pixel.y * Float(height) / Float(imageHeight))
+        let scale = Float(width) / Float(imageWidth)
+        let band = (Float(height) - Float(imageHeight) * scale) / 2
+        let column = Int(point.pixel.x * scale)
+        let row = Int(point.pixel.y * scale + band)
         guard column >= 0, row >= 0, column < width, row < height else {
             return false
         }
