@@ -5,8 +5,8 @@ import AVFoundation
 /// `@unchecked Sendable`: it has one user at a time. The recorder actor appends frames, then
 /// hands a finished piece to a task that only closes it and never touches it again.
 final class VideoWriter: @unchecked Sendable {
-    /// Bits per second at 4K; the video is the only source of imagery.
-    static let bitRate = 30_000_000
+    /// Bits per second at 4K (45 Mbit/s); the video is the only source of imagery, so it gets the detail.
+    static let bitRate = 45_000_000
 
     private let writer: AVAssetWriter
     private let input: AVAssetWriterInput
