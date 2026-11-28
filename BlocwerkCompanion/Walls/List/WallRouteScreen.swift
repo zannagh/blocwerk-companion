@@ -4,6 +4,8 @@ import SwiftUI
 struct WallRouteScreen: View {
     let route: WallRoute
 
+    @Environment(\.showWallList) private var showWallList
+
     var body: some View {
         switch route {
         case .wall(let wallId):
@@ -16,6 +18,12 @@ struct WallRouteScreen: View {
             BoulderEditorView(wallId: wallId, mode: .create(variantOf: origin))
         case .editBoulder(let wallId, let boulderId):
             BoulderEditorView(wallId: wallId, mode: .revise(boulderId))
+        case .wallSettings(let wallId):
+            WallSettingsView(wallId: wallId)
+        case .wallScan(let wallId):
+            WallScanView(wallId: wallId)
+        case .wallDangerZone(let wallId):
+            WallDangerZoneView(wallId: wallId) { showWallList() }
         }
     }
 }
