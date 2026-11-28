@@ -3,7 +3,8 @@ import Foundation
 /// Debug builds only: launch arguments that open a screen directly, for headless screenshots.
 /// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
-/// Keychain or network).
+/// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>` and
+/// `-bwOpenBoulder <id>`.
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
@@ -42,6 +43,30 @@ enum DebugLaunch {
         }
         #else
         nil
+        #endif
+    }
+
+    static var usesWallFixtures: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwWallFixtures")
+        #else
+        false
+        #endif
+    }
+
+    /// The wall, then the boulder on it, to open on the Walls tab.
+    static var wallRoutes: [WallRoute] {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        guard let wall = defaults.string(forKey: "bwOpenWall").flatMap(UUID.init(uuidString:)) else {
+            return []
+        }
+        guard let boulder = defaults.string(forKey: "bwOpenBoulder").flatMap(UUID.init(uuidString:)) else {
+            return [.wall(wall)]
+        }
+        return [.wall(wall), .boulder(wallId: wall, boulderId: boulder)]
+        #else
+        []
         #endif
     }
 }
