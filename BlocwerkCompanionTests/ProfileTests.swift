@@ -153,6 +153,7 @@ private final class OrderedProfileService: ProfileService, @unchecked Sendable {
     func releaseFirst() { gate.release() }
     func profile() async throws -> MeProfile { try await inner.profile() }
     func walls() async throws -> [MeWall] { [] }
+    func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile? { nil }
     func update(_ patch: ProfilePatch) async throws -> MeProfile {
         let name = patch.notifications?.keys.first ?? ""
         let first = log.withLock { entries -> Bool in entries.append(name); return entries.count == 1 }

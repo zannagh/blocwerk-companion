@@ -91,7 +91,7 @@ struct BoulderView: View {
             setFavourite: { enqueue(.setFavorite($0), on: boulder) })
         BoulderMineCard(boulderId: boulder.id, mine: mine)
         BoulderRatingCard(stats: boulder.stats) {
-            RatingPicker(stars: queue.rating(for: boulder.id)) { enqueue(.setRating(stars: $0), on: boulder) }
+            RatingPicker(stars: queue.rating(for: boulder.id, mine: mine)) { enqueue(.setRating(stars: $0), on: boulder) }
         }
         QueueStatus(waiting: queue.pending(for: boulder.id).count, failure: queue.failure)
     }
@@ -106,6 +106,9 @@ struct BoulderView: View {
     private func history(of boulder: BouldersDocumentBoulder) -> [HistoryEntry] {
         let waiting = queue.pending(for: boulder.id)
         let applied = queue.overlay(for: boulder.id).filter { mark in !waiting.contains { $0.id == mark.id } }
+        if let log = model.log {
+            return HistoryEntry.merge(everyone: log, waiting: waiting, applied: applied)
+        }
         return HistoryEntry.merge(logged: model.attempts, waiting: waiting, applied: applied)
     }
 

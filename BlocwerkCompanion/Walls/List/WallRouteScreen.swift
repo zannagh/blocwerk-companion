@@ -10,6 +10,8 @@ struct WallRouteScreen: View {
             WallView(wallId: wallId)
         case .boulder(let wallId, let boulderId):
             BoulderView(wallId: wallId, boulderId: boulderId)
+        case .member(let userId):
+            MemberProfileView(userId: userId)
         }
     }
 }

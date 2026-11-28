@@ -209,6 +209,15 @@ enum DebugLaunch {
         #endif
     }
 
+    /// `-bwOpenMember <uuid>`: open that member's profile on the Walls tab.
+    static var memberRoutes: [WallRoute] {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwOpenMember").flatMap(UUID.init(uuidString:)).map { [.member($0)] } ?? []
+        #else
+        []
+        #endif
+    }
+
     // MARK: Gallery
 
     /// `-bwOpenGallery YES`: the gallery's lightbox opens on the first image.

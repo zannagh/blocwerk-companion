@@ -48,7 +48,8 @@ struct SSEParserTests {
         ("tick.mine", .refetchMine),
         ("favorite.changed", .refetchMine),
         ("wall.resync", .resync),
-        ("rating.mine", []),
+        ("rating.mine", .refetchMine),
+        ("user.profile", []),
     ]
 
     @Test(arguments: kinds)
