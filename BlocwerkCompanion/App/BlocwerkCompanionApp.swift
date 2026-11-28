@@ -5,6 +5,7 @@ struct BlocwerkCompanionApp: App {
     @State private var settings = AppSettings()
     @State private var instances = InstanceStore()
     @State private var capture = CaptureController()
+    @State private var joinWall = JoinWallModel()
 
     var body: some Scene {
         WindowGroup {
@@ -13,6 +14,7 @@ struct BlocwerkCompanionApp: App {
                 .environment(instances)
                 .environment(instances.auth)
                 .environment(capture)
+                .environment(joinWall)
         }
     }
 }

@@ -3,6 +3,8 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(InstanceStore.self) private var instances
+    @Environment(JoinWallModel.self) private var joinWall
+    @Environment(AuthStore.self) private var auth
 
     var body: some View {
         Group {
@@ -13,6 +15,9 @@ struct RootView: View {
             }
         }
         .tint(.bwAccent)
+        .onOpenURL {
+            joinWall.receive($0, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn)
+        }
         .onChange(of: settings.appearance, initial: true) { _, appearance in
             appearance.apply()
         }
