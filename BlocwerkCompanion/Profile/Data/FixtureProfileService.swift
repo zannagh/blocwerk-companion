@@ -74,6 +74,12 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         "fixture-nonce"
     }
 
+    func security() async throws -> AccountSecurity {
+        AccountSecurity(
+            email: "alex@example.com", emailVerified: true, hasPassword: true, loginUsername: "alex",
+            totpEnabled: false, linkedProviders: ["Google"], manageUrl: "/profile?tab=account")
+    }
+
     func linkApple(identityToken: String, nonce: String) async throws {
         setAppleLinked(true)
     }

@@ -47,4 +47,8 @@ struct APIProfileService: ProfileService {
     func unlinkApple() async throws {
         try await client.unlinkApple()
     }
+
+    func security() async throws -> AccountSecurity {
+        try await client.getDocument("/api/v1/me/security")
+    }
 }

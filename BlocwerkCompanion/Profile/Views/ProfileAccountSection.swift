@@ -8,14 +8,7 @@ struct ProfileAccountSection: View {
     var body: some View {
         VStack(spacing: BWSpace.xxl) {
             AppleIDCard(profile: profile, model: model)
-            BWCard(title: "Security") {
-                Text("Your email, password, two-factor authentication and linked accounts are managed on the web.")
-                    .bwFont(.small)
-                    .foregroundStyle(.bwTextSecondary)
-                WebLinkRow(
-                    title: "Sign-in and security", hint: "Email, password, two-factor, linked accounts",
-                    path: "/profile?tab=account")
-            }
+            AccountSecurityCard(service: model.service)
             BWCard(title: "API keys") {
                 Text("Keys for the public REST API and for wall sensors that upload readings.")
                     .bwFont(.small)
