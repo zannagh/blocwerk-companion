@@ -13,6 +13,9 @@ enum SetterRequest {
         body["wallId"] = .string(WallPaths.id(wallId))
         body["isDraft"] = .bool(draft.isDraft)
         body["variantOfBoulderId"] = .optional(draft.variantOf.map(WallPaths.id))
+        if let setters = draft.setters {
+            body["setters"] = ids(setters)
+        }
         return ("POST", "/api/v1/walls/\(WallPaths.id(wallId))/boulders", body)
     }
 
@@ -35,6 +38,10 @@ enum SetterRequest {
         if original == nil || draft.holds != original?.holds || draft.isDraft || original?.isDraft == true {
             body["holds"] = holds(of: draft)
         }
+        // Setters only once the reader ticked some: the app cannot read the current list to start from.
+        if let setters = draft.setters, setters != original?.setters {
+            body["setters"] = ids(setters)
+        }
         body["clientRequestId"] = .string(WallPaths.id(requestId))
         return ("PUT", "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(draft.id))", body)
     }
@@ -51,6 +58,10 @@ enum SetterRequest {
             "styles": .number(Double(draft.styles)),
             "holds": holds(of: draft),
         ]
+    }
+
+    private static func ids(_ ids: [UUID]) -> JSONValue {
+        .array(ids.map { .string(WallPaths.id($0)) })
     }
 
     private static func holds(of draft: BoulderDraft) -> JSONValue {
