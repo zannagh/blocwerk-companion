@@ -33,6 +33,26 @@ struct APIActivityService: ActivityService {
         return try DocumentDecoder.decode(ClimbingSession.self, from: data)
     }
 
+    func startSession(wallId: UUID, clientRequestId: UUID) async throws -> ClimbingSession {
+        let body = StartSessionRequest(wallId: wallId, clientRequestId: clientRequestId)
+        let data = try await client.postDocument(ActivityPaths.sessions, body: body)
+        return try DocumentDecoder.decode(ClimbingSession.self, from: data)
+    }
+
+    func day(_ day: CalendarDay) async throws -> DayResponse? {
+        try await client.getOptional(ActivityPaths.day(day))
+    }
+
+    func setProgression(windowDays: Int?, groupBy: String?) async throws -> Progression {
+        let body = try JSONEncoder().encode(ProgressionSettingsRequest(windowDays: windowDays, groupBy: groupBy))
+        return try DocumentDecoder.decode(Progression.self, from: try await client.send(ActivityPaths.progression, method: "PATCH", body: body))
+    }
+
+    func setDuration(_ id: UUID, minutes: Int) async throws -> ActivityDetail {
+        let body = try JSONEncoder().encode(ActivityDurationRequest(durationMinutes: minutes))
+        return try DocumentDecoder.decode(ActivityDetail.self, from: try await client.send(ActivityPaths.activity(id), method: "PATCH", body: body))
+    }
+
     func endSession() async throws {
         try await client.send(ActivityPaths.endSession, method: "POST")
     }

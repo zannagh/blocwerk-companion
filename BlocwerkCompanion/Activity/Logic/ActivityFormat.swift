@@ -23,6 +23,8 @@ enum ActivityFormat {
         var text = parts.isEmpty ? "no items" : parts.joined(separator: " · ")
         if let wall = activity.wallName {
             text += " · \(wall)"
+        } else if let gym = activity.gymName {
+            text += " · TopLogger · \(gym)"
         }
         return text
     }

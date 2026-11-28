@@ -13,4 +13,18 @@ protocol ProfileService: Sendable {
     /// A wall mate's profile with their progression over `windowDays`, grouped by `groupBy` (`Day`, `Week`, `Month`);
     /// nil when they are not a member the reader shares a wall with.
     func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile?
+    /// Replaces the picture (`image/jpeg`, `image/png` or `image/webp`, at most 30 MB); returns the profile.
+    func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile
+    /// Removes the picture; returns the profile without one.
+    func removeAvatar() async throws -> MeProfile
+}
+
+extension ProfileService {
+    func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile {
+        throw APIError.status(404)
+    }
+
+    func removeAvatar() async throws -> MeProfile {
+        throw APIError.status(404)
+    }
 }

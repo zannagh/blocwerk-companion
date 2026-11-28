@@ -15,10 +15,37 @@ protocol ActivityService: Sendable {
     /// nil when no session is open.
     func activeSession() async throws -> ClimbingSession?
     func startSession(wallId: UUID) async throws -> ClimbingSession
+    /// Starts with a replay key: a retry returns the session already open and ends nothing.
+    func startSession(wallId: UUID, clientRequestId: UUID) async throws -> ClimbingSession
     func endSession() async throws
     func walls() async throws -> [MeWall]
     func saveHangboard(_ request: SaveHangboardRequest) async throws
     func savePullups(_ request: SavePullupRequest) async throws
     func deleteHangboard(_ id: UUID) async throws
     func deletePullups(_ id: UUID) async throws
+    /// What was logged on `day`, any day; nil from an instance without the route.
+    func day(_ day: CalendarDay) async throws -> DayResponse?
+    /// Saves the progression window and grouping; returns the progression under them.
+    func setProgression(windowDays: Int?, groupBy: String?) async throws -> Progression
+    /// Sets an activity's length.
+    func setDuration(_ id: UUID, minutes: Int) async throws -> ActivityDetail
+}
+
+/// An instance or a test double without the newer routes: each says so instead of guessing.
+extension ActivityService {
+    func startSession(wallId: UUID, clientRequestId: UUID) async throws -> ClimbingSession {
+        try await startSession(wallId: wallId)
+    }
+
+    func day(_ day: CalendarDay) async throws -> DayResponse? {
+        nil
+    }
+
+    func setProgression(windowDays: Int?, groupBy: String?) async throws -> Progression {
+        throw APIError.status(404)
+    }
+
+    func setDuration(_ id: UUID, minutes: Int) async throws -> ActivityDetail {
+        throw APIError.status(404)
+    }
 }

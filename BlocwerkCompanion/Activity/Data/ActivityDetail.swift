@@ -10,6 +10,8 @@ struct ActivityDetail: Codable, Hashable, Identifiable, Sendable {
     let hangboard: [HangboardSession]
     let pullups: [PullupSession]
     let wallName: String?
+    /// The TopLogger gym of an imported activity.
+    var gymName: String? = nil
 
     var isEmpty: Bool {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty

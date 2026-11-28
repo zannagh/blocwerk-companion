@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ActivityDetailContent: View {
     let detail: ActivityDetail
+    let model: ActivityDetailViewModel
+    let save: (Int) async -> Void
     /// The day the list showed; the title falls back to the start time's day.
     var day: CalendarDay?
 
@@ -15,7 +17,7 @@ struct ActivityDetailContent: View {
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
             }
-            durationCard
+            DurationEditorCard(detail: detail, model: model, save: save)
             if detail.isEmpty {
                 Text("No items recorded for this activity.")
                     .bwFont(.small)
@@ -33,21 +35,6 @@ struct ActivityDetailContent: View {
     }
 
     private var subtitle: String {
-        "Started " + ActivityFormat.formatted(detail.startedAt, "HH:mm") + (detail.wallName.map { " · \($0)" } ?? "")
-    }
-
-    private var durationCard: some View {
-        VStack(alignment: .leading, spacing: BWSpace.m) {
-            Text("Duration").bwFont(.overline).foregroundStyle(.bwTextSecondary)
-            Text(ActivityFormat.minutes(Double(detail.durationMinutes)))
-                .bwFont(.stat)
-                .foregroundStyle(.bwTextHeading)
-            if !detail.durationIsManual {
-                Text("auto-estimated from the span of logged items")
-                    .bwFont(.caption)
-                    .foregroundStyle(.bwTextSecondary)
-            }
-        }
-        .bwCard(padding: BWSpace.xxl)
+        "Started " + ActivityFormat.formatted(detail.startedAt, "HH:mm") + (detail.wallName.map { " · \($0)" } ?? detail.gymName.map { " · TopLogger · \($0)" } ?? "")
     }
 }

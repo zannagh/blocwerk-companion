@@ -12,6 +12,14 @@ struct DaySummary: Equatable, Sendable {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty
     }
 
+    init(response: DayResponse) {
+        day = response.date
+        durationMinutes = response.sessionDurationMinutes.flatMap { $0 > 0 ? $0 : nil }
+        boulders = response.boulders
+        hangboard = response.hangboard
+        pullups = response.pullups
+    }
+
     init(day: CalendarDay, details: [ActivityDetail]) {
         self.day = day
         let minutes = details.map(\.durationMinutes).reduce(0, +)
