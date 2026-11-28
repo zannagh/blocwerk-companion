@@ -16,6 +16,7 @@ struct WallFollower: Sendable {
         var state = FollowState(cursor: cursor)
         while !Task.isCancelled {
             do {
+                state.changesAnswered = false
                 try await catchUp(&state)
                 try await listen(&state)
             } catch is CancellationError {
@@ -78,7 +79,9 @@ struct WallFollower: Sendable {
             case .rateLimited(let seconds):
                 try await wait(ReconnectDelays.retryAfter(seconds: seconds, jitter: jitter()))
             case .network where state.delivered:
-                // A stream that worked and broke: reconnect soon, the catch-up fills the gap.
+                // A stream that worked and broke: reconnect soon, once; the catch-up fills the gap. If that fails
+                // too, the next round backs off.
+                state.delivered = false
                 try await wait(ReconnectDelays.bye(jitter: jitter()))
             case .network, .http:
                 try await waitPolling(after: error, state: &state)
