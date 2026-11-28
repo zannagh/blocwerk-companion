@@ -51,15 +51,20 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         store.count(prefix: "index-")
     }
 
-    /// The member count from the wall list. No device route gives the role or the hold links yet, so the admin
-    /// hint stays hidden.
+    /// The member count from the wall list and, for an admin or moderator, the cross-panel link state
+    /// (`/api/v1/walls/{w}/hold-links`); the hint stays hidden for anyone else and where the route is missing.
     func facts(_ id: UUID) async -> WallFacts {
         guard let data = try? await fetch(WallPaths.meWalls),
               let walls = try? DocumentDecoder.decode([MeWall].self, from: data)
         else {
             return .unknown
         }
-        return WallFacts(memberCount: walls.first { $0.id == id }?.memberCount)
+        let wall = walls.first { $0.id == id }
+        var facts = WallFacts(memberCount: wall?.memberCount)
+        if wall?.mayEditHolds == true {
+            facts.links = try? await client.getDocument("/api/v1/walls/\(WallPaths.id(id))/hold-links", as: HoldLinksResponse.self).status
+        }
+        return facts
     }
 
     /// A document by its sha from disk, else from the instance (checked against its sha, then kept). The wall

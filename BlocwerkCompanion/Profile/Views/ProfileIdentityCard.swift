@@ -21,8 +21,8 @@ struct ProfileIdentityCard: View {
                 .foregroundStyle(.bwTextSecondary)
             nameEditor
         }
-        .bwCard(padding: BWSpace.xxxl)
         .frame(maxWidth: .infinity)
+        .bwCard(padding: BWSpace.xxxl)
         .onAppear { draft = profile.customDisplayName ?? "" }
         .onChange(of: profile.customDisplayName) { _, name in draft = name ?? "" }
     }
