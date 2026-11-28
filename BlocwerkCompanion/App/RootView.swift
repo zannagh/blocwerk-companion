@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasStarted = false
     @Environment(AuthStore.self) private var auth
+    @State private var lockWindow: LockWindowPresenter?
 
     var body: some View {
         Group {
@@ -33,11 +34,10 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             appLock.scenePhaseChanged(phase)
         }
-        // Nothing of the app shows while it is locked, nor in the app switcher once Face ID is on.
-        .overlay {
-            if appLock.isLocked || (appLock.isArmed && scenePhase != .active) {
-                AppLockView(lock: appLock, asksNow: scenePhase == .active)
-            }
+        // Nothing of the app shows while it is locked, nor in the app switcher once the lock is on: the lock lives in a
+        // window above every sheet and cover.
+        .onChange(of: appLock.showsCover, initial: true) {
+            refreshLockWindow()
         }
         // The keys are read only once the lock is open (a key behind Face ID is read with the check that opened it).
         .task(id: appLock.isLocked) {
@@ -55,5 +55,12 @@ struct RootView: View {
                 await uploads.reconcile()
             }
         }
+    }
+
+    private func refreshLockWindow() {
+        if lockWindow == nil {
+            lockWindow = LockWindowPresenter(lock: appLock, style: { settings.appearance.interfaceStyle })
+        }
+        lockWindow?.refresh()
     }
 }

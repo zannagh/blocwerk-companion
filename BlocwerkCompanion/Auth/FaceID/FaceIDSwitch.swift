@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// Turns Face ID on or off: checks Face ID can be used, asks once, then moves the keys of every instance behind Face ID
-/// (or back) and arms (or disarms) the lock. The setting only changes once the keys have moved.
+/// Turns the lock on or off: checks it can be used, asks once, then moves the keys of every instance behind it (or back)
+/// and arms (or disarms) the lock. All or nothing: when one key cannot move, the ones already moved go back and the
+/// setting stays as it was.
 @MainActor
 @Observable
 final class FaceIDSwitch {
@@ -46,46 +47,54 @@ final class FaceIDSwitch {
             message = reason
             return
         }
-        switch await authenticator.authenticate(reason: "Turn on Face ID for Blocwerk", allowsPasscode: false) {
+        switch await authenticator.authenticate(reason: "Turn on the lock for Blocwerk") {
         case .failure(let reason):
             message = reason
         case .success(let context):
-            settings.setUsesFaceID(true)
-            do {
-                try moveKeys()
-            } catch {
-                settings.setUsesFaceID(false)
-                try? moveKeys()
-                message = "The keys could not be moved behind Face ID. Face ID stays off."
+            // The keys move with the check that just passed (they are read, then saved behind the lock).
+            BiometricContext.shared.current = context
+            guard move(to: true) else {
+                BiometricContext.shared.clear()
+                message = "The keys could not be moved behind the lock. The lock stays off."
                 return
             }
-            BiometricContext.shared.current = context
             lock.arm()
         }
     }
 
     private func disable() async {
-        switch await authenticator.authenticate(reason: "Turn off Face ID for Blocwerk", allowsPasscode: false) {
+        switch await authenticator.authenticate(reason: "Turn off the lock for Blocwerk") {
         case .failure(let reason):
             message = reason
         case .success(let context):
-            // The keys are behind Face ID: read them with the check that just passed.
+            // The keys are behind the lock: read them with the check that just passed.
             BiometricContext.shared.current = context
-            settings.setUsesFaceID(false)
-            do {
-                try moveKeys()
-            } catch {
-                settings.setUsesFaceID(true)
-                message = "The keys could not be moved out from behind Face ID. Face ID stays on."
+            guard move(to: false) else {
+                message = "The keys could not be moved out from behind the lock. The lock stays on."
                 return
             }
             lock.disarm()
         }
     }
 
-    private func moveKeys() throws {
+    /// Saves every key again under the new setting. On a failure the setting goes back and the keys already saved
+    /// are saved again under it, so no instance is left on the other side.
+    private func move(to on: Bool) -> Bool {
+        let previous = settings.usesFaceID
+        settings.setUsesFaceID(on)
+        var moved: [URL] = []
         for instance in instances() {
-            try credentials.reprotect(for: instance)
+            do {
+                try credentials.reprotect(for: instance)
+                moved.append(instance)
+            } catch {
+                settings.setUsesFaceID(previous)
+                for done in moved {
+                    try? credentials.reprotect(for: done)
+                }
+                return false
+            }
         }
+        return true
     }
 }

@@ -15,6 +15,8 @@ final class AppLock {
     /// Why the last attempt did not unlock.
     private(set) var failure: String?
     private(set) var isChecking = false
+    /// False from the moment the app resigns active (app switcher, Control Center, a call) until it is active again.
+    private(set) var isActive = true
 
     let authenticator: any BiometricAuthenticating
     private var backgroundedAt: Date?
@@ -23,6 +25,15 @@ final class AppLock {
         isArmed = armed
         isLocked = armed
         self.authenticator = authenticator
+    }
+
+    /// Whether the cover shows: while locked, and while the app is not active (so the app switcher shows no content).
+    var showsCover: Bool {
+        isLocked || (isArmed && !isActive)
+    }
+
+    func setActive(_ active: Bool) {
+        isActive = active
     }
 
     func arm() {
@@ -42,7 +53,7 @@ final class AppLock {
         }
         isChecking = true
         defer { isChecking = false }
-        switch await authenticator.authenticate(reason: "Unlock Blocwerk", allowsPasscode: true) {
+        switch await authenticator.authenticate(reason: "Unlock Blocwerk") {
         case .success(let context):
             BiometricContext.shared.current = context
             failure = nil

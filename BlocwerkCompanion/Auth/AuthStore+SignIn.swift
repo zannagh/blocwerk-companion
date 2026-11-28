@@ -99,7 +99,7 @@ extension AuthStore {
             await signOut()
             return
         }
-        guard let storedKey = try? credentials.key(for: other) else {
+        guard let storedKey = await credentials.loadKey(for: other) else {
             return
         }
         let client = APIClient(baseURL: other, authorizer: BearerAuthorizer(key: storedKey), session: session)

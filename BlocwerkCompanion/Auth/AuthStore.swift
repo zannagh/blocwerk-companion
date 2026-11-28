@@ -62,7 +62,12 @@ final class AuthStore {
         self.instance = instance
         notice = nil
         pendingLink = nil
-        key = instance.flatMap { try? credentials.key(for: $0) }
+        let loaded = if let instance { await credentials.loadKey(for: instance) } else { String?.none }
+        // Another address became active while the key was read: its load is the one that counts.
+        guard self.instance == instance else {
+            return
+        }
+        key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
         await refreshAccount()
         await signInWithAppleIfNeeded()

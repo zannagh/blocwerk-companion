@@ -23,7 +23,6 @@ struct FaceIDTests {
         await lock.unlock()
         #expect(!lock.isLocked)
         #expect(faceID.reasons == ["Unlock Blocwerk"])
-        #expect(faceID.allowedPasscode == [true])
         BiometricContext.shared.clear()
     }
 
@@ -117,7 +116,6 @@ struct FaceIDTests {
         await model.setEnabled(true)
         #expect(!settings.usesFaceID)
         #expect(model.message == "Face ID was cancelled.")
-        #expect(faceID.allowedPasscode == [false])
     }
 
     @Test func keysThatCannotMoveLeaveFaceIDOff() async throws {
@@ -127,7 +125,48 @@ struct FaceIDTests {
         let (model, settings, lock, _) = try makeSwitch(credentials: credentials)
         await model.setEnabled(true)
         #expect(!settings.usesFaceID && !lock.isArmed)
-        #expect(model.message == "The keys could not be moved behind Face ID. Face ID stays off.")
+        #expect(model.message == "The keys could not be moved behind the lock. The lock stays off.")
+    }
+
+    @Test func aKeyThatCannotMoveSendsTheOnesAlreadyMovedBack() async throws {
+        let credentials = RecordingCredentialStore()
+        try credentials.save("bwk_a", for: base)
+        try credentials.save("bwk_b", for: other)
+        credentials.failFor = other
+        let before = credentials.saves
+        let (model, settings, lock, _) = try makeSwitch(credentials: credentials)
+        await model.setEnabled(true)
+        // The first key moved and went back; the setting and the lock stayed as they were.
+        #expect(credentials.saves == before + 2)
+        #expect(!settings.usesFaceID && !lock.isArmed && !lock.isLocked)
+        #expect(model.message == "The keys could not be moved behind the lock. The lock stays off.")
+    }
+
+    @Test func turningOffThatFailsKeepsTheLockOn() async throws {
+        let credentials = RecordingCredentialStore()
+        try credentials.save("bwk_a", for: base)
+        let (model, settings, lock, _) = try makeSwitch(credentials: credentials)
+        await model.setEnabled(true)
+        credentials.failOnSave = true
+        await model.setEnabled(false)
+        #expect(settings.usesFaceID && lock.isArmed)
+        #expect(model.message == "The keys could not be moved out from behind the lock. The lock stays on.")
+        BiometricContext.shared.clear()
+    }
+
+    @Test func theCoverShowsWhileLockedAndWhileTheAppIsNotActive() async {
+        let lock = AppLock(armed: true, authenticator: FakeBiometricAuthenticator())
+        #expect(lock.showsCover)
+        await lock.unlock()
+        #expect(!lock.showsCover)
+        lock.setActive(false)
+        #expect(lock.showsCover)
+        lock.setActive(true)
+        #expect(!lock.showsCover)
+        let off = AppLock(armed: false, authenticator: FakeBiometricAuthenticator())
+        off.setActive(false)
+        #expect(!off.showsCover)
+        BiometricContext.shared.clear()
     }
 
     @Test func turningOffMovesTheKeysBackAndOpensTheLock() async throws {
@@ -184,8 +223,8 @@ struct FaceIDTests {
         #expect(message(.biometryLockout) == "Face ID is locked. Unlock the iPhone with its passcode first.")
         #expect(message(.userCancel) == "Face ID was cancelled.")
         #expect(message(.authenticationFailed) == "Face ID did not recognise you. Try again.")
-        #expect(message(.passcodeNotSet) == "Set a passcode on this iPhone first: Face ID needs one.")
-        #expect(message(.biometryNotAvailable) == "Face ID is not available on this iPhone.")
+        #expect(message(.passcodeNotSet) == "Set a passcode on this iPhone first: the lock needs one.")
+        #expect(message(.biometryNotAvailable) == "Face ID and the passcode are not available on this iPhone.")
     }
 
     @Test func theContextIsKeptAndClearedForTheKeychain() {
