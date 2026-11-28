@@ -4,7 +4,8 @@ import Foundation
 /// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
-/// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES` and `-bwWallPage activity|members|overview|boulders|details`.
+/// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES`, `-bwFixturesOffline YES` (the fixtures read as saved two hours
+/// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
@@ -82,6 +83,14 @@ enum DebugLaunch {
     static var wallPage: WallPage? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "bwWallPage").flatMap(WallPage.init(rawValue:))
+        #else
+        nil
+        #endif
+    }
+
+    static var fixturesSavedAt: Date? {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwFixturesOffline") ? Date.now.addingTimeInterval(-7_200) : nil
         #else
         nil
         #endif

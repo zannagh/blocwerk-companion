@@ -11,7 +11,8 @@ struct WallListModelTests {
             Issue.record("not loaded: \(model.state)")
             return
         }
-        #expect(walls.count == 10)
+        #expect(walls.walls.count == 10)
+        #expect(walls.savedAt == nil)
     }
 
     @Test func saysWhyWithoutAnInstance() async {
