@@ -6,7 +6,7 @@ struct ActivityRow: View {
     let withYear: Bool
 
     var body: some View {
-        NavigationLink(value: ActivityRoute.activity(activity.id)) {
+        NavigationLink(value: ActivityRoute.activity(activity.id, day: activity.date)) {
             HStack(spacing: BWSpace.xl) {
                 VStack(alignment: .leading, spacing: BWSpace.xxs) {
                     Text(ActivityFormat.rowDate(activity.date, withYear: withYear))

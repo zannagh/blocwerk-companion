@@ -6,6 +6,7 @@ struct ActivityScreen: View {
     @Environment(\.activityService) private var service
     @State private var model: ActivityViewModel?
     @State private var page = DebugLaunch.activityPage ?? .overview
+    @State private var hasLoaded = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,6 +24,13 @@ struct ActivityScreen: View {
             let model = ActivityViewModel(service: service)
             self.model = model
             await model.load()
+            hasLoaded = true
+        }
+        // Coming back from a training log or an activity: what was saved there shows up.
+        .onAppear {
+            if hasLoaded, let model {
+                Task { await model.load() }
+            }
         }
     }
 
