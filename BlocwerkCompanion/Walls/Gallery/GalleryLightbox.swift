@@ -5,17 +5,24 @@ import SwiftUI
 struct GalleryLightbox: View {
     let wallId: UUID
     let images: [GalleryDocumentImage]
-    @State var start: Int
 
     @Environment(\.dismiss) private var dismiss
-    @State private var index = 0
+    @State private var index: Int
+
+    /// Opens on the image that was tapped.
+    init(wallId: UUID, images: [GalleryDocumentImage], start: Int) {
+        self.wallId = wallId
+        self.images = images
+        _index = State(initialValue: min(max(start, 0), max(images.count - 1, 0)))
+    }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             TabView(selection: $index) {
                 ForEach(Array(images.enumerated()), id: \.element.id) { position, image in
-                    LightboxPage(wallId: wallId, image: image).tag(position)
+                    // Only the page on screen and its neighbours hold a photo; the rest are empty until swiped near.
+                    LightboxPage(wallId: wallId, image: image, isNear: abs(position - index) <= 1).tag(position)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -23,7 +30,6 @@ struct GalleryLightbox: View {
         }
         .overlay(alignment: .top) { bar }
         .overlay(alignment: .bottom) { footer }
-        .onAppear { index = min(max(start, 0), max(images.count - 1, 0)) }
         .preferredColorScheme(.dark)
     }
 

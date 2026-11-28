@@ -34,6 +34,8 @@ final class GalleryModel {
             state = .loaded(try await source.gallery(wallId))
         } catch is CancellationError {
             return
+        } catch let error as URLError where error.code == .cancelled {
+            return
         } catch {
             state = .failed(WallListModel.message(for: error))
         }

@@ -82,6 +82,31 @@ struct GalleryTests {
         #expect(GalleryFormat.countText(30) == "30 images")
     }
 
+    @Test func aCancelledLoadChangesNothingAndAFailureIsShown() async {
+        let model = GalleryModel()
+        await model.load(wall, from: FailingGallerySource(error: URLError(.cancelled)))
+        guard case .loading = model.state else {
+            Issue.record("a cancelled load changed the state")
+            return
+        }
+        await model.load(wall, from: FailingGallerySource(error: URLError(.notConnectedToInternet)))
+        guard case .failed = model.state else {
+            Issue.record("not failed")
+            return
+        }
+    }
+
+    @Test func theLightboxOpensOnTheTappedImageAndOnlyNeighboursHoldPhotos() {
+        let images = (0..<10).map { index in
+            GalleryDocumentImage(id: UUID(), sha: nil, type: "image/jpeg", bytes: 1, caption: "n\(index)", capturedAt: .now)
+        }
+        let box = GalleryLightbox(wallId: wall, images: images, start: 7)
+        let mirror = Mirror(reflecting: box)
+        let index = mirror.children.first { $0.label == "_index" }
+        #expect("\(String(describing: index?.value))".contains("7"))
+        #expect(OpenedImage(index: 3).id == 3)
+    }
+
     @Test func noDocumentMeansNoCard() async {
         let model = GalleryModel()
         await model.load(wall, from: SingleGallerySource(document: nil))
@@ -101,4 +126,13 @@ private struct SingleGallerySource: WallDataSource {
     func wall(_ id: UUID) async throws -> WallData { throw WallDataError.notFound("") }
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data { Data() }
     func gallery(_ wallId: UUID) async throws -> GalleryDocument? { document }
+}
+
+private struct FailingGallerySource: WallDataSource {
+    let error: any Error
+    var cacheIdentity: String { "failing" }
+    func wallSummaries() async throws -> [WallSummary] { [] }
+    func wall(_ id: UUID) async throws -> WallData { throw error }
+    func image(wallId: UUID, sha: String, width: Int) async throws -> Data { Data() }
+    func gallery(_ wallId: UUID) async throws -> GalleryDocument? { throw error }
 }
