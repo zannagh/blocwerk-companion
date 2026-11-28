@@ -163,13 +163,14 @@ stops feeding frames at 60 % green, `-mockAutoFinish` finishes at the end of the
 
 ## Capture packages (`blocwerk-scan/1`)
 
-A capture is **4K video** (ARKit's 4K video format, HEVC, about 30 Mbit/s, so roughly 225 MB per
+A capture is **4K video** (ARKit's 4K video format, HEVC, 45 Mbit/s, so roughly 340 MB per
 minute) plus the pose and intrinsics of every frame, depth five times a second and the ARKit mesh.
 There are no stills and the app picks no keyframes; that is the server's job. When recording
 starts, autofocus is turned off and then exposure (with ISO), white balance and focus are locked,
 so aim at the wall first. Both are released when recording stops.
 
-Recording needs 3 GB of free space to start. It stops by itself below 500 MB free or after
+Recording needs 4.5 GB of free space to start (ten minutes at about 6.4 MB a second with depth, plus
+the 500 MB floor). It stops by itself below 500 MB free or after
 10 minutes of recorded time; the capture screen shows the time and space left.
 
 Each recording is a folder in the app's Documents, visible in the Files app under
