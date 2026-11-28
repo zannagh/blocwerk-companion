@@ -10,6 +10,8 @@ struct PanelLens: View {
     let holds: [HoldsDocumentHold]
     let roles: [UUID: HoldRole]?
     let bounds: CGSize
+    /// The magnifier dial from Profile > App (the web's "Zoom lens magnification").
+    var dial = AppSettings.defaultLensDial
 
     static let size: CGFloat = 140
 
@@ -35,9 +37,14 @@ struct PanelLens: View {
         .accessibilityHidden(true)
     }
 
-    /// Half the photo's own pixels per point on screen, as the web's default dial, but never below 2.5×.
     private var scale: CGFloat {
-        min(max(0.5 * image.size.width * image.scale / max(shown.width, 1), 2.5), 8)
+        Self.scale(dial: dial, pixelWidth: image.size.width * image.scale, shownWidth: shown.width)
+    }
+
+    /// A quarter of the dial times the photo's own pixels per point on screen, as the web does (dial 2, the default,
+    /// is half), never below 1.5× or above 24×.
+    static func scale(dial: Int, pixelWidth: CGFloat, shownWidth: CGFloat) -> CGFloat {
+        min(max(CGFloat(dial) * 0.25 * pixelWidth / max(shownWidth, 1), 1.5), 24)
     }
 
     /// Above the finger; below it when that would leave the viewer's top, and kept inside it sideways.
