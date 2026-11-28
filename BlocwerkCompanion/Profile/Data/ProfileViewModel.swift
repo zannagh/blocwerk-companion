@@ -131,7 +131,7 @@ final class ProfileViewModel {
         } catch is CancellationError {
             return
         } catch {
-            errors[.avatar] = "Couldn't update your photo. Please try again."
+            errors[.avatar] = Self.refusal(error) ?? "Couldn't update your photo. Please try again."
         }
     }
 
@@ -173,7 +173,7 @@ final class ProfileViewModel {
         } catch is CancellationError {
             return
         } catch {
-            errors[field] = failure
+            errors[field] = Self.refusal(error) ?? failure
         }
         if let stored {
             GradeScalePreference.remember(stored.gradeScale, instance: service.cacheIdentity)
@@ -181,6 +181,14 @@ final class ProfileViewModel {
         if waiting == 1, let stored {
             state = .loaded(stored)
         }
+    }
+
+    /// The instance's own sentence for a refused change, when it gave one.
+    static func refusal(_ error: any Error) -> String? {
+        if case APIError.rejected(let message) = error {
+            return message
+        }
+        return nil
     }
 
     static func message(for error: any Error) -> String {
