@@ -12,6 +12,12 @@ enum ActivityPaths {
     /// The grid's longest range the server allows (260 weeks).
     static let gridWeeks = 260
 
+    static let avatar = "/api/v1/me/avatar"
+
+    static func day(_ day: CalendarDay) -> String {
+        "/api/v1/me/days/\(day.text)"
+    }
+
     static func activity(_ id: UUID) -> String {
         "\(activities)/\(WallPaths.id(id))"
     }

@@ -9,6 +9,9 @@ final class ProfileViewModel {
     private(set) var state = ActivityLoadState<MeProfile>.loading
     private(set) var walls: [MeWall] = []
     private(set) var isSavingName = false
+    private(set) var isSavingAvatar = false
+    /// Counts the picture changes, so the avatar reloads although its address stays the same.
+    private(set) var avatarRevision = 0
     /// The sentence under the field that failed.
     private(set) var errors: [ProfileField: String] = [:]
 
@@ -58,6 +61,34 @@ final class ProfileViewModel {
     func setNotification(_ option: NotificationOption, enabled: Bool) async {
         let patch = ProfilePatch(notifications: [option.rawValue: enabled])
         await save(patch, field: .notifications, failure: "Couldn't update your notification settings. Please try again.")
+    }
+
+    /// The new picture, or none: the instance scales it, and the card shows the new one once it is stored.
+    func setAvatar(_ image: Data?) async {
+        guard profile != nil else {
+            return
+        }
+        isSavingAvatar = true
+        defer { isSavingAvatar = false }
+        do {
+            let updated = if let image {
+                try await service.setAvatar(image, contentType: "image/jpeg")
+            } else {
+                try await service.removeAvatar()
+            }
+            stored = updated
+            state = .loaded(updated)
+            avatarRevision += 1
+            errors[.avatar] = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            errors[.avatar] = "Couldn't update your photo. Please try again."
+        }
+    }
+
+    func reportAvatarFailure() {
+        errors[.avatar] = "That photo could not be read. Pick another one."
     }
 
     /// Blank or nil goes back to the account name.

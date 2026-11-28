@@ -52,4 +52,20 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
             id: id, name: "Sam Sender", role: "User", memberSince: Date(timeIntervalSince1970: 1_717_200_000),
             avatarUrl: nil, progression: progression)
     }
+
+    func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile {
+        replace(avatarUrl: "/api/users/\(current.id.uuidString.lowercased())/avatar")
+    }
+
+    func removeAvatar() async throws -> MeProfile {
+        replace(avatarUrl: nil)
+    }
+
+    private func replace(avatarUrl: String?) -> MeProfile {
+        current = MeProfile(
+            id: current.id, name: current.name, accountName: current.accountName, customDisplayName: current.customDisplayName,
+            role: current.role, memberSince: current.memberSince, avatarUrl: avatarUrl, homeWallId: current.homeWallId,
+            gradeScale: current.gradeScale, notifications: current.notifications)
+        return current
+    }
 }

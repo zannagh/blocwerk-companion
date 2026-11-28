@@ -21,13 +21,13 @@ struct APIClient: Sendable {
     }
 
     @discardableResult
-    func send(_ path: String, method: String, body: Data? = nil) async throws -> Data {
+    func send(_ path: String, method: String, body: Data? = nil, contentType: String = "application/json") async throws -> Data {
         var request = URLRequest(url: Self.url(for: path, on: baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
             request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await session.data(for: authorizer.authorize(request), delegate: SameOriginRedirects())
         guard let http = response as? HTTPURLResponse else {
