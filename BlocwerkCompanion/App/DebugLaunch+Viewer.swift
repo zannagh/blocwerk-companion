@@ -1,0 +1,24 @@
+import CoreGraphics
+import Foundation
+
+/// Debug launch arguments for the panel viewer's magnifier and full screen.
+extension DebugLaunch {
+    /// `-bwLensAt 0.4,0.5`: the boulder photo's magnifier shown at that point of the photo.
+    static var lensAt: CGPoint? {
+        #if DEBUG
+        let parts = (UserDefaults.standard.string(forKey: "bwLensAt") ?? "").split(separator: ",").compactMap { Double($0) }
+        return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
+        #else
+        nil
+        #endif
+    }
+
+    /// `-bwFullScreen YES`: the boulder photo opens full screen.
+    static var opensFullScreen: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwFullScreen")
+        #else
+        false
+        #endif
+    }
+}
