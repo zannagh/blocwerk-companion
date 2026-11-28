@@ -2,11 +2,13 @@ import SwiftUI
 
 struct ActivityDetailContent: View {
     let detail: ActivityDetail
+    /// The day the list showed; the title falls back to the start time's day.
+    var day: CalendarDay?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxl) {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
-                Text(ActivityFormat.formatted(detail.startedAt, "EEEE, MMM d"))
+                Text(title)
                     .bwFont(.sectionTitle)
                     .foregroundStyle(.bwTextHeading)
                 Text(subtitle)
@@ -24,6 +26,10 @@ struct ActivityDetailContent: View {
                 SummaryGroups(boulders: detail.boulders, hangboard: detail.hangboard, pullups: detail.pullups)
             }
         }
+    }
+
+    private var title: String {
+        day.map(ActivityFormat.dayTitle) ?? ActivityFormat.formatted(detail.startedAt, "EEEE, MMM d", in: .gmt)
     }
 
     private var subtitle: String {

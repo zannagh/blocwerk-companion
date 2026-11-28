@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Blocwerk
 
@@ -108,5 +109,57 @@ struct ProfileTests {
             return
         }
         #expect(message == "This instance cannot show your profile in the app yet.")
+    }
+
+    @Test func savesRunOneAfterTheOtherAndTheLastAnswerWins() async throws {
+        let service = OrderedProfileService()
+        let model = ProfileViewModel(service: service)
+        await model.load()
+        let first = Task { await model.setNotification(.boulderAdded, enabled: false) }
+        await service.firstSaveStarted()
+        let second = Task { await model.setNotification(.memberJoined, enabled: false) }
+        while model.profile?.receives(.memberJoined) != false {
+            await Task.yield()
+        }
+        // Both show at once, though neither answer is back.
+        #expect(model.profile?.receives(.boulderAdded) == false)
+        #expect(model.profile?.receives(.memberJoined) == false)
+        service.releaseFirst()
+        await first.value
+        await second.value
+        #expect(service.sent == ["BoulderAdded", "MemberJoined"])
+        #expect(model.profile?.receives(.boulderAdded) == false)
+        #expect(model.profile?.receives(.memberJoined) == false)
+    }
+
+    @Test func aRefusedToggleGoesBackToTheStoredValue() async throws {
+        let (session, base) = StubURLProtocol.session { request in
+            request.httpMethod == "PATCH" ? (400, Data()) : (200, Data(json.utf8))
+        }
+        let model = ProfileViewModel(service: APIProfileService(client: APIClient(baseURL: base, session: session)))
+        await model.load()
+        await model.setNotification(.memberJoined, enabled: false)
+        #expect(model.profile?.receives(.memberJoined) == true)
+    }
+}
+
+private final class OrderedProfileService: ProfileService, @unchecked Sendable {
+    private let inner = FixtureProfileService()
+    private let gate = AsyncGate()
+    private let log = Mutex<[String]>([])
+    var sent: [String] { log.withLock { $0 } }
+    var cacheIdentity: String { "ordered" }
+    func firstSaveStarted() async { await gate.requested() }
+    func releaseFirst() { gate.release() }
+    func profile() async throws -> MeProfile { try await inner.profile() }
+    func walls() async throws -> [MeWall] { [] }
+    func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile? { nil }
+    func update(_ patch: ProfilePatch) async throws -> MeProfile {
+        let name = patch.notifications?.keys.first ?? ""
+        let first = log.withLock { entries -> Bool in entries.append(name); return entries.count == 1 }
+        if first {
+            await gate.wait()
+        }
+        return try await inner.update(patch)
     }
 }
