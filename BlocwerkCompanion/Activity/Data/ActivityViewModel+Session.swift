@@ -2,13 +2,9 @@ import Foundation
 
 /// The live climbing session: start on a wall, end it.
 extension ActivityViewModel {
-    func loadWalls() async -> [MeWall]? {
-        do {
-            return try await service.walls()
-        } catch {
-            notice = ActivityError.message(for: error, doing: "load your walls")
-            return nil
-        }
+    /// The walls a session can start on; the sheet shows the failure itself.
+    func loadWalls() async throws -> [MeWall] {
+        try await service.walls()
     }
 
     func startSession(on wall: MeWall) async {

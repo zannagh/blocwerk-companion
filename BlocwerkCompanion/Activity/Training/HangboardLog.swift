@@ -15,11 +15,15 @@ final class HangboardLog {
     private(set) var isSaving = false
     private(set) var isFinished = false
     var notice: String?
+    /// Sent with every save of this session, so a retry cannot double it.
+    private(set) var clientRequestId = UUID()
 
     private let now: @Sendable () -> Date
+    private let store: TrainingDraftStore
 
-    init(now: @escaping @Sendable () -> Date = { .now }) {
+    init(now: @escaping @Sendable () -> Date = { .now }, store: TrainingDraftStore = TrainingDraftStore()) {
         self.now = now
+        self.store = store
     }
 
     var isRunning: Bool {
@@ -32,7 +36,8 @@ final class HangboardLog {
 
     var request: SaveHangboardRequest {
         SaveHangboardRequest(
-            edgeSizeMm: edgeSize, additionalWeightKg: weight, durationSeconds: totalSeconds, sets: sets.count)
+            edgeSizeMm: edgeSize, additionalWeightKg: weight, durationSeconds: totalSeconds, sets: sets.count,
+            clientRequestId: clientRequestId)
     }
 
     func stepEdge(by delta: Int) {
@@ -55,9 +60,25 @@ final class HangboardLog {
         self.startedAt = nil
     }
 
-    func discard() {
+    func discard(instance: String? = nil) {
         sets.removeAll()
         startedAt = nil
+        clientRequestId = UUID()
+        if let instance {
+            store.clear(kind: .hangboard, instance: instance)
+        }
+    }
+
+    /// Brings back sets that were logged but not saved on this instance.
+    func restoreUnsent(instance: String) {
+        guard sets.isEmpty, let draft = store.load(HangboardDraft.self, kind: .hangboard, instance: instance) else {
+            return
+        }
+        edgeSize = draft.edgeSize
+        weight = draft.weight
+        sets = draft.sets
+        clientRequestId = draft.clientRequestId
+        notice = "Restored your unsent session."
     }
 
     func elapsed(at date: Date) -> TimeInterval {
@@ -72,9 +93,13 @@ final class HangboardLog {
         defer { isSaving = false }
         do {
             try await service.saveHangboard(request)
+            store.clear(kind: .hangboard, instance: service.cacheIdentity)
             isFinished = true
         } catch {
-            notice = ActivityError.message(for: error, doing: "save the session")
+            store.save(
+                HangboardDraft(edgeSize: edgeSize, weight: weight, sets: sets, clientRequestId: clientRequestId),
+                kind: .hangboard, instance: service.cacheIdentity)
+            notice = TrainingSaveError.message(for: error)
         }
     }
 }
