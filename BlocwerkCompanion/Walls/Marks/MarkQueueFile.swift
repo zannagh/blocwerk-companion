@@ -1,7 +1,8 @@
 import Foundation
 
-/// What the queue keeps on disk for one instance: the writes not sent yet, and the reader's own ratings (no
-/// document carries them, so the iPhone remembers the ones it set).
+/// What the queue keeps on disk for one instance: the writes not sent yet, and the reader's own confirmed ratings
+/// (no document carries them, so the iPhone remembers the ones it set). Readable after the first unlock, so a retry
+/// can run in the background; never backed up.
 struct MarkQueueFile: Codable, Sendable {
     var entries: [QueuedMark] = []
     var ratings: [UUID: Int] = [:]
@@ -11,15 +12,35 @@ struct MarkQueueFile: Codable, Sendable {
         return support.appending(path: "mark-queue/\(partition).json", directoryHint: .notDirectory)
     }
 
+    /// The stored queue. A file this build cannot read is moved aside (`*.unreadable-<time>.json`), never wiped.
     static func load(from url: URL) -> MarkQueueFile {
         guard let data = try? Data(contentsOf: url) else {
             return MarkQueueFile()
         }
-        return (try? JSONDecoder().decode(MarkQueueFile.self, from: data)) ?? MarkQueueFile()
+        if let file = try? JSONDecoder().decode(MarkQueueFile.self, from: data) {
+            return file
+        }
+        let stamp = Int(Date.now.timeIntervalSince1970)
+        let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).json")
+        try? FileManager.default.moveItem(at: url, to: aside)
+        return MarkQueueFile()
     }
 
     func save(to url: URL) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(self).write(to: url, options: .atomic)
+        var folder = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        try? JSONEncoder().encode(self)
+            .write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// How many writes wait in an instance's queue on disk.
+    static func unsentCount(partition: String) -> Int {
+        guard let data = try? Data(contentsOf: url(partition: partition)) else {
+            return 0
+        }
+        return (try? JSONDecoder().decode(MarkQueueFile.self, from: data))?.entries.count ?? 0
     }
 }

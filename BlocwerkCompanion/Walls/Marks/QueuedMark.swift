@@ -7,4 +7,6 @@ struct QueuedMark: Codable, Hashable, Sendable, Identifiable {
     let boulderId: UUID
     let action: MarkAction
     var createdAt = Date.now
+    /// The account that made it; only that account sends it. Nil for writes of no account (the fixtures).
+    var ownerId: UUID?
 }

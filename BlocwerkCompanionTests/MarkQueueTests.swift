@@ -62,7 +62,8 @@ struct MarkQueueTests {
         #expect(offline.entries.count == 1)
         let restarted = MarkQueue(writer: ScriptedMarkWriter([]), file: url)
         #expect(restarted.entries.count == 1)
-        #expect(restarted.ratings[boulder] == 5)
+        #expect(restarted.rating(for: boulder) == 5)
+        #expect(restarted.ratings[boulder] == nil)
         restarted.flush()
         await restarted.settle()
         #expect(restarted.entries.isEmpty)
@@ -79,5 +80,74 @@ struct MarkQueueTests {
         #expect(MarkQueueFile.load(from: MarkQueueFile.url(partition: partition)).entries.isEmpty)
         #expect(MarkQueues.queue(for: partition) { ScriptedMarkWriter([]) } !== queue)
         MarkQueues.discard(partition)
+    }
+
+    @Test func onlyTheAccountThatMadeAWriteSendsIt() async {
+        let writer = ScriptedMarkWriter([])
+        let queue = MarkQueue(writer: writer, file: file())
+        let alex = UUID()
+        queue.reader = alex
+        queue.add(mark(.setFavorite(true)))
+        await queue.settle()
+        #expect(writer.sent.withLock { $0.count } == 1)
+        queue.reader = UUID()
+        queue.add(QueuedMark(wallId: UUID(), boulderId: UUID(), action: .setProject(true), ownerId: alex))
+        await queue.settle()
+        #expect(writer.sent.withLock { $0.count } == 1)
+        #expect(queue.entries.count == 1)
+        queue.reader = alex
+        await queue.settle()
+        #expect(queue.entries.isEmpty)
+    }
+
+    @Test func aRefusedRatingFallsBack() async {
+        let boulder = UUID()
+        let queue = MarkQueue(writer: ScriptedMarkWriter([.applied, .permanent("No.")]), file: file())
+        queue.add(mark(.setRating(stars: 3), boulder: boulder))
+        await queue.settle()
+        queue.settled(UUID(), readStartedAt: .distantFuture)
+        queue.add(mark(.setRating(stars: 5), boulder: boulder))
+        #expect(queue.rating(for: boulder) == 5)
+        await queue.settle()
+        #expect(queue.rating(for: boulder) == 3)
+    }
+
+    @Test func anAppliedWriteStaysShownUntilItsWallIsReadAgain() async {
+        let wall = UUID()
+        let boulder = UUID()
+        let queue = MarkQueue(writer: ScriptedMarkWriter([]), file: file())
+        var clock = Date.now
+        queue.now = { clock }
+        queue.add(QueuedMark(wallId: wall, boulderId: boulder, action: .setFavorite(true)))
+        await queue.settle()
+        #expect(queue.pending(for: boulder).isEmpty)
+        #expect(queue.overlay(for: boulder).count == 1)
+        // A read that started before the write was applied does not have it yet.
+        queue.settled(wall, readStartedAt: clock.addingTimeInterval(-1))
+        #expect(queue.overlay(for: boulder).count == 1)
+        queue.settled(wall, readStartedAt: clock.addingTimeInterval(1))
+        #expect(queue.overlay(for: boulder).isEmpty)
+        queue.add(QueuedMark(wallId: wall, boulderId: boulder, action: .setFavorite(false)))
+        await queue.settle()
+        clock = clock.addingTimeInterval(MarkQueue.appliedLifetime + 1)
+        #expect(queue.overlay(for: boulder).isEmpty)
+    }
+
+    @Test func anUnreadableFileIsKeptAside() throws {
+        let url = file()
+        try Data("not json".utf8).write(to: url)
+        #expect(MarkQueueFile.load(from: url).entries.isEmpty)
+        let folder = url.deletingLastPathComponent()
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path())
+        let stem = url.deletingPathExtension().lastPathComponent
+        #expect(names.contains { $0.hasPrefix(stem) && $0.contains("unreadable") })
+    }
+
+    @Test func theQueueFolderIsNotBackedUp() throws {
+        let url = MarkQueueFile.url(partition: "backup-\(UUID().uuidString)")
+        MarkQueueFile().save(to: url)
+        let values = try url.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == true)
+        try FileManager.default.removeItem(at: url)
     }
 }
