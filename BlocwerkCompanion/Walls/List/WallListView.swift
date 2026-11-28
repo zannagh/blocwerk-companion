@@ -11,7 +11,7 @@ struct WallListView: View {
             content
         }
         .refreshable { await model.load(from: source) }
-        .task { await model.load(from: source) }
+        .task(id: source?.cacheIdentity) { await model.load(from: source) }
     }
 
     @ViewBuilder

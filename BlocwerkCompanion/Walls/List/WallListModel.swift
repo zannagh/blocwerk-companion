@@ -1,26 +1,25 @@
 import Foundation
 import Observation
 
-/// The wall list's state: loading, the cards, or why there are none.
+/// The wall list: loads the cards from the source and says why when it cannot.
 @MainActor
 @Observable
 final class WallListModel {
-    enum State: Equatable {
-        case loading
-        case loaded([WallSummary])
-        case failed(String)
-    }
-
-    private(set) var state = State.loading
+    private(set) var state = WallListState.loading
+    /// The source the shown cards came from; another one (an instance switch) starts from "Loading..." again.
+    private var shownIdentity: String?
 
     func load(from source: (any WallDataSource)?) async {
         guard let source else {
-            state = .failed("Set the address of your Blocwerk instance first.")
+            state = .failed("Sign in to see your walls.")
             return
         }
         if case .failed = state {
             state = .loading
+        } else if shownIdentity != source.cacheIdentity {
+            state = .loading
         }
+        shownIdentity = source.cacheIdentity
         do {
             state = .loaded(try await source.wallSummaries())
         } catch is CancellationError {
