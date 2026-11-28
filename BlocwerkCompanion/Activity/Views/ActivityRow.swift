@@ -1,0 +1,34 @@
+import SwiftUI
+
+/// An activity: its date and what was in it, and how long it took.
+struct ActivityRow: View {
+    let activity: ActivitySummary
+    let withYear: Bool
+
+    var body: some View {
+        NavigationLink(value: ActivityRoute.activity(activity.id, day: activity.date)) {
+            HStack(spacing: BWSpace.xl) {
+                VStack(alignment: .leading, spacing: BWSpace.xxs) {
+                    Text(ActivityFormat.rowDate(activity.date, withYear: withYear))
+                        .bwFont(.secondary)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.bwTextHeading)
+                    Text(ActivityFormat.meta(of: activity))
+                        .bwFont(.caption)
+                        .foregroundStyle(.bwTextSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Text(ActivityFormat.minutes(Double(activity.durationMinutes)))
+                    .bwFont(.secondary)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.bwAccent)
+            }
+            .padding(.vertical, BWSpace.l)
+            .padding(.horizontal, BWSpace.xl)
+            .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.small))
+            .bwShadow(.sm)
+        }
+        .buttonStyle(.plain)
+    }
+}
