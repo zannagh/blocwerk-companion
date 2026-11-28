@@ -57,6 +57,7 @@ struct BoulderView: View {
             wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels,
             allowsFullScreen: true)
             .id(boulder.id)
+        View3DLink(wallId: model.wallId, boulderId: boulder.id)
         actions(boulder, mine: mine, pending: pending)
         BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
         BoulderComments(
