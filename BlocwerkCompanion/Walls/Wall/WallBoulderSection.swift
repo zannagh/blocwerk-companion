@@ -5,6 +5,7 @@ import SwiftUI
 struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
     @Environment(MarkQueue.self) private var queue
+    @Environment(AuthStore.self) private var auth
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
@@ -28,6 +29,7 @@ struct WallBoulderSection: View {
                 .accessibilityLabel("New boulder")
             }
         }
+        .task(id: readerId) { model.readerId = readerId }
         ForEach(waitingCreates, id: \.id) { draft in
             PendingBoulderRow(name: draft.name, grade: draft.grade)
         }
@@ -36,7 +38,7 @@ struct WallBoulderSection: View {
                 rows(data)
             } else if case .list = model.browse {
                 BoulderBrowseBar(browse: $model.browse)
-                BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks)
+                BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks, showsMeta: model.meta != nil)
                 rows(data)
             } else {
                 BoulderBrowseBar(browse: $model.browse)
@@ -72,13 +74,23 @@ struct WallBoulderSection: View {
         }
     }
 
+    /// The signed-in reader, for "Created by me".
+    private var readerId: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
+    }
+
     private var hasHolds: Bool {
         (model.holdCount ?? 0) > 0
     }
 
     private func link(for boulder: BouldersDocumentBoulder, data: WallData) -> some View {
         NavigationLink(value: WallRoute.boulder(wallId: model.wallId, boulderId: boulder.id)) {
-            BoulderRow(boulder: boulder, family: model.families[boulder.id], mine: data.mine)
+            BoulderRow(
+                boulder: boulder, family: model.families[boulder.id], mine: data.mine,
+                needsReview: model.meta?[boulder.id]?.needsReview == true)
         }
         .buttonStyle(.plain)
     }
