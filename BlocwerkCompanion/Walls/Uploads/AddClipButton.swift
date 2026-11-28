@@ -38,10 +38,13 @@ struct AddClipButton: View {
                 throw UploadPrepareError.unreadable
             }
             defer { UploadFiles.remove(movie.file) }
-            let poster = await ThumbnailMaker.poster(for: movie.file)
+            // The clip goes up without the location and dates the phone wrote into it.
+            let clean = try await ClipSanitizer.stripped(movie.file)
+            defer { UploadFiles.remove(clean.file) }
+            let poster = await ThumbnailMaker.poster(for: clean.file)
             let job = try UploadPreparer.clip(
-                file: movie.file, contentType: movie.contentType, thumbnail: poster, wallId: wallId, boulderId: boulderId,
-                instance: WallCaches.partition(for: client.baseURL))
+                file: clean.file, contentType: clean.contentType, thumbnail: poster, wallId: wallId, boulderId: boulderId,
+                instance: WallCaches.partition(for: client.baseURL), instanceHost: client.baseURL.host() ?? "")
             await center.enqueue(job, client: client)
         } catch let error as UploadPrepareError {
             notice = error.message

@@ -2,20 +2,24 @@ import Foundation
 import Synchronization
 
 /// Uploads through a background `URLSession`: the system sends the file after the app is suspended or even killed, and
-/// relaunches the app to report the end (`handleEventsForBackgroundURLSession`, see `AppDelegate`). A redirect to
-/// another origin is refused, so the key never leaves the instance.
+/// relaunches the app to report the end (`handleEventsForBackgroundURLSession`, see `AppDelegate`).
+///
+/// A background session follows redirects on its own, without asking the delegate, so a redirect cannot be refused
+/// here: the instance must never redirect these routes (it answers 401, 403, 404 and so on instead), and an answer
+/// whose final address is on another origin than the request is treated as a failure, never as a stored upload. The
+/// outcome is written to disk before the system is told the events are done.
 final class BackgroundUploadTransport: NSObject, UploadTransport, URLSessionDataDelegate, @unchecked Sendable {
     static let shared = BackgroundUploadTransport()
     static let identifier = "me.zannagh.blocwerk.uploads"
 
-    private struct State {
-        var handler: (@Sendable (UploadEvent) -> Void)?
-        var bodies: [Int: Data] = [:]
-        var systemCompletion: SystemCompletion?
-    }
-
-    private let state = Mutex(State())
+    private let state = Mutex(BackgroundUploadState())
     private let redirects = SameOriginRedirects()
+    private let outcomes: UploadOutcomeStore
+
+    init(outcomes: UploadOutcomeStore = .shared) {
+        self.outcomes = outcomes
+        super.init()
+    }
 
     private lazy var session: URLSession = {
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)
@@ -74,8 +78,15 @@ final class BackgroundUploadTransport: NSObject, UploadTransport, URLSessionData
             return
         }
         let response = task.response as? HTTPURLResponse
-        let retryAfter = response?.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) }
-        emit(.finished(jobId: id, status: response?.statusCode, body: body, retryAfter: retryAfter, error: error))
+        let offOrigin = response?.url.map { !SameOriginRedirects.allows(from: task.originalRequest?.url, to: $0) } ?? false
+        let outcome = UploadOutcome(
+            jobId: id, status: response?.statusCode, body: body,
+            retryAfter: response?.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) },
+            wasRedirectedOffOrigin: offOrigin, errorCode: (error as NSError?)?.code,
+            errorIsCancellation: (error as? URLError)?.code == .cancelled)
+        // On disk first: the system may suspend or end the app as soon as it is told the events are done.
+        outcomes.add(outcome)
+        emit(.finished(outcome))
     }
 
     func urlSession(

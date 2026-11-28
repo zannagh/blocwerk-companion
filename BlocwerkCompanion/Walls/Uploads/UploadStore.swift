@@ -23,6 +23,6 @@ struct FileUploadStore: UploadStore {
     }
 
     func save(_ jobs: [UploadJob]) {
-        try? JSONEncoder().encode(jobs).write(to: file, options: .atomic)
+        try? JSONEncoder().encode(jobs).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }
