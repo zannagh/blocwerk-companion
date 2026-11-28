@@ -14,8 +14,9 @@ struct HTTPWallAdminService: WallAdminService {
         try await call("PATCH", wall(wallId, "settings"), body: change)
     }
 
-    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String) async throws -> String {
-        let answer: PhotoAnswer = try await call("PUT", wall(wallId, "photo"), raw: data, contentType: contentType)
+    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, requestId: UUID) async throws -> String {
+        let path = wall(wallId, "photo?clientRequestId=\(WallPaths.id(requestId))")
+        let answer: PhotoAnswer = try await call("PUT", path, raw: data, contentType: contentType)
         return answer.photoSha
     }
 
@@ -70,7 +71,7 @@ struct HTTPWallAdminService: WallAdminService {
     private func send(
         _ method: String, _ path: String, body: Data? = nil, contentType: String? = "application/json"
     ) async throws -> Data {
-        var request = URLRequest(url: client.baseURL.appending(path: path))
+        var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {

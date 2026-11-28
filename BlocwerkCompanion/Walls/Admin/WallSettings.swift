@@ -1,6 +1,6 @@
 import Foundation
 
-/// A wall's settings as its admin pages show them (proposed `GET /api/v1/walls/{w}/settings`).
+/// A wall's settings as its admin pages show them (`GET /api/v1/walls/{w}/settings`).
 struct WallSettings: Codable, Hashable, Sendable {
     var name: String
     var description: String?
@@ -17,4 +17,13 @@ struct WallSettings: Codable, Hashable, Sendable {
     var panelCount: Int
     var allowAnonymousKiosk: Bool
     var allowKioskKeyboardShortcuts: Bool
+
+    /// The largest photo the instance takes.
+    static let photoLimit = 20 * 1024 * 1024
+
+    /// The app may set a photo only on a wall with none and no panels; any other wall changes its photos with a
+    /// wall update.
+    var canAddPhoto: Bool {
+        photoSha == nil && panelCount == 0
+    }
 }
