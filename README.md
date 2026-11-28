@@ -55,6 +55,24 @@ when it can be reached and deletes it here. `InstanceStore` holds the list (in t
 which also takes over the single address older builds stored); code that talks to the active
 instance reads `InstanceStore.active`, `pageURL(_:)` and `client`.
 
+## Walls (read-only, native)
+
+The Walls tab reads the same data as the web app's offline client: content-addressed JSON documents per wall
+(`Walls/Documents`, mirrors of the server's `Blocwerk.Contracts.Documents`) behind one protocol, `WallDataSource`:
+
+- `HTTPWallDataSource` reads the active instance through its `APIClient` (the device key from sign-in; a 401 signs
+  out) and follows the server's `docs/companion-api.md`: `GET /api/v1/me/walls` (the reader's walls in the web's
+  order, with member counts and the card photo), `/api/walls/{w}/docs` (the index), `/api/walls/{w}/d/{kind}/{sha}`
+  (`wall`, `holds`, `boulders`, `comments`), `/api/walls/{w}/a/{sha}/{width}` (photos) and
+  `/api/v1/me/walls/{w}/mine` (the reader's marks). A document is kept on disk only when its bytes hash to its sha;
+  documents and photos are cached per instance (by its normalised address) and cleared when that instance signs
+  out. Signed out, the tab shows the sign-in card; switching instance starts again from My Walls.
+- `FixtureWallDataSource` reads the same documents captured from a local instance (the browser harness's seeded
+  world, as its dev owner, through the cookie routes the offline client uses: its wall list is built from
+  `/api/me/cache-summary` and each wall's documents): the `bwfx-*` files in `Walls/Fixtures`, left out of release
+  builds. The tests and the
+  debug launch argument `-bwWallFixtures YES` use it.
+
 ## Requirements
 
 - Xcode 27.2 or later. No third-party dependencies; the Xcode project is checked in.
