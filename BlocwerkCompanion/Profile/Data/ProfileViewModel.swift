@@ -16,7 +16,7 @@ final class ProfileViewModel {
     /// The sentence under the field that failed.
     private(set) var errors: [ProfileField: String] = [:]
 
-    private let service: any ProfileService
+    let service: any ProfileService
     /// The profile as the instance last stored it.
     private var stored: MeProfile?
     private var waiting = 0
