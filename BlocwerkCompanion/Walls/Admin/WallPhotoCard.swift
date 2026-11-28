@@ -1,8 +1,8 @@
 import PhotosUI
 import SwiftUI
 
-/// The wall photo: the current one, and a new one from the photo library. A wall of several panels gets its
-/// photos with a wall update instead.
+/// The wall photo: the current one, and on a wall with no photo and no panels, one from the photo library (sent as
+/// JPEG, which also drops the photo's metadata). Any other wall changes its photos with a wall update.
 struct WallPhotoCard: View {
     let wallId: UUID
     let settings: WallSettings
@@ -18,13 +18,13 @@ struct WallPhotoCard: View {
             .frame(maxWidth: .infinity, minHeight: 120)
             .clipShape(.rect(cornerRadius: BWRadius.card))
             .accessibilityLabel("Wall photo")
-            if settings.panelCount > 1 {
-                Text("This wall has \(settings.panelCount) panels. Their photos are changed with a wall update.")
+            if !settings.canAddPhoto {
+                Text(note)
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             } else {
                 PhotosPicker(selection: $picked, matching: .images) {
-                    Label(settings.photoSha == nil ? "Add a photo" : "Replace the photo", systemImage: "photo")
+                    Label("Add a photo", systemImage: "photo")
                 }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
                 Text("Location data is removed from new photos when they arrive.")
@@ -33,12 +33,19 @@ struct WallPhotoCard: View {
             }
         }
         .task(id: picked) {
-            guard let picked, let data = try? await picked.loadTransferable(type: Data.self) else {
+            guard let picked, let data = try? await picked.loadTransferable(type: Data.self),
+                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85)
+            else {
                 return
             }
-            let type = picked.supportedContentTypes.first?.preferredMIMEType ?? "image/jpeg"
-            upload(data, type)
+            upload(jpeg, "image/jpeg")
             self.picked = nil
         }
+    }
+
+    private var note: String {
+        settings.panelCount > 1
+            ? "This wall has \(settings.panelCount) panels. Their photos are changed with a wall update."
+            : "The wall's photo is changed with a wall update."
     }
 }

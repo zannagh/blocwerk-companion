@@ -62,6 +62,8 @@ struct WallAdminTests {
                 return (200, Data(json.utf8))
             case ("POST", let path) where path.hasSuffix("/leave"), ("DELETE", let path) where path.contains("/members/"):
                 return (204, Data())
+            case ("PUT", let path) where path.hasSuffix("/photo"):
+                return (200, Data(#"{"photoSha":"abc"}"#.utf8))
             case ("PUT", let path) where path.hasSuffix("/role"):
                 return (400, Data(#"{"message":"The owner's role cannot be changed."}"#.utf8))
             default:
@@ -90,6 +92,27 @@ struct WallAdminTests {
         try await admin.leaveWall(wide)
         let left = try #require(StubURLProtocol.recorded(for: base).last)
         #expect(left.httpMethod == "POST" && left.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))/leave")
+        let upload = UUID()
+        #expect(try await admin.uploadPhoto(wide, data: Data([1, 2]), contentType: "image/jpeg", requestId: upload) == "abc")
+        let photo = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(photo.httpMethod == "PUT" && photo.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))/photo")
+        #expect(photo.url?.query() == "clientRequestId=\(WallPaths.id(upload))")
+        #expect(photo.value(forHTTPHeaderField: "Content-Type") == "image/jpeg")
+    }
+
+    @Test func aPhotoOnlyForAWallWithoutOneAndUnder20MB() async throws {
+        var bare = WallSettings(
+            name: "W", description: nil, angle: 0, underMaintenance: false, myRole: .admin, ownerId: UUID(),
+            photoSha: nil, panelCount: 0, allowAnonymousKiosk: false, allowKioskKeyboardShortcuts: false)
+        #expect(bare.canAddPhoto)
+        bare.photoSha = "abc"
+        #expect(!bare.canAddPhoto)
+        bare.photoSha = nil
+        bare.panelCount = 2
+        #expect(!bare.canAddPhoto)
+        let model = WallAdminModel(wallId: wide)
+        await model.uploadPhoto(nil, data: Data(count: WallSettings.photoLimit + 1), contentType: "image/jpeg")
+        #expect(model.failure == "The photo is larger than 20 MB. Choose a smaller one.")
     }
 
     @Test func wordsFollowTheWeb() {

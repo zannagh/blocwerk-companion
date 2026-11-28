@@ -6,7 +6,8 @@ protocol WallAdminService: Sendable {
     func settings(_ wallId: UUID) async throws -> WallSettings
     func change(_ wallId: UUID, _ change: WallSettingsChange) async throws -> WallSettings
     /// Replaces the single wall photo; answers its new sha.
-    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String) async throws -> String
+    /// `requestId` makes a retry of the same upload count once.
+    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, requestId: UUID) async throws -> String
 
     /// The member list and the current invite link come from `WallMembersService` (`GET …/members`,
     /// `POST …/invite-link`); these are the admin's changes to them.
