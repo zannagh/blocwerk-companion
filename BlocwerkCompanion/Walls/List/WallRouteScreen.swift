@@ -8,13 +8,8 @@ struct WallRouteScreen: View {
         switch route {
         case .wall(let wallId):
             WallView(wallId: wallId)
-        case .boulder:
-            // The boulder page is on the web until its native view lands.
-            BWPage {
-                BWBackTitle(title: "Boulder")
-                WebPageCard(path: route.webPath)
-            }
-            .bwTopBar()
+        case .boulder(let wallId, let boulderId):
+            BoulderView(wallId: wallId, boulderId: boulderId)
         }
     }
 }
