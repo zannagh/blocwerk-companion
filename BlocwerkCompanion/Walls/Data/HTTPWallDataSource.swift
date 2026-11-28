@@ -25,6 +25,17 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         return try DocumentDecoder.decode([MeWall].self, from: data).map(WallSummary.init(meWall:))
     }
 
+    /// The member count from the wall list. No device route gives the role or the hold links yet, so the admin
+    /// hint stays hidden.
+    func facts(_ id: UUID) async -> WallFacts {
+        guard let data = try? await fetch(WallPaths.meWalls),
+              let walls = try? DocumentDecoder.decode([MeWall].self, from: data)
+        else {
+            return .unknown
+        }
+        return WallFacts(memberCount: walls.first { $0.id == id }?.memberCount)
+    }
+
     func fetch(_ path: String) async throws -> Data? {
         let key = Self.storeKey(for: path)
         if let key, let stored = store.data(for: key) {

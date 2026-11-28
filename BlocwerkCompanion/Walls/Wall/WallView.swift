@@ -1,45 +1,67 @@
 import SwiftUI
 
-/// A wall's page, read-only, as the web app's offline wall view: its photos with the hold overlay, the counts, and
-/// the boulder list with filters. No edit mode, settings, members or "+ New" (those stay on the web).
+/// A wall's page, read-only, as the web app's phone carousel: Activity, Members, the overview (photos with the
+/// hold overlay, the counts, Invite and Visit), the boulder list, and the wall's details, with the dots below.
+/// The pages the app cannot show yet open on the web.
 struct WallView: View {
     @Environment(\.wallDataSource) private var source
     @State private var model: WallViewModel
+    @State private var page = DebugLaunch.wallPage ?? .overview
 
     init(wallId: UUID) {
         _model = State(initialValue: WallViewModel(wallId: wallId))
     }
 
     var body: some View {
-        BWPage {
+        VStack(spacing: 0) {
             BWBackTitle(title: model.data?.wall.name ?? "Wall")
+                .padding(.horizontal, BWSpace.xxl)
+                .padding(.top, BWSpace.xxl)
             switch model.state {
             case .loading:
                 BWLoadingText()
+                Spacer()
             case .failed(let message):
-                BWEmptyState(title: "This wall is not available", message: message)
-                WebPageCard(path: WallRoute.wall(model.wallId).webPath)
+                BWPage {
+                    BWEmptyState(title: "This wall is not available", message: message)
+                    WebPageCard(path: WallRoute.wall(model.wallId).webPath)
+                }
             case .loaded:
                 if let data = model.data, let grid = model.grid {
-                    loaded(data, grid: grid)
+                    pager(data, grid: grid)
                 }
             }
         }
+        .background(.bwBg)
         .bwTopBar()
         .task(id: source?.cacheIdentity) { await model.load(from: source) }
-        .refreshable { await model.load(from: source) }
+    }
+
+    private func pager(_ data: WallData, grid: WallPanelGrid) -> some View {
+        VStack(spacing: 0) {
+            TabView(selection: $page) {
+                ForEach(WallPage.allCases) { page in
+                    content(of: page, data: data, grid: grid)
+                        .tag(page)
+                        .refreshable { await model.load(from: source) }
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            BWPageDots(pages: WallPage.allCases, selection: $page, title: \.title)
+        }
     }
 
     @ViewBuilder
-    private func loaded(_ data: WallData, grid: WallPanelGrid) -> some View {
-        VStack(alignment: .leading, spacing: BWSpace.xl) {
-            if let description = data.wall.description, !description.isEmpty {
-                Text(description).bwFont(.secondary).foregroundStyle(.bwText)
+    private func content(of page: WallPage, data: WallData, grid: WallPanelGrid) -> some View {
+        switch page {
+        case .overview:
+            WallOverviewPage(model: model, data: data, grid: grid) { next in
+                withAnimation { self.page = next }
             }
-            PanelViewer(wallId: model.wallId, grid: grid)
+        case .boulders:
+            BWPage { WallBoulderSection(model: model) }
+        case .activity, .members, .details:
+            WallWebPage(wallId: model.wallId, page: page, memberCount: model.facts.memberCount)
         }
-        .bwCard(padding: BWSpace.xl)
-        WallStatsBar(holds: model.holdCount, boulders: model.boulderCount)
-        WallBoulderSection(model: model)
     }
 }

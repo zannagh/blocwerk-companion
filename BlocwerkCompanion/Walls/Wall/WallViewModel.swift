@@ -9,6 +9,7 @@ final class WallViewModel {
     let wallId: UUID
     private(set) var state = WallViewState.loading
     private(set) var data: WallData?
+    private(set) var facts = WallFacts.unknown
     private(set) var grid: WallPanelGrid?
     private(set) var families: [UUID: BoulderFamily] = [:]
     private(set) var list = BoulderListResult(active: [], archived: [])
@@ -34,8 +35,10 @@ final class WallViewModel {
             state = .failed("Sign in to see your walls.")
             return
         }
+        async let facts = source.facts(wallId)
         do {
             show(try await source.wall(wallId))
+            self.facts = await facts
         } catch is CancellationError {
             return
         } catch {
