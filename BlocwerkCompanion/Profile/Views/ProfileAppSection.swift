@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The App tab: the home wall, the grading system, notifications and this iPhone's theme.
+/// The App tab: the home wall, the grading system, notifications, and this iPhone's theme and zoom lens.
 struct ProfileAppSection: View {
     let profile: MeProfile
     let model: ProfileViewModel
@@ -17,6 +17,7 @@ struct ProfileAppSection: View {
             gradeScale
             NotificationsCard(profile: profile, model: model)
             AppearanceCard()
+            LensCard()
         }
     }
 
