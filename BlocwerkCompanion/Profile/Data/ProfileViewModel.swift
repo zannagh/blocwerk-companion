@@ -13,6 +13,10 @@ final class ProfileViewModel {
     private(set) var errors: [ProfileField: String] = [:]
 
     private let service: any ProfileService
+    /// The profile as the instance last stored it.
+    private var stored: MeProfile?
+    private var waiting = 0
+    private var lastSave: Task<Void, Never>?
 
     init(service: any ProfileService) {
         self.service = service
@@ -30,7 +34,9 @@ final class ProfileViewModel {
             state = .loading
         }
         do {
-            state = .loaded(try await service.profile())
+            let loaded = try await service.profile()
+            stored = loaded
+            state = .loaded(loaded)
             walls = (try? await service.walls()) ?? []
         } catch is CancellationError {
             return
@@ -63,17 +69,35 @@ final class ProfileViewModel {
         await save(patch, field: .displayName, failure: "Couldn't update your display name. Please try again.")
     }
 
+    /// Shows the patch at once, sends the saves one after the other (so an older answer can never overwrite a newer
+    /// one) and, when the last one is done, shows what the instance stored; a refused one goes back to that.
     private func save(_ patch: ProfilePatch, field: ProfileField, failure: String) async {
-        guard profile != nil else {
+        guard let shown = profile else {
             return
         }
+        state = .loaded(shown.applying(patch))
+        waiting += 1
+        let previous = lastSave
+        let work = Task { () -> Void in
+            await previous?.value
+            await send(patch, field: field, failure: failure)
+        }
+        lastSave = work
+        await work.value
+    }
+
+    private func send(_ patch: ProfilePatch, field: ProfileField, failure: String) async {
+        defer { waiting -= 1 }
         do {
-            state = .loaded(try await service.update(patch))
+            stored = try await service.update(patch)
             errors[field] = nil
         } catch is CancellationError {
             return
         } catch {
             errors[field] = failure
+        }
+        if waiting == 1, let stored {
+            state = .loaded(stored)
         }
     }
 
