@@ -5,6 +5,7 @@ import Foundation
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
 /// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES`, `-bwQueueSample YES` (writes waiting for the opened boulder),
+/// `-bwScrollToBottom YES` (the boulder page opens at its end),
 /// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 /// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`.
@@ -113,6 +114,14 @@ enum DebugLaunch {
         return actions.map { QueuedMark(wallId: wallId, boulderId: boulderId, action: $0) }
         #else
         []
+        #endif
+    }
+
+    static var scrollsToBottom: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwScrollToBottom")
+        #else
+        false
         #endif
     }
 
