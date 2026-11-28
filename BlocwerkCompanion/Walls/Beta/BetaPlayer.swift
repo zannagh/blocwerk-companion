@@ -1,3 +1,4 @@
+import AVFoundation
 import AVKit
 import SwiftUI
 
@@ -7,6 +8,9 @@ struct BetaPlayer: UIViewControllerRepresentable {
     let playback: BetaPlayback
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
+        // Playback category: a clip plays with the mute switch on, as a video does everywhere else.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
         let controller = AVPlayerViewController()
         controller.player = AVPlayer(playerItem: AVPlayerItem(asset: Self.asset(for: playback)))
         controller.player?.play()
@@ -18,6 +22,7 @@ struct BetaPlayer: UIViewControllerRepresentable {
     static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: ()) {
         controller.player?.pause()
         controller.player = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     static func asset(for playback: BetaPlayback) -> AVURLAsset {

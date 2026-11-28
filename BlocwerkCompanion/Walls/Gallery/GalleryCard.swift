@@ -14,14 +14,29 @@ struct GalleryCard: View {
     var body: some View {
         // A stack, not a Group: a Group with nothing in it takes no `.task` (it is never on screen to start it).
         VStack(spacing: 0) {
-            if case .loaded(let document) = model.state, document != nil {
+            switch model.state {
+            case .loaded(let document) where document != nil:
                 card
+            case .failed(let message):
+                failed(message)
+            default:
+                EmptyView()
             }
         }
         .task(id: source?.cacheIdentity) { await model.load(wallId, from: source) }
         .fullScreenCover(item: Binding(get: { opened.map(OpenedImage.init) }, set: { opened = $0?.index })) { start in
             GalleryLightbox(wallId: wallId, images: model.images, start: start.index)
         }
+    }
+
+    private func failed(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            Text("Gallery").bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
+            Text(message).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            Button("Try again") { Task { await model.load(wallId, from: source) } }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        }
+        .bwCard(padding: BWSpace.xxl)
     }
 
     private var card: some View {
@@ -57,10 +72,4 @@ struct GalleryCard: View {
         }
         .bwCard(padding: BWSpace.xxl)
     }
-}
-
-/// An index to open the lightbox on.
-private struct OpenedImage: Identifiable {
-    let index: Int
-    var id: Int { index }
 }

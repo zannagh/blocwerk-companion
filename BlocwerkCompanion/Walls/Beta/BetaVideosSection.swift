@@ -16,6 +16,8 @@ struct BetaVideosSection: View {
         VStack(spacing: 0) {
             if model.isAvailable {
                 section
+            } else if let message = model.failure {
+                failed(message)
             }
         }
         .task(id: service?.cacheIdentity) {
@@ -31,6 +33,18 @@ struct BetaVideosSection: View {
 
     private var service: (any BetaVideoService)? {
         BetaVideoServices.current(instances: instances)
+    }
+
+    private func failed(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            Text("Beta Videos").bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
+            Text(message).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            Button("Try again") {
+                Task { await model.load(wallId: wallId, boulderId: boulderId, from: service) }
+            }
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        }
+        .bwCard(padding: BWSpace.xxl)
     }
 
     private var section: some View {
