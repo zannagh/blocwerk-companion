@@ -10,6 +10,9 @@ struct BetaVideosSection: View {
     @State private var model = BetaVideosModel()
     @State private var playing: BetaVideo?
     @State private var isExpanded = true
+    @Environment(UploadCenter.self) private var uploads
+    @State private var pendingDelete: BetaVideo?
+    @State private var notice: String?
 
     var body: some View {
         // A stack, not a Group: a Group with nothing in it takes no `.task` (it is never on screen to start it).
@@ -20,14 +23,30 @@ struct BetaVideosSection: View {
                 failed(message)
             }
         }
-        .task(id: service?.cacheIdentity) {
+        .task(id: "\(service?.cacheIdentity ?? "")#\(uploads.storedCount)") {
             await model.load(wallId: wallId, boulderId: boulderId, from: service)
             if model.videos.isEmpty {
                 isExpanded = false
             }
         }
         .fullScreenCover(item: $playing) { video in
-            BetaVideoPlayerScreen(wallId: wallId, video: video, service: service)
+            BetaVideoPlayerScreen(wallId: wallId, video: video, service: service, canDelete: video.mine) {
+                pendingDelete = video
+                playing = nil
+            }
+        }
+        .bwToast($notice)
+        .confirmationDialog(
+            "Delete this beta video?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let video = pendingDelete {
+                    Task { await delete(video) }
+                }
+            }
+        } message: {
+            Text("It is removed for everyone on the wall.")
         }
     }
 
@@ -47,8 +66,23 @@ struct BetaVideosSection: View {
         .bwCard(padding: BWSpace.xxl)
     }
 
+    private func delete(_ video: BetaVideo) async {
+        pendingDelete = nil
+        do {
+            try await GalleryWriteServices.current(instances: instances)?.deleteClip(wallId: wallId, boulderId: boulderId, videoId: video.id)
+            await model.load(wallId: wallId, boulderId: boulderId, from: service)
+        } catch {
+            notice = GalleryWriteServices.message(for: error, what: "video")
+        }
+    }
+
     private var section: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
+            HStack {
+                Spacer()
+                AddClipButton(wallId: wallId, boulderId: boulderId)
+            }
+            UploadListView(wallId: wallId, boulderId: boulderId)
             if model.videos.isEmpty {
                 Text("No beta videos yet.")
                     .bwFont(.small)
@@ -60,6 +94,17 @@ struct BetaVideosSection: View {
                         ForEach(model.videos) { video in
                             Button { playing = video } label: { BetaVideoTile(wallId: wallId, video: video) }
                                 .buttonStyle(.plain)
+                                .overlay(alignment: .topTrailing) {
+                                    if video.mine {
+                                        Button("Delete beta video", systemImage: "xmark") { pendingDelete = video }
+                                            .labelStyle(.iconOnly)
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundStyle(.white)
+                                            .frame(width: 24, height: 24)
+                                            .background(.black.opacity(0.55), in: .circle)
+                                            .padding(BWSpace.s)
+                                    }
+                                }
                         }
                     }
                     .padding(.vertical, BWSpace.m)

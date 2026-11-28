@@ -5,14 +5,22 @@ import SwiftUI
 struct GalleryLightbox: View {
     let wallId: UUID
     let images: [GalleryDocumentImage]
+    var canDelete = false
+    var onDelete: ((GalleryDocumentImage) async -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var index: Int
+    @State private var confirmsDelete = false
 
     /// Opens on the image that was tapped.
-    init(wallId: UUID, images: [GalleryDocumentImage], start: Int) {
+    init(
+        wallId: UUID, images: [GalleryDocumentImage], start: Int, canDelete: Bool = false,
+        onDelete: ((GalleryDocumentImage) async -> Void)? = nil
+    ) {
         self.wallId = wallId
         self.images = images
+        self.canDelete = canDelete
+        self.onDelete = onDelete
         _index = State(initialValue: min(max(start, 0), max(images.count - 1, 0)))
     }
 
@@ -31,6 +39,15 @@ struct GalleryLightbox: View {
         .overlay(alignment: .top) { bar }
         .overlay(alignment: .bottom) { footer }
         .preferredColorScheme(.dark)
+        .confirmationDialog("Delete this photo?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                if let current, let onDelete {
+                    Task { await onDelete(current) }
+                }
+            }
+        } message: {
+            Text("It is removed from the wall's gallery for everyone.")
+        }
     }
 
     private var current: GalleryDocumentImage? {
@@ -44,6 +61,10 @@ struct GalleryLightbox: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Spacer()
+            if canDelete, current != nil {
+                Button("Delete photo", systemImage: "trash") { confirmsDelete = true }
+                    .buttonStyle(BWIconButtonStyle(color: .white))
+            }
             Button("Close", systemImage: "xmark") { dismiss() }
                 .buttonStyle(BWIconButtonStyle(color: .white))
         }

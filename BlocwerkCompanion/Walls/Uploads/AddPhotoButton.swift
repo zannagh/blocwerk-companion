@@ -1,0 +1,47 @@
+import PhotosUI
+import SwiftUI
+
+/// "Add photo" for a wall's admins: pick a library photo, which is shrunk to what the instance takes and uploaded in
+/// the background.
+struct AddPhotoButton: View {
+    let wallId: UUID
+
+    @Environment(UploadCenter.self) private var center
+    @Environment(InstanceStore.self) private var instances
+    @State private var item: PhotosPickerItem?
+    @State private var notice: String?
+
+    var body: some View {
+        PhotosPicker(selection: $item, matching: .images) {
+            Label("Add photo", systemImage: "plus")
+        }
+        .bwFont(.small)
+        .foregroundStyle(.bwAccent)
+        .disabled(instances.client == nil)
+        .bwToast($notice)
+        .onChange(of: item) { _, picked in
+            guard let picked else {
+                return
+            }
+            item = nil
+            Task { await upload(picked) }
+        }
+    }
+
+    private func upload(_ picked: PhotosPickerItem) async {
+        guard let client = instances.client else {
+            return
+        }
+        do {
+            guard let data = try await picked.loadTransferable(type: Data.self) else {
+                throw UploadPrepareError.unreadable
+            }
+            let job = try UploadPreparer.photo(data, wallId: wallId, instance: WallCaches.partition(for: client.baseURL))
+            await center.enqueue(job, client: client)
+        } catch let error as UploadPrepareError {
+            notice = error.message
+        } catch {
+            notice = UploadPrepareError.unreadable.message
+        }
+    }
+}
