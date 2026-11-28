@@ -1,12 +1,14 @@
 import Foundation
 
-/// The setter routes for a device key (`POST`/`PUT /api/v1/walls/{w}/boulders`), with the bodies of the web's offline
-/// create and revise (`CreateBoulderRequest`, `ReviseBoulderRequest`): the same fields, holds as
-/// `{ holdId, type, usage }` with the roles by name, and a `clientRequestId` so a replay is stored once. The answer is
-/// `{ applied, clientRequestId, result }` or `{ message, permanent }`, which `HTTPMarkWriter` reads as for marks.
+/// The setter routes for a device key (`POST`/`PUT /api/v1/walls/{w}/boulders`). A create sends the web's offline
+/// `CreateBoulderRequest`; a revise sends the device `PUT` body, where an absent field stays as it is and an empty one
+/// clears it. Holds go as `{ holdId, type, usage }` with the roles by name, and a `clientRequestId` (required on both)
+/// makes a replay happen once. The answer is `{ applied, clientRequestId, result }` or `{ message, permanent }`, which
+/// `HTTPMarkWriter` reads as for marks.
 enum SetterRequest {
     static func create(_ draft: BoulderDraft, wallId: UUID, requestId: UUID) -> (String, String, [String: JSONValue]) {
-        var body = fields(of: draft, requestId: requestId)
+        var body = allFields(of: draft)
+        body["clientRequestId"] = .string(WallPaths.id(requestId))
         body["id"] = .string(WallPaths.id(draft.id))
         body["wallId"] = .string(WallPaths.id(wallId))
         body["isDraft"] = .bool(draft.isDraft)
@@ -14,20 +16,31 @@ enum SetterRequest {
         return ("POST", "/api/v1/walls/\(WallPaths.id(wallId))/boulders", body)
     }
 
-    static func revise(_ draft: BoulderDraft, wallId: UUID, requestId: UUID) -> (String, String, [String: JSONValue]) {
-        var body = fields(of: draft, requestId: requestId)
-        // On a revise null leaves a field as it was, so a cleared foot colour or custom rule is sent empty.
-        body["footColorOnly"] = .string(draft.footColorOnly ?? "")
-        body["customRule"] = .string(draft.customRule ?? "")
-        // The app has no setter picker and the document no setter ids: null keeps the boulder's setters, where an
-        // absent list would bind as empty and clear them.
-        body["setters"] = .null
+    /// The fields that differ from `original` (the boulder as the form loaded it), or all of them without one.
+    /// Holds go when they changed, and always for a draft, whose holds the server needs on every save. Setters are
+    /// never sent: the app has no picker for them, so the boulder keeps its own.
+    static func revise(
+        _ draft: BoulderDraft, original: BoulderDraft?, wallId: UUID, requestId: UUID
+    ) -> (String, String, [String: JSONValue]) {
+        var body = allFields(of: draft).filter { key, value in
+            guard let original else {
+                return true
+            }
+            return key == "holds" ? false : allFields(of: original)[key] != value
+        }
+        // On a revise null means "unchanged", so a field cleared in the form goes empty.
+        for key in ["grade", "footColorOnly", "customRule"] where body[key] == .null {
+            body[key] = .string("")
+        }
+        if original == nil || draft.holds != original?.holds || draft.isDraft || original?.isDraft == true {
+            body["holds"] = holds(of: draft)
+        }
+        body["clientRequestId"] = .string(WallPaths.id(requestId))
         return ("PUT", "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(draft.id))", body)
     }
 
-    private static func fields(of draft: BoulderDraft, requestId: UUID) -> [String: JSONValue] {
+    private static func allFields(of draft: BoulderDraft) -> [String: JSONValue] {
         [
-            "clientRequestId": .string(WallPaths.id(requestId)),
             "name": .string(draft.name),
             "grade": .optional(draft.grade),
             "kickboardFootholdsOn": .bool(draft.kickboardFootholdsOn),
@@ -36,13 +49,17 @@ enum SetterRequest {
             "noMatch": .bool(draft.noMatch),
             "customRule": .optional(draft.customRule),
             "styles": .number(Double(draft.styles)),
-            "holds": .array(draft.holds.map { hold in
-                .object([
-                    "holdId": .string(WallPaths.id(hold.holdId)),
-                    "type": .string(hold.type.rawValue),
-                    "usage": .string(hold.usage.rawValue),
-                ])
-            }),
+            "holds": holds(of: draft),
         ]
+    }
+
+    private static func holds(of draft: BoulderDraft) -> JSONValue {
+        .array(draft.holds.map { hold in
+            .object([
+                "holdId": .string(WallPaths.id(hold.holdId)),
+                "type": .string(hold.type.rawValue),
+                "usage": .string(hold.usage.rawValue),
+            ])
+        })
     }
 }

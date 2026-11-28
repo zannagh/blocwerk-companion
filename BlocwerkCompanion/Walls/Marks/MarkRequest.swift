@@ -29,8 +29,8 @@ struct MarkRequest: Equatable, Sendable {
             self.init("DELETE", "/api/v1/me/comments/\(WallPaths.id(id))", nil)
         case .createBoulder(let draft, let requestId):
             self.init(SetterRequest.create(draft, wallId: mark.wallId, requestId: requestId))
-        case .reviseBoulder(let draft, let requestId):
-            self.init(SetterRequest.revise(draft, wallId: mark.wallId, requestId: requestId))
+        case .reviseBoulder(let draft, let original, let requestId):
+            self.init(SetterRequest.revise(draft, original: original, wallId: mark.wallId, requestId: requestId))
         case .addComment(let text, let requestId):
             self.init("POST", "/api/v1/me/comments", [
                 "boulderId": .string(boulder), "text": .string(text), "clientRequestId": .string(WallPaths.id(requestId)),
