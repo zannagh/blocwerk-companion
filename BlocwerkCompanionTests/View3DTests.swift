@@ -33,6 +33,21 @@ struct View3DTests {
         #expect(request.url?.absoluteString.contains("bwk_") == false)
     }
 
+    @Test func aRefusedViewerShowsTheInstancesWords() async throws {
+        let (session, base) = StubURLProtocol.session { request in
+            if request.url?.path().hasSuffix("/session") == true {
+                return (429, Data(#"{"message":"You have 10 3D views open. Close one first."}"#.utf8))
+            }
+            return (404, Data())
+        }
+        let service = HTTPView3DService(client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_test"), session: session))
+        let model = View3DModel(wallId: wall, boulderId: nil)
+        await model.load(from: service)
+        #expect(model.state == .failed("You have 10 3D views open. Close one first."))
+        let post = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(post.value(forHTTPHeaderField: "Authorization") == "Bearer bwk_test")
+    }
+
     @Test func aWallWithoutAModelOffersNoView() throws {
         let decoded = try JSONDecoder().decode(View3DAvailability.self, from: Data(#"{"status":"SomethingNew"}"#.utf8))
         #expect(decoded.status == .noGeometry)
