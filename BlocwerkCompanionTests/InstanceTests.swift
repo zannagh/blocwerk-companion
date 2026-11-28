@@ -7,6 +7,7 @@ struct InstanceTests {
         ("https://blocwerk.app", "https://blocwerk.app"),
         ("  blocwerk.app/ ", "https://blocwerk.app"),
         ("HTTPS://climb.example:8443/wall/", "https://climb.example:8443/wall"),
+        ("Climb.Example", "https://climb.example"),
     ])
     func normalisesAddresses(input: String, expected: String) {
         #expect(InstanceURL.parse(input)?.absoluteString == expected)
@@ -18,18 +19,6 @@ struct InstanceTests {
     ])
     func rejectsUnusableAddresses(input: String) {
         #expect(InstanceURL.parse(input) == nil)
-    }
-
-    @Test @MainActor func settingsKeepTheLastValidAddress() throws {
-        let suite = "tests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        let settings = AppSettings(defaults: defaults)
-        #expect(settings.instanceURL == nil)
-        #expect(settings.setInstance("climb.example"))
-        #expect(!settings.setInstance("http://climb.example"))
-        #expect(AppSettings(defaults: defaults).instanceURL?.absoluteString == "https://climb.example")
     }
 
     @Test func buildsRequestsBelowTheBaseURL() throws {

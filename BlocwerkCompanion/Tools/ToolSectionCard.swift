@@ -3,7 +3,7 @@ import SwiftUI
 struct ToolSectionCard: View {
     let section: ToolSection
 
-    @Environment(AppSettings.self) private var settings
+    @Environment(InstanceStore.self) private var instances
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -26,7 +26,7 @@ struct ToolSectionCard: View {
             NavigationLink(value: tool) { ToolRow(tool: tool) }
         case .web(let path):
             Button {
-                if let url = settings.pageURL(path) {
+                if let url = instances.pageURL(path) {
                     openURL(url)
                 }
             } label: {

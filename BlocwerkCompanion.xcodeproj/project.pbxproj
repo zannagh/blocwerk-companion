@@ -240,6 +240,8 @@
 				CODE_SIGN_ENTITLEMENTS = BlocwerkCompanion.entitlements;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_PREPROCESS = YES;
+				INFOPLIST_PREPROCESSOR_DEFINITIONS = BW_LOCAL_NETWORKING;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_MODULE_NAME = Blocwerk;
 				PRODUCT_NAME = Blocwerk;
@@ -254,6 +256,7 @@
 				CODE_SIGN_ENTITLEMENTS = BlocwerkCompanion.entitlements;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_PREPROCESS = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_MODULE_NAME = Blocwerk;
 				PRODUCT_NAME = Blocwerk;
