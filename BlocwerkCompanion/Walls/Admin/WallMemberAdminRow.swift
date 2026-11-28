@@ -29,6 +29,7 @@ struct WallMemberAdminRow: View {
                     ForEach(WallRole.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.menu)
+                .fixedSize()
                 Button("Remove \(member.name)", systemImage: "person.badge.minus", action: remove)
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.bwDangerText)

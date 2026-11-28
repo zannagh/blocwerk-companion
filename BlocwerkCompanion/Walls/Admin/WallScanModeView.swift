@@ -2,7 +2,7 @@ import SwiftUI
 
 /// "iPhone scan", as the web's setting: let this app upload scans of the wall, and the scans the wall received.
 /// Once a scan was applied the wall stays on scans (the web's locked message says how to go back).
-struct WallScanView: View {
+struct WallScanModeView: View {
     @Environment(\.wallAdmin) private var service
     @State private var model: WallAdminModel
 

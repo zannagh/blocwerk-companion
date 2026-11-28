@@ -21,7 +21,7 @@ struct WallRouteScreen: View {
         case .wallSettings(let wallId):
             WallSettingsView(wallId: wallId)
         case .wallScan(let wallId):
-            WallScanView(wallId: wallId)
+            WallScanModeView(wallId: wallId)
         case .wallDangerZone(let wallId):
             WallDangerZoneView(wallId: wallId) { showWallList() }
         }
