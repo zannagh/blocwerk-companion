@@ -2,12 +2,17 @@ import Foundation
 
 /// When a recording may start and when it has to end, by free space and length.
 struct CaptureLimits: Sendable {
-    var bytesToStart: Int64 = 3_000_000_000
+    /// About what the depth maps, poses and mesh add to the video each second.
+    static let depthBytesPerSecond: Double = 750_000
+
+    /// Enough for a full ten minutes at the expected rate (about 3.8 GB) plus the floor below.
+    var bytesToStart: Int64 = 4_500_000_000
     /// Recording ends below this, which leaves room to close the package.
     var bytesToKeep: Int64 = 500_000_000
     var maximumDuration: TimeInterval = 600
-    /// About what the 4K video and the depth maps take, until a recording has been measured.
-    var expectedBytesPerSecond: Double = 4_500_000
+    /// About what the 4K video (at `VideoWriter.bitRate`) and the depth maps take, until a recording has been
+    /// measured: 5.6 + 0.75 MB a second.
+    var expectedBytesPerSecond = Double(VideoWriter.bitRate) / 8 + Self.depthBytesPerSecond
 
     func canStart(freeBytes: Int64) -> Bool {
         freeBytes >= bytesToStart
