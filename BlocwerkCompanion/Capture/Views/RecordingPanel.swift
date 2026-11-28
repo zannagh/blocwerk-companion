@@ -8,7 +8,7 @@ struct RecordingPanel: View {
 
     var body: some View {
         VStack(spacing: BWSpace.xl) {
-            CoverageStrip(cells: driver.coverage.strip)
+            CoverageStrip(image: driver.coverage.strip)
                 .frame(height: 90)
             ReferenceLine(coverage: driver.coverage)
             CaptureStatsView(stats: driver.stats, isPaused: driver.step == .paused)

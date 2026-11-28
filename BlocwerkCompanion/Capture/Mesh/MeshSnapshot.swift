@@ -22,6 +22,13 @@ struct MeshSnapshot: Equatable, Sendable {
         classifications.append(contentsOf: moreClasses.count == faces ? moreClasses : Array(repeating: 0, count: faces))
     }
 
+    /// Both meshes in one, for example the mesh from before a pause and the rebuilt one.
+    func merged(with other: MeshSnapshot) -> MeshSnapshot {
+        var merged = self
+        merged.append(vertices: other.vertices, indices: other.indices, classifications: other.classifications)
+        return merged
+    }
+
     var triangles: [SurfaceTriangle] {
         stride(from: 0, to: indices.count - 2, by: 3).map {
             SurfaceTriangle(

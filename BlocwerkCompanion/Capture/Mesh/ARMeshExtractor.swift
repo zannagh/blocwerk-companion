@@ -2,6 +2,11 @@ import ARKit
 
 /// Copies ARKit's reconstructed mesh into world coordinates.
 enum ARMeshExtractor {
+    /// Each anchor's mesh on its own, by the anchor's identifier.
+    static func byAnchor(_ anchors: [ARMeshAnchor]) -> [UUID: MeshSnapshot] {
+        Dictionary(anchors.map { ($0.identifier, snapshot(of: [$0], worldFrame: 0)) }) { _, newer in newer }
+    }
+
     static func snapshot(of anchors: [ARMeshAnchor], worldFrame: Int) -> MeshSnapshot {
         var mesh = MeshSnapshot(worldFrame: worldFrame)
         for anchor in anchors {

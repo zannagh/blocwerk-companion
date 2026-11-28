@@ -24,15 +24,16 @@ struct CaptureSummaryView: View {
             }
             .bwFont(.secondary)
             .monospacedDigit()
-            HStack(spacing: BWSpace.xl) {
+            // Stacked at full width, so neither label wraps.
+            VStack(spacing: BWSpace.m) {
                 if let package = result.package {
                     SharePackageButton(
                         package: package, title: "Export .bwscan",
                         opensImmediately: driver.isMock && MockScanOptions.from().openExport)
-                        .buttonStyle(.bwPrimary)
+                        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 }
                 Button("New capture", systemImage: "plus") { driver.perform(.newCapture) }
-                    .buttonStyle(.bwSecondary)
+                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
         }
     }

@@ -10,7 +10,7 @@ struct ReferenceLine: View {
         }
         return coverage.referenceIsManual
             ? "Wall direction: the surface you tapped"
-            : "Wall direction: found automatically · tap a surface to change"
+            : "Wall direction: the marked surface, found automatically · tap another to change"
     }
 
     var body: some View {

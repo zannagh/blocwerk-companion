@@ -12,6 +12,10 @@ extension CaptureController {
             let configuration = CaptureConfiguration.make()
             configuration.initialWorldMap = worldMap
             session.run(configuration, options: [.resetTracking])
+            meshArchive.resumeRebuildsMesh()
+            // Coverage keeps what was meshed before, and takes in no new mesh until ARKit has found
+            // the old origin: the two must not mix.
+            processor.coverage.retain(meshArchive.retained, holdingNewMesh: true)
             watchRelocalization()
         } else if step == .paused {
             isRelocalizing = true
@@ -45,7 +49,7 @@ extension CaptureController {
         worldFrame += 1
         worldMap = nil
         isRelocalizing = false
-        processor.coverage.reset()
+        processor.coverage.reset(keepingMesh: false)
     }
 
     /// Waits 20 s for ARKit to report that it found the old origin.
@@ -73,6 +77,8 @@ extension CaptureController {
         } else if status == .normal, sawRelocalizing {
             isRelocalizing = false
             relocalizationWatch?.cancel()
+            // Back in the old origin: ARKit's mesh is the truth again.
+            processor.coverage.retain(nil, holdingNewMesh: false)
         }
     }
 

@@ -1,8 +1,8 @@
 /// What the screen shows of the coverage.
 struct CoverageDisplay: Equatable, Sendable {
     var summary = CoverageSummary()
-    /// Every surfel on the reference plane, for the strip of the whole wall.
-    var strip: [StripCell] = []
+    /// The counted surfels on the reference plane, drawn off the main thread.
+    var strip: StripImage?
     var reference: ReferencePlane?
     /// Whether the reference was tapped rather than picked automatically.
     var referenceIsManual = false

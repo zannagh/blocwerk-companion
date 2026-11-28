@@ -127,7 +127,7 @@ struct SurfelMapTests {
         var map = map()
         map.observe(camera([1, 0.5, -0.8], [1, 0.5, -2]), visibility: AlwaysVisible())
 
-        let overlay = map.overlay()
+        let overlay = map.overlay().flatMap(\.groups)
         let triangles = overlay.reduce(0) { $0 + $1.indices.count / 3 }
 
         #expect(triangles == map.triangles.count)
