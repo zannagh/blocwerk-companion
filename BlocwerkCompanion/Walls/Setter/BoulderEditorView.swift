@@ -35,6 +35,11 @@ struct BoulderEditorView: View {
                 await model.load(from: source)
             }
             await loadSetters()
+            if let source, model.state == .ready {
+                let reads = SetterReads.service(for: source)
+                await model.applyPrefill(from: reads)
+                await model.preTickSetters(from: reads)
+            }
         }
     }
 
@@ -45,14 +50,12 @@ struct BoulderEditorView: View {
                 text: "Starting from all holds of \(origin). Remove or add holds and set the grade; the original stays as it is.",
                 kind: .info)
         }
-        if model.missingHolds > 0 {
-            BWNotice(text: "Some holds from the original boulder may no longer exist on the wall.")
-        }
         BoulderNameField(name: $model.name) { model.shuffleName() }
         VStack(alignment: .leading, spacing: BWSpace.s) {
             Text("Proposed Grade").bwFont(.small).foregroundStyle(.bwTextSecondary)
             SetterGradePicker(grade: $model.grade)
         }
+        RevisePrefillNotices(model: model)
         HoldPickerView(model: model, grid: grid)
         SetterRulesCard(model: model)
         StyleChips(value: $model.styles)
