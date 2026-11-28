@@ -1,6 +1,7 @@
 import Foundation
 
-/// One write of the reader's own marks on a boulder, as it waits in the queue. Attempts and comments carry a
+/// One write of the reader's on a boulder, as it waits in the queue: their marks, or the boulder itself (a setter's
+/// create or revise). Attempts and comments carry a
 /// client request id, so a replay after a lost answer is stored once; the other writes set an absolute value, and
 /// a delete of something already gone counts as done.
 enum MarkAction: Codable, Hashable, Sendable {
@@ -11,6 +12,8 @@ enum MarkAction: Codable, Hashable, Sendable {
     case addComment(text: String, requestId: UUID)
     case deleteAttempt(id: UUID)
     case deleteComment(id: UUID)
+    case createBoulder(BoulderDraft, requestId: UUID)
+    case reviseBoulder(BoulderDraft, requestId: UUID)
 
     var isDelete: Bool {
         switch self {

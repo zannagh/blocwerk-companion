@@ -4,6 +4,7 @@ import SwiftUI
 struct BoulderHeader: View {
     let boulder: BouldersDocumentBoulder
     let mine: MineMarks
+    let wallId: UUID
 
     @Environment(\.dismiss) private var dismiss
 
@@ -22,6 +23,11 @@ struct BoulderHeader: View {
                 }
                 BoulderMarkIcon(boulderId: boulder.id, mine: mine)
                 Spacer(minLength: 0)
+                NavigationLink(value: WallRoute.editBoulder(wallId: wallId, boulderId: boulder.id)) {
+                    Image(systemName: "square.and.pencil")
+                }
+                .buttonStyle(.bwIcon)
+                .accessibilityLabel(boulder.isDraft ? "Edit draft" : "Revise boulder")
             }
             HStack(spacing: BWSpace.s) {
                 if boulder.isDraft {
