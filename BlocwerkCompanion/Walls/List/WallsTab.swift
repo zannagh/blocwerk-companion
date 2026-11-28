@@ -23,6 +23,7 @@ struct WallsTab: View {
                 }
                 .environment(\.wallDataSource, source)
                 .environment(live)
+                .environment(markQueue(for: source))
                 .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
                     await pollMine(source)
                 }
@@ -38,7 +39,39 @@ struct WallsTab: View {
             path = []
             live = WallLiveCenter()
         }
+        .onChange(of: reader, initial: true) {
+            if let source {
+                markQueue(for: source).reader = reader
+            }
+        }
+        .onChange(of: phase) {
+            if phase == .active, let source {
+                markQueue(for: source).flush()
+            }
+        }
         .onChange(of: auth.state.isSignedIn) { path = [] }
+    }
+
+    /// The signed-in account, whose writes the queue sends.
+    private var reader: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
+    }
+
+    /// The mark queue of the source's instance; a write it applied reloads its wall.
+    private func markQueue(for source: any WallDataSource) -> MarkQueue {
+        let queue = MarkQueues.queue(for: source.cacheIdentity) { writer(for: source) }
+        queue.onApplied = { [live] mark in live.received(.resync, for: mark.wallId) }
+        return queue
+    }
+
+    private func writer(for source: any WallDataSource) -> any MarkWriter {
+        guard let http = source as? HTTPWallDataSource else {
+            return UnsentMarkWriter()
+        }
+        return HTTPMarkWriter(client: http.client)
     }
 
     /// The reader's own rows since the last time, each time the app comes to the foreground.
