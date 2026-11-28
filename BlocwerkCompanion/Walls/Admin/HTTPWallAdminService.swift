@@ -1,0 +1,108 @@
+import Foundation
+
+/// The admin pages over the device-key routes (`/api/v1/walls/{w}/settings`, `photo`, `members/…`, `leave`,
+/// `invite-link/rotate`, `scan-mode`, `scans/…`, and `DELETE /api/v1/walls/{w}`), signed by the instance's API client. A refusal's
+/// `{ message }` is shown as it is; a 404 on a route this instance lacks says the app cannot change walls yet.
+struct HTTPWallAdminService: WallAdminService {
+    let client: APIClient
+
+    func settings(_ wallId: UUID) async throws -> WallSettings {
+        try await call("GET", wall(wallId, "settings"))
+    }
+
+    func change(_ wallId: UUID, _ change: WallSettingsChange) async throws -> WallSettings {
+        try await call("PATCH", wall(wallId, "settings"), body: change)
+    }
+
+    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, requestId: UUID) async throws -> String {
+        let path = wall(wallId, "photo?clientRequestId=\(WallPaths.id(requestId))")
+        let answer: PhotoAnswer = try await call("PUT", path, raw: data, contentType: contentType)
+        return answer.photoSha
+    }
+
+    func setRole(_ wallId: UUID, userId: UUID, role: WallRole) async throws {
+        try await send("PUT", wall(wallId, "members/\(WallPaths.id(userId))/role"), body: try JSONEncoder().encode(["role": role.rawValue]))
+    }
+
+    func removeMember(_ wallId: UUID, userId: UUID) async throws {
+        try await send("DELETE", wall(wallId, "members/\(WallPaths.id(userId))"))
+    }
+
+    func rotateInvite(_ wallId: UUID) async throws -> WallShareLink {
+        try await call("POST", wall(wallId, "invite-link/rotate"))
+    }
+
+    func scanSettings(_ wallId: UUID) async throws -> WallScanSettings {
+        try await call("GET", wall(wallId, "scan-mode"))
+    }
+
+    func setScanMode(_ wallId: UUID, _ mode: WallScanMode) async throws -> WallScanSettings {
+        try await call("PUT", wall(wallId, "scan-mode"), body: ["mode": mode.rawValue])
+    }
+
+    func deleteScan(_ wallId: UUID, scanId: UUID) async throws {
+        try await send("DELETE", wall(wallId, "scans/\(WallPaths.id(scanId))"))
+    }
+
+    func deleteWall(_ wallId: UUID, confirmingName name: String) async throws {
+        try await send("DELETE", "/api/v1/walls/\(WallPaths.id(wallId))", body: try JSONEncoder().encode(["confirmName": name]))
+    }
+
+    func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws {
+        // Explicit either way: the instance deletes the leaver's beta videos when this is left out.
+        try await send("POST", wall(wallId, "leave?deleteBetaVideos=\(!keepBetaVideos)"))
+    }
+
+    private func wall(_ wallId: UUID, _ rest: String) -> String {
+        "/api/v1/walls/\(WallPaths.id(wallId))/\(rest)"
+    }
+
+    private func call<T: Decodable>(_ method: String, _ path: String, body: some Encodable) async throws -> T {
+        try await call(method, path, raw: try JSONEncoder().encode(body), contentType: "application/json")
+    }
+
+    private func call<T: Decodable>(
+        _ method: String, _ path: String, raw: Data? = nil, contentType: String? = nil
+    ) async throws -> T {
+        let data = try await send(method, path, body: raw, contentType: contentType)
+        return try DocumentDecoder.decode(T.self, from: data)
+    }
+
+    @discardableResult
+    private func send(
+        _ method: String, _ path: String, body: Data? = nil, contentType: String? = "application/json"
+    ) async throws -> Data {
+        var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpBody = body
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await client.session.data(
+                for: try await client.authorizer.authorize(request), delegate: SameOriginRedirects())
+        } catch {
+            throw WallAdminError.offline
+        }
+        try await Self.check(response, data: data, client: client)
+        return data
+    }
+
+    private static func check(_ response: URLResponse, data: Data, client: APIClient) async throws {
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        switch status {
+        case 200..<300:
+            return
+        case 401:
+            await client.onUnauthorized()
+            throw WallAdminError.refused("This iPhone was signed out. Sign in again.")
+        case 404 where (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message == nil:
+            throw WallAdminError.notAvailable
+        default:
+            let message = (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message
+            throw WallAdminError.refused(message ?? "The instance refused this (\(status)).")
+        }
+    }
+}

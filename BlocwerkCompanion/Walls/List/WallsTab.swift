@@ -24,6 +24,11 @@ struct WallsTab: View {
                 }
                 .environment(\.wallDataSource, source)
                 .environment(\.openWall) { path = [.wall($0)] }
+                .environment(\.showWallList) {
+                    path = []
+                    live.bumpList()
+                }
+                .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
                 .joinInvites(joinWall) { path = [.wall($0)] }
                 .environment(live)
                 .environment(markQueue(for: source))
