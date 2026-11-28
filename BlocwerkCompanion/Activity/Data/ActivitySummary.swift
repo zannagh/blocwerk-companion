@@ -1,0 +1,13 @@
+import Foundation
+
+/// One row of `GET /api/v1/me/activities`: a gap-clustered session, newest first.
+struct ActivitySummary: Codable, Hashable, Identifiable, Sendable {
+    let id: UUID
+    let date: CalendarDay
+    let startedAt: Date
+    let durationMinutes: Int
+    let boulderCount: Int
+    let hangboardCount: Int
+    let pullupCount: Int
+    let wallName: String?
+}
