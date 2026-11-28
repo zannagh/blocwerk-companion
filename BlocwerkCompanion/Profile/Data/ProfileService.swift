@@ -18,6 +18,8 @@ protocol ProfileService: Sendable {
     /// Links the signed-in account to the Apple ID that signed `identityToken`.
     func linkApple(identityToken: String, nonce: String) async throws
     func unlinkApple() async throws
+    /// The sign-in set-up (email, password, two-factor, linked logins), read-only.
+    func security() async throws -> AccountSecurity
     /// Replaces the picture (`image/jpeg`, `image/png` or `image/webp`, at most 30 MB); returns the profile.
     func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile
     /// Removes the picture; returns the profile without one.
@@ -34,6 +36,10 @@ extension ProfileService {
     }
 
     func unlinkApple() async throws {
+        throw APIError.status(404)
+    }
+
+    func security() async throws -> AccountSecurity {
         throw APIError.status(404)
     }
 
