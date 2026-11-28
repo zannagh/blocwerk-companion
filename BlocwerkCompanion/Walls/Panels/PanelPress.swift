@@ -1,0 +1,53 @@
+import CoreGraphics
+import Foundation
+
+/// A press on the panel photo on its way to the magnifier: where it started and is now, whether it moved too far
+/// to be a press, and the lens once it shows.
+struct PanelPress {
+    /// The photo's frame and the viewer's size, in the viewer's space.
+    var content = CGRect.zero
+    var bounds = CGSize.zero
+    var armedAt: Date?
+    private(set) var location = CGPoint.zero
+    private(set) var cancelled = false
+    private(set) var lens: PanelLensPoint?
+
+    /// The slop before the lens shows, as the web's `LENS_SLOP`.
+    static let slop: CGFloat = 8
+
+    init(content: CGRect = .zero, bounds: CGSize = .zero) {
+        self.content = content
+        self.bounds = bounds
+    }
+
+    /// The lens at a point of the photo given as fractions (debug screenshots).
+    mutating func show(at fraction: CGPoint) {
+        let point = CGPoint(x: content.minX + fraction.x * content.width, y: content.minY + fraction.y * content.height)
+        location = point
+        lens = lensPoint(at: point)
+    }
+
+    mutating func track(_ point: CGPoint, from start: CGPoint) {
+        location = point
+        if lens == nil, hypot(point.x - start.x, point.y - start.y) > Self.slop {
+            cancelled = true
+        }
+        if lens != nil {
+            lens = lensPoint(at: point)
+        }
+    }
+
+    /// Shows the lens if this is still the same press and it stayed put.
+    mutating func arm(_ started: Date) {
+        guard armedAt == started, !cancelled, content.width > 0 else {
+            return
+        }
+        lens = lensPoint(at: location)
+    }
+
+    func lensPoint(at point: CGPoint) -> PanelLensPoint {
+        let x = (point.x - content.minX) / max(content.width, 1)
+        let y = (point.y - content.minY) / max(content.height, 1)
+        return PanelLensPoint(fraction: CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1)), location: point)
+    }
+}

@@ -53,7 +53,9 @@ struct BoulderView: View {
             OfflineNotice(savedAt: savedAt)
         }
         BoulderNotices(boulder: boulder, holds: holds)
-        PanelViewer(wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels)
+        PanelViewer(
+            wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels,
+            allowsFullScreen: true)
             .id(boulder.id)
         actions(boulder, mine: mine, pending: pending)
         BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
