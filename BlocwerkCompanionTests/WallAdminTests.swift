@@ -26,6 +26,14 @@ struct WallAdminTests {
         #expect(try await stub.rotateInvite(wide).token != rotated.token)
     }
 
+    @Test func onlyTheOwnerDeletesAndTheNameIsTrimmed() async throws {
+        let reader = UUID()
+        let stub = StubWallAdminService(source: FixtureWallDataSource(), readerId: reader)
+        let settings = try await stub.settings(wide)
+        #expect(settings.isOwned(by: reader) && !settings.isOwned(by: UUID()) && !settings.isOwned(by: nil))
+        try await stub.deleteWall(wide, confirmingName: "  Wide \n")
+    }
+
     @Test func theModelShowsRefusalsAndGoesAwayAfterADelete() async {
         let model = WallAdminModel(wallId: wide)
         let stub = StubWallAdminService(source: FixtureWallDataSource())
