@@ -5,7 +5,9 @@ import SwiftUI
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
+    @Environment(\.scenePhase) private var phase
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes
+    @State private var live = WallLiveCenter()
 
     var body: some View {
         Group {
@@ -20,6 +22,10 @@ struct WallsTab: View {
                         }
                 }
                 .environment(\.wallDataSource, source)
+                .environment(live)
+                .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
+                    await pollMine(source)
+                }
             } else {
                 BWPage {
                     BWPageTitle("My Walls")
@@ -28,14 +34,25 @@ struct WallsTab: View {
                 .bwTopBar()
             }
         }
-        .onChange(of: instances.active) { path = [] }
+        .onChange(of: instances.active) {
+            path = []
+            live = WallLiveCenter()
+        }
         .onChange(of: auth.state.isSignedIn) { path = [] }
+    }
+
+    /// The reader's own rows since the last time, each time the app comes to the foreground.
+    private func pollMine(_ source: any WallDataSource) async {
+        guard phase == .active, let feed = source as? any WallFeedSource else {
+            return
+        }
+        await MineChangesPoll(feed: feed, partition: source.cacheIdentity).poll(into: live)
     }
 
     /// Captured fixtures in debug screenshots; else the active instance, once this iPhone is signed in there.
     private var source: (any WallDataSource)? {
         if DebugLaunch.usesWallFixtures {
-            return FixtureWallDataSource()
+            return FixtureWallDataSource(savedAt: DebugLaunch.fixturesSavedAt)
         }
         guard auth.state.isSignedIn, let client = instances.client else {
             return nil

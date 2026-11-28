@@ -4,9 +4,27 @@ import Foundation
 /// flat file name, so the bytes are exactly what the instance served.
 struct FixtureWallDataSource: DocumentWallDataSource {
     var bundle: Bundle = .main
+    /// Debug screenshots of the offline state: every read reports it was saved at this time.
+    var savedAt: Date?
+
+    func wallList() async throws -> WallList {
+        WallList(walls: try await wallSummaries(), savedAt: savedAt)
+    }
+
+    func wall(_ id: UUID) async throws -> WallData {
+        var data = try await readWall(id)
+        data.savedAt = savedAt
+        return data
+    }
 
     var cacheIdentity: String {
         "fixtures"
+    }
+
+    /// The captured walls are what a device would have saved.
+    func savedWallCount() -> Int {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: bundle.bundlePath)) ?? []
+        return names.count { $0.hasPrefix("bwfx-docs-") }
     }
 
     func fetch(_ path: String) async throws -> Data? {
