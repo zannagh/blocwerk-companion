@@ -34,7 +34,9 @@ struct WallView: View {
         }
         .background(.bwBg)
         .bwTopBar()
-        .task(id: source?.cacheIdentity) { await model.load(from: source) }
+        .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
+            await model.load(from: source)
+        }
     }
 
     private func pager(_ data: WallData, grid: WallPanelGrid) -> some View {
@@ -43,7 +45,6 @@ struct WallView: View {
                 ForEach(WallPage.allCases) { page in
                     content(of: page, data: data, grid: grid)
                         .tag(page)
-                        .refreshable { await model.load(from: source) }
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

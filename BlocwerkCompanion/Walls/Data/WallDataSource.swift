@@ -9,6 +9,15 @@ protocol WallDataSource: Sendable {
     /// The reader's walls as cards, by name.
     func wallSummaries() async throws -> [WallSummary]
 
+    /// The cards with where they came from: the instance, or what this iPhone saved while it cannot be reached.
+    func wallList() async throws -> WallList
+
+    /// How many walls this iPhone can show offline.
+    func savedWallCount() -> Int
+
+    /// Forgets what this iPhone saved for the source's instance.
+    func clearSaved()
+
     /// One wall's documents and the reader's own marks on it.
     func wall(_ id: UUID) async throws -> WallData
 
@@ -20,6 +29,16 @@ protocol WallDataSource: Sendable {
 }
 
 extension WallDataSource {
+    func wallList() async throws -> WallList {
+        WallList(walls: try await wallSummaries())
+    }
+
+    func savedWallCount() -> Int {
+        0
+    }
+
+    func clearSaved() {}
+
     func facts(_ id: UUID) async -> WallFacts {
         .unknown
     }
