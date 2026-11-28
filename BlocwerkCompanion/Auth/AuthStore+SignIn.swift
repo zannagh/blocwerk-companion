@@ -69,7 +69,7 @@ extension AuthStore {
         }
         if let instance {
             try? credentials.delete(for: instance)
-            WallCaches.clear(for: instance)
+            WallCaches.clear(for: instance, discardingQueue: true)
         }
         key = nil
         state = .signedOut
@@ -104,6 +104,6 @@ extension AuthStore {
         let client = APIClient(baseURL: other, authorizer: BearerAuthorizer(key: storedKey), session: session)
         try? await client.revokeOwnKey()
         try? credentials.delete(for: other)
-        WallCaches.clear(for: other)
+        WallCaches.clear(for: other, discardingQueue: true)
     }
 }

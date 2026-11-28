@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The boulder's average rating and its ascents across the wall.
-struct BoulderRatingCard: View {
+/// The boulder's average rating and its ascents across the wall, with the reader's own rating below.
+struct BoulderRatingCard<Mine: View>: View {
     let stats: BouldersDocumentStats
+    @ViewBuilder var mine: Mine
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
@@ -19,9 +20,16 @@ struct BoulderRatingCard: View {
             Text("\(stats.ascents) ascent\(stats.ascents == 1 ? "" : "s")")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
+            mine
         }
         .padding(BWSpace.xxl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bwBgSurfaceAlt, in: .rect(cornerRadius: BWRadius.lg))
+    }
+}
+
+extension BoulderRatingCard where Mine == EmptyView {
+    init(stats: BouldersDocumentStats) {
+        self.init(stats: stats) { EmptyView() }
     }
 }

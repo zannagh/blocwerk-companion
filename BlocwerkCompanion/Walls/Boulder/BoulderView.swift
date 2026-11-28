@@ -5,6 +5,8 @@ import SwiftUI
 /// No logging, rating, mark toggles, comment box or editing yet.
 struct BoulderView: View {
     @Environment(\.wallDataSource) private var source
+    @Environment(MarkQueue.self) private var queue
+    @State private var toast: String?
     @State private var model: BoulderViewModel
 
     init(wallId: UUID, boulderId: UUID) {
@@ -28,23 +30,60 @@ struct BoulderView: View {
             }
         }
         .bwTopBar()
-        .task(id: source?.cacheIdentity) { await model.load(from: source) }
-        .refreshable { await model.load(from: source) }
+        .bwToast($toast)
+        .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
+            let started = Date.now
+            await model.load(from: source)
+            if model.state == .loaded, model.data?.savedAt == nil {
+                queue.settled(model.wallId, readStartedAt: started)
+            }
+        }
     }
 
     @ViewBuilder
     private func loaded(
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, grid: WallPanelGrid
     ) -> some View {
-        BoulderHeader(boulder: boulder, mine: data.mine)
+        let pending = queue.overlay(for: boulder.id)
+        let mine = data.mine.applying(pending)
+        BoulderHeader(boulder: boulder, mine: mine)
+        if let savedAt = data.savedAt {
+            OfflineNotice(savedAt: savedAt)
+        }
         BoulderNotices(boulder: boulder, holds: holds)
         PanelViewer(wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels)
             .id(boulder.id)
-        BoulderRuleChips(boulder: boulder)
-        BoulderMineCard(boulderId: boulder.id, mine: data.mine)
-        BoulderRatingCard(stats: boulder.stats)
-        BoulderComments(comments: model.comments, isSaved: data.comments != nil)
+        actions(boulder, mine: mine, pending: pending)
+        BoulderComments(
+            comments: model.comments, isSaved: data.comments != nil, pending: pending,
+            post: boulder.isDraft ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) })
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         BoulderTagsCard(boulder: boulder)
+    }
+
+    /// The web page's middle: the attempt bar, the rules, the marks, the log and the rating. A draft cannot be
+    /// climbed, so it has no attempt bar.
+    @ViewBuilder
+    private func actions(_ boulder: BouldersDocumentBoulder, mine: MineMarks, pending: [QueuedMark]) -> some View {
+        if !boulder.isDraft {
+            AttemptBar { type in
+                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now), on: boulder)
+                toast = "\(type.rawValue) logged"
+            }
+        }
+        BoulderRuleChips(boulder: boulder)
+        MarkToggles(
+            isProject: mine.isProject(boulder.id), isFavourite: mine.isFavourite(boulder.id),
+            setProject: { enqueue(.setProject($0), on: boulder) },
+            setFavourite: { enqueue(.setFavorite($0), on: boulder) })
+        BoulderMineCard(boulderId: boulder.id, mine: mine)
+        BoulderRatingCard(stats: boulder.stats) {
+            RatingPicker(stars: queue.rating(for: boulder.id)) { enqueue(.setRating(stars: $0), on: boulder) }
+        }
+        QueueStatus(waiting: queue.pending(for: boulder.id).count, failure: queue.failure)
+    }
+
+    private func enqueue(_ action: MarkAction, on boulder: BouldersDocumentBoulder) {
+        queue.add(QueuedMark(wallId: model.wallId, boulderId: boulder.id, action: action))
     }
 }
