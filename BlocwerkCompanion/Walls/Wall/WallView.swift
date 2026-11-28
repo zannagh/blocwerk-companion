@@ -62,7 +62,8 @@ struct WallView: View {
         case .boulders:
             BWPage { WallBoulderSection(model: model) }
         case .details:
-            WallDetailsPage(wallId: model.wallId, isAdmin: model.facts.isAdmin == true)
+            WallDetailsPage(wallId: model.wallId, // The captured fixtures are read as their dev owner, an admin of every wall (debug builds only).
+            isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
         case .members:
             WallMembersPage(wallId: model.wallId)
         case .activity:
