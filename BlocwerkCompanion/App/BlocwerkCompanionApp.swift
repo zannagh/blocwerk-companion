@@ -8,6 +8,7 @@ struct BlocwerkCompanionApp: App {
     @State private var capture = CaptureController()
     @State private var joinWall = JoinWallModel()
     @State private var uploads = UploadCenter(seed: DebugLaunch.uploadSamples)
+    @State private var appLock = DebugLaunch.makeAppLock()
 
     var body: some Scene {
         WindowGroup {
@@ -18,6 +19,7 @@ struct BlocwerkCompanionApp: App {
                 .environment(capture)
                 .environment(joinWall)
                 .environment(uploads)
+                .environment(appLock)
         }
     }
 }

@@ -12,9 +12,16 @@ final class AuthStore {
     private(set) var instance: URL?
     /// The link being made while `state` is `.confirming` or `.signingIn`; its match code is on screen.
     var pendingLink: DeviceLink?
+    /// A key was just made by the web sign-in: the moment the instance lets an Apple ID be linked, so the app offers it
+    /// once. Sign in with Apple itself never sets this (it needs a linked Apple ID).
+    var offersAppleLink = false
 
     @ObservationIgnored let credentials: any CredentialStore
     @ObservationIgnored let authenticator: any WebAuthenticator
+    @ObservationIgnored let appleAuthorizer: any AppleAuthorizing
+    /// Face ID is on: a missing or rejected key is replaced by Sign in with Apple without asking.
+    @ObservationIgnored var automaticAppleSignIn = false
+    @ObservationIgnored var automaticAttempts: Set<URL> = []
     @ObservationIgnored let session: URLSession
     @ObservationIgnored var key: String?
     /// Debug screenshots: a fixed state, no Keychain, no network.
@@ -23,10 +30,12 @@ final class AuthStore {
     init(
         credentials: any CredentialStore = KeychainCredentialStore(),
         authenticator: any WebAuthenticator = SystemWebAuthenticator(),
+        appleAuthorizer: any AppleAuthorizing = SystemAppleAuthorizer(),
         session: URLSession = .shared
     ) {
         self.credentials = credentials
         self.authenticator = authenticator
+        self.appleAuthorizer = appleAuthorizer
         self.session = session
     }
 
@@ -53,9 +62,15 @@ final class AuthStore {
         self.instance = instance
         notice = nil
         pendingLink = nil
-        key = instance.flatMap { try? credentials.key(for: $0) }
+        let loaded = if let instance { await credentials.loadKey(for: instance) } else { String?.none }
+        // Another address became active while the key was read: its load is the one that counts.
+        guard self.instance == instance else {
+            return
+        }
+        key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
         await refreshAccount()
+        await signInWithAppleIfNeeded()
     }
 
     /// Asks the instance who the key belongs to. Offline, the stored key keeps the user signed in.
@@ -81,6 +96,7 @@ final class AuthStore {
         key = nil
         state = .signedOut
         notice = "This iPhone was signed out. Sign in again to continue."
+        Task { await signInWithAppleIfNeeded() }
     }
 
     func useStub(_ state: AuthState, instance: URL?) {

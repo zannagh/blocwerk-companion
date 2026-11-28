@@ -13,6 +13,11 @@ protocol ProfileService: Sendable {
     /// A wall mate's profile with their progression over `windowDays`, grouped by `groupBy` (`Day`, `Week`, `Month`);
     /// nil when they are not a member the reader shares a wall with.
     func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile?
+    /// A one-time nonce for an Apple link request (the same anonymous route sign-in uses).
+    func appleNonce() async throws -> String
+    /// Links the signed-in account to the Apple ID that signed `identityToken`.
+    func linkApple(identityToken: String, nonce: String) async throws
+    func unlinkApple() async throws
     /// Replaces the picture (`image/jpeg`, `image/png` or `image/webp`, at most 30 MB); returns the profile.
     func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile
     /// Removes the picture; returns the profile without one.
@@ -20,6 +25,18 @@ protocol ProfileService: Sendable {
 }
 
 extension ProfileService {
+    func appleNonce() async throws -> String {
+        throw APIError.status(404)
+    }
+
+    func linkApple(identityToken: String, nonce: String) async throws {
+        throw APIError.status(404)
+    }
+
+    func unlinkApple() async throws {
+        throw APIError.status(404)
+    }
+
     func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile {
         throw APIError.status(404)
     }

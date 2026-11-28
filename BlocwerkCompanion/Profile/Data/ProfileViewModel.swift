@@ -10,6 +10,7 @@ final class ProfileViewModel {
     private(set) var walls: [MeWall] = []
     private(set) var isSavingName = false
     private(set) var isSavingAvatar = false
+    private(set) var isChangingApple = false
     /// Counts the picture changes, so the avatar reloads although its address stays the same.
     private(set) var avatarRevision = 0
     /// The sentence under the field that failed.
@@ -62,6 +63,52 @@ final class ProfileViewModel {
     func setNotification(_ option: NotificationOption, enabled: Bool) async {
         let patch = ProfilePatch(notifications: [option.rawValue: enabled])
         await save(patch, field: .notifications, failure: "Couldn't update your notification settings. Please try again.")
+    }
+
+    /// Link or unlink the Apple ID. Apple's sheet asks first; the profile is read again afterwards, so its flag is the
+    /// instance's.
+    func linkApple(using authorizer: any AppleAuthorizing) async {
+        guard profile != nil, !isChangingApple else {
+            return
+        }
+        isChangingApple = true
+        defer { isChangingApple = false }
+        do {
+            try await AppleLinker.link(service: service, authorizer: authorizer)
+            try await reloadProfile()
+            errors[.apple] = nil
+        } catch let error as AppleSignInError {
+            errors[.apple] = error.message
+        } catch is CancellationError {
+            return
+        } catch {
+            errors[.apple] = "Could not link your Apple ID. Check your connection and try again."
+        }
+    }
+
+    func unlinkApple() async {
+        guard profile != nil, !isChangingApple else {
+            return
+        }
+        isChangingApple = true
+        defer { isChangingApple = false }
+        do {
+            try await service.unlinkApple()
+            try await reloadProfile()
+            errors[.apple] = nil
+        } catch let error as AppleSignInError {
+            errors[.apple] = error.message
+        } catch is CancellationError {
+            return
+        } catch {
+            errors[.apple] = "Could not unlink your Apple ID. Check your connection and try again."
+        }
+    }
+
+    private func reloadProfile() async throws {
+        let reloaded = try await service.profile()
+        stored = reloaded
+        state = .loaded(reloaded)
     }
 
     /// The new picture, or none: the instance scales it, and the card shows the new one once it is stored.

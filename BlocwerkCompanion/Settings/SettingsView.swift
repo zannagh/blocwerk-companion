@@ -9,6 +9,7 @@ struct SettingsView: View {
                 SignInSection()
             }
             AppearanceCard()
+            FaceIDCard()
             AboutSection()
             DeveloperSection()
         }

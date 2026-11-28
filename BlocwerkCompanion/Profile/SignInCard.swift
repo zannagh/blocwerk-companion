@@ -73,6 +73,9 @@ struct SignInCard: View {
             }
             .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
             .accessibilityLabel("Sign in to \(host)")
+            AppleSignInButton { Task { await auth.signInWithApple() } }
+                .frame(height: 50)
+                .accessibilityLabel("Sign in with Apple")
         }
     }
 }
