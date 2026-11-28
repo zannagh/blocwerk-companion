@@ -1,0 +1,21 @@
+import SwiftUI
+
+/// The Account tab. Email, password, two-factor, linked accounts, API keys and deleting the account stay on the web.
+struct ProfileAccountSection: View {
+    var body: some View {
+        VStack(spacing: BWSpace.xxl) {
+            BWCard(title: "Security") {
+                Text("Your email, password, two-factor authentication and linked accounts are managed on the web.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                WebLinkRow(title: "Sign-in and security", hint: "Email, password, two-factor, linked accounts", path: "/profile")
+            }
+            BWCard(title: "API keys") {
+                WebLinkRow(title: "API keys", hint: "Manage keys, including this iPhone's", path: "/settings/api-keys")
+            }
+            BWCard(title: "Delete account") {
+                WebLinkRow(title: "Delete account", hint: "Asks you to sign in again first", path: "/settings/delete-account")
+            }
+        }
+    }
+}
