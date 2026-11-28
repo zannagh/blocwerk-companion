@@ -43,14 +43,19 @@ struct APIClient: Sendable {
         return data
     }
 
-    /// `path` with an optional `?query`: the path is appended to the base, the query is kept as a query.
+    /// `path` with an optional `?query`: the path is appended to the base and the query is kept as a query. Never
+    /// crashes: a path that cannot be built falls back to the base with the path appended as is.
     static func url(for path: String, on baseURL: URL) -> URL {
-        let parts = path.split(separator: "?", maxSplits: 1).map(String.init)
-        let url = baseURL.appending(path: parts[0])
-        guard parts.count == 2, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+        let split = path.firstIndex(of: "?")
+        let pathPart = split.map { String(path[..<$0]) } ?? path
+        let query = split.map { String(path[path.index(after: $0)...]) }
+        let url = baseURL.appending(path: pathPart)
+        guard let query, !query.isEmpty,
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else {
             return url
         }
-        components.percentEncodedQuery = parts[1]
+        components.percentEncodedQuery = query
         return components.url ?? url
     }
 }

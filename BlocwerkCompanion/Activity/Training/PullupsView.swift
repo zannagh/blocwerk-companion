@@ -22,6 +22,11 @@ struct PullupsView: View {
             }
         }
         .bwToast(Bindable(log).notice)
+        .task(id: service?.cacheIdentity) {
+            if let instance = service?.cacheIdentity {
+                log.restoreUnsent(instance: instance)
+            }
+        }
     }
 
     private var reps: some View {
@@ -68,7 +73,7 @@ struct PullupsView: View {
                 }
                 .buttonStyle(TrainingButtonStyle(fill: .bwSecondaryTint, size: 17.6, padding: 16))
                 .disabled(log.isSaving)
-                Button("Discard") { log.discard() }.buttonStyle(BWDangerButtonStyle(fullWidth: true))
+                Button("Discard") { log.discard(instance: service?.cacheIdentity) }.buttonStyle(BWDangerButtonStyle(fullWidth: true))
             }
         }
     }
