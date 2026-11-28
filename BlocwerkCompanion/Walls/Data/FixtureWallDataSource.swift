@@ -21,6 +21,26 @@ struct FixtureWallDataSource: DocumentWallDataSource {
         "fixtures"
     }
 
+    /// The captured galleries are empty; the screenshots get a sample made of the captured photos.
+    func gallery(_ wallId: UUID) async throws -> GalleryDocument? {
+        let stored = try await readGallery(wallId)
+        guard let stored, stored.images.isEmpty else {
+            return stored
+        }
+        return GalleryDocument(v: stored.v, wallId: wallId, images: sampleImages())
+    }
+
+    private func sampleImages() -> [GalleryDocumentImage] {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: bundle.bundlePath)) ?? []).sorted()
+        let shas = names.filter { $0.hasPrefix("bwfx-a-") && $0.hasSuffix("-640.jpg") }
+            .map { String($0.dropFirst(7).dropLast(8)) }
+        return shas.prefix(8).enumerated().map { offset, sha in
+            GalleryDocumentImage(
+                id: UUID(), sha: sha, type: "image/jpeg", bytes: 120_000, caption: offset == 0 ? "Evening session" : nil,
+                capturedAt: Date(timeIntervalSince1970: 1_795_000_000 - Double(offset) * 86_400 * 9))
+        }
+    }
+
     /// The captured walls are what a device would have saved.
     func savedWallCount() -> Int {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: bundle.bundlePath)) ?? []

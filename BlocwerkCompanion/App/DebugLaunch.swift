@@ -217,4 +217,15 @@ enum DebugLaunch {
         []
         #endif
     }
+
+    // MARK: Gallery
+
+    /// `-bwOpenGallery YES`: the gallery's lightbox opens on the first image.
+    static var opensGallery: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwOpenGallery")
+        #else
+        false
+        #endif
+    }
 }
