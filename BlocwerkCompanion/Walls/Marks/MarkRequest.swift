@@ -23,6 +23,10 @@ struct MarkRequest: Equatable, Sendable {
             self.init("POST", "/api/v1/me/favorites", ["boulderId": .string(boulder), "favorite": .bool(on)])
         case .setProject(let on):
             self.init("POST", "/api/v1/me/projects", ["boulderId": .string(boulder), "project": .bool(on)])
+        case .deleteAttempt(let id):
+            self.init("DELETE", "/api/v1/me/attempts/\(WallPaths.id(id))", nil)
+        case .deleteComment(let id):
+            self.init("DELETE", "/api/v1/me/comments/\(WallPaths.id(id))", nil)
         case .addComment(let text, let requestId):
             self.init("POST", "/api/v1/me/comments", [
                 "boulderId": .string(boulder), "text": .string(text), "clientRequestId": .string(WallPaths.id(requestId)),
