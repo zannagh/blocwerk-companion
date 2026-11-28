@@ -6,6 +6,8 @@ import SwiftUI
 struct ZoomableArea<Content: View>: View {
     let aspect: CGFloat
     @Binding var zoom: CGFloat
+    /// The magnifier is up: a drag moves the lens, not the photo.
+    var locksPan = false
     @ViewBuilder var content: (CGSize) -> Content
 
     @GestureState private var pinch: CGFloat = 1
@@ -27,7 +29,7 @@ struct ZoomableArea<Content: View>: View {
             .frame(width: base.width, height: base.height)
             .contentShape(.rect)
             .gesture(magnify(base: base))
-            .simultaneousGesture(pan(base: base), including: zoom > 1 ? .all : .subviews)
+            .simultaneousGesture(pan(base: base), including: zoom > 1 && !locksPan ? .all : .subviews)
             .onTapGesture(count: 2) { toggle(base: base) }
         }
         .aspectRatio(aspect, contentMode: .fit)
