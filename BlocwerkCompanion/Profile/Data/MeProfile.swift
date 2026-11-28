@@ -30,4 +30,22 @@ struct MeProfile: Codable, Equatable, Sendable {
     func receives(_ option: NotificationOption) -> Bool {
         notifications[option.rawValue] ?? true
     }
+
+    /// This profile as it will be once `patch` is saved: what a toggle shows while its save is on the way.
+    func applying(_ patch: ProfilePatch) -> MeProfile {
+        let custom: String? = switch patch.displayName {
+        case .absent: customDisplayName
+        case .clear: nil
+        case .set(let name): name
+        }
+        let home: UUID? = switch patch.homeWall {
+        case .absent: homeWallId
+        case .clear: nil
+        case .set(let id): id
+        }
+        return MeProfile(
+            id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
+            memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
+            notifications: notifications.merging(patch.notifications ?? [:]) { $1 })
+    }
 }
