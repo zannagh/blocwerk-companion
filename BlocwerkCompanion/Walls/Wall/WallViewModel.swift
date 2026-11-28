@@ -6,18 +6,12 @@ import Observation
 @MainActor
 @Observable
 final class WallViewModel {
-    enum State: Equatable {
-        case loading
-        case loaded
-        case failed(String)
-    }
-
     let wallId: UUID
-    private(set) var state = State.loading
+    private(set) var state = WallViewState.loading
     private(set) var data: WallData?
     private(set) var grid: WallPanelGrid?
     private(set) var families: [UUID: BoulderFamily] = [:]
-    private(set) var list = BoulderList.Result(active: [], archived: [])
+    private(set) var list = BoulderListResult(active: [], archived: [])
     var filter = BoulderFilter() {
         didSet { applyFilter() }
     }
@@ -37,7 +31,7 @@ final class WallViewModel {
 
     func load(from source: (any WallDataSource)?) async {
         guard let source else {
-            state = .failed("Set the address of your Blocwerk instance first.")
+            state = .failed("Sign in to see your walls.")
             return
         }
         do {
