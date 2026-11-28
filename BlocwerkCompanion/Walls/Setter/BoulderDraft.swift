@@ -1,0 +1,20 @@
+import Foundation
+
+/// A boulder as the setter form makes it: what a create or a revise sends. The id is the boulder's own (minted on
+/// the iPhone for a create, so a replay of the same create is the same boulder).
+struct BoulderDraft: Codable, Hashable, Sendable {
+    var id: UUID
+    var name: String
+    var grade: String?
+    var isDraft: Bool
+    var kickboardFootholdsOn = true
+    var handsFollowFeet = true
+    var footColorOnly: String?
+    var noMatch = false
+    var customRule: String?
+    /// The `BoulderStyle` flags.
+    var styles = 0
+    var holds: [DraftHold]
+    /// The boulder this one is a variant of (a create only).
+    var variantOf: UUID?
+}
