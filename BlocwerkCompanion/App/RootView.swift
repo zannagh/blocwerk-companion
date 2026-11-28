@@ -2,10 +2,11 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(InstanceStore.self) private var instances
 
     var body: some View {
         Group {
-            if settings.instanceURL == nil {
+            if instances.active == nil {
                 OnboardingView()
             } else {
                 MainTabView()
@@ -14,6 +15,13 @@ struct RootView: View {
         .tint(.bwAccent)
         .onChange(of: settings.appearance, initial: true) { _, appearance in
             appearance.apply()
+        }
+        .task {
+            if let stub = DebugLaunch.authStub {
+                instances.auth.useStub(stub, instance: instances.active)
+            } else {
+                await instances.start()
+            }
         }
     }
 }
