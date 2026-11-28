@@ -6,13 +6,18 @@ struct WallPickerSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var walls: [MeWall]?
+    @State private var loadError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             Text("Which wall are you on?")
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
-            if let walls {
+            if let loadError {
+                BWNotice(text: loadError, kind: .danger)
+                Button("Try again") { Task { await load() } }
+                    .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            } else if let walls {
                 list(walls)
             } else {
                 BWLoadingText()
@@ -23,7 +28,16 @@ struct WallPickerSheet: View {
         .padding(BWSpace.xxxl)
         .presentationDetents([.medium])
         .presentationBackground(.bwBgSurface)
-        .task { walls = await model.loadWalls() ?? [] }
+        .task { await load() }
+    }
+
+    private func load() async {
+        loadError = nil
+        do {
+            walls = try await model.loadWalls()
+        } catch {
+            loadError = ActivityError.message(for: error, doing: "load your walls")
+        }
     }
 
     @ViewBuilder

@@ -125,8 +125,11 @@ struct ProgressionChartView: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
-                            let origin = geometry[proxy.plotFrame!].origin.x
-                            guard let x: Double = proxy.value(atX: drag.location.x - origin) else { return }
+                            guard let frame = proxy.plotFrame,
+                                  let x: Double = proxy.value(atX: drag.location.x - geometry[frame].origin.x)
+                            else {
+                                return
+                            }
                             inspected = points.min { abs(Double($0.index) - x) < abs(Double($1.index) - x) }
                         }
                         .onEnded { _ in inspected = nil })
