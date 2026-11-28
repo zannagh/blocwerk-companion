@@ -18,6 +18,9 @@ final class BoulderEditorModel {
     private(set) var isEditingDraft = false
     /// Holds of the revised boulder the wall no longer has (they cannot be kept).
     private(set) var missingHolds = 0
+    /// A revise's boulder as it loaded, so the save sends only what changed; nil for a historic boulder, whose
+    /// remap onto the current wall sends everything.
+    private(set) var original: BoulderDraft?
 
     var name = ""
     var grade: String?
@@ -105,6 +108,7 @@ final class BoulderEditorModel {
             isEditingDraft = boulder.isDraft
             fill(from: boulder, holds: wall.holds)
             name = boulder.name
+            original = boulder.isHistoric ? nil : baseline(of: boulder)
         }
         start = grid.start(for: Set(picks.keys))
     }
@@ -145,6 +149,17 @@ final class BoulderEditorModel {
             holds: picks.map { DraftHold(holdId: $0.key, type: $0.value.kind, usage: $0.value.usage) }
                 .sorted { $0.holdId.uuidString < $1.holdId.uuidString },
             variantOf: variantOf)
+    }
+
+    /// The form's fields as loaded, with every hold the boulder has (one the wall lost counts as removed).
+    private func baseline(of boulder: BouldersDocumentBoulder) -> BoulderDraft {
+        var loaded = draft(isDraft: boulder.isDraft)
+        loaded.holds = boulder.holds.map { hold in
+            let role = HoldRole(hold)
+            return DraftHold(holdId: hold.holdId, type: role.kind, usage: role.usage)
+        }
+        .sorted { $0.holdId.uuidString < $1.holdId.uuidString }
+        return loaded
     }
 
     private func fill(from boulder: BouldersDocumentBoulder, holds: HoldsDocument?) {

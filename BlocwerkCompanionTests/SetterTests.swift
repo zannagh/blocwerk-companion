@@ -86,19 +86,45 @@ struct SetterTests {
             "holdId": .string(WallPaths.id(hold.holdId)), "type": .string("Top"), "usage": .string("HandAndFoot"),
         ])]))
         #expect(body["variantOfBoulderId"] == .string(WallPaths.id(draft.variantOf!)))
-        let (reviseMethod, revisePath, reviseBody) = SetterRequest.revise(draft, wallId: wallId, requestId: request)
+        let (reviseMethod, revisePath, reviseBody) = SetterRequest.revise(
+            draft, original: nil, wallId: wallId, requestId: request)
         #expect(reviseMethod == "PUT" && revisePath.hasSuffix("/boulders/\(WallPaths.id(draft.id))"))
         #expect(reviseBody["footColorOnly"] == .string(""))
         #expect(reviseBody["id"] == nil && reviseBody["isDraft"] == nil)
-        #expect(reviseBody["setters"] == .null && body["setters"] == nil)
+        #expect(reviseBody["setters"] == nil && body["setters"] == nil)
         let encoded = String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
         #expect(encoded.contains(#""footColorOnly":null"#))
         // The server binds `styles` as an int: 3, never 3.0.
         #expect(encoded.contains(#""styles":3"#) && !encoded.contains(#""styles":3."#))
-        let cleared = BoulderDraft(
-            id: UUID(), name: "Crimpy", grade: "6A", isDraft: false, footColorOnly: nil, customRule: nil,
-            styles: 0, holds: [hold], variantOf: nil)
-        #expect(SetterRequest.revise(cleared, wallId: wallId, requestId: request).2["customRule"] == .string(""))
+    }
+
+    @Test func aReviseSendsOnlyWhatChanged() {
+        let hold = DraftHold(holdId: UUID(), type: .top, usage: .handAndFoot)
+        let loaded = BoulderDraft(
+            id: UUID(), name: "Crimpy", grade: "6A", isDraft: false, footColorOnly: "#ff0000", customRule: "Sit start",
+            styles: 3, holds: [hold], variantOf: nil)
+        let request = UUID()
+        func body(_ draft: BoulderDraft) -> [String: JSONValue] {
+            SetterRequest.revise(draft, original: loaded, wallId: UUID(), requestId: request).2
+        }
+        #expect(body(loaded) == ["clientRequestId": .string(WallPaths.id(request))])
+        var renamed = loaded
+        renamed.name = "Crimpier"
+        renamed.styles = 0
+        #expect(Set(body(renamed).keys) == ["clientRequestId", "name", "styles"])
+        #expect(body(renamed)["styles"] == .number(0))
+        var cleared = loaded
+        cleared.grade = nil
+        cleared.footColorOnly = nil
+        cleared.customRule = nil
+        #expect(body(cleared)["grade"] == .string("") && body(cleared)["footColorOnly"] == .string(""))
+        #expect(body(cleared)["customRule"] == .string("") && body(cleared)["holds"] == nil)
+        var moved = loaded
+        moved.holds = [DraftHold(holdId: hold.holdId, type: .start, usage: .handAndFoot)]
+        #expect(Set(body(moved).keys) == ["clientRequestId", "holds"])
+        var draft = loaded
+        draft.isDraft = true
+        #expect(body(draft)["holds"] != nil)
     }
 
     @Test func aTapFindsTheTopmostHold() throws {

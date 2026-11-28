@@ -58,7 +58,7 @@ struct BoulderEditorView: View {
     private func save(isDraft: Bool) {
         let draft = model.draft(isDraft: isDraft)
         let action: MarkAction = model.isRevise
-            ? .reviseBoulder(draft, requestId: UUID()) : .createBoulder(draft, requestId: UUID())
+            ? .reviseBoulder(draft, original: model.original, requestId: UUID()) : .createBoulder(draft, requestId: UUID())
         queue.add(QueuedMark(wallId: model.wallId, boulderId: draft.id, action: action))
         dismiss()
     }

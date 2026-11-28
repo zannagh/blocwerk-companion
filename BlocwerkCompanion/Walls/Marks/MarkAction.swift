@@ -13,7 +13,8 @@ enum MarkAction: Codable, Hashable, Sendable {
     case deleteAttempt(id: UUID)
     case deleteComment(id: UUID)
     case createBoulder(BoulderDraft, requestId: UUID)
-    case reviseBoulder(BoulderDraft, requestId: UUID)
+    /// The form's boulder and the boulder as it loaded (nil sends every field).
+    case reviseBoulder(BoulderDraft, original: BoulderDraft?, requestId: UUID)
 
     var isDelete: Bool {
         switch self {
