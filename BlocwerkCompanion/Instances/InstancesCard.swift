@@ -42,7 +42,7 @@ struct InstancesCard: View {
         if instance == instances.active {
             return auth.state.isSignedIn
         }
-        return (try? auth.credentials.key(for: instance)) != nil
+        return auth.credentials.hasKey(for: instance)
     }
 
     private func add() {

@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// What covers the app while it is locked (and, with Face ID on, while it is in the app switcher): nothing of the
-/// app shows. Face ID is asked for at once; Unlock asks again.
+/// What covers the app while it is locked (and, with the lock on, while it is in the app switcher): nothing of the
+/// app shows. The check is asked for at once; Unlock asks again.
 struct AppLockView: View {
     let lock: AppLock
-    var asksNow = true
 
     var body: some View {
         VStack(spacing: BWSpace.xxl) {
@@ -27,8 +26,8 @@ struct AppLockView: View {
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.bwBg)
-        .task(id: asksNow && lock.isLocked) {
-            if asksNow, lock.isLocked {
+        .task(id: lock.isActive && lock.isLocked) {
+            if lock.isActive, lock.isLocked {
                 await lock.unlock()
             }
         }

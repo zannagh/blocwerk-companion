@@ -20,15 +20,13 @@ final class FakeBiometricAuthenticator: BiometricAuthenticating {
     var available = BiometricAvailability.available
     var result = BiometricResult.success(nil)
     private(set) var reasons: [String] = []
-    private(set) var allowedPasscode: [Bool] = []
 
     func availability() -> BiometricAvailability {
         available
     }
 
-    func authenticate(reason: String, allowsPasscode: Bool) async -> BiometricResult {
+    func authenticate(reason: String) async -> BiometricResult {
         reasons.append(reason)
-        allowedPasscode.append(allowsPasscode)
         return result
     }
 }
@@ -37,12 +35,14 @@ final class FakeBiometricAuthenticator: BiometricAuthenticating {
 final class RecordingCredentialStore: CredentialStore, @unchecked Sendable {
     private let inner = InMemoryCredentialStore()
     var failOnSave = false
+    /// Saving this instance's key fails (the others work).
+    var failFor: URL?
     private(set) var saves = 0
 
     func key(for instance: URL) throws -> String? { try inner.key(for: instance) }
 
     func save(_ key: String, for instance: URL) throws {
-        if failOnSave {
+        if failOnSave || instance == failFor {
             throw CredentialStoreError(status: errSecParam)
         }
         saves += 1

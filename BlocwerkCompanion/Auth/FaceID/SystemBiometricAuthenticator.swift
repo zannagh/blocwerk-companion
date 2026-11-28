@@ -5,15 +5,17 @@ import LocalAuthentication
 final class SystemBiometricAuthenticator: BiometricAuthenticating {
     func availability() -> BiometricAvailability {
         var error: NSError?
-        if LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
+        if LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
             return .available
         }
         return .unavailable(Self.message(for: error))
     }
 
-    func authenticate(reason: String, allowsPasscode: Bool) async -> BiometricResult {
+    func authenticate(reason: String) async -> BiometricResult {
         let context = LAContext()
-        let policy: LAPolicy = allowsPasscode ? .deviceOwnerAuthentication : .deviceOwnerAuthenticationWithBiometrics
+        // The key behind the lock is read with this context: one check opens both, and stays valid for the lock's timeout.
+        context.touchIDAuthenticationAllowableReuseDuration = AppLock.timeout
+        let policy = LAPolicy.deviceOwnerAuthentication
         var error: NSError?
         guard context.canEvaluatePolicy(policy, error: &error) else {
             return .failure(Self.message(for: error))
@@ -37,9 +39,9 @@ final class SystemBiometricAuthenticator: BiometricAuthenticating {
         case .authenticationFailed:
             "Face ID did not recognise you. Try again."
         case .passcodeNotSet:
-            "Set a passcode on this iPhone first: Face ID needs one."
+            "Set a passcode on this iPhone first: the lock needs one."
         default:
-            "Face ID is not available on this iPhone."
+            "Face ID and the passcode are not available on this iPhone."
         }
     }
 }

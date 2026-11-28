@@ -3,9 +3,8 @@ import Foundation
 extension AuthStore {
     /// Sign in with Apple for the active instance: a nonce from the instance, Apple's sheet, then the instance trades the
     /// token for this iPhone's key. A refusal is shown on the sign-in card with the instance's own sentence ("not
-    /// linked"). `automatic` is the run at launch when Face ID is on and the stored key is missing or rejected: closing
-    /// Apple's sheet then says nothing.
-    func signInWithApple(automatic: Bool = false) async {
+    /// linked"). Closing Apple's sheet says nothing.
+    func signInWithApple() async {
         guard let instance, state == .signedOut || state == .confirming else {
             return
         }
@@ -42,7 +41,7 @@ extension AuthStore {
             return
         }
         automaticAttempts.insert(instance)
-        await signInWithApple(automatic: true)
+        await signInWithApple()
     }
 
     private func finishWithoutKey(_ message: String?, on instance: URL) {

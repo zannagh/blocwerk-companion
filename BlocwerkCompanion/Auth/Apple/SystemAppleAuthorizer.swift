@@ -10,7 +10,11 @@ final class SystemAppleAuthorizer: NSObject, AppleAuthorizing, ASAuthorizationCo
     private var continuation: CheckedContinuation<String, any Error>?
     private var controller: ASAuthorizationController?
 
+    /// One sheet at a time: a second request while Apple's sheet is open is refused (its nonce is spent by the caller).
     func identityToken(hashedNonce: String) async throws -> String {
+        guard continuation == nil else {
+            throw AppleSignInError.authorizationFailed
+        }
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = []
         request.nonce = hashedNonce
