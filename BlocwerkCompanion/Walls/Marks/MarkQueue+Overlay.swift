@@ -15,13 +15,14 @@ extension MarkQueue {
         return applied + pending(for: boulderId)
     }
 
-    /// The reader's rating: the last one waiting or just applied, else the confirmed one.
-    func rating(for boulderId: UUID) -> Int? {
+    /// The reader's rating: the last one waiting or just applied, else the instance's (the mine document), else
+    /// the one this iPhone confirmed (an older server sends none).
+    func rating(for boulderId: UUID, mine: MineMarks = .none) -> Int? {
         for mark in overlay(for: boulderId).reversed() {
             if case .setRating(let stars) = mark.action {
                 return stars
             }
         }
-        return ratings[boulderId]
+        return mine.knowsRatings ? mine.rating(for: boulderId) : ratings[boulderId]
     }
 }

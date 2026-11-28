@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "History" on the boulder page: the reader's goes, newest first, each with × to delete it (as on the web, where
-/// the delete button is on the reader's own rows). Hidden before the first go.
+/// "History" on the boulder page, as on the web: the goes on the boulder newest first (everyone's where the instance
+/// lists them, else the reader's), × on the reader's own. Hidden before the first go.
 struct BoulderHistory: View {
     let entries: [HistoryEntry]
     let delete: (HistoryEntry) -> Void
