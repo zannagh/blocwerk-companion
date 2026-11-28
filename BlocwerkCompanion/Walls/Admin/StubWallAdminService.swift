@@ -95,7 +95,11 @@ actor StubWallAdminService: WallAdminService {
     }
 
     func deleteWall(_ wallId: UUID, confirmingName name: String) async throws {
-        guard try await settings(wallId).name == name else {
+        let current = try await settings(wallId)
+        guard current.isOwned(by: readerId) else {
+            throw WallAdminError.refused("Only the wall's owner can delete it.")
+        }
+        guard current.name == name.trimmingCharacters(in: .whitespacesAndNewlines) else {
             throw WallAdminError.refused("Type the wall's name exactly to delete it.")
         }
         walls[wallId] = nil

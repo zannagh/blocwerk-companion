@@ -18,6 +18,11 @@ struct WallSettings: Codable, Hashable, Sendable {
     var allowAnonymousKiosk: Bool
     var allowKioskKeyboardShortcuts: Bool
 
+    /// Only the owner may delete the wall; everyone else may leave it.
+    func isOwned(by reader: UUID?) -> Bool {
+        reader == ownerId
+    }
+
     /// The largest photo the instance takes.
     static let photoLimit = 20 * 1024 * 1024
 

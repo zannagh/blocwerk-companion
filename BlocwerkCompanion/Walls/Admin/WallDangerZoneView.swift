@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The danger zone: leave the wall, and for an admin delete it, with the web's typed-name confirmation.
+/// The danger zone: a member leaves the wall; its owner (and only the owner, as the instance allows) deletes it,
+/// with the web's typed-name confirmation.
 struct WallDangerZoneView: View {
     @Environment(\.wallAdmin) private var service
     @Environment(\.dismiss) private var dismiss
+    @Environment(AuthStore.self) private var auth
     @State private var model: WallAdminModel
     @State private var typed = ""
     @State private var confirmsLeave = false
@@ -21,9 +23,10 @@ struct WallDangerZoneView: View {
                 BWNotice(text: failure, kind: .danger)
             }
             if let settings = model.settings {
-                leaveCard
-                if model.isAdmin {
+                if settings.isOwned(by: readerId) {
                     deleteCard(settings)
+                } else {
+                    leaveCard
                 }
             } else if model.failure == nil {
                 BWLoadingText()
@@ -46,7 +49,7 @@ struct WallDangerZoneView: View {
 
     private var leaveCard: some View {
         BWCard(title: "Leave this wall") {
-            Text("Take this wall off your list. The owner cannot leave; they delete the wall instead.")
+            Text("Take this wall off your list. You lose access until someone invites you again.")
                 .bwFont(.small).foregroundStyle(.bwTextSecondary)
             Button("Leave Wall") { confirmsLeave = true }
                 .buttonStyle(BWDangerButtonStyle(fullWidth: true))
@@ -62,10 +65,21 @@ struct WallDangerZoneView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Delete this wall for good") {
-                Task { await model.deleteWall(service, confirmingName: typed) }
+                Task { await model.deleteWall(service, confirmingName: typedName) }
             }
             .buttonStyle(BWDangerButtonStyle(fullWidth: true))
-            .disabled(typed != settings.name)
+            .disabled(typedName != settings.name)
         }
+    }
+
+    private var typedName: String {
+        typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var readerId: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
     }
 }
