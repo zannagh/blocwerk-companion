@@ -3,6 +3,8 @@ import SwiftUI
 /// One comment: the author's initial in a circle, their name, when, and the text.
 struct CommentRow: View {
     let comment: CommentsDocumentComment
+    /// Deletes it; set only on the reader's own comments.
+    var delete: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
@@ -20,6 +22,13 @@ struct CommentRow: View {
                 Text(RelativeTime.text(comment.createdAt))
                     .bwFont(.caption)
                     .foregroundStyle(.bwTextSecondary)
+                if let delete {
+                    Button("Delete this comment", systemImage: "xmark", action: delete)
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.bwTextSecondary)
+                        .frame(width: 32, height: 32)
+                }
             }
             Text(comment.text)
                 .bwFont(.body)
@@ -29,7 +38,7 @@ struct CommentRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
         .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorderLight) }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: delete == nil ? .combine : .contain)
     }
 
     /// The name's initial; none for a member the reader may not see or an empty name.
