@@ -1,7 +1,7 @@
 import Foundation
 
 /// The reads for fixtures and debug builds, from the wall's own documents: the boulder's holds still on the wall
-/// (the first one only a guess, so the hint shows), the ones gone counted as unmapped, and no setters.
+/// (the first one only a guess, so the hint shows) and the ones gone counted as unmapped; no `boulder-meta`.
 struct StubSetterReadService: SetterReadService {
     let source: any WallDataSource
 
@@ -17,7 +17,17 @@ struct StubSetterReadService: SetterReadService {
             holds: holds, unmappedCount: (boulder?.holds.count ?? 0) - kept.count, splitCount: 0, startPanelId: nil)
     }
 
+    /// The fixtures carry no people: answered as an instance without the route, so the meta filters stay hidden;
+    /// with `-bwMetaSample YES` the first boulder needs review and the second is the reader's, with a beta video.
     func meta(_ wallId: UUID) async throws -> [BoulderMeta] {
-        []
+        guard DebugLaunch.metaSample else {
+            throw APIError.status(404)
+        }
+        let boulders = try await source.wall(wallId).visibleBoulders
+        return boulders.enumerated().map { index, boulder in
+            BoulderMeta(
+                boulderId: boulder.id, createdByUserId: index == 1 ? DebugLaunch.metaSampleReader : nil, setterIds: [],
+                hasBetaVideo: index == 1, needsReview: index == 0, canEdit: index != 2)
+        }
     }
 }

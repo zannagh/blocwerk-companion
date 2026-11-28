@@ -5,6 +5,8 @@ import SwiftUI
 struct BoulderFilterCard: View {
     @Binding var filter: BoulderFilter
     let showsMine: Bool
+    /// The instance answered `boulder-meta`: "Created by me", "Has beta video" and "Needs review" can be offered.
+    var showsMeta = false
 
     @State private var isOpen = false
 
@@ -23,6 +25,11 @@ struct BoulderFilterCard: View {
                     Toggle("Done by me", isOn: $filter.done)
                     Toggle("Not done by me", isOn: $filter.notDone)
                     Toggle("My favourites", isOn: $filter.favourites)
+                }
+                if showsMeta {
+                    Toggle("Created by me", isOn: $filter.createdByMe)
+                    Toggle("Has beta video", isOn: $filter.hasBetaVideo)
+                    Toggle("Needs review", isOn: $filter.needsReview)
                 }
             }
         }

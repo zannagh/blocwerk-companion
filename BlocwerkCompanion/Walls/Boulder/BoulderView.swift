@@ -8,6 +8,7 @@ struct BoulderView: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @State private var toast: String?
+    @State private var canEdit: Bool?
     @State private var model: BoulderViewModel
 
     init(wallId: UUID, boulderId: UUID) {
@@ -39,6 +40,10 @@ struct BoulderView: View {
             if model.state == .loaded, model.data?.savedAt == nil {
                 queue.settled(model.wallId, readStartedAt: started)
             }
+            if let source {
+                canEdit = BoulderMetas.cached(model.wallId, in: source)?[model.boulderId]?.canEdit
+                canEdit = await BoulderMetas.refresh(model.wallId, in: source)?[model.boulderId]?.canEdit
+            }
         }
     }
 
@@ -48,7 +53,7 @@ struct BoulderView: View {
     ) -> some View {
         let pending = queue.overlay(for: boulder.id)
         let mine = data.mine.applying(pending)
-        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId)
+        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId, canEdit: canEdit)
         if let savedAt = data.savedAt {
             OfflineNotice(savedAt: savedAt)
         }
