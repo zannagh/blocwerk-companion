@@ -47,4 +47,32 @@ struct WallLiveCenterTests {
         #expect(feed.afters.withLock { $0 } == [nil, "a"])
         #expect(defaults.string(forKey: "meChangesCursor-p") == "b")
     }
+
+    @Test func aResyncReachesWallsNeverBumped() {
+        let center = WallLiveCenter()
+        let open = UUID()
+        #expect(center.revision(of: open) == 0)
+        center.bumpAll()
+        #expect(center.revision(of: open) == 1)
+        center.bump(open)
+        #expect(center.revision(of: open) == 2)
+    }
+
+    @Test func aRefusedFollowerIsDroppedAndAnotherStarts() async throws {
+        let center = WallLiveCenter()
+        let wall = UUID()
+        let refused = FakeFeed(changes: [.failure(.refused(403))])
+        let first = Task { await center.follow(wall, feed: refused, from: "a") }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(center.isLive[wall] == false)
+        let working = FakeFeed(changes: [.success(FakeFeed.page(next: "b"))], streams: [.init(events: [
+            SSEEvent(type: "message", id: "c", data: #"{"v":1,"cursor":"c","kind":"hold.changed"}"#),
+        ])])
+        let second = Task { await center.follow(wall, feed: working, from: "b") }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(working.afters.withLock { $0 }.first == "b")
+        first.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+        second.cancel()
+    }
 }

@@ -83,4 +83,13 @@ struct WallFollowerTests {
         #expect(reports == [.refetchIndex])
         #expect(waits == [.zero])
     }
+
+    @Test func aBrokenStreamWithAFailingCatchUpBacksOff() async {
+        // The stream delivers, then the network goes: one quick reconnect, then the back-off, never a storm.
+        let feed = FakeFeed(
+            changes: [.success(FakeFeed.page(next: "a"))],
+            streams: [.init(events: [Self.message("hold.changed", id: "b")], failure: .network)])
+        let (_, waits) = await run(feed, stopAt: 4)
+        #expect(waits == [.zero, .seconds(2.5), .seconds(15), .seconds(20)])
+    }
 }
