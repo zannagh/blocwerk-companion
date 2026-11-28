@@ -11,6 +11,8 @@ struct BoulderFilter: Hashable, Sendable {
     var done = false
     var notDone = false
     var favourites = false
+    /// The browser's choice (a style, a hold type, an own list); not counted as a filter, it has its own bar.
+    var scope = BoulderScope.all
 
     /// How many filters narrow the list (the chip's count), as the web app counts them.
     var activeCount: Int {
