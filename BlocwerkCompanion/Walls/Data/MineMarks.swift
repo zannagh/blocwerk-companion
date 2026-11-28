@@ -15,6 +15,36 @@ struct MineMarks: Hashable, Sendable {
         self.projects = Set(projects)
     }
 
+    private init(ticks: [UUID: MineDocumentTick], favourites: Set<UUID>, projects: Set<UUID>) {
+        self.ticks = ticks
+        self.favourites = favourites
+        self.projects = projects
+    }
+
+    /// The marks with the writes still in the queue applied, so the page shows them at once.
+    func applying(_ pending: [QueuedMark]) -> MineMarks {
+        var ticks = ticks
+        var favourites = favourites
+        var projects = projects
+        for mark in pending {
+            let id = mark.boulderId
+            switch mark.action {
+            case .logAttempt(let type, _, let at):
+                let old = ticks[id]
+                ticks[id] = MineDocumentTick(
+                    boulderId: id, attempts: (old?.attempts ?? 0) + 1, sent: old?.sent == true || type == .send,
+                    flashed: old?.flashed == true || type == .flash, lastAt: at)
+            case .setFavorite(let on):
+                if on { favourites.insert(id) } else { favourites.remove(id) }
+            case .setProject(let on):
+                if on { projects.insert(id) } else { projects.remove(id) }
+            case .setRating, .addComment, .deleteAttempt, .deleteComment:
+                break
+            }
+        }
+        return MineMarks(ticks: ticks, favourites: favourites, projects: projects)
+    }
+
     init(document: MineDocument) {
         self.init(ticks: document.ticks, favourites: document.favourites, projects: document.projects ?? [])
     }

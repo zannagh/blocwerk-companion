@@ -10,6 +10,9 @@ struct WallOverviewPage: View {
 
     var body: some View {
         BWPage {
+            if let savedAt = data.savedAt {
+                OfflineNotice(savedAt: savedAt)
+            }
             VStack(alignment: .leading, spacing: BWSpace.xl) {
                 if let description = data.wall.description, !description.isEmpty {
                     Text(description).bwFont(.secondary).foregroundStyle(.bwText)

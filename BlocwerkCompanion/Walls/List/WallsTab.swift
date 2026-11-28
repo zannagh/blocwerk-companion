@@ -5,7 +5,9 @@ import SwiftUI
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
+    @Environment(\.scenePhase) private var phase
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
+    @State private var live = WallLiveCenter()
 
     var body: some View {
         Group {
@@ -20,6 +22,11 @@ struct WallsTab: View {
                         }
                 }
                 .environment(\.wallDataSource, source)
+                .environment(live)
+                .environment(markQueue(for: source))
+                .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
+                    await pollMine(source)
+                }
             } else {
                 BWPage {
                     BWPageTitle("My Walls")
@@ -28,14 +35,57 @@ struct WallsTab: View {
                 .bwTopBar()
             }
         }
-        .onChange(of: instances.active) { path = [] }
+        .onChange(of: instances.active) {
+            path = []
+            live = WallLiveCenter()
+        }
+        .onChange(of: reader, initial: true) {
+            if let source {
+                markQueue(for: source).reader = reader
+            }
+        }
+        .onChange(of: phase) {
+            if phase == .active, let source {
+                markQueue(for: source).flush()
+            }
+        }
         .onChange(of: auth.state.isSignedIn) { path = [] }
+    }
+
+    /// The signed-in account, whose writes the queue sends.
+    private var reader: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
+    }
+
+    /// The mark queue of the source's instance; a write it applied reloads its wall.
+    private func markQueue(for source: any WallDataSource) -> MarkQueue {
+        let queue = MarkQueues.queue(for: source.cacheIdentity) { writer(for: source) }
+        queue.onApplied = { [live] mark in live.received(.resync, for: mark.wallId) }
+        return queue
+    }
+
+    private func writer(for source: any WallDataSource) -> any MarkWriter {
+        guard let http = source as? HTTPWallDataSource else {
+            return UnsentMarkWriter()
+        }
+        return HTTPMarkWriter(client: http.client)
+    }
+
+    /// The reader's own rows since the last time, each time the app comes to the foreground.
+    private func pollMine(_ source: any WallDataSource) async {
+        guard phase == .active, let feed = source as? any WallFeedSource else {
+            return
+        }
+        await MineChangesPoll(feed: feed, partition: source.cacheIdentity).poll(into: live)
     }
 
     /// Captured fixtures in debug screenshots; else the active instance, once this iPhone is signed in there.
     private var source: (any WallDataSource)? {
         if DebugLaunch.usesWallFixtures {
-            return FixtureWallDataSource()
+            return FixtureWallDataSource(savedAt: DebugLaunch.fixturesSavedAt)
         }
         guard auth.state.isSignedIn, let client = instances.client else {
             return nil

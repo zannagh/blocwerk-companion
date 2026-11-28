@@ -75,13 +75,14 @@ struct HTTPWallDataSourceTests {
         #expect(signedOut.withLock { $0 })
     }
 
+    @MainActor
     @Test func partitionsTheCachePerInstance() {
         let a = WallCaches.partition(for: URL(string: "https://blocwerk.app")!)
         #expect(a == WallCaches.partition(for: URL(string: "https://BLOCWERK.app/")!))
         #expect(a != WallCaches.partition(for: URL(string: "https://experimental.blocwerk.app")!))
         let store = WallCaches.documents(for: URL(string: "https://clear.test")!)
         store.save(Data("x".utf8), for: "k")
-        WallCaches.clear(for: URL(string: "https://clear.test")!)
+        WallCaches.clear(for: URL(string: "https://clear.test")!, discardingQueue: true)
         #expect(store.data(for: "k") == nil)
     }
 
