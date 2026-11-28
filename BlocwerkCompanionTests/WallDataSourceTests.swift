@@ -16,7 +16,7 @@ struct WallDataSourceTests {
         let social = try #require(try await FixtureWallDataSource().wallSummaries().first { $0.id == WallFixtureIDs.social })
         let all = try await FixtureWallDataSource().wall(WallFixtureIDs.social).visibleBoulders
         #expect(social.boulderCount == all.count { !$0.isArchived })
-        #expect(social.boulderCountText == "\(social.boulderCount!) boulders")
+        #expect(social.countText == "\(social.boulderCount!) boulders")
     }
 
     @Test func loadsAThumbnail() async throws {
@@ -34,7 +34,7 @@ struct WallDataSourceTests {
     @Test(arguments: [
         ("/api/me/cache-summary", "bwfx-cache-summary.json"),
         ("/api/walls/abc/docs", "bwfx-docs-abc.json"),
-        ("/api/me/walls/abc/mine", "bwfx-mine-abc.json"),
+        ("/api/v1/me/walls/abc/mine", "bwfx-mine-abc.json"),
         ("/api/walls/abc/d/holds/ff", "bwfx-holds-ff.json"),
         ("/api/walls/abc/a/ff/640", "bwfx-a-ff-640.jpg"),
     ])

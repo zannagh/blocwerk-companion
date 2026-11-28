@@ -60,12 +60,16 @@ instance reads `InstanceStore.active`, `pageURL(_:)` and `client`.
 The Walls tab reads the same data as the web app's offline client: content-addressed JSON documents per wall
 (`Walls/Documents`, mirrors of the server's `Blocwerk.Contracts.Documents`) behind one protocol, `WallDataSource`:
 
-- `HTTPWallDataSource` reads `GET /api/me/cache-summary` (the reader's walls), `/api/walls/{w}/docs` (the index),
-  `/api/walls/{w}/d/{kind}/{sha}` (`wall`, `holds`, `boulders`, `comments`), `/api/walls/{w}/a/{sha}/{width}` (photos)
-  and `/api/me/walls/{w}/mine` (the reader's marks). Documents and photos are cached on disk by sha and never
-  revalidated. The server lets no API key through on these routes yet, so this source needs the device sign-in first.
-- `FixtureWallDataSource` reads the same responses captured from a local instance (the browser harness's seeded
-  world, as its dev owner): the `bwfx-*` files in `Walls/Fixtures`, left out of release builds. The tests and the
+- `HTTPWallDataSource` follows the server's `docs/companion-api.md` (a device key as `Authorization: Bearer`):
+  `GET /api/v1/me/walls` (the reader's walls in the web's order, with member counts and the card photo),
+  `/api/walls/{w}/docs` (the index), `/api/walls/{w}/d/{kind}/{sha}` (`wall`, `holds`, `boulders`, `comments`),
+  `/api/walls/{w}/a/{sha}/{width}` (photos) and `/api/v1/me/walls/{w}/mine` (the reader's marks). Documents and
+  photos are cached on disk by sha and never revalidated. The key itself comes from the sign-in work; until it is
+  wired in, the source authorizes nothing and the instance refuses it.
+- `FixtureWallDataSource` reads the same documents captured from a local instance (the browser harness's seeded
+  world, as its dev owner, through the cookie routes the offline client uses: its wall list is built from
+  `/api/me/cache-summary` and each wall's documents): the `bwfx-*` files in `Walls/Fixtures`, left out of release
+  builds. The tests and the
   debug launch argument `-bwWallFixtures YES` use it.
 
 ## Requirements

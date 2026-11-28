@@ -17,7 +17,7 @@ struct WallCard: View {
                     .bwFont(.sectionTitle)
                     .foregroundStyle(.bwTextHeading)
                     .multilineTextAlignment(.leading)
-                if let count = wall.boulderCountText {
+                if let count = wall.countText {
                     Text(count)
                         .bwFont(.small)
                         .foregroundStyle(.bwTextSecondary)

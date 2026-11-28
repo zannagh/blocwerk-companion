@@ -7,6 +7,7 @@ protocol DocumentWallDataSource: WallDataSource {
 }
 
 extension DocumentWallDataSource {
+    /// The walls from the offline client's cache summary, each card read from its documents, by name.
     func wallSummaries() async throws -> [WallSummary] {
         let summary: CacheSummary = try await decoded(WallPaths.cacheSummary)
         let cards = try await withThrowingTaskGroup(of: WallSummary?.self) { group in
