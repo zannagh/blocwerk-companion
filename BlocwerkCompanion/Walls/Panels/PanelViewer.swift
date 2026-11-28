@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A wall's photos one at a time, as the web app's panel viewer: the photo with the hold overlay, the outdated chip,
 /// a chevron to each neighbouring panel and, on the wall view, "Show all holds". On a boulder it draws the boulder's
-/// holds alone and steps only to the panels carrying them.
+/// holds alone, steps only to the panels carrying them, and opens full screen. A long press shows the magnifier.
 struct PanelViewer: View {
     let wallId: UUID
     let grid: WallPanelGrid
@@ -11,10 +11,18 @@ struct PanelViewer: View {
     var roles: [UUID: HoldRole]?
     /// The panels a chevron may lead to (a boulder's), or nil for every neighbour.
     var stepsTo: Set<UUID>?
+    /// Offers the full-screen takeover (the boulder page, as on the web).
+    var allowsFullScreen = false
+    var isFullScreen = false
 
     @State private var panel: WallPanel?
     @State private var showsAllHolds = DebugLaunch.showsAllHolds
     @State private var zoom: CGFloat = 1
+    @State private var press = PanelPress()
+    @State private var showsFullScreen = false
+    @State private var opensFullScreen = DebugLaunch.opensFullScreen
+
+    private static let space = "panelViewer"
 
     var body: some View {
         if let shown = panel ?? start ?? grid.first {
@@ -24,9 +32,21 @@ struct PanelViewer: View {
                     panel: shown, isWallView: roles == nil, showsAllHolds: $showsAllHolds,
                     step: { dCol, dRow in step(from: shown, dCol: dCol, dRow: dRow) },
                     go: { next in panel = next; zoom = 1 })
+                if allowsFullScreen && !isFullScreen {
+                    fullScreenButton
+                }
             }
-            .clipShape(.rect(cornerRadius: BWRadius.card))
+            .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
             .frame(minHeight: 120)
+            .task {
+                if opensFullScreen && allowsFullScreen {
+                    opensFullScreen = false
+                    showsFullScreen = true
+                }
+            }
+            .fullScreenCover(isPresented: $showsFullScreen) {
+                PanelFullScreen(wallId: wallId, grid: grid, start: shown, roles: roles, stepsTo: stepsTo)
+            }
         } else {
             Text("No panels to show.")
                 .bwFont(.small)
@@ -39,16 +59,65 @@ struct PanelViewer: View {
         WallPhoto(
             wallId: wallId, sha: shown.sha, widths: zoom > 1.5 ? WallPhotoWidths.zoomed : WallPhotoWidths.panel
         ) { image in
-            ZoomableArea(aspect: image.size.width / max(image.size.height, 1), zoom: $zoom) { size in
-                ZStack {
-                    Image(uiImage: image).resizable()
-                    HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds)
-                        .frame(width: size.width, height: size.height)
+            ZStack {
+                ZoomableArea(
+                    aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil
+                ) { size in
+                    ZStack {
+                        Image(uiImage: image).resizable()
+                        HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds)
+                            .frame(width: size.width, height: size.height)
+                    }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
+                        press.content = $0
+                        if let fraction = DebugLaunch.lensAt, press.lens == nil, roles != nil || isFullScreen {
+                            press.show(at: fraction)
+                        }
+                    }
+                }
+                .id(shown)
+                if let lens = press.lens {
+                    PanelLens(
+                        image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
+                        bounds: press.bounds)
                 }
             }
-            .id(shown)
+            .coordinateSpace(.named(Self.space))
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { press.bounds = $0 }
+            .simultaneousGesture(lensGesture)
         }
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
+    }
+
+    /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release. Moving more than
+    /// 8 pt before it shows is a scroll or a pan, not a press.
+    private var lensGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .onChanged { value in
+                press.track(value.location, from: value.startLocation)
+                if press.armedAt == nil {
+                    let started = Date()
+                    press.armedAt = started
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        press.arm(started)
+                    }
+                }
+            }
+            .onEnded { _ in press = PanelPress(content: press.content, bounds: press.bounds) }
+    }
+
+    private var fullScreenButton: some View {
+        Button("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") { showsFullScreen = true }
+            .labelStyle(.iconOnly)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.bwTextHeading)
+            .frame(width: 38, height: 38)
+            .background(.bwBgSurface, in: .circle)
+            .overlay { Circle().strokeBorder(.bwBorder) }
+            .bwShadow(.md)
+            .padding(BWSpace.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     private func holds(on shown: WallPanel) -> [HoldsDocumentHold] {
