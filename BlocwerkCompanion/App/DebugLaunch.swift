@@ -4,7 +4,7 @@ import Foundation
 /// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
-/// `-bwOpenBoulder <id>` and `-bwShowAllHolds YES`.
+/// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES` and `-bwWallPage activity|members|overview|boulders|details`.
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
@@ -75,6 +75,15 @@ enum DebugLaunch {
         UserDefaults.standard.bool(forKey: "bwShowAllHolds")
         #else
         false
+        #endif
+    }
+
+    /// The wall page's pager page to open on.
+    static var wallPage: WallPage? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwWallPage").flatMap(WallPage.init(rawValue:))
+        #else
+        nil
         #endif
     }
 }
