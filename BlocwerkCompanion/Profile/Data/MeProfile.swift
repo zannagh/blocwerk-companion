@@ -18,6 +18,8 @@ struct MeProfile: Codable, Equatable, Sendable {
     let gradeScale: String
     /// Each push notification type by its wire name, true when the member receives it.
     let notifications: [String: Bool]
+    /// An Apple ID is linked, so Sign in with Apple works for this account; nil from an instance that does not say.
+    var appleLinked: Bool? = nil
 
     var isAdmin: Bool {
         role == "Admin"
@@ -46,6 +48,6 @@ struct MeProfile: Codable, Equatable, Sendable {
         return MeProfile(
             id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
             memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
-            notifications: notifications.merging(patch.notifications ?? [:]) { $1 })
+            notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked)
     }
 }

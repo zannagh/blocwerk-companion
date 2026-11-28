@@ -35,4 +35,16 @@ struct APIProfileService: ProfileService {
     func removeAvatar() async throws -> MeProfile {
         try DocumentDecoder.decode(MeProfile.self, from: try await client.send(ActivityPaths.avatar, method: "DELETE"))
     }
+
+    func appleNonce() async throws -> String {
+        try await client.appleNonce()
+    }
+
+    func linkApple(identityToken: String, nonce: String) async throws {
+        try await client.linkApple(AppleLinkRequest(identityToken: identityToken, nonce: nonce))
+    }
+
+    func unlinkApple() async throws {
+        try await client.unlinkApple()
+    }
 }
