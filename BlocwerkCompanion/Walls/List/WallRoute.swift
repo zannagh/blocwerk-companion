@@ -9,6 +9,10 @@ enum WallRoute: Hashable {
     case newBoulder(wallId: UUID, variantOf: UUID?)
     /// The setter form for an existing boulder (revise, or edit a draft).
     case editBoulder(wallId: UUID, boulderId: UUID)
+    /// A wall admin's pages.
+    case wallSettings(UUID)
+    case wallScan(UUID)
+    case wallDangerZone(UUID)
 
     /// The same page on the web app.
     var webPath: String {
@@ -23,6 +27,8 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/create" + (origin.map { "?variantOf=\(WallPaths.id($0))" } ?? "")
         case .editBoulder(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/revise"
+        case .wallSettings(let wallId), .wallScan(let wallId), .wallDangerZone(let wallId):
+            "/walls/\(WallPaths.id(wallId))?view=settings"
         }
     }
 }
