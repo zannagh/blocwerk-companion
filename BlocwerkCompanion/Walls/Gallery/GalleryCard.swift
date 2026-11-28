@@ -12,7 +12,8 @@ struct GalleryCard: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: BWSpace.m), count: 3)
 
     var body: some View {
-        Group {
+        // A stack, not a Group: a Group with nothing in it takes no `.task` (it is never on screen to start it).
+        VStack(spacing: 0) {
             if case .loaded(let document) = model.state, document != nil {
                 card
             }

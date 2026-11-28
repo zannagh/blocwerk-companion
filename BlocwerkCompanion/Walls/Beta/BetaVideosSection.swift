@@ -12,7 +12,8 @@ struct BetaVideosSection: View {
     @State private var isExpanded = true
 
     var body: some View {
-        Group {
+        // A stack, not a Group: a Group with nothing in it takes no `.task` (it is never on screen to start it).
+        VStack(spacing: 0) {
             if model.isAvailable {
                 section
             }
