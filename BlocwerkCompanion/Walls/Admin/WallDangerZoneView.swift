@@ -41,9 +41,14 @@ struct WallDangerZoneView: View {
             }
         }
         .confirmationDialog("Leave this wall?", isPresented: $confirmsLeave, titleVisibility: .visible) {
-            Button("Leave the wall", role: .destructive) { Task { await model.leave(service) } }
+            Button("Leave and delete my beta videos", role: .destructive) {
+                Task { await model.leave(service, keepBetaVideos: false) }
+            }
+            Button("Leave, keep my beta videos") {
+                Task { await model.leave(service, keepBetaVideos: true) }
+            }
         } message: {
-            Text("You lose access until someone invites you again. Your ascents stay.")
+            Text("You lose access until someone invites you again. Your ascents stay. The beta videos you uploaded to this wall are deleted unless you keep them.")
         }
     }
 
