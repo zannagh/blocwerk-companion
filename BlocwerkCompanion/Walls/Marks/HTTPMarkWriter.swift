@@ -24,15 +24,16 @@ struct HTTPMarkWriter: MarkWriter {
                 await client.onUnauthorized()
                 return .signedOut
             }
-            return Self.outcome(status: http.statusCode, body: data)
+            return Self.outcome(status: http.statusCode, body: data, isDelete: mark.action.isDelete)
         } catch {
             return .retry
         }
     }
 
-    /// 2xx applied; a refusal permanent when it says so (or, for the attempt routes, any 400/403/404); else retry.
-    static func outcome(status: Int, body: Data) -> MarkOutcome {
-        if (200..<300).contains(status) {
+    /// 2xx applied, and a delete's 404 too (it is gone already); a refusal permanent when it says so (or, for the
+    /// attempt routes, any 400/403/404); else retry.
+    static func outcome(status: Int, body: Data, isDelete: Bool = false) -> MarkOutcome {
+        if (200..<300).contains(status) || (isDelete && status == 404) {
             return .applied
         }
         let refusal = try? JSONDecoder().decode(MarkRefusal.self, from: body)
