@@ -79,7 +79,9 @@ struct HoldPickerView: View {
                 let holds = grid.pickable(on: shown, keeping: Set(model.picks.keys))
                 ZStack {
                     Image(uiImage: image).resizable()
-                    PickerOverlay(holds: holds, picks: model.picks, footColour: model.footColorOnly, tapped: tapped?.hold.id)
+                    PickerOverlay(
+                        holds: holds, picks: model.picks, footColour: model.footColorOnly, tapped: tapped?.hold.id,
+                        guessed: model.guessed)
                         .frame(width: size.width, height: size.height)
                         .contentShape(.rect)
                         .onTapGesture(coordinateSpace: .local) { point in

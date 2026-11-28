@@ -19,4 +19,7 @@ struct BoulderDraft: Codable, Hashable, Sendable {
     var variantOf: UUID?
     /// The setters by user id; nil leaves them to the server (a create credits the caller, a revise keeps them).
     var setters: [UUID]? = nil
+    /// The setter confirmed guessed holds: a revise sends the holds even if they look unchanged (it signs off the
+    /// review, as the web's save does).
+    var confirmsHolds: Bool? = nil
 }

@@ -35,7 +35,8 @@ enum SetterRequest {
         for key in ["grade", "footColorOnly", "customRule"] where body[key] == .null {
             body[key] = .string("")
         }
-        if original == nil || draft.holds != original?.holds || draft.isDraft || original?.isDraft == true {
+        if original == nil || draft.holds != original?.holds || draft.isDraft || original?.isDraft == true
+            || draft.confirmsHolds == true {
             body["holds"] = holds(of: draft)
         }
         // Setters only once the reader ticked some: the app cannot read the current list to start from.

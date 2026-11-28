@@ -8,6 +8,8 @@ struct PickerOverlay: View {
     let picks: [UUID: HoldRole]
     let footColour: String?
     let tapped: UUID?
+    /// Picks that are only a guess: outlined in amber dashes until confirmed.
+    var guessed: Set<UUID> = []
 
     var body: some View {
         Canvas { context, size in
@@ -26,14 +28,14 @@ struct PickerOverlay: View {
 
     private func draw(_ hold: HoldsDocumentHold, in context: inout GraphicsContext, size: CGSize, unit: CGFloat) {
         let path = HoldOutline.path(for: hold, in: size)
-        let dash: [CGFloat] = hold.isVirtual ? [0.6 * unit, 0.4 * unit] : []
+        let isGuess = guessed.contains(hold.id)
+        let dash: [CGFloat] = hold.isVirtual || isGuess ? [0.6 * unit, 0.4 * unit] : []
         if let role = picks[hold.id] {
             let fill = role.usage == .footOnly ? BoulderHoldColors.foot : BoulderHoldColors.stroke(role.kind)
             let opacity = role.usage == .handOnly ? 0.55 * 0.15 : 0.55
             context.fill(path, with: .color(HoldPalette.rgb(fill, opacity: opacity)), style: FillStyle(eoFill: true))
-            context.stroke(
-                path, with: .color(HoldPalette.rgb(BoulderHoldColors.stroke(role.kind))),
-                style: StrokeStyle(lineWidth: 0.4 * unit, dash: dash))
+            let outline = isGuess ? Self.guessColour : BoulderHoldColors.stroke(role.kind)
+            context.stroke(path, with: .color(HoldPalette.rgb(outline)), style: StrokeStyle(lineWidth: 0.4 * unit, dash: dash))
         } else if let footColour, hold.color == footColour {
             context.fill(path, with: .color(HoldPalette.rgb(BoulderHoldColors.foot, opacity: 0.45)), style: FillStyle(eoFill: true))
             context.stroke(path, with: .color(HoldPalette.rgb(BoulderHoldColors.foot)), style: StrokeStyle(lineWidth: 0.4 * unit))
@@ -41,6 +43,9 @@ struct PickerOverlay: View {
             context.stroke(path, with: .color(HoldPalette.rgb(0xC86DFF)), style: StrokeStyle(lineWidth: 0.2 * unit, dash: dash))
         }
     }
+
+    /// The web's amber for a guessed pick.
+    static let guessColour: UInt32 = 0xF59E0B
 
     /// The hold under a tap at `point` in a drawn image of `size`: the topmost whose outline contains it (stacked
     /// holds are drawn last, so they are met first), else the nearest centre within 22 points.
