@@ -13,12 +13,28 @@ final class WallViewModel {
     private(set) var grid: WallPanelGrid?
     private(set) var families: [UUID: BoulderFamily] = [:]
     private(set) var list = BoulderListResult(active: [], archived: [])
+    private(set) var facets: [UUID: BoulderFacets] = [:]
+    private(set) var browseCounts = BoulderBrowseCounts()
     var filter = BoulderFilter() {
         didSet { applyFilter() }
+    }
+    /// The boulder browser's level; a list level narrows the list to its card.
+    var browse = BoulderBrowse.landing {
+        didSet {
+            if case .list(let scope) = browse {
+                filter.scope = scope
+            }
+        }
     }
 
     init(wallId: UUID) {
         self.wallId = wallId
+        if let browse = DebugLaunch.browse {
+            self.browse = browse
+            if case .list(let scope) = browse {
+                filter.scope = scope
+            }
+        }
     }
 
     /// The live holds, without those kept unconfirmed from an earlier generation.
@@ -50,6 +66,11 @@ final class WallViewModel {
         data = wall
         grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)
         families = BoulderFamilies.rows(wall.visibleBoulders)
+        facets = BoulderFacetIndex.facets(wall.visibleBoulders, families: families, holds: wall.holds)
+        let active = Set(wall.visibleBoulders.filter { !$0.isArchived }.map(\.id))
+        browseCounts = BoulderBrowseCounts(
+            families: families.filter { active.contains($0.key) },
+            facets: facets, mine: wall.mine, hasMarks: wall.hasMarks)
         applyFilter()
         state = .loaded
     }
@@ -58,6 +79,6 @@ final class WallViewModel {
         guard let data else {
             return
         }
-        list = BoulderList.apply(data.visibleBoulders, mine: data.mine, filter: filter, families: families)
+        list = BoulderList.apply(data.visibleBoulders, mine: data.mine, filter: filter, families: families, facets: facets)
     }
 }
