@@ -15,6 +15,12 @@ final class WallViewModel {
     private(set) var list = BoulderListResult(active: [], archived: [])
     private(set) var facets: [UUID: BoulderFacets] = [:]
     private(set) var browseCounts = BoulderBrowseCounts()
+    /// `boulder-meta` by boulder; nil until the instance answered it.
+    private(set) var meta: [UUID: BoulderMeta]?
+    /// The signed-in reader, for "Created by me".
+    var readerId: UUID? {
+        didSet { applyFilter() }
+    }
     var filter = BoulderFilter() {
         didSet { applyFilter() }
     }
@@ -55,6 +61,8 @@ final class WallViewModel {
         do {
             show(try await source.wall(wallId))
             self.facts = await facts
+            meta = await BoulderMetas.refresh(wallId, in: source)
+            applyFilter()
         } catch is CancellationError {
             return
         } catch {
@@ -79,6 +87,8 @@ final class WallViewModel {
         guard let data else {
             return
         }
-        list = BoulderList.apply(data.visibleBoulders, mine: data.mine, filter: filter, families: families, facets: facets)
+        list = BoulderList.apply(
+            data.visibleBoulders, mine: data.mine, filter: filter, families: families, facets: facets,
+            meta: BoulderMetaFilter(entries: meta ?? [:], readerId: readerId))
     }
 }

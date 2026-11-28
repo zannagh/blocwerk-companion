@@ -5,13 +5,14 @@ import Foundation
 enum BoulderList {
     static func apply(
         _ boulders: [BouldersDocumentBoulder], mine: MineMarks, filter: BoulderFilter,
-        families: [UUID: BoulderFamily], facets: [UUID: BoulderFacets] = [:]
+        families: [UUID: BoulderFamily], facets: [UUID: BoulderFacets] = [:], meta: BoulderMetaFilter = .none
     ) -> BoulderListResult {
         let listed = boulders.filter { families[$0.id] != nil }
         let shown = listed.filter { boulder in
             let family = families[boulder.id]!
             return matches(boulder, mine: mine, filter: filter, family: family)
                 && filter.scope.matches([boulder.id] + family.variantIds, facets: facets[boulder.id], mine: mine)
+                && meta.matches([boulder.id] + family.variantIds, filter: filter)
         }
         let active = sorted(shown.filter { !$0.isArchived }, mine: mine, sort: filter.sort, families: families)
         return BoulderListResult(

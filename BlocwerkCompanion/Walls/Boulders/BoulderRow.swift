@@ -6,6 +6,8 @@ struct BoulderRow: View {
     let boulder: BouldersDocumentBoulder
     let family: BoulderFamily?
     let mine: MineMarks
+    /// A hold of the boulder changed at a wall update (`boulder-meta`).
+    var needsReview = false
 
     var body: some View {
         HStack(spacing: BWSpace.l) {
@@ -20,6 +22,10 @@ struct BoulderRow: View {
                     }
                     if boulder.isHistoric {
                         BWBadge(text: "historic", kind: .info)
+                    }
+                    if needsReview {
+                        BWBadge(text: "needs review", kind: .warning)
+                            .accessibilityHint("A hold on this boulder changed — check the boulder still works")
                     }
                 }
                 Text("\(boulder.holds.count) holds · by \(boulder.setBy)")
