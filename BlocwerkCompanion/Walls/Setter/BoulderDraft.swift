@@ -17,4 +17,6 @@ struct BoulderDraft: Codable, Hashable, Sendable {
     var holds: [DraftHold]
     /// The boulder this one is a variant of (a create only).
     var variantOf: UUID?
+    /// The setters by user id; nil leaves them to the server (a create credits the caller, a revise keeps them).
+    var setters: [UUID]? = nil
 }

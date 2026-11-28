@@ -44,6 +44,11 @@ struct WallPanelGrid: Hashable, Sendable {
         Set(panels.filter { !boulderHolds(on: $0, holdIds: holdIds).isEmpty }.compactMap(\.id))
     }
 
+    /// The panel a hold is drawn on (the centre panel for a hold of no panel).
+    func panel(of holdId: UUID) -> WallPanel? {
+        panels.first { !boulderHolds(on: $0, holdIds: [holdId]).isEmpty }
+    }
+
     /// The holds the wall view draws on a panel, bases before what is stacked on them.
     func holds(on panel: WallPanel) -> [HoldsDocumentHold] {
         Self.ordered(holds.filter { $0.panelId == panel.id })
