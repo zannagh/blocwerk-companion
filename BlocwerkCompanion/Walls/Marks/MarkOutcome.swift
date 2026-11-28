@@ -1,0 +1,13 @@
+import Foundation
+
+/// How the instance answered a mark write.
+enum MarkOutcome: Equatable, Sendable {
+    /// Stored now, or by an earlier replay of the same request.
+    case applied
+    /// Refused for good (a bad body, not the reader's wall, a boulder that is gone): the queue drops it and says why.
+    case permanent(String)
+    /// Not now (offline, a server error, a rate limit): the queue keeps it and tries again later.
+    case retry
+    /// The key no longer works: the queue keeps it until this iPhone is signed in again.
+    case signedOut
+}

@@ -38,8 +38,12 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         return data
     }
 
+    /// Clears the saved documents, photos and cursor; the mark queue stays (the reader is still signed in).
     func clearSaved() {
-        WallCaches.clear(for: client.baseURL)
+        WallCaches.documents(for: client.baseURL).removeAll()
+        WallCaches.images(partition: cacheIdentity).removeAll()
+        WallImageCache.shared.removeAll()
+        UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(cacheIdentity)")
     }
 
     /// The walls whose index this iPhone kept, so they open offline.

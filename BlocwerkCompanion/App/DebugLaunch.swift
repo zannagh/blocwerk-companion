@@ -4,7 +4,8 @@ import Foundation
 /// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
-/// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES`, `-bwFixturesOffline YES` (the fixtures read as saved two hours
+/// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES`, `-bwQueueSample YES` (writes waiting for the opened boulder),
+/// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 enum DebugLaunch {
     static var tab: AppTab? {
@@ -93,6 +94,24 @@ enum DebugLaunch {
         UserDefaults.standard.bool(forKey: "bwFixturesOffline") ? Date.now.addingTimeInterval(-7_200) : nil
         #else
         nil
+        #endif
+    }
+
+    /// Writes for the opened boulder that wait in the fixtures' queue (they are never sent).
+    static var queueSample: [QueuedMark] {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "bwQueueSample"),
+              case .boulder(let wallId, let boulderId)? = wallRoutes.last
+        else {
+            return []
+        }
+        let actions: [MarkAction] = [
+            .logAttempt(type: .send, requestId: UUID(), at: .now), .setFavorite(true), .setRating(stars: 4),
+            .addComment(text: "The heel on the second panel makes it.", requestId: UUID()),
+        ]
+        return actions.map { QueuedMark(wallId: wallId, boulderId: boulderId, action: $0) }
+        #else
+        []
         #endif
     }
 }
