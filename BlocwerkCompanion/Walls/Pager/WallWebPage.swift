@@ -13,6 +13,9 @@ struct WallWebPage: View {
                 BWStatTile(value: "\(memberCount)", label: "Members")
             }
             WebPageCard(path: path, message: message)
+            if page == .activity {
+                WallAdminLinks(wallId: wallId)
+            }
         }
     }
 
@@ -23,7 +26,7 @@ struct WallWebPage: View {
 
     private var message: String {
         switch page {
-        case .activity: "The wall's activity and settings are on the web for now."
+        case .activity: "The wall's activity is on the web for now."
         case .members: "The member list and the leaderboard are on the web for now."
         case .details: "The wall's temperature and gallery are on the web for now."
         case .overview, .boulders: "This page is on the web for now."

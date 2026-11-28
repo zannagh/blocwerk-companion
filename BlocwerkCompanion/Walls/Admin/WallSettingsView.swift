@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// "Wall Settings" for a wall admin, as on the web: name and description, the photo, the fallback angle, update
+/// mode and the kiosk switches. The panel photos and the 3D and marker work stay on the web.
+struct WallSettingsView: View {
+    @Environment(\.wallAdmin) private var service
+    @State private var model: WallAdminModel
+
+    init(wallId: UUID) {
+        _model = State(initialValue: WallAdminModel(wallId: wallId))
+    }
+
+    var body: some View {
+        BWPage {
+            BWBackTitle(title: "Wall Settings")
+            if let failure = model.failure {
+                BWNotice(text: failure, kind: .danger)
+            }
+            if let settings = model.settings {
+                cards(settings)
+            } else if model.failure == nil {
+                BWLoadingText()
+            }
+        }
+        .bwTopBar()
+        .disabled(model.isBusy)
+        .task { await model.loadSettings(service) }
+    }
+
+    @ViewBuilder
+    private func cards(_ settings: WallSettings) -> some View {
+        WallDetailsCard(settings: settings) { name, description in
+            Task { await model.change(service, WallSettingsChange(name: name, description: description ?? "")) }
+        }
+        WallPhotoCard(wallId: model.wallId, settings: settings) { data, type in
+            Task { await model.uploadPhoto(service, data: data, contentType: type) }
+        }
+        WallAngleCard(angle: settings.angle) { angle in
+            Task { await model.change(service, WallSettingsChange(angle: angle)) }
+        }
+        BWCard(title: "Update mode") {
+            WallToggleRow(
+                title: "Update mode: hide this wall from others",
+                hint: "Turn it on while you work if climbers should not see a half-updated wall: everyone except you "
+                    + "sees a \"being updated\" notice. It does not update anything by itself.",
+                isOn: settings.underMaintenance
+            ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
+        }
+        WallKioskCard(settings: settings) { change in Task { await model.change(service, change) } }
+    }
+}
