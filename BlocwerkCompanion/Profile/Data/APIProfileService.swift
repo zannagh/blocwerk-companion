@@ -21,4 +21,9 @@ struct APIProfileService: ProfileService {
     func walls() async throws -> [MeWall] {
         try await client.getDocument(WallPaths.meWalls)
     }
+
+    func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile? {
+        try await client.getOptional(
+            "/api/v1/users/\(WallPaths.id(id))?windowDays=\(windowDays)&groupBy=\(groupBy)")
+    }
 }

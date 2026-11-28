@@ -33,12 +33,6 @@ struct ProfileView: View {
     }
 
     private var service: (any ProfileService)? {
-        if DebugLaunch.usesProfileFixtures {
-            return FixtureProfileService()
-        }
-        guard let client = instances.client else {
-            return nil
-        }
-        return APIProfileService(client: client)
+        ProfileServices.current(instances: instances)
     }
 }
