@@ -75,6 +75,7 @@ struct HTTPWallDataSourceTests {
         #expect(signedOut.withLock { $0 })
     }
 
+    @MainActor
     @Test func partitionsTheCachePerInstance() {
         let a = WallCaches.partition(for: URL(string: "https://blocwerk.app")!)
         #expect(a == WallCaches.partition(for: URL(string: "https://BLOCWERK.app/")!))

@@ -17,12 +17,15 @@ enum WallCaches {
         ShaFileStore(name: "wall-images/\(partition)")
     }
 
-    /// Forgets everything cached for `instance`: documents and photos, on disk and in memory.
+    /// Forgets everything kept for `instance`: documents and photos, on disk and in memory, the feed cursor, and the
+    /// mark writes not sent yet (they were made by the account that signed out; another must never send them).
+    @MainActor
     static func clear(for instance: URL) {
         let partition = partition(for: instance)
         documents(for: instance).removeAll()
         images(partition: partition).removeAll()
         WallImageCache.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(partition)")
+        MarkQueues.discard(partition)
     }
 }
