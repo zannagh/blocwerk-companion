@@ -15,6 +15,10 @@ struct AboutSection: View {
             }
             .accessibilityElement(children: .combine)
             Divider()
+            WebLinkRow(title: "Impressum", hint: "Legal notice and contact", path: "/about")
+            WebLinkRow(title: "Privacy Policy", hint: "How Blocwerk handles your data", path: "/privacy")
+            WebLinkRow(title: "What's new", hint: "Release notes of the instance", path: "/whats-new")
+            Divider()
             NavigationLink {
                 AcknowledgementsView()
             } label: {
