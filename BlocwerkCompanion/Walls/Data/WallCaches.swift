@@ -23,5 +23,6 @@ enum WallCaches {
         documents(for: instance).removeAll()
         images(partition: partition).removeAll()
         WallImageCache.shared.removeAll()
+        UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(partition)")
     }
 }

@@ -25,6 +25,28 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         return try DocumentDecoder.decode([MeWall].self, from: data).map(WallSummary.init(meWall:))
     }
 
+    func wallList() async throws -> WallList {
+        let marker = SavedReadMarker()
+        let walls = try await SavedReadMarker.$current.withValue(marker) { try await wallSummaries() }
+        return WallList(walls: walls, savedAt: marker.savedAt)
+    }
+
+    func wall(_ id: UUID) async throws -> WallData {
+        let marker = SavedReadMarker()
+        var data = try await SavedReadMarker.$current.withValue(marker) { try await readWall(id) }
+        data.savedAt = marker.savedAt
+        return data
+    }
+
+    func clearSaved() {
+        WallCaches.clear(for: client.baseURL)
+    }
+
+    /// The walls whose index this iPhone kept, so they open offline.
+    func savedWallCount() -> Int {
+        store.count(prefix: "index-")
+    }
+
     /// The member count from the wall list. No device route gives the role or the hold links yet, so the admin
     /// hint stays hidden.
     func facts(_ id: UUID) async -> WallFacts {
@@ -36,14 +58,41 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         return WallFacts(memberCount: walls.first { $0.id == id }?.memberCount)
     }
 
+    /// A document by its sha from disk, else from the instance (checked against its sha, then kept). The wall
+    /// list, an index and the marks change, so they always go to the instance; the last answer is kept and used
+    /// while the instance cannot be reached.
     func fetch(_ path: String) async throws -> Data? {
         let key = Self.storeKey(for: path)
         if let key, let stored = store.data(for: key) {
             return stored
         }
-        let data: Data
+        let savedKey = Self.savedKey(for: path)
+        let answer: Data?
         do {
-            data = try await client.send(path, method: "GET")
+            answer = try await send(path)
+        } catch let error as URLError where error.code != .cancelled {
+            guard let savedKey, let saved = store.data(for: savedKey) else {
+                throw error
+            }
+            SavedReadMarker.current?.note(store.savedAt(for: savedKey) ?? .distantPast)
+            return saved
+        }
+        guard let data = answer else {
+            return nil
+        }
+        if let expected = Self.contentSha(of: path), Self.sha256(data) != expected {
+            throw WallDataError.integrity(path)
+        }
+        if let key = key ?? savedKey {
+            store.save(data, for: key)
+        }
+        return data
+    }
+
+    /// The body, or nil on a 404.
+    private func send(_ path: String) async throws -> Data? {
+        do {
+            return try await client.send(path, method: "GET")
         } catch let error as APIError {
             switch error {
             case .status(404): return nil
@@ -54,13 +103,21 @@ struct HTTPWallDataSource: DocumentWallDataSource {
             case .notHTTP: throw WallDataError.http(0)
             }
         }
-        if let expected = Self.contentSha(of: path), Self.sha256(data) != expected {
-            throw WallDataError.integrity(path)
+    }
+
+    /// Where the last answer of a changing route is kept: the wall list, an index, the marks.
+    static func savedKey(for path: String) -> String? {
+        if path == WallPaths.meWalls {
+            return "walls.json"
         }
-        if let key {
-            store.save(data, for: key)
+        let parts = path.split(separator: "/").map(String.init)
+        if parts.count == 4, parts[1] == "walls", parts[3] == "docs" {
+            return "index-\(parts[2]).json"
         }
-        return data
+        if parts.count == 6, parts[1] == "v1", parts[5] == "mine" {
+            return "mine-\(parts[4]).json"
+        }
+        return nil
     }
 
     /// The disk key of an immutable document (`/d/{kind}/{sha}`); nil for anything that changes.

@@ -23,6 +23,17 @@ struct ShaFileStore: Sendable {
         try? data.write(to: url(for: key), options: .atomic)
     }
 
+    /// When the file under `key` was written.
+    func savedAt(for key: String) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url(for: key).path()))?[.modificationDate] as? Date
+    }
+
+    /// How many files have names starting with `prefix`.
+    func count(prefix: String) -> Int {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path())) ?? []
+        return names.count { $0.hasPrefix(prefix) }
+    }
+
     func removeAll() {
         try? FileManager.default.removeItem(at: folder)
     }
