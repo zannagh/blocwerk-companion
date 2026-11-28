@@ -38,7 +38,7 @@ struct MineMarks: Hashable, Sendable {
                 if on { favourites.insert(id) } else { favourites.remove(id) }
             case .setProject(let on):
                 if on { projects.insert(id) } else { projects.remove(id) }
-            case .setRating, .addComment:
+            case .setRating, .addComment, .deleteAttempt, .deleteComment:
                 break
             }
         }

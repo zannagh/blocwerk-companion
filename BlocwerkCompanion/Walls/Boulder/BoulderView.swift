@@ -6,6 +6,7 @@ import SwiftUI
 struct BoulderView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(MarkQueue.self) private var queue
+    @Environment(AuthStore.self) private var auth
     @State private var toast: String?
     @State private var model: BoulderViewModel
 
@@ -29,6 +30,7 @@ struct BoulderView: View {
                 }
             }
         }
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .bwToast($toast)
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
@@ -56,9 +58,13 @@ struct BoulderView: View {
         actions(boulder, mine: mine, pending: pending)
         BoulderComments(
             comments: model.comments, isSaved: data.comments != nil, pending: pending,
-            post: boulder.isDraft ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) })
+            post: boulder.isDraft ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) },
+            readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) })
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         BoulderTagsCard(boulder: boulder)
+        BoulderHistory(entries: history(of: boulder)) { entry in
+            deleteGo(entry, on: boulder)
+        }
     }
 
     /// The web page's middle: the attempt bar, the rules, the marks, the log and the rating. A draft cannot be
@@ -72,6 +78,12 @@ struct BoulderView: View {
             }
         }
         BoulderRuleChips(boulder: boulder)
+        if !boulder.isDraft {
+            BackdateCard { type, at in
+                enqueue(.logAttempt(type: type, requestId: UUID(), at: at), on: boulder)
+                toast = "\(type.rawValue) logged for \(at.formatted(date: .abbreviated, time: .shortened))"
+            }
+        }
         MarkToggles(
             isProject: mine.isProject(boulder.id), isFavourite: mine.isFavourite(boulder.id),
             setProject: { enqueue(.setProject($0), on: boulder) },
@@ -81,6 +93,30 @@ struct BoulderView: View {
             RatingPicker(stars: queue.rating(for: boulder.id)) { enqueue(.setRating(stars: $0), on: boulder) }
         }
         QueueStatus(waiting: queue.pending(for: boulder.id).count, failure: queue.failure)
+    }
+
+    private var readerId: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
+    }
+
+    private func history(of boulder: BouldersDocumentBoulder) -> [HistoryEntry] {
+        let waiting = queue.pending(for: boulder.id)
+        let applied = queue.overlay(for: boulder.id).filter { mark in !waiting.contains { $0.id == mark.id } }
+        return HistoryEntry.merge(logged: model.attempts, waiting: waiting, applied: applied)
+    }
+
+    /// A waiting go is taken out of the queue; a logged one gets a queued delete.
+    private func deleteGo(_ entry: HistoryEntry, on boulder: BouldersDocumentBoulder) {
+        guard entry.isWaiting else {
+            enqueue(.deleteAttempt(id: entry.id), on: boulder)
+            return
+        }
+        if !queue.cancel(entry.id) {
+            toast = "Already sending. Delete it once it is logged."
+        }
     }
 
     private func enqueue(_ action: MarkAction, on boulder: BouldersDocumentBoulder) {
