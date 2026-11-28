@@ -38,6 +38,7 @@ struct ProgressionSection: View {
             }
             .pickerStyle(.menu)
             .tint(.bwTextHeading)
+            .fixedSize()
             Picker("Group by", selection: Binding(
                 get: { progression.groupBy },
                 set: { grouping in Task { await model.setProgression(groupBy: grouping) } })
