@@ -21,6 +21,10 @@ struct BWTextStyle: Sendable {
         face: .bricolage, size: 15.2, weight: 600, tracking: -0.02, relativeTo: .subheadline)
     static let itemName = BWTextStyle(
         face: .bricolage, size: 16.3, weight: 600, tracking: -0.015, relativeTo: .headline)
+    static let stat = BWTextStyle(
+        face: .bricolage, size: 28, weight: 600, tracking: -0.04, relativeTo: .title2)
+    static let gradePill = BWTextStyle(
+        face: .bricolage, size: 13.6, weight: 700, relativeTo: .subheadline)
     static let body = BWTextStyle(face: .manrope, size: 16, weight: 400, tracking: -0.005)
     static let secondary = BWTextStyle(
         face: .manrope, size: 14.4, weight: 400, relativeTo: .subheadline)

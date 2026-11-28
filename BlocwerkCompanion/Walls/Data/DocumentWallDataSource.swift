@@ -34,9 +34,10 @@ extension DocumentWallDataSource {
         guard let wall: WallDocument = try await optional(id, .wall, in: index) else {
             throw WallDataError.notFound(WallPaths.index(id))
         }
+        let marks = await mine
         return try await WallData(
             wall: wall, holds: holds, boulders: boulders, comments: comments,
-            mine: mine.map(MineMarks.init(document:)) ?? .none)
+            mine: marks.map(MineMarks.init(document:)) ?? .none, hasMarks: marks != nil)
     }
 
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data {

@@ -29,4 +29,9 @@ extension ShapeStyle where Self == Color {
     static var bwInfoText: Color { BWDynamicColor(light: 0x0D47A1, dark: 0x64B5F6).color }
     static var bwDangerBg: Color { BWDynamicColor(light: 0xFFEBEE, dark: 0x3D1A1A).color }
     static var bwDangerText: Color { BWDynamicColor(light: 0xC62828, dark: 0xEF9A9A).color }
+    static var bwStarGold: Color { BWDynamicColor(light: 0xA87400, dark: 0xF5B301).color }
+    static var bwStarOff: Color { BWDynamicColor(light: 0x8A8578, dark: 0x6F6C82).color }
+    static var bwLabelTry: Color { BWDynamicColor(light: 0x9A5B00, dark: 0xFF9800).color }
+    static var bwLabelSend: Color { BWDynamicColor(light: 0x2E7D32, dark: 0x4CAF50).color }
+    static var bwLabelFlash: Color { BWDynamicColor(light: 0xBF360C, dark: 0xFF5722).color }
 }
