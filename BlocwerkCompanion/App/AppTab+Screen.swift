@@ -6,7 +6,7 @@ extension AppTab {
     @ViewBuilder
     var screen: some View {
         switch self {
-        case .walls: WebPagePlaceholder(title: title, path: webPath)
+        case .walls: WallsTab()
         case .activity: WebPagePlaceholder(title: title, path: webPath)
         case .tools: ToolsView()
         case .profile: ProfileView()
