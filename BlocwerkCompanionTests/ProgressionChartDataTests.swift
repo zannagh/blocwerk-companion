@@ -71,7 +71,7 @@ struct ProgressionChartDataTests {
         #expect(ActivityFormat.minutes(45) == "45m")
         #expect(ActivityFormat.minutes(95) == "1h 35m")
         #expect(ActivityFormat.weight(0) == "")
-        #expect(ActivityFormat.weight(2.5) == " +2.5 kg")
+        #expect(ActivityFormat.weight(2.5) == " +\(2.5.formatted(.number.precision(.fractionLength(0...1)))) kg")
         #expect(ActivityFormat.total(seconds: 125) == "2m 5s")
         #expect(ActivityFormat.clock(7.34) == "7.3s")
         #expect(ActivityFormat.clock(75.2) == "1:15.2")
