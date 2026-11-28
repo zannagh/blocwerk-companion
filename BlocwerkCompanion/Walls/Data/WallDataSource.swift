@@ -12,6 +12,15 @@ protocol WallDataSource: Sendable {
     /// One wall's documents and the reader's own marks on it.
     func wall(_ id: UUID) async throws -> WallData
 
+    /// The wall's member count and, for an editor, its cross-panel link state; unknown parts are nil.
+    func facts(_ id: UUID) async -> WallFacts
+
     /// A photo rendition (`/a/{sha}/{width}`), as stored bytes.
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data
+}
+
+extension WallDataSource {
+    func facts(_ id: UUID) async -> WallFacts {
+        .unknown
+    }
 }
