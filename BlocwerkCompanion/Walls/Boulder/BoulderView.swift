@@ -28,7 +28,7 @@ struct BoulderView: View {
             }
         }
         .bwTopBar()
-        .task { await model.load(from: source) }
+        .task(id: source?.cacheIdentity) { await model.load(from: source) }
         .refreshable { await model.load(from: source) }
     }
 
