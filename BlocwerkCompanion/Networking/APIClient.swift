@@ -29,7 +29,7 @@ struct APIClient: Sendable {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        let (data, response) = try await session.data(for: authorizer.authorize(request))
+        let (data, response) = try await session.data(for: authorizer.authorize(request), delegate: SameOriginRedirects())
         guard let http = response as? HTTPURLResponse else {
             throw APIError.notHTTP
         }

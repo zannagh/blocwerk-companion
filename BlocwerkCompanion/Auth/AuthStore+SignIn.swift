@@ -27,19 +27,36 @@ extension AuthStore {
         }
         let instance = link.instance
         state = .signingIn
-        defer { pendingLink = nil }
+        defer {
+            if self.instance == instance {
+                pendingLink = nil
+            }
+        }
         do {
             let callback = try await authenticator.authenticate(link.pageURL, callbackScheme: DeviceLink.callbackScheme)
+            // Another instance became active meanwhile: its screen is not this sign-in's to change.
+            guard self.instance == instance else {
+                return
+            }
             let code = try link.code(from: callback)
             let issued = try await exchange(code: code, link: link)
+            guard self.instance == instance else {
+                return
+            }
             try credentials.save(issued.token, for: instance)
             key = issued.token
             state = .signedIn(nil)
             await refreshAccount()
         } catch let error as DeviceLinkError {
+            guard self.instance == instance else {
+                return
+            }
             state = .signedOut
             notice = error.message
         } catch {
+            guard self.instance == instance else {
+                return
+            }
             state = .signedOut
             notice = "The key could not be stored on this iPhone."
         }

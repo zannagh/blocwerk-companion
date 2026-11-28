@@ -11,7 +11,7 @@
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
-  <!-- The instance's device link page returns here: blocwerk-companion://auth?code=…&state=… -->
+  <!-- The device link page of the instance returns to the scheme below, with a code and a state. -->
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
@@ -23,11 +23,13 @@
     </dict>
   </array>
   <key>LSRequiresIPhoneOS</key><true/>
-  <!-- Debug builds accept http://localhost for a local server; nothing else is exempt. -->
+#ifdef BW_LOCAL_NETWORKING
+  <!-- Debug builds only (INFOPLIST_PREPROCESSOR_DEFINITIONS): a local server over plain HTTP. -->
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsLocalNetworking</key><true/>
   </dict>
+#endif
   <key>NSCameraUsageDescription</key><string>Blocwerk uses the camera and LiDAR scanner to capture your climbing wall.</string>
   <!-- There is no capability key for LiDAR: the app checks scene depth support at runtime. -->
   <key>UIRequiredDeviceCapabilities</key>

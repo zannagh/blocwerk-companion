@@ -59,13 +59,15 @@ final class AuthStore {
     }
 
     /// Asks the instance who the key belongs to. Offline, the stored key keeps the user signed in.
+    /// An answer that arrives after a switch to another instance or key is dropped.
     func refreshAccount() async {
-        guard key != nil, let client else {
+        guard let asked = key, let client, let askedInstance = instance else {
             return
         }
-        if let account = try? await client.account(), key != nil {
-            state = .signedIn(account)
+        guard let account = try? await client.account(), instance == askedInstance, key == asked else {
+            return
         }
+        state = .signedIn(account)
     }
 
     /// A 401 for the key in use: it was revoked or expired, so it is forgotten here too. A 401 for
