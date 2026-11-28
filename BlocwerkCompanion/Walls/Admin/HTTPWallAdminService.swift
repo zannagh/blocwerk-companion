@@ -48,8 +48,9 @@ struct HTTPWallAdminService: WallAdminService {
         try await send("DELETE", "/api/v1/walls/\(WallPaths.id(wallId))", body: try JSONEncoder().encode(["confirmName": name]))
     }
 
-    func leaveWall(_ wallId: UUID) async throws {
-        try await send("POST", wall(wallId, "leave"))
+    func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws {
+        // Explicit either way: the instance deletes the leaver's beta videos when this is left out.
+        try await send("POST", wall(wallId, "leave?deleteBetaVideos=\(!keepBetaVideos)"))
     }
 
     private func wall(_ wallId: UUID, _ rest: String) -> String {

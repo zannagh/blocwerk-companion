@@ -105,7 +105,7 @@ actor StubWallAdminService: WallAdminService {
         walls[wallId] = nil
     }
 
-    func leaveWall(_ wallId: UUID) async throws {
+    func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws {
         if try await settings(wallId).ownerId == readerId {
             throw WallAdminError.refused("The owner cannot leave the wall. Delete it, or make someone else the owner first.")
         }

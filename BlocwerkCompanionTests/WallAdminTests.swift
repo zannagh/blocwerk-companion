@@ -21,7 +21,7 @@ struct WallAdminTests {
         await #expect(throws: WallAdminError.refused("Type the wall's name exactly to delete it.")) {
             try await stub.deleteWall(wide, confirmingName: "wide")
         }
-        await #expect(throws: WallAdminError.self) { try await stub.leaveWall(wide) }
+        await #expect(throws: WallAdminError.self) { try await stub.leaveWall(wide, keepBetaVideos: true) }
         let rotated = try await stub.rotateInvite(wide)
         #expect(try await stub.rotateInvite(wide).token != rotated.token)
     }
@@ -97,9 +97,10 @@ struct WallAdminTests {
         try await admin.removeMember(wide, userId: member)
         let removed = try #require(StubURLProtocol.recorded(for: base).last)
         #expect(removed.httpMethod == "DELETE" && removed.url?.path().hasSuffix("/members/\(WallPaths.id(member))") == true)
-        try await admin.leaveWall(wide)
+        try await admin.leaveWall(wide, keepBetaVideos: true)
         let left = try #require(StubURLProtocol.recorded(for: base).last)
         #expect(left.httpMethod == "POST" && left.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))/leave")
+        #expect(left.url?.query() == "deleteBetaVideos=false")
         let upload = UUID()
         #expect(try await admin.uploadPhoto(wide, data: Data([1, 2]), contentType: "image/jpeg", requestId: upload) == "abc")
         let photo = try #require(StubURLProtocol.recorded(for: base).last)

@@ -21,5 +21,6 @@ protocol WallAdminService: Sendable {
     func deleteScan(_ wallId: UUID, scanId: UUID) async throws
 
     func deleteWall(_ wallId: UUID, confirmingName name: String) async throws
-    func leaveWall(_ wallId: UUID) async throws
+    /// Leaves the wall; the reader's beta videos on it are deleted unless `keepBetaVideos`.
+    func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws
 }

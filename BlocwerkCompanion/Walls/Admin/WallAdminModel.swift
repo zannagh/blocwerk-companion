@@ -80,9 +80,9 @@ final class WallAdminModel {
         }
     }
 
-    func leave(_ service: (any WallAdminService)?) async {
+    func leave(_ service: (any WallAdminService)?, keepBetaVideos: Bool) async {
         await run(service) { service in
-            try await service.leaveWall(wallId)
+            try await service.leaveWall(wallId, keepBetaVideos: keepBetaVideos)
             isGone = true
         }
     }
