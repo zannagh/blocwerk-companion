@@ -8,6 +8,7 @@ import Foundation
 /// `-bwScrollToBottom YES` (the boulder page opens at its end),
 /// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
+/// Profile: `-bwProfileFixtures YES`, `-bwProfileSection app|account|topLogger`, `-bwExpandNotifications YES`.
 /// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`.
 enum DebugLaunch {
     static var tab: AppTab? {
@@ -176,6 +177,35 @@ enum DebugLaunch {
         }
         #else
         []
+        #endif
+    }
+
+    // MARK: Profile
+
+    /// `-bwProfileFixtures YES`: a sample profile, nothing saved.
+    static var usesProfileFixtures: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwProfileFixtures")
+        #else
+        false
+        #endif
+    }
+
+    /// `-bwProfileSection app|account|topLogger`.
+    static var profileSection: ProfileSection? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwProfileSection").flatMap(ProfileSection.init(rawValue:))
+        #else
+        nil
+        #endif
+    }
+
+    /// `-bwExpandNotifications YES`: the notifications card starts open.
+    static var expandsNotifications: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwExpandNotifications")
+        #else
+        false
         #endif
     }
 }

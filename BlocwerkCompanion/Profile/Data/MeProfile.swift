@@ -1,0 +1,51 @@
+import Foundation
+
+/// `GET` and `PATCH /api/v1/me/profile`: the identity card and the App preferences.
+struct MeProfile: Codable, Equatable, Sendable {
+    let id: UUID
+    /// The name everyone sees: the custom display name, else the account name.
+    let name: String
+    /// The name from the sign-in provider, which "Reset" goes back to.
+    let accountName: String
+    let customDisplayName: String?
+    /// `User`, `Admin` or `Guest`.
+    let role: String
+    let memberSince: Date
+    /// `/api/users/{id}/avatar` (no key needed), or nil without a picture.
+    let avatarUrl: String?
+    let homeWallId: UUID?
+    /// `font` or `v`.
+    let gradeScale: String
+    /// Each push notification type by its wire name, true when the member receives it.
+    let notifications: [String: Bool]
+
+    var isAdmin: Bool {
+        role == "Admin"
+    }
+
+    var prefersFontGrades: Bool {
+        gradeScale != "v"
+    }
+
+    func receives(_ option: NotificationOption) -> Bool {
+        notifications[option.rawValue] ?? true
+    }
+
+    /// This profile as it will be once `patch` is saved: what a toggle shows while its save is on the way.
+    func applying(_ patch: ProfilePatch) -> MeProfile {
+        let custom: String? = switch patch.displayName {
+        case .absent: customDisplayName
+        case .clear: nil
+        case .set(let name): name
+        }
+        let home: UUID? = switch patch.homeWall {
+        case .absent: homeWallId
+        case .clear: nil
+        case .set(let id): id
+        }
+        return MeProfile(
+            id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
+            memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
+            notifications: notifications.merging(patch.notifications ?? [:]) { $1 })
+    }
+}
