@@ -29,9 +29,24 @@ struct ProgressionSection: View {
             Button("How is this calculated?", systemImage: "info.circle") { showsInfo = true }
                 .buttonStyle(.bwIcon)
             Spacer(minLength: 0)
-            // The window and the grouping are the account's settings; the device API cannot change them yet.
-            BWChip(text: Self.windowText(progression.windowDays), kind: .info)
-            BWChip(text: progression.groupBy, kind: .info)
+            // The window and the grouping are the account's settings, saved on the instance.
+            Picker("Window", selection: Binding(
+                get: { progression.windowDays },
+                set: { days in Task { await model.setProgression(windowDays: days) } })
+            ) {
+                ForEach(Self.windows(including: progression.windowDays), id: \.self) { Text(Self.windowText($0)).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .tint(.bwTextHeading)
+            .fixedSize()
+            Picker("Group by", selection: Binding(
+                get: { progression.groupBy },
+                set: { grouping in Task { await model.setProgression(groupBy: grouping) } })
+            ) {
+                ForEach(MemberProfileViewModel.groupings, id: \.self) { Text($0).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .tint(.bwTextHeading)
         }
     }
 
@@ -49,6 +64,11 @@ struct ProgressionSection: View {
                 stroke: BWDynamicColor(light: 0x2E9E6B, dark: 0x3DDC84).color, showsTrend: true,
                 emptyText: "No activity in this window yet.")
         }
+    }
+
+    /// The web's windows, plus the saved one when it is something else.
+    static func windows(including saved: Int) -> [Int] {
+        MemberProfileViewModel.windows.contains(saved) ? MemberProfileViewModel.windows : (MemberProfileViewModel.windows + [saved]).sorted()
     }
 
     static func windowText(_ days: Int) -> String {

@@ -12,6 +12,8 @@ final class ActivityViewModel {
     private(set) var dayCard: DayCard?
     var chartSpan = 5
     var notice: String?
+    /// Sent with every attempt to start a session, so a retry cannot start it twice; new after a start.
+    var startRequestId = UUID()
 
     let service: any ActivityService
     private let today: CalendarDay
@@ -76,10 +78,6 @@ final class ActivityViewModel {
         }
         daySelection += 1
         let selection = daySelection
-        if day < today.adding(days: -content.progression.windowDays) {
-            dayCard = .older(day)
-            return
-        }
         let card = await card(for: day, in: content)
         if selection == daySelection {
             dayCard = card
@@ -91,7 +89,25 @@ final class ActivityViewModel {
         dayCard = nil
     }
 
+    /// The day from the instance's day route; an instance without it gets the day joined from the activities inside
+    /// the progression window, and "older" before it.
     private func card(for day: CalendarDay, in content: ActivityContent) async -> DayCard {
+        do {
+            if let response = try await service.day(day) {
+                return .summary(DaySummary(response: response))
+            }
+        } catch is CancellationError {
+            return dayCard ?? .summary(DaySummary(day: day, details: []))
+        } catch {
+            return .failed(day, ActivityError.message(for: error, doing: "load this day"))
+        }
+        if day < today.adding(days: -content.progression.windowDays) {
+            return .older(day)
+        }
+        return await derivedCard(for: day, in: content)
+    }
+
+    private func derivedCard(for day: CalendarDay, in content: ActivityContent) async -> DayCard {
         var details: [ActivityDetail] = []
         do {
             for activity in content.activities where activity.date == day {
@@ -105,6 +121,16 @@ final class ActivityViewModel {
             return .failed(day, ActivityError.message(for: error, doing: "load this day"))
         }
         return .summary(DaySummary(day: day, details: details))
+    }
+
+    /// Saves the progression window or grouping, then reloads what depends on it (the scores, the charts and the list).
+    func setProgression(windowDays: Int? = nil, groupBy: String? = nil) async {
+        do {
+            _ = try await service.setProgression(windowDays: windowDays, groupBy: groupBy)
+            await load()
+        } catch {
+            notice = ActivityError.message(for: error, doing: "change the progression")
+        }
     }
 
     func deleteHangboard(_ id: UUID) async {

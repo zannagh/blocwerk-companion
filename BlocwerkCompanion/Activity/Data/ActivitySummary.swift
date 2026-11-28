@@ -10,4 +10,6 @@ struct ActivitySummary: Codable, Hashable, Identifiable, Sendable {
     let hangboardCount: Int
     let pullupCount: Int
     let wallName: String?
+    /// The TopLogger gym of an imported activity.
+    var gymName: String? = nil
 }

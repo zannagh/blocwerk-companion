@@ -8,7 +8,8 @@ struct ActivitySessionNotice: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let minutes = max(0, Int(context.date.timeIntervalSince(session.startedAt) / 60))
             BWNotice(
-                text: "Session in progress · \(ActivityFormat.minutes(Double(minutes)))",
+                text: "Session in progress" + (session.wallName.map { " on \($0)" } ?? "")
+                    + " · \(ActivityFormat.minutes(Double(minutes)))",
                 kind: .success)
         }
     }

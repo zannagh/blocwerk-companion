@@ -4,6 +4,8 @@ import SwiftUI
 struct AccountAvatar: View {
     let account: Account?
     var size: CGFloat = 56
+    /// Changes when the picture does while its address stays the same.
+    var revision = 0
 
     @Environment(AuthStore.self) private var auth
     @State private var image: UIImage?
@@ -25,7 +27,7 @@ struct AccountAvatar: View {
         .clipShape(.circle)
         .overlay { Circle().strokeBorder(.bwBorder) }
         .accessibilityHidden(true)
-        .task(id: account?.avatarUrl) {
+        .task(id: "\(account?.avatarUrl ?? "")#\(revision)") {
             await load()
         }
     }
