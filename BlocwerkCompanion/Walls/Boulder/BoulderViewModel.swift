@@ -5,15 +5,9 @@ import Observation
 @MainActor
 @Observable
 final class BoulderViewModel {
-    enum State: Equatable {
-        case loading
-        case loaded
-        case failed(String)
-    }
-
     let wallId: UUID
     let boulderId: UUID
-    private(set) var state = State.loading
+    private(set) var state = BoulderViewState.loading
     private(set) var data: WallData?
     private(set) var boulder: BouldersDocumentBoulder?
     private(set) var grid: WallPanelGrid?
@@ -29,7 +23,7 @@ final class BoulderViewModel {
 
     func load(from source: (any WallDataSource)?) async {
         guard let source else {
-            state = .failed("Set the address of your Blocwerk instance first.")
+            state = .failed("Sign in to see your walls.")
             return
         }
         do {
