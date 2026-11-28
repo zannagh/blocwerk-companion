@@ -33,6 +33,9 @@ struct APIClient: Sendable {
             throw APIError.rateLimited(retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) })
         }
         guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 400, let message = RefusalMessage.read(from: data) {
+                throw APIError.rejected(message: message)
+            }
             throw APIError.status(http.statusCode)
         }
         return data

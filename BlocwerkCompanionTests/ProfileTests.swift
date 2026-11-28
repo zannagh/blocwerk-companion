@@ -100,6 +100,36 @@ struct ProfileTests {
         #expect(model.errors[.gradeScale] == "Couldn't update your preferred grading system. Please try again.")
     }
 
+    @Test func aRefusalWithItsOwnSentenceIsShownAsItIs() async throws {
+        let sentence = "A display name cannot contain invisible or text-direction characters."
+        let (session, base) = StubURLProtocol.session { request in
+            request.httpMethod == "PATCH"
+                ? (400, Data(#"{"message":"\#(sentence)"}"#.utf8)) : (200, Data(json.utf8))
+        }
+        let service = APIProfileService(client: APIClient(baseURL: base, session: session))
+        let model = ProfileViewModel(service: service)
+        await model.load()
+        await model.setDisplayName("Alex\u{202E}")
+        #expect(model.errors[.displayName] == sentence)
+    }
+
+    @Test func aPhotoTheInstanceRefusesShowsItsSentence() async throws {
+        let (session, base) = StubURLProtocol.session { request in
+            request.httpMethod == "PUT" ? (400, Data(#"{"message":"The body must be the image."}"#.utf8)) : (200, Data(json.utf8))
+        }
+        let service = APIProfileService(client: APIClient(baseURL: base, session: session))
+        let model = ProfileViewModel(service: service)
+        await model.load()
+        await model.setAvatar(Data([1, 2, 3]))
+        #expect(model.errors[.avatar] == "The body must be the image.")
+    }
+
+    @Test func aRefusalWithoutASentenceKeepsTheGenericOne() {
+        #expect(RefusalMessage.read(from: Data()) == nil)
+        #expect(RefusalMessage.read(from: Data(#"{"message":"  "}"#.utf8)) == nil)
+        #expect(RefusalMessage.read(from: Data(#"{"message":"No."}"#.utf8)) == "No.")
+    }
+
     @Test func anInstanceWithoutTheRouteSaysSo() async {
         let (session, base) = StubURLProtocol.session { _ in (404, Data()) }
         let model = ProfileViewModel(service: APIProfileService(client: APIClient(baseURL: base, session: session)))
