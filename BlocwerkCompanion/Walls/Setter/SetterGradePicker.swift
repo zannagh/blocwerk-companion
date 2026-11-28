@@ -5,6 +5,7 @@ import SwiftUI
 struct SetterGradePicker: View {
     @Binding var grade: String?
 
+    @Environment(InstanceStore.self) private var instances
     @State private var usesFont = true
 
     var body: some View {
@@ -28,6 +29,9 @@ struct SetterGradePicker: View {
         .onAppear {
             if let grade {
                 usesFont = GradeScale.fontGrades.contains(grade) || !GradeScale.vGrades.contains(grade)
+            } else if let client = instances.client {
+                // No grade yet: the scale the account prefers, as on the web.
+                usesFont = GradeScalePreference.prefersFont(instance: WallCaches.partition(for: client.baseURL))
             }
         }
     }

@@ -39,6 +39,7 @@ final class ProfileViewModel {
         do {
             let loaded = try await service.profile()
             stored = loaded
+            GradeScalePreference.remember(loaded.gradeScale, instance: service.cacheIdentity)
             state = .loaded(loaded)
             walls = (try? await service.walls()) ?? []
         } catch is CancellationError {
@@ -126,6 +127,9 @@ final class ProfileViewModel {
             return
         } catch {
             errors[field] = failure
+        }
+        if let stored {
+            GradeScalePreference.remember(stored.gradeScale, instance: service.cacheIdentity)
         }
         if waiting == 1, let stored {
             state = .loaded(stored)

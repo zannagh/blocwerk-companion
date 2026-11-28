@@ -43,7 +43,7 @@ struct WallPickerSheet: View {
     @ViewBuilder
     private func list(_ walls: [MeWall]) -> some View {
         if walls.isEmpty {
-            Text("You are not a member of any wall yet.")
+            Text("You're not a member of any wall yet.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
                 .frame(maxWidth: .infinity)
