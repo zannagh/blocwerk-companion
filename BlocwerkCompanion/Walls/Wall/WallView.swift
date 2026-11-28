@@ -61,7 +61,9 @@ struct WallView: View {
             }
         case .boulders:
             BWPage { WallBoulderSection(model: model) }
-        case .activity, .members, .details:
+        case .details:
+            WallDetailsPage(wallId: model.wallId)
+        case .activity, .members:
             WallWebPage(wallId: model.wallId, page: page, memberCount: model.facts.memberCount)
         }
     }
