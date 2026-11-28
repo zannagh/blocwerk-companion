@@ -15,6 +15,7 @@ struct PanelViewer: View {
     var allowsFullScreen = false
     var isFullScreen = false
 
+    @Environment(AppSettings.self) private var settings
     @State private var panel: WallPanel?
     @State private var showsAllHolds = DebugLaunch.showsAllHolds
     @State private var zoom: CGFloat = 1
@@ -79,7 +80,7 @@ struct PanelViewer: View {
                 if let lens = press.lens {
                     PanelLens(
                         image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
-                        bounds: press.bounds)
+                        bounds: press.bounds, dial: settings.lensMagnification)
                 }
             }
             .coordinateSpace(.named(Self.space))
