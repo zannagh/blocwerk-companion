@@ -3,6 +3,7 @@ import SwiftUI
 /// The wall page's boulder list: the heading with its count, the filter card, the rows and the archive.
 struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
+    @Environment(MarkQueue.self) private var queue
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
@@ -16,6 +17,15 @@ struct WallBoulderSection: View {
                 .padding(.horizontal, BWSpace.m)
                 .padding(.vertical, BWSpace.xxs)
                 .background(.bwBgSurfaceAlt, in: .capsule)
+            Spacer(minLength: 0)
+            NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: nil)) {
+                Label("New", systemImage: "plus")
+            }
+            .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            .accessibilityLabel("New boulder")
+        }
+        ForEach(waitingCreates, id: \.id) { draft in
+            PendingBoulderRow(name: draft.name, grade: draft.grade)
         }
         if let data = model.data {
             if !data.visibleBoulders.isEmpty {
@@ -55,5 +65,18 @@ struct WallBoulderSection: View {
             BoulderRow(boulder: boulder, family: model.families[boulder.id], mine: data.mine)
         }
         .buttonStyle(.plain)
+    }
+
+    /// Boulders created on this iPhone that are not in the documents yet: waiting to be sent, or just applied and
+    /// not read back.
+    private var waitingCreates: [BoulderDraft] {
+        let known = Set(model.data?.visibleBoulders.map(\.id) ?? [])
+        let marks = queue.recentlyApplied.map(\.mark) + queue.entries
+        return marks.compactMap { mark in
+            if mark.wallId == model.wallId, case .createBoulder(let draft, _) = mark.action, !known.contains(draft.id) {
+                return draft
+            }
+            return nil
+        }
     }
 }
