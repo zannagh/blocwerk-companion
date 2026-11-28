@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    @Environment(AppSettings.self) private var settings
+    @Environment(InstanceStore.self) private var instances
     @State private var address = InstanceURL.defaultText
 
     private var isValid: Bool {
@@ -16,7 +16,7 @@ struct OnboardingView: View {
             BWCard(title: "Blocwerk instance") {
                 InstanceAddressSection(address: $address)
                 Button("Continue") {
-                    settings.setInstance(address)
+                    Task { await instances.add(address) }
                 }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 .disabled(!isValid)

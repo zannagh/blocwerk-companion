@@ -6,7 +6,8 @@ An iOS companion app for the Blocwerk web app. Used for health data upload and e
 
 First scaffold:
 
-- Onboarding and settings for the Blocwerk instance address. **Sign-in is not built yet.**
+- Onboarding, and a list of Blocwerk instances under *Profile > App settings* (see *Instances*).
+- Sign-in to the instance from *Profile* (see *Signing in*).
 - The web app's look: its colours, type and phone layout (see *Styling*).
 - LiDAR capture: 4K video with per-frame data, depth and the ARKit mesh, exported as one `.bwscan` file.
 - No upload to an instance yet, and no HealthKit.
@@ -22,7 +23,37 @@ The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font Li
 their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.
 The app icon (with its dark and tinted variants) and the logo on the first screen are the web app's
 mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds the launch
-arguments in `DebugLaunch` open a tab, tool or settings directly.
+arguments in `DebugLaunch` open a tab, tool or settings directly, and `-bwAuthStub signedIn|signedOut|confirming|signingIn`
+shows the Profile with a sample account, the sign-in screen or its match code step without Keychain or network.
+
+## Signing in
+
+*Profile > Sign in* first shows a match code (`XXX-XXX`, from the PKCE challenge; the instance's
+consent page shows the same code, so a link someone else started stands out). *Continue* opens the
+instance's `/device-link` page in a browser sheet
+(`ASWebAuthenticationSession`, sharing Safari's cookies). The web app signs you in if needed (any
+provider, two-factor included) and asks to link this iPhone. On *Link* it redirects to
+`blocwerk-companion://auth?code=…&state=…`; the app checks the state and trades the one-time code
+plus its PKCE verifier (S256) at `POST /api/device-link/token` for a personal API key named
+"iPhone: <device name>".
+
+- The key is kept in the Keychain (`AfterFirstUnlockThisDeviceOnly`), one per instance address, and
+  sent as `Authorization: Bearer bwk_…`. Switching instances picks up that instance's key.
+- *Profile* shows the account (`/api/v1/me/account`, avatar from `/api/v1/me/avatar`). *Sign out*
+  revokes the key on the instance (`DELETE /api/v1/me/api-key`) when it can be reached and always
+  deletes it here. The key also shows up under *API keys* on the web and can be revoked there.
+- Any 401 from the instance means the key stopped working: the app forgets it and shows sign-in.
+- Wall scan needs no account. Debug builds also accept `http://localhost` and `http://127.0.0.1` as
+  the instance address, for a server on the same Mac.
+
+## Instances
+
+*Profile > App settings > Blocwerk instances* lists `blocwerk.app` and `experimental.blocwerk.app`
+plus any HTTPS address added by hand. One is active; tapping another switches at once. Each keeps
+its own key and signed-in state. *Remove* (or *Sign out* on a preset) revokes that instance's key
+when it can be reached and deletes it here. `InstanceStore` holds the list (in the app's defaults,
+which also takes over the single address older builds stored); code that talks to the active
+instance reads `InstanceStore.active`, `pageURL(_:)` and `client`.
 
 ## Requirements
 
@@ -40,7 +71,9 @@ scripts/test.sh               # unit tests on a simulator (SIMULATOR="iPhone 17"
 ```
 
 The tests cover depth sampling, the frame queue, the space and length limits, the manifest, depth
-encoding, the video and package writer with its failure cases and the address handling.
+encoding, the video and package writer with its failure cases, the address handling, and sign-in:
+PKCE (the RFC 7636 example), the callback checks, the key store (through an in-memory double of the
+Keychain) and the API client's 401 handling.
 AR sessions do not run in the simulator, so the ARKit and camera code is only checked on a device.
 
 ## Run on a device
