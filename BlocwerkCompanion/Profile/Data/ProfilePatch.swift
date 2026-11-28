@@ -1,0 +1,45 @@
+import Foundation
+
+/// The body of `PATCH /api/v1/me/profile`, as a merge patch: a field that is left out stays as it is, `null` clears
+/// the display name and the home wall.
+struct ProfilePatch: Encodable, Sendable {
+    var displayName = PatchField<String>.absent
+    var homeWall = PatchField<UUID>.absent
+    var gradeScale: String?
+    var notifications: [String: Bool]?
+
+    init(
+        displayName: PatchField<String> = .absent, homeWall: PatchField<UUID> = .absent,
+        gradeScale: String? = nil, notifications: [String: Bool]? = nil
+    ) {
+        self.displayName = displayName
+        self.homeWall = homeWall
+        self.gradeScale = gradeScale
+        self.notifications = notifications
+    }
+
+    private enum Keys: String, CodingKey {
+        case displayName
+        case homeWallId
+        case gradeScale
+        case notifications
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: Keys.self)
+        try Self.encode(displayName, for: .displayName, in: &container)
+        try Self.encode(homeWall, for: .homeWallId, in: &container)
+        try container.encodeIfPresent(gradeScale, forKey: .gradeScale)
+        try container.encodeIfPresent(notifications, forKey: .notifications)
+    }
+
+    private static func encode<Value: Encodable>(
+        _ field: PatchField<Value>, for key: Keys, in container: inout KeyedEncodingContainer<Keys>
+    ) throws {
+        switch field {
+        case .absent: break
+        case .clear: try container.encodeNil(forKey: key)
+        case .set(let value): try container.encode(value, forKey: key)
+        }
+    }
+}
