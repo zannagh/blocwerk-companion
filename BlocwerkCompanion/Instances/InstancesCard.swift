@@ -6,6 +6,7 @@ struct InstancesCard: View {
     @Environment(AuthStore.self) private var auth
     @State private var address = ""
     @State private var isAdding = false
+    @State private var removing: URL?
 
     var body: some View {
         BWCard(title: "Blocwerk instances") {
@@ -16,7 +17,7 @@ struct InstancesCard: View {
                     isSignedIn: isSignedIn(instance),
                     isPreset: instances.isPreset(instance),
                     activate: { Task { await instances.activate(instance) } },
-                    remove: { Task { await instances.remove(instance) } })
+                    remove: { removing = instance })
             }
             if isAdding {
                 InstanceAddressSection(address: $address)
@@ -30,6 +31,9 @@ struct InstancesCard: View {
                 }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
+        }
+        .confirmsUnsentWrites(signingOutOf: $removing) { instance in
+            Task { await instances.remove(instance) }
         }
     }
 
