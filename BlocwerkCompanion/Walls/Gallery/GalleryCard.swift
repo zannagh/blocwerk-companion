@@ -4,8 +4,13 @@ import SwiftUI
 /// Without a gallery document (an instance that has none) the card stays away.
 struct GalleryCard: View {
     let wallId: UUID
+    /// Admins add and delete photos.
+    var isAdmin = false
 
     @Environment(\.wallDataSource) private var source
+    @Environment(UploadCenter.self) private var uploads
+    @Environment(InstanceStore.self) private var instances
+    @State private var notice: String?
     @State private var model = GalleryModel()
     @State private var opened: Int? = DebugLaunch.opensGallery ? 0 : nil
 
@@ -23,9 +28,13 @@ struct GalleryCard: View {
                 EmptyView()
             }
         }
-        .task(id: source?.cacheIdentity) { await model.load(wallId, from: source) }
+        // Reloads when an upload of this iPhone was stored.
+        .task(id: "\(source?.cacheIdentity ?? "")#\(uploads.storedCount)") { await model.load(wallId, from: source) }
+        .bwToast($notice)
         .fullScreenCover(item: Binding(get: { opened.map(OpenedImage.init) }, set: { opened = $0?.index })) { start in
-            GalleryLightbox(wallId: wallId, images: model.images, start: start.index)
+            GalleryLightbox(wallId: wallId, images: model.images, start: start.index, canDelete: isAdmin) { image in
+                await delete(image)
+            }
         }
     }
 
@@ -39,6 +48,16 @@ struct GalleryCard: View {
         .bwCard(padding: BWSpace.xxl)
     }
 
+    private func delete(_ image: GalleryDocumentImage) async {
+        do {
+            try await GalleryWriteServices.current(instances: instances)?.deletePhoto(wallId: wallId, imageId: image.id)
+            opened = nil
+            await model.load(wallId, from: source)
+        } catch {
+            notice = GalleryWriteServices.message(for: error, what: "photo")
+        }
+    }
+
     private var card: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             HStack(alignment: .firstTextBaseline) {
@@ -47,10 +66,14 @@ struct GalleryCard: View {
                     .foregroundStyle(.bwTextHeading)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
+                if isAdmin {
+                    AddPhotoButton(wallId: wallId)
+                }
                 Text(GalleryFormat.countText(model.images.count))
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }
+            UploadListView(wallId: wallId, photosOnly: true)
             if model.images.isEmpty {
                 Text("No images yet.")
                     .bwFont(.small)
