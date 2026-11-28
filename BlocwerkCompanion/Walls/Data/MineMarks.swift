@@ -5,6 +5,8 @@ struct MineMarks: Hashable, Sendable {
     private let ticks: [UUID: MineDocumentTick]
     private let favourites: Set<UUID>
     private let projects: Set<UUID>
+    /// The reader's own ratings, by boulder; nil when the instance does not send them (an older server).
+    private var ratings: [UUID: Int]?
 
     static let none = MineMarks(ticks: [], favourites: [], projects: [])
 
@@ -42,11 +44,25 @@ struct MineMarks: Hashable, Sendable {
                 break
             }
         }
-        return MineMarks(ticks: ticks, favourites: favourites, projects: projects)
+        var marks = MineMarks(ticks: ticks, favourites: favourites, projects: projects)
+        marks.ratings = ratings
+        return marks
     }
 
     init(document: MineDocument) {
         self.init(ticks: document.ticks, favourites: document.favourites, projects: document.projects ?? [])
+        ratings = document.ratings.map { list in
+            Dictionary(list.map { ($0.boulderId, $0.stars) }, uniquingKeysWith: { _, last in last })
+        }
+    }
+
+    /// Whether the instance sent the reader's ratings at all.
+    var knowsRatings: Bool {
+        ratings != nil
+    }
+
+    func rating(for boulderId: UUID) -> Int? {
+        ratings?[boulderId]
     }
 
     var isEmpty: Bool {

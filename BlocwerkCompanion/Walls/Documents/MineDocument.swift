@@ -9,4 +9,6 @@ struct MineDocument: Codable, Hashable, Sendable {
     let ticks: [MineDocumentTick]
     let favourites: [UUID]
     let projects: [UUID]?
+    /// The reader's own star rating per boulder; absent from an older server's document.
+    let ratings: [MineDocumentRating]?
 }

@@ -12,10 +12,10 @@ struct FeedFollowUp: OptionSet, Hashable, Sendable {
     /// Events may be missing: everything.
     static let resync: FeedFollowUp = [.refetchIndex, .refetchMine]
 
-    private static let mineKinds: Set<String> = ["tick.mine", "favorite.changed", "project.changed"]
+    private static let mineKinds: Set<String> = ["tick.mine", "favorite.changed", "project.changed", "rating.mine"]
     private static let resyncKinds: Set<String> = ["resync", "wall.resync", "ticks.resync", "user.resync"]
     /// Kinds that change nothing the wall pages show.
-    private static let ignoredKinds: Set<String> = ["rating.mine", "user.profile", "walls.changed", "access.revoked"]
+    private static let ignoredKinds: Set<String> = ["user.profile", "walls.changed", "access.revoked"]
 
     /// The follow-up of an event kind, as the offline client's store decides it: the mine kinds refetch the marks,
     /// the resync kinds everything, a boulder change both, every other wall kind the index.

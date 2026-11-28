@@ -8,4 +8,12 @@ struct MeWall: Codable, Hashable, Sendable {
     let hasPhoto: Bool
     /// The card photo, read as `/a/{photoSha}/640`.
     let photoSha: String?
+    /// `Admin`, `Moderator` or `Member`; absent from an instance that does not send it yet.
+    var role: String?
+    var isOwner: Bool?
+
+    /// Admins and moderators may see the cross-panel link state.
+    var mayEditHolds: Bool {
+        role == "Admin" || role == "Moderator"
+    }
 }

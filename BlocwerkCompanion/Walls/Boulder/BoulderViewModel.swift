@@ -17,6 +17,8 @@ final class BoulderViewModel {
     private(set) var comments: [CommentsDocumentComment] = []
     /// The reader's own goes on it, newest first (empty where the source cannot list them).
     private(set) var attempts: [AttemptRecord] = []
+    /// Everyone's goes on it, newest first; nil where the instance does not list them.
+    private(set) var log: [BoulderLogEntry]?
 
     init(wallId: UUID, boulderId: UUID) {
         self.wallId = wallId
@@ -29,9 +31,11 @@ final class BoulderViewModel {
             return
         }
         async let mine = myAttempts(from: source)
+        async let everyone = (source as? any BoulderLogSource)?.boulderLog(wallId: wallId, boulderId: boulderId)
         do {
             show(try await source.wall(wallId))
             attempts = await mine
+            log = await everyone
         } catch is CancellationError {
             return
         } catch {
