@@ -130,7 +130,7 @@ enum DebugLaunch {
         #if DEBUG
         let defaults = UserDefaults.standard
         if let id = defaults.string(forKey: "bwOpenActivity").flatMap(UUID.init(uuidString:)) {
-            return [.activity(id)]
+            return [.activity(id, day: nil)]
         }
         switch defaults.string(forKey: "bwOpenTraining") {
         case "hangboard": return [.hangboard]
