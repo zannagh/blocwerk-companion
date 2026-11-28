@@ -48,7 +48,8 @@ final class InstanceStore {
 
     /// A page of the active instance, for example `/walls`.
     func pageURL(_ path: String) -> URL? {
-        active?.appending(path: path)
+        // A `?query` in the path stays a query (appending it as a path would encode the question mark).
+        active.map { APIClient.url(for: path, on: $0) }
     }
 
     func isPreset(_ instance: URL) -> Bool {

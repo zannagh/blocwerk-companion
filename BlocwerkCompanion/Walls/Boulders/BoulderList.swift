@@ -24,8 +24,7 @@ enum BoulderList {
         _ boulder: BouldersDocumentBoulder, mine: MineMarks, filter: BoulderFilter, family: BoulderFamily
     ) -> Bool {
         let members = [boulder.id] + family.variantIds
-        let search = filter.search.trimmingCharacters(in: .whitespaces)
-        if !search.isEmpty, !([boulder.name] + family.variantNames).contains(where: { $0.localizedCaseInsensitiveContains(search) }) {
+        if !BoulderListSearch.matches(boulder, terms: BoulderListSearch.terms(filter.search), variantNames: family.variantNames) {
             return false
         }
         let marks: [(Bool, (UUID) -> Bool)] = [

@@ -88,7 +88,7 @@ struct BoulderView: View {
         if !boulder.isDraft {
             BackdateCard { type, at in
                 enqueue(.logAttempt(type: type, requestId: UUID(), at: at), on: boulder)
-                toast = "\(type.rawValue) logged for \(at.formatted(date: .abbreviated, time: .shortened))"
+                toast = "Logged \(type.rawValue) at \(ActivityFormat.formatted(at, "MMM d, HH:mm"))"
             }
         }
         MarkToggles(

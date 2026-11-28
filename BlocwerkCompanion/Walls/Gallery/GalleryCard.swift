@@ -24,6 +24,12 @@ struct GalleryCard: View {
                 card
             case .failed(let message):
                 failed(message)
+            case .loading:
+                Text("Loading images...")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(BWSpace.xl)
             default:
                 EmptyView()
             }

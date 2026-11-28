@@ -14,7 +14,7 @@ struct BoulderFilterCard: View {
                 .buttonStyle(.plain)
                 .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
             if isOpen {
-                BWInputField(title: "Search...", text: $filter.search)
+                BWInputField(title: "Search name, grade, setter", text: $filter.search)
                     .accessibilityLabel("Search boulders")
                 sortRow
                 GradeRangePicker(min: $filter.gradeMin, max: $filter.gradeMax)

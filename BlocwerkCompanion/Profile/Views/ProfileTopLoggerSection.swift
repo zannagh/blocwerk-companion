@@ -7,7 +7,7 @@ struct ProfileTopLoggerSection: View {
             Text("Import your TopLogger logbook and calibrate its grades on the web. Imported ascents count towards your boulder score.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
-            WebLinkRow(title: "TopLogger import", hint: "Logbook and grade calibration", path: "/profile")
+            WebLinkRow(title: "TopLogger import", hint: "Logbook and grade calibration", path: "/profile?tab=topLogger")
         }
     }
 }
