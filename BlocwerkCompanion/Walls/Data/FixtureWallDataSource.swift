@@ -21,11 +21,6 @@ struct FixtureWallDataSource: DocumentWallDataSource {
         "fixtures"
     }
 
-    /// The captured world is read as its dev owner, an admin of every wall.
-    func facts(_ id: UUID) async -> WallFacts {
-        WallFacts(isAdmin: true)
-    }
-
     /// The captured galleries are empty; the screenshots get a sample made of the captured photos.
     func gallery(_ wallId: UUID) async throws -> GalleryDocument? {
         let stored = try await readGallery(wallId)
