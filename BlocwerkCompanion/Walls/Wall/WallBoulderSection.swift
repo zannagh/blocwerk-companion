@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The wall page's boulder list: the heading with its count, the filter card, the rows and the archive.
+/// The wall page's boulder list, as the web's: the heading with its count, then the browser's cards (All, By Hold
+/// Type, By Style, own lists), and once a card is chosen its bar, the filter card, the rows and the archive.
 struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
     @Environment(MarkQueue.self) private var queue
@@ -31,10 +32,16 @@ struct WallBoulderSection: View {
             PendingBoulderRow(name: draft.name, grade: draft.grade)
         }
         if let data = model.data {
-            if !data.visibleBoulders.isEmpty {
+            if data.visibleBoulders.isEmpty || data.boulders == nil {
+                rows(data)
+            } else if case .list = model.browse {
+                BoulderBrowseBar(browse: $model.browse)
                 BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks)
+                rows(data)
+            } else {
+                BoulderBrowseBar(browse: $model.browse)
+                BoulderBrowserView(browse: $model.browse, counts: model.browseCounts)
             }
-            rows(data)
         }
     }
 
