@@ -32,7 +32,11 @@ struct BoulderView: View {
         .bwTopBar()
         .bwToast($toast)
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
+            let started = Date.now
             await model.load(from: source)
+            if model.state == .loaded, model.data?.savedAt == nil {
+                queue.settled(model.wallId, readStartedAt: started)
+            }
         }
     }
 
@@ -40,7 +44,7 @@ struct BoulderView: View {
     private func loaded(
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, grid: WallPanelGrid
     ) -> some View {
-        let pending = queue.pending(for: boulder.id)
+        let pending = queue.overlay(for: boulder.id)
         let mine = data.mine.applying(pending)
         BoulderHeader(boulder: boulder, mine: mine)
         if let savedAt = data.savedAt {
@@ -74,9 +78,9 @@ struct BoulderView: View {
             setFavourite: { enqueue(.setFavorite($0), on: boulder) })
         BoulderMineCard(boulderId: boulder.id, mine: mine)
         BoulderRatingCard(stats: boulder.stats) {
-            RatingPicker(stars: queue.ratings[boulder.id]) { enqueue(.setRating(stars: $0), on: boulder) }
+            RatingPicker(stars: queue.rating(for: boulder.id)) { enqueue(.setRating(stars: $0), on: boulder) }
         }
-        QueueStatus(waiting: pending.count, failure: queue.failure)
+        QueueStatus(waiting: queue.pending(for: boulder.id).count, failure: queue.failure)
     }
 
     private func enqueue(_ action: MarkAction, on boulder: BouldersDocumentBoulder) {

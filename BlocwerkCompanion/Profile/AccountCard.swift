@@ -7,6 +7,7 @@ struct AccountCard: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @State private var isSigningOut = false
+    @State private var leaving: URL?
 
     var body: some View {
         BWCard(title: "Account") {
@@ -28,10 +29,11 @@ struct AccountCard: View {
             Text("You can also revoke this iPhone's key under API keys on the web.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
-            Button("Sign out", action: signOut)
+            Button("Sign out") { leaving = instances.active }
                 .buttonStyle(BWDangerButtonStyle(fullWidth: true))
                 .disabled(isSigningOut)
         }
+        .confirmsUnsentWrites(signingOutOf: $leaving) { _ in signOut() }
     }
 
     private func signOut() {

@@ -20,6 +20,12 @@ enum MarkQueues {
         return made
     }
 
+    /// How many writes wait for `instance`, loaded or only on disk.
+    static func unsentCount(for instance: URL) -> Int {
+        let partition = WallCaches.partition(for: instance)
+        return queues[partition]?.entries.count ?? MarkQueueFile.unsentCount(partition: partition)
+    }
+
     /// Drops an instance's queue and its file, sent or not.
     static func discard(_ partition: String) {
         queues.removeValue(forKey: partition)?.discard()

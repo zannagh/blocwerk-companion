@@ -39,12 +39,25 @@ struct WallsTab: View {
             path = []
             live = WallLiveCenter()
         }
+        .onChange(of: reader, initial: true) {
+            if let source {
+                markQueue(for: source).reader = reader
+            }
+        }
         .onChange(of: phase) {
             if phase == .active, let source {
                 markQueue(for: source).flush()
             }
         }
         .onChange(of: auth.state.isSignedIn) { path = [] }
+    }
+
+    /// The signed-in account, whose writes the queue sends.
+    private var reader: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
     }
 
     /// The mark queue of the source's instance; a write it applied reloads its wall.
