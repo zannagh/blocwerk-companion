@@ -5,9 +5,6 @@ import Foundation
 struct ShaFileStore: Sendable {
     let folder: URL
 
-    static let documents = ShaFileStore(name: "wall-documents")
-    static let images = ShaFileStore(name: "wall-images")
-
     init(folder: URL) {
         self.folder = folder
     }
@@ -24,6 +21,10 @@ struct ShaFileStore: Sendable {
     func save(_ data: Data, for key: String) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: url(for: key), options: .atomic)
+    }
+
+    func removeAll() {
+        try? FileManager.default.removeItem(at: folder)
     }
 
     private func url(for key: String) -> URL {

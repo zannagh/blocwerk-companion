@@ -5,6 +5,10 @@ import Foundation
 struct FixtureWallDataSource: DocumentWallDataSource {
     var bundle: Bundle = .main
 
+    var cacheIdentity: String {
+        "fixtures"
+    }
+
     func fetch(_ path: String) async throws -> Data? {
         guard let name = Self.fileName(for: path), let url = bundle.url(forResource: name, withExtension: nil) else {
             return nil
