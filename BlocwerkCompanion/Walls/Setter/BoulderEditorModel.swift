@@ -18,6 +18,12 @@ final class BoulderEditorModel {
     private(set) var isEditingDraft = false
     /// Holds of the revised boulder the wall no longer has (they cannot be kept).
     private(set) var missingHolds = 0
+    /// The revise pre-selection's guesses still to confirm, how many there were, and its notes; nil `prefill`
+    /// counts mean the documents' own pre-selection (an older instance, or the lineage could not be read).
+    var guessed: Set<UUID> = []
+    var guessedAtLoad = 0
+    var splitCount = 0
+    var unmappedCount: Int?
     /// A revise's boulder as it loaded, so the save sends only what changed; nil for a historic boulder, whose
     /// remap onto the current wall sends everything.
     private(set) var original: BoulderDraft?
@@ -133,12 +139,20 @@ final class BoulderEditorModel {
         seenPanels.insert(panel)
     }
 
+    /// Picking a role confirms a guessed hold, as on the web.
     func choose(_ quadrant: HoldQuadrant, for holdId: UUID) {
         picks[holdId] = quadrant.role
+        guessed.remove(holdId)
     }
 
     func remove(_ holdId: UUID) {
         picks[holdId] = nil
+        guessed.remove(holdId)
+    }
+
+    /// Replaces the picks (the lineage pre-selection).
+    func setPicks(_ picks: [UUID: HoldRole]) {
+        self.picks = picks
     }
 
     func shuffleName() {
@@ -169,7 +183,8 @@ final class BoulderEditorModel {
             holds: picks.map { DraftHold(holdId: $0.key, type: $0.value.kind, usage: $0.value.usage) }
                 .sorted { $0.holdId.uuidString < $1.holdId.uuidString },
             variantOf: variantOf,
-            setters: setterList)
+            setters: setterList,
+            confirmsHolds: guessed.count != guessedAtLoad ? true : nil)
     }
 
     /// The form's fields as loaded, with every hold the boulder has (one the wall lost counts as removed).
