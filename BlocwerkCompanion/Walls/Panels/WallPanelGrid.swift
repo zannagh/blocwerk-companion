@@ -57,6 +57,15 @@ struct WallPanelGrid: Hashable, Sendable {
         })
     }
 
+    /// The holds a setter can pick on a panel: that panel's (not the ones kept unconfirmed from an earlier
+    /// generation, unless the boulder uses them) and, on the centre panel, those of no panel.
+    func pickable(on panel: WallPanel, keeping used: Set<UUID> = []) -> [HoldsDocumentHold] {
+        let isCentre = panel.id != nil && centre?.id == panel.id
+        return Self.ordered(holds.filter { hold in
+            (hold.panelId == panel.id || (isCentre && hold.panelId == nil)) && (!hold.kept || used.contains(hold.id))
+        })
+    }
+
     /// The photo next to `panel` on the grid, or nil.
     func neighbour(of panel: WallPanel, dCol: Int, dRow: Int) -> WallPanel? {
         guard panel.id != nil else {

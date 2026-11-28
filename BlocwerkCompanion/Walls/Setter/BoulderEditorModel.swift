@@ -1,0 +1,166 @@
+import Foundation
+import Observation
+
+/// The setter form, as the web's create, add-variant and revise pages: name, grade, the picked holds and their
+/// roles, the rules and the styles. Saving builds a `BoulderDraft` for the queue.
+@MainActor
+@Observable
+final class BoulderEditorModel {
+    let wallId: UUID
+    let mode: BoulderEditorMode
+    private(set) var state = BoulderEditorState.loading
+    private(set) var data: WallData?
+    private(set) var grid: WallPanelGrid?
+    private(set) var start: WallPanel?
+    /// The boulder a variant starts from, by name (the variant notice).
+    private(set) var variantOrigin: String?
+    /// The boulder being revised is a draft ("Edit Draft").
+    private(set) var isEditingDraft = false
+    /// Holds of the revised boulder the wall no longer has (they cannot be kept).
+    private(set) var missingHolds = 0
+
+    var name = ""
+    var grade: String?
+    var kickboardFootholdsOn = true
+    var handsFollowFeet = true
+    var footColorOnly: String?
+    var noMatch = false
+    var customRule = ""
+    var styles = 0
+    /// The picked holds and their roles.
+    private(set) var picks: [UUID: HoldRole] = [:]
+    private let boulderId: UUID
+
+    static let customRuleLimit = 200
+
+    init(wallId: UUID, mode: BoulderEditorMode) {
+        self.wallId = wallId
+        self.mode = mode
+        if case .revise(let id) = mode {
+            boulderId = id
+        } else {
+            boulderId = UUID()
+        }
+    }
+
+    var title: String {
+        switch mode {
+        case .create(nil): "Create Boulder"
+        case .create: "Add Variant"
+        case .revise: isEditingDraft ? "Edit Draft" : "Revise Boulder"
+        }
+    }
+
+    var isRevise: Bool {
+        if case .revise = mode {
+            return true
+        }
+        return false
+    }
+
+    var canSaveDraft: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    var canPublish: Bool {
+        canSaveDraft && !picks.isEmpty
+    }
+
+    func load(from source: (any WallDataSource)?) async {
+        guard let source else {
+            state = .failed("Sign in to set boulders.")
+            return
+        }
+        do {
+            prepare(with: try await source.wall(wallId))
+        } catch is CancellationError {
+            return
+        } catch {
+            state = .failed(WallListModel.message(for: error))
+        }
+    }
+
+    /// Fills the form from the wall: a new name, or the variant's origin, or the boulder being revised.
+    func prepare(with wall: WallData) {
+        data = wall
+        let grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)
+        self.grid = grid
+        state = .ready
+        switch mode {
+        case .create(nil):
+            name = BoulderNames.generate(taken: takenNames)
+        case .create(let originId?):
+            guard let origin = wall.visibleBoulders.first(where: { $0.id == originId && !$0.isDraft }) else {
+                name = BoulderNames.generate(taken: takenNames)
+                break
+            }
+            variantOrigin = origin.name
+            fill(from: origin, holds: wall.holds)
+            name = BoulderNames.variant(of: origin.name, taken: takenNames)
+        case .revise(let id):
+            guard let boulder = wall.visibleBoulders.first(where: { $0.id == id }) else {
+                state = .failed("This boulder is not on the wall, or not for you to change.")
+                return
+            }
+            isEditingDraft = boulder.isDraft
+            fill(from: boulder, holds: wall.holds)
+            name = boulder.name
+        }
+        start = grid.start(for: Set(picks.keys))
+    }
+
+    func choose(_ quadrant: HoldQuadrant, for holdId: UUID) {
+        picks[holdId] = quadrant.role
+    }
+
+    func remove(_ holdId: UUID) {
+        picks[holdId] = nil
+    }
+
+    func shuffleName() {
+        name = BoulderNames.generate(taken: takenNames)
+    }
+
+    /// The names the wall's other boulders have, which a suggestion must avoid.
+    var takenNames: [String] {
+        (data?.visibleBoulders ?? []).filter { $0.id != boulderId }.map(\.name)
+    }
+
+    /// How many holds of a paint colour the wall has (the foot-colour swatches).
+    func holdCount(colour key: String) -> Int {
+        data?.holds?.holds.count { $0.color == key && !$0.kept } ?? 0
+    }
+
+    func draft(isDraft: Bool) -> BoulderDraft {
+        let rule = customRule.trimmingCharacters(in: .whitespacesAndNewlines)
+        var variantOf: UUID?
+        if case .create(let origin) = mode, variantOrigin != nil {
+            variantOf = origin
+        }
+        return BoulderDraft(
+            id: boulderId, name: name.trimmingCharacters(in: .whitespaces), grade: grade, isDraft: isDraft,
+            kickboardFootholdsOn: kickboardFootholdsOn, handsFollowFeet: handsFollowFeet,
+            footColorOnly: footColorOnly, noMatch: noMatch, customRule: rule.isEmpty ? nil : String(rule.prefix(Self.customRuleLimit)),
+            styles: styles,
+            holds: picks.map { DraftHold(holdId: $0.key, type: $0.value.kind, usage: $0.value.usage) }
+                .sorted { $0.holdId.uuidString < $1.holdId.uuidString },
+            variantOf: variantOf)
+    }
+
+    private func fill(from boulder: BouldersDocumentBoulder, holds: HoldsDocument?) {
+        grade = boulder.grade
+        kickboardFootholdsOn = boulder.kickboardFootholdsOn
+        handsFollowFeet = boulder.handsFollowFeet
+        footColorOnly = boulder.footColorOnly
+        noMatch = boulder.noMatch
+        customRule = boulder.customRule ?? ""
+        styles = BoulderStyleFlags.value(of: boulder.styles ?? [])
+        let onWall = Set(holds?.holds.map(\.id) ?? [])
+        var picks: [UUID: HoldRole] = [:]
+        for hold in boulder.holds where onWall.contains(hold.holdId) {
+            picks[hold.holdId] = HoldRole(hold)
+        }
+        self.picks = picks
+        missingHolds = Set(boulder.holds.map(\.holdId)).subtracting(onWall).count
+    }
+}

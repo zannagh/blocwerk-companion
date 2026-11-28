@@ -12,6 +12,10 @@ struct WallRouteScreen: View {
             BoulderView(wallId: wallId, boulderId: boulderId)
         case .member(let userId):
             MemberProfileView(userId: userId)
+        case .newBoulder(let wallId, let origin):
+            BoulderEditorView(wallId: wallId, mode: .create(variantOf: origin))
+        case .editBoulder(let wallId, let boulderId):
+            BoulderEditorView(wallId: wallId, mode: .revise(boulderId))
         }
     }
 }

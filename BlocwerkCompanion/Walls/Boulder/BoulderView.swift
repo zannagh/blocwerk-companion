@@ -48,7 +48,7 @@ struct BoulderView: View {
     ) -> some View {
         let pending = queue.overlay(for: boulder.id)
         let mine = data.mine.applying(pending)
-        BoulderHeader(boulder: boulder, mine: mine)
+        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId)
         if let savedAt = data.savedAt {
             OfflineNotice(savedAt: savedAt)
         }
@@ -62,6 +62,12 @@ struct BoulderView: View {
             post: boulder.isDraft ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) },
             readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) })
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
+        if !boulder.isDraft {
+            NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: boulder.id)) {
+                Label("Add Variant", systemImage: "plus.square.on.square")
+            }
+            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        }
         BoulderTagsCard(boulder: boulder)
         BoulderHistory(entries: history(of: boulder)) { entry in
             deleteGo(entry, on: boulder)
