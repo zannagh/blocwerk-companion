@@ -1,0 +1,53 @@
+import Foundation
+
+/// Sends mark writes with the device key through the instance's API client session. A 401 signs out through the
+/// client; a refusal's `{ message, permanent }` decides whether the queue drops the write or keeps it.
+struct HTTPMarkWriter: MarkWriter {
+    let client: APIClient
+
+    func send(_ mark: QueuedMark) async -> MarkOutcome {
+        let built = MarkRequest(mark)
+        var request = URLRequest(url: client.baseURL.appending(path: built.path))
+        request.httpMethod = built.method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body = built.body {
+            request.httpBody = try? JSONEncoder().encode(body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        do {
+            let authorized = try await client.authorizer.authorize(request)
+            let (data, response) = try await client.session.data(for: authorized, delegate: SameOriginRedirects())
+            guard let http = response as? HTTPURLResponse else {
+                return .retry
+            }
+            if http.statusCode == 401 {
+                await client.onUnauthorized()
+                return .signedOut
+            }
+            return Self.outcome(status: http.statusCode, body: data)
+        } catch {
+            return .retry
+        }
+    }
+
+    /// 2xx applied; a refusal permanent when it says so (or, for the attempt routes, any 400/403/404); else retry.
+    static func outcome(status: Int, body: Data) -> MarkOutcome {
+        if (200..<300).contains(status) {
+            return .applied
+        }
+        let refusal = try? JSONDecoder().decode(MarkRefusal.self, from: body)
+        let permanent = refusal?.permanent ?? [400, 403, 404].contains(status)
+        guard permanent else {
+            return .retry
+        }
+        return .permanent(refusal?.message ?? Self.message(for: status))
+    }
+
+    private static func message(for status: Int) -> String {
+        switch status {
+        case 403: "You can't do this on this boulder."
+        case 404: "This boulder is not there any more."
+        default: "The instance refused this change."
+        }
+    }
+}
