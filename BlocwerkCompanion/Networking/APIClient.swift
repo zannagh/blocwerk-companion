@@ -22,7 +22,7 @@ struct APIClient: Sendable {
 
     @discardableResult
     func send(_ path: String, method: String, body: Data? = nil) async throws -> Data {
-        var request = URLRequest(url: baseURL.appending(path: path))
+        var request = URLRequest(url: Self.url(for: path, on: baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
@@ -41,5 +41,16 @@ struct APIClient: Sendable {
             throw APIError.status(http.statusCode)
         }
         return data
+    }
+
+    /// `path` with an optional `?query`: the path is appended to the base, the query is kept as a query.
+    static func url(for path: String, on baseURL: URL) -> URL {
+        let parts = path.split(separator: "?", maxSplits: 1).map(String.init)
+        let url = baseURL.appending(path: parts[0])
+        guard parts.count == 2, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return url
+        }
+        components.percentEncodedQuery = parts[1]
+        return components.url ?? url
     }
 }
