@@ -5,11 +5,16 @@ struct WallRouteScreen: View {
     let route: WallRoute
 
     var body: some View {
-        // The wall and boulder pages are on the web until their native views land.
-        BWPage {
-            BWBackTitle(title: "Wall")
-            WebPageCard(path: route.webPath)
+        switch route {
+        case .wall(let wallId):
+            WallView(wallId: wallId)
+        case .boulder:
+            // The boulder page is on the web until its native view lands.
+            BWPage {
+                BWBackTitle(title: "Boulder")
+                WebPageCard(path: route.webPath)
+            }
+            .bwTopBar()
         }
-        .bwTopBar()
     }
 }

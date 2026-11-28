@@ -1,0 +1,17 @@
+import SwiftUI
+
+/// A boulder's grade: an accent pill on a row, a rounded badge by a title.
+struct BWGradePill: View {
+    let grade: String
+    var isBadge = false
+
+    var body: some View {
+        Text(grade)
+            .bwFont(isBadge ? .sectionTitle : .gradePill)
+            .foregroundStyle(.bwOnAccent)
+            .padding(.vertical, BWSpace.xs)
+            .padding(.horizontal, isBadge ? BWSpace.l : BWSpace.xl)
+            .background(.bwAccent, in: isBadge ? AnyShape(.rect(cornerRadius: BWRadius.sm)) : AnyShape(.capsule))
+            .accessibilityLabel("Grade \(grade)")
+    }
+}

@@ -15,6 +15,7 @@ struct WallPhoto<Content: View>: View {
 
     var body: some View {
         Group {
+            // A sharper rendition replaces the shown one only once it has loaded.
             if let loaded, loaded.sha == sha {
                 content(loaded.image)
             } else if failed || !WallPaths.isSha(sha) {
@@ -27,7 +28,7 @@ struct WallPhoto<Content: View>: View {
                 Rectangle().fill(.bwBgSurfaceAlt)
             }
         }
-        .task(id: sha) {
+        .task(id: "\(sha ?? "")\(widths)") {
             failed = false
             guard let sha, let source, WallPaths.isSha(sha) else {
                 return

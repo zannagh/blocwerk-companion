@@ -8,6 +8,8 @@ struct WallData: Hashable, Sendable {
     let boulders: BouldersDocument?
     let comments: CommentsDocument?
     let mine: MineMarks
+    /// Whether the reader's marks could be read (a signed-in reader); the "by me" filters need them.
+    var hasMarks = false
 
     var visibleBoulders: [BouldersDocumentBoulder] {
         boulders?.boulders ?? []
