@@ -2,10 +2,12 @@ import SwiftUI
 
 @main
 struct BlocwerkCompanionApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var settings = AppSettings()
     @State private var instances = InstanceStore()
     @State private var capture = CaptureController()
     @State private var joinWall = JoinWallModel()
+    @State private var uploads = UploadCenter(seed: DebugLaunch.uploadSamples)
 
     var body: some Scene {
         WindowGroup {
@@ -15,6 +17,7 @@ struct BlocwerkCompanionApp: App {
                 .environment(instances.auth)
                 .environment(capture)
                 .environment(joinWall)
+                .environment(uploads)
         }
     }
 }

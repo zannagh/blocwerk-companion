@@ -4,6 +4,7 @@ struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(InstanceStore.self) private var instances
     @Environment(JoinWallModel.self) private var joinWall
+    @Environment(UploadCenter.self) private var uploads
     @Environment(AuthStore.self) private var auth
 
     var body: some View {
@@ -26,6 +27,10 @@ struct RootView: View {
                 instances.auth.useStub(stub, instance: instances.active)
             } else {
                 await instances.start()
+            }
+            // A background upload that ended while the app was away, or was cut short, is settled now.
+            if DebugLaunch.uploadSamples.isEmpty {
+                await uploads.reconcile()
             }
         }
     }

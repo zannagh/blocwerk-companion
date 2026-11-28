@@ -9,6 +9,7 @@ import Foundation
 /// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 /// Profile: `-bwProfileFixtures YES`, `-bwProfileSection app|account|topLogger`, `-bwExpandNotifications YES`.
+/// Uploads: `-bwUploadSample YES`.
 /// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`.
 enum DebugLaunch {
     static var tab: AppTab? {
@@ -226,6 +227,36 @@ enum DebugLaunch {
         UserDefaults.standard.bool(forKey: "bwOpenGallery")
         #else
         false
+        #endif
+    }
+
+    // MARK: Uploads
+
+    /// `-bwUploadSample YES`: a clip on its way, a refused one and a photo that was stored, on the fixtures' wall and
+    /// boulder (nothing is sent).
+    static var uploadSamples: [UploadJob] {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "bwUploadSample"),
+              let wall = UUID(uuidString: "5c97d764-de30-4729-876a-057113711c6a"),
+              let boulder = UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")
+        else {
+            return []
+        }
+        func job(_ target: UploadTarget, _ title: String, bytes: Int64, state: UploadState, progress: Double = 0) -> UploadJob {
+            UploadJob(
+                id: UUID(), target: target, instance: "fixtures", title: title, bodyFile: URL(filePath: "/dev/null"),
+                boundary: "b", byteCount: bytes, state: state, progress: progress, createdAt: .now)
+        }
+        return [
+            job(.betaVideo(wallId: wall, boulderId: boulder), "IMG_2041.MOV", bytes: 412_000_000, state: .uploading, progress: 0.42),
+            job(
+                .betaVideo(wallId: wall, boulderId: boulder), "IMG_2040.MOV", bytes: 906_000_000,
+                state: .failed(message: "Beta video quota reached: 9.9 GB of 10 GB used in the last 30 days.", permanent: true)),
+            job(.wallPhoto(wallId: wall), "Photo", bytes: 3_200_000, state: .uploading, progress: 0.7),
+            job(.wallPhoto(wallId: wall), "Photo", bytes: 5_400_000, state: .failed(message: "Only the wall's admins can add photos.", permanent: true)),
+        ]
+        #else
+        []
         #endif
     }
 }
