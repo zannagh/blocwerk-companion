@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One go: its type as a coloured tag, "You", when, and × to delete it.
+/// One go: its type as a coloured tag, who, when, and × to delete one's own.
 struct HistoryRow: View {
     let entry: HistoryEntry
     let delete: () -> Void
@@ -14,7 +14,7 @@ struct HistoryRow: View {
                 .padding(.horizontal, BWSpace.s)
                 .background(colour.opacity(0.12), in: .rect(cornerRadius: 4))
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
-                Text("You").bwFont(.secondary).foregroundStyle(.bwText)
+                Text(entry.who).bwFont(.secondary).foregroundStyle(.bwText)
                 if entry.isWaiting {
                     Text("Waiting to sync").bwFont(.caption).foregroundStyle(.bwTextSecondary)
                 }
