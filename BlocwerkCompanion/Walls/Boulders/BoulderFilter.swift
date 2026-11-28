@@ -11,6 +11,10 @@ struct BoulderFilter: Hashable, Sendable {
     var done = false
     var notDone = false
     var favourites = false
+    /// The web's filters from `boulder-meta`, offered once it was read.
+    var createdByMe = false
+    var hasBetaVideo = false
+    var needsReview = false
     /// The browser's choice (a style, a hold type, an own list); not counted as a filter, it has its own bar.
     var scope = BoulderScope.all
 
@@ -19,7 +23,7 @@ struct BoulderFilter: Hashable, Sendable {
         [
             !search.trimmingCharacters(in: .whitespaces).isEmpty,
             gradeMin != nil || gradeMax != nil,
-            attempted, done, notDone, favourites,
+            attempted, done, notDone, favourites, createdByMe, hasBetaVideo, needsReview,
         ].count { $0 }
     }
 }

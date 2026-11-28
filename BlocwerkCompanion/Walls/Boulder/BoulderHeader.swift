@@ -5,6 +5,9 @@ struct BoulderHeader: View {
     let boulder: BouldersDocumentBoulder
     let mine: MineMarks
     let wallId: UUID
+    /// The instance's rule for the pencil (`boulder-meta`'s `canEdit`: creator, setter or wall admin); nil when it
+    /// did not say, and the pencil shows as before (a refused save comes back on the page).
+    var canEdit: Bool?
 
     @Environment(\.dismiss) private var dismiss
 
@@ -23,11 +26,13 @@ struct BoulderHeader: View {
                 }
                 BoulderMarkIcon(boulderId: boulder.id, mine: mine)
                 Spacer(minLength: 0)
-                NavigationLink(value: WallRoute.editBoulder(wallId: wallId, boulderId: boulder.id)) {
-                    Image(systemName: "square.and.pencil")
+                if canEdit != false {
+                    NavigationLink(value: WallRoute.editBoulder(wallId: wallId, boulderId: boulder.id)) {
+                        Image(systemName: "square.and.pencil")
+                    }
+                    .buttonStyle(.bwIcon)
+                    .accessibilityLabel(boulder.isDraft ? "Edit draft" : "Revise boulder")
                 }
-                .buttonStyle(.bwIcon)
-                .accessibilityLabel(boulder.isDraft ? "Edit draft" : "Revise boulder")
             }
             HStack(spacing: BWSpace.s) {
                 if boulder.isDraft {
