@@ -5,7 +5,8 @@ import Foundation
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
 /// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES`, `-bwQueueSample YES` (writes waiting for the opened boulder),
-/// `-bwScrollToBottom YES` (the boulder page opens at its end),
+/// `-bwScrollToBottom YES` (the boulder page opens at its end), `-bwOpenSetter new|variant|revise` (on the opened
+/// wall, the variant and revise of the opened boulder), `-bwSetterTapFirst YES` (the role menu on a hold),
 /// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 /// Profile: `-bwProfileFixtures YES`, `-bwProfileSection app|account|topLogger`, `-bwExpandNotifications YES`.
@@ -66,10 +67,19 @@ enum DebugLaunch {
         guard let wall = defaults.string(forKey: "bwOpenWall").flatMap(UUID.init(uuidString:)) else {
             return []
         }
-        guard let boulder = defaults.string(forKey: "bwOpenBoulder").flatMap(UUID.init(uuidString:)) else {
+        let boulder = defaults.string(forKey: "bwOpenBoulder").flatMap(UUID.init(uuidString:))
+        switch (defaults.string(forKey: "bwOpenSetter"), boulder) {
+        case ("new", _):
+            return [.wall(wall), .newBoulder(wallId: wall, variantOf: nil)]
+        case ("variant", let boulder?):
+            return [.wall(wall), .boulder(wallId: wall, boulderId: boulder), .newBoulder(wallId: wall, variantOf: boulder)]
+        case ("revise", let boulder?):
+            return [.wall(wall), .boulder(wallId: wall, boulderId: boulder), .editBoulder(wallId: wall, boulderId: boulder)]
+        case (_, let boulder?):
+            return [.wall(wall), .boulder(wallId: wall, boulderId: boulder)]
+        default:
             return [.wall(wall)]
         }
-        return [.wall(wall), .boulder(wallId: wall, boulderId: boulder)]
         #else
         []
         #endif
@@ -224,6 +234,14 @@ enum DebugLaunch {
     static var opensGallery: Bool {
         #if DEBUG
         UserDefaults.standard.bool(forKey: "bwOpenGallery")
+        #else
+        false
+        #endif
+    }
+
+    static var setterTapsFirst: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwSetterTapFirst")
         #else
         false
         #endif
