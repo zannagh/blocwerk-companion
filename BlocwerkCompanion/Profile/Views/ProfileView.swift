@@ -24,6 +24,7 @@ struct ProfileView: View {
                 }
             }
             .bwTopBar()
+            .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showsSettings) {
                 SettingsView()
