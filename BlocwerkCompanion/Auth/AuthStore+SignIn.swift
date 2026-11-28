@@ -1,14 +1,33 @@
 import Foundation
 
 extension AuthStore {
-    /// Runs the device link: consent page in the browser, then the code for a key.
-    func signIn() async {
+    /// First step of signing in: makes the link and shows its match code. The browser sheet
+    /// covers the app, so the code has to be seen before it opens.
+    func prepareSignIn() {
         guard let instance, state == .signedOut else {
             return
         }
         notice = nil
+        pendingLink = DeviceLink(instance: instance, device: DeviceName.current)
+        state = .confirming
+    }
+
+    func cancelSignIn() {
+        guard state == .confirming else {
+            return
+        }
+        pendingLink = nil
+        state = .signedOut
+    }
+
+    /// Runs the prepared device link: consent page in the browser, then the code for a key.
+    func signIn() async {
+        guard state == .confirming, let link = pendingLink else {
+            return
+        }
+        let instance = link.instance
         state = .signingIn
-        let link = DeviceLink(instance: instance, device: DeviceName.current)
+        defer { pendingLink = nil }
         do {
             let callback = try await authenticator.authenticate(link.pageURL, callbackScheme: DeviceLink.callbackScheme)
             let code = try link.code(from: callback)

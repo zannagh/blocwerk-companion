@@ -18,6 +18,11 @@ struct DeviceLink: Sendable {
         self.pkce = pkce
     }
 
+    /// The code the consent page shows too; see `MatchCode`.
+    var matchCode: String {
+        MatchCode.code(for: pkce.challenge)
+    }
+
     /// `/device-link?state&code_challenge&code_challenge_method=S256&device&redirect_uri`.
     var pageURL: URL {
         var parts = URLComponents(url: instance.appending(path: "device-link"), resolvingAgainstBaseURL: false)
