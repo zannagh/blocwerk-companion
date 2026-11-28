@@ -5,7 +5,7 @@ import SwiftUI
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
-    @State private var path: [WallRoute] = DebugLaunch.wallRoutes
+    @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
 
     var body: some View {
         Group {
