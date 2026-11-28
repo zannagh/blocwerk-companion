@@ -7,7 +7,7 @@ enum BoulderHoldColors {
     static let normal: UInt32 = 0x2196F3
     static let foot: UInt32 = 0xFF9800
 
-    static func stroke(_ kind: HoldRole.Kind) -> UInt32 {
+    static func stroke(_ kind: HoldKind) -> UInt32 {
         switch kind {
         case .start: start
         case .top: top

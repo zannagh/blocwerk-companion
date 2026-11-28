@@ -3,19 +3,14 @@ import Foundation
 /// The wall view's boulder list by the web app's rules: filter, sort, historic boulders sunk to the bottom of the
 /// active list, the archive apart, a variant listed under its parent.
 enum BoulderList {
-    struct Result: Hashable, Sendable {
-        let active: [BouldersDocumentBoulder]
-        let archived: [BouldersDocumentBoulder]
-    }
-
     static func apply(
         _ boulders: [BouldersDocumentBoulder], mine: MineMarks, filter: BoulderFilter,
         families: [UUID: BoulderFamily]
-    ) -> Result {
+    ) -> BoulderListResult {
         let listed = boulders.filter { families[$0.id] != nil }
         let shown = listed.filter { matches($0, mine: mine, filter: filter, family: families[$0.id]!) }
         let active = sorted(shown.filter { !$0.isArchived }, mine: mine, sort: filter.sort, families: families)
-        return Result(
+        return BoulderListResult(
             active: active.filter { !$0.isHistoric } + active.filter(\.isHistoric),
             archived: sorted(shown.filter(\.isArchived), mine: mine, sort: filter.sort, families: families))
     }

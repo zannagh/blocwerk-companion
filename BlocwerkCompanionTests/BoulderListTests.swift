@@ -18,7 +18,7 @@ struct BoulderListTests {
     }
 
     private static func apply(_ boulders: [BouldersDocumentBoulder], _ filter: BoulderFilter = .init(),
-                              mine: MineMarks = .none) -> BoulderList.Result {
+                              mine: MineMarks = .none) -> BoulderListResult {
         BoulderList.apply(boulders, mine: mine, filter: filter, families: BoulderFamilies.rows(boulders))
     }
 
