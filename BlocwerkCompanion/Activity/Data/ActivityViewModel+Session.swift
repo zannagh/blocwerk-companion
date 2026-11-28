@@ -9,7 +9,8 @@ extension ActivityViewModel {
 
     func startSession(on wall: MeWall) async {
         do {
-            _ = try await service.startSession(wallId: wall.id)
+            _ = try await service.startSession(wallId: wall.id, clientRequestId: startRequestId)
+            startRequestId = UUID()
             await load()
         } catch {
             notice = ActivityError.message(for: error, doing: "start the session")

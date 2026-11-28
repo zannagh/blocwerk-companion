@@ -10,7 +10,9 @@ struct ProfileIdentityCard: View {
 
     var body: some View {
         VStack(spacing: BWSpace.m) {
-            AccountAvatar(account: avatarAccount, size: 72)
+            AccountAvatar(account: avatarAccount, size: 72, revision: model.avatarRevision)
+            AvatarControls(hasPhoto: profile.avatarUrl != nil, model: model)
+            FieldError(text: model.errors[.avatar])
             Text(profile.name)
                 .bwFont(.pageTitle)
                 .foregroundStyle(.bwTextHeading)

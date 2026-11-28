@@ -62,12 +62,25 @@ struct ActivityViewModelTests {
         #expect(summary.durationMinutes == nil)
     }
 
-    @Test func aDayBeforeTheWindowIsOlderNotEmpty() async throws {
-        let model = model()
+    @Test func withoutTheDayRouteAnOlderDayIsOlderNotEmpty() async throws {
+        let model = ActivityViewModel(service: NoDayRouteService(now: now), today: CalendarDay.today(now: now))
         await model.load()
         let old = CalendarDay.today(now: now).adding(days: -400)
         await model.select(day: old)
         #expect(model.dayCard == .older(old))
+    }
+
+    @Test func theDayRouteAnswersAnyDay() async throws {
+        let model = model()
+        await model.load()
+        let old = CalendarDay.today(now: now).adding(days: -400)
+        await model.select(day: old)
+        guard case .summary(let summary) = model.dayCard else {
+            Issue.record("no summary")
+            return
+        }
+        #expect(summary.day == old)
+        #expect(summary.isEmpty)
     }
 
     @Test func aFailedDayIsAnErrorNotNoActivity() async throws {
@@ -162,6 +175,25 @@ private final class SlowFirstDetailService: ActivityService, @unchecked Sendable
         }
         return try await base.activity(id)
     }
+    func grid() async throws -> [DayActivity] { try await base.grid() }
+    func activeSession() async throws -> ClimbingSession? { nil }
+    func startSession(wallId: UUID) async throws -> ClimbingSession { throw URLError(.badURL) }
+    func endSession() async throws {}
+    func walls() async throws -> [MeWall] { [] }
+    func saveHangboard(_ request: SaveHangboardRequest) async throws {}
+    func savePullups(_ request: SavePullupRequest) async throws {}
+    func deleteHangboard(_ id: UUID) async throws {}
+    func deletePullups(_ id: UUID) async throws {}
+}
+
+/// An instance without `GET /api/v1/me/days/{date}`: the day is joined from the activities, or "older".
+private struct NoDayRouteService: ActivityService {
+    var now: Date
+    private var base: FixtureActivityService { FixtureActivityService(now: now) }
+    var cacheIdentity: String { "no-day-route" }
+    func progression() async throws -> Progression { try await base.progression() }
+    func activities() async throws -> [ActivitySummary] { try await base.activities() }
+    func activity(_ id: UUID) async throws -> ActivityDetail? { try await base.activity(id) }
     func grid() async throws -> [DayActivity] { try await base.grid() }
     func activeSession() async throws -> ClimbingSession? { nil }
     func startSession(wallId: UUID) async throws -> ClimbingSession { throw URLError(.badURL) }

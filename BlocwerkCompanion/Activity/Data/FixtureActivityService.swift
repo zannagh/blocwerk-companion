@@ -25,15 +25,40 @@ struct FixtureActivityService: ActivityService {
 
     func activeSession() async throws -> ClimbingSession? {
         hasActiveSession
-            ? ClimbingSession(id: ActivityFixtures.sessionId, wallId: ActivityFixtures.wallId, startedAt: now.addingTimeInterval(-2_400), endedAt: nil)
+            ? ClimbingSession(id: ActivityFixtures.sessionId, wallId: ActivityFixtures.wallId, startedAt: now.addingTimeInterval(-2_400), endedAt: nil, wallName: "Home Wall")
             : nil
     }
 
     func startSession(wallId: UUID) async throws -> ClimbingSession {
-        ClimbingSession(id: ActivityFixtures.sessionId, wallId: wallId, startedAt: now, endedAt: nil)
+        ClimbingSession(id: ActivityFixtures.sessionId, wallId: wallId, startedAt: now, endedAt: nil, wallName: "Home Wall")
     }
 
     func endSession() async throws {}
+
+    func day(_ day: CalendarDay) async throws -> DayResponse? {
+        let activities = ActivityFixtures.activities(now: now).filter { $0.date == day }
+        let details = activities.compactMap { ActivityFixtures.detail(of: $0.id, now: now) }
+        let summary = DaySummary(day: day, details: details)
+        return DayResponse(
+            date: day, boulders: summary.boulders, hangboard: summary.hangboard, pullups: summary.pullups,
+            sessionDurationMinutes: summary.durationMinutes)
+    }
+
+    func setProgression(windowDays: Int?, groupBy: String?) async throws -> Progression {
+        let base = ActivityFixtures.progression(now: now)
+        return Progression(
+            boulderScore: base.boulderScore, boulderGrade: base.boulderGrade, trainingScore: base.trainingScore,
+            windowDays: windowDays ?? base.windowDays, groupBy: groupBy ?? base.groupBy, buckets: base.buckets)
+    }
+
+    func setDuration(_ id: UUID, minutes: Int) async throws -> ActivityDetail {
+        guard let detail = ActivityFixtures.detail(of: id, now: now) else {
+            throw APIError.status(404)
+        }
+        return ActivityDetail(
+            id: detail.id, startedAt: detail.startedAt, durationMinutes: minutes, durationIsManual: true,
+            boulders: detail.boulders, hangboard: detail.hangboard, pullups: detail.pullups, wallName: detail.wallName)
+    }
 
     func walls() async throws -> [MeWall] {
         [MeWall(id: ActivityFixtures.wallId, name: "Home Wall", memberCount: 4, hasPhoto: false, photoSha: nil)]

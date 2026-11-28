@@ -26,4 +26,13 @@ struct APIProfileService: ProfileService {
         try await client.getOptional(
             "/api/v1/users/\(WallPaths.id(id))?windowDays=\(windowDays)&groupBy=\(groupBy)")
     }
+
+    func setAvatar(_ image: Data, contentType: String) async throws -> MeProfile {
+        let data = try await client.send(ActivityPaths.avatar, method: "PUT", body: image, contentType: contentType)
+        return try DocumentDecoder.decode(MeProfile.self, from: data)
+    }
+
+    func removeAvatar() async throws -> MeProfile {
+        try DocumentDecoder.decode(MeProfile.self, from: try await client.send(ActivityPaths.avatar, method: "DELETE"))
+    }
 }

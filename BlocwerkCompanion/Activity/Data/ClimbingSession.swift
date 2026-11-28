@@ -6,4 +6,6 @@ struct ClimbingSession: Codable, Hashable, Identifiable, Sendable {
     let wallId: UUID
     let startedAt: Date
     let endedAt: Date?
+    /// The wall the session is on; nil from an instance that does not send it.
+    var wallName: String? = nil
 }
