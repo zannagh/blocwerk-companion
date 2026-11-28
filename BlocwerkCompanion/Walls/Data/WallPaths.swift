@@ -2,7 +2,11 @@ import Foundation
 
 /// The instance's routes on the offline client's data path.
 enum WallPaths {
+    /// The offline web client's list of the reader's walls (cookie sessions; what the fixtures were captured from).
     static let cacheSummary = "/api/me/cache-summary"
+
+    /// The reader's walls for a device key, in the web's My Walls order.
+    static let meWalls = "/api/v1/me/walls"
 
     static func index(_ wallId: UUID) -> String {
         "/api/walls/\(id(wallId))/docs"
@@ -13,7 +17,7 @@ enum WallPaths {
     }
 
     static func mine(_ wallId: UUID) -> String {
-        "/api/me/walls/\(id(wallId))/mine"
+        "/api/v1/me/walls/\(id(wallId))/mine"
     }
 
     static func asset(_ wallId: UUID, sha: String, width: Int) -> String {

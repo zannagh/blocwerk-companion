@@ -6,14 +6,24 @@ struct WallSummary: Hashable, Sendable, Identifiable {
     let name: String
     /// The wall's own photo, else its first panel's; nil without one.
     let photoSha: String?
-    /// Its active boulders, or nil when the boulders are not available.
+    /// Its active boulders, or nil when the boulders were not read.
     let boulderCount: Int?
+    /// Its members, as the web card shows them; nil where the list does not say.
+    var memberCount: Int?
 
-    init(id: UUID, name: String, photoSha: String?, boulderCount: Int?) {
+    init(id: UUID, name: String, photoSha: String?, boulderCount: Int?, memberCount: Int? = nil) {
         self.id = id
         self.name = name
         self.photoSha = photoSha
         self.boulderCount = boulderCount
+        self.memberCount = memberCount
+    }
+
+    /// A card of the device key's wall list.
+    init(meWall: MeWall) {
+        self.init(
+            id: meWall.id, name: meWall.name, photoSha: meWall.hasPhoto ? meWall.photoSha : nil,
+            boulderCount: nil, memberCount: meWall.memberCount)
     }
 
     /// The card of a wall, as the offline client's `WallSummaries.Summarise` builds it. The documents are already
@@ -29,7 +39,11 @@ struct WallSummary: Hashable, Sendable, Identifiable {
             boulderCount: boulders?.boulders.count { !$0.isArchived })
     }
 
-    var boulderCountText: String? {
-        boulderCount.map { $0 == 1 ? "1 boulder" : "\($0) boulders" }
+    /// "2 members" as on the web card, else the boulder count the documents give.
+    var countText: String? {
+        if let memberCount {
+            return memberCount == 1 ? "1 member" : "\(memberCount) members"
+        }
+        return boulderCount.map { $0 == 1 ? "1 boulder" : "\($0) boulders" }
     }
 }
