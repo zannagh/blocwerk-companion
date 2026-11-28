@@ -24,7 +24,7 @@ struct WallActionsRow: View {
         WallMembersServices.current(instances: instances)
     }
 
-    private func button(_ kind: WallLinkActions.Kind, _ title: String, symbol: String, hint: String) -> some View {
+    private func button(_ kind: WallLinkKind, _ title: String, symbol: String, hint: String) -> some View {
         Button(title, systemImage: symbol) {
             Task { await actions.share(kind, wallId: wallId, service: service) }
         }

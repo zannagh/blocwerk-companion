@@ -45,21 +45,59 @@ struct WallMembersTests {
         #expect(StubURLProtocol.recorded(for: base).first?.url?.path() == "/api/v1/join/abcdefgh12")
     }
 
+    private let active = URL(string: "https://blocwerk.app")!
+    private let known = [URL(string: "https://blocwerk.app")!, URL(string: "https://experimental.blocwerk.app")!]
+
     @Test func parsesPastedAndOpenedInviteLinks() {
-        #expect(InviteLinkParser.token(from: "https://blocwerk.app/join/abcdefgh12") == "abcdefgh12")
-        #expect(InviteLinkParser.token(from: "  https://blocwerk.app/join/abc_def-123?x=1 \n") == "abc_def-123")
-        #expect(InviteLinkParser.token(from: "blocwerk-companion://join/abcdefgh12") == "abcdefgh12")
-        #expect(InviteLinkParser.token(from: "abcdefgh12") == "abcdefgh12")
-        #expect(InviteLinkParser.token(from: "https://blocwerk.app/visit/abcdefgh12") == nil)
-        #expect(InviteLinkParser.token(from: "blocwerk-companion://auth?code=abcdefgh12") == nil)
-        #expect(InviteLinkParser.token(from: "short") == nil)
-        #expect(InviteLinkParser.token(from: "has spaces in it") == nil)
-        #expect(InviteLinkParser.token(from: "") == nil)
+        #expect(InviteLinkParser.parse("https://blocwerk.app/join/abcdefgh12") == InviteLink(token: "abcdefgh12", host: "blocwerk.app"))
+        #expect(InviteLinkParser.parse("  https://Blocwerk.App/join/abc_def-123?x=1 \n") == InviteLink(token: "abc_def-123", host: "blocwerk.app"))
+        #expect(InviteLinkParser.parse("blocwerk-companion://join/abcdefgh12") == InviteLink(token: "abcdefgh12", host: nil))
+        #expect(InviteLinkParser.parse("abcdefgh12") == InviteLink(token: "abcdefgh12", host: nil))
+        #expect(InviteLinkParser.parse("https://blocwerk.app/visit/abcdefgh12") == nil)
+        #expect(InviteLinkParser.parse("http://blocwerk.app/join/abcdefgh12") == nil)
+        #expect(InviteLinkParser.parse("blocwerk-companion://auth?code=abcdefgh12") == nil)
+        #expect(InviteLinkParser.parse("short") == nil)
+        #expect(InviteLinkParser.parse("has spaces in it") == nil)
+        #expect(InviteLinkParser.parse("") == nil)
+    }
+
+    @Test func aTokenIsAsciiOnly() {
+        #expect(InviteLinkParser.parse("abcdefgh\u{0430}2") == nil)  // a Cyrillic "a"
+        #expect(InviteLinkParser.parse("abcdefghé2") == nil)
+        #expect(InviteLinkParser.parse("abcdefgh١٢") == nil)  // Arabic-Indic digits
+    }
+
+    @Test func aWebLinkIsUsedOnlyOnTheInstanceItNames() {
+        let own = InviteLink(token: "abcdefgh12", host: "blocwerk.app")
+        let other = InviteLink(token: "abcdefgh12", host: "experimental.blocwerk.app")
+        let stranger = InviteLink(token: "abcdefgh12", host: "evil.example")
+        let bare = InviteLink(token: "abcdefgh12", host: nil)
+        #expect(InviteDecision.decide(for: own, active: active, known: known) == .join)
+        #expect(InviteDecision.decide(for: bare, active: active, known: known) == .join)
+        #expect(InviteDecision.decide(for: other, active: active, known: known) == .switchTo(known[1]))
+        #expect(InviteDecision.decide(for: stranger, active: active, known: known) == .refuse(host: "evil.example"))
+    }
+
+    @Test func aPastedLinkForAnotherInstanceNeverJoinsHere() async {
+        let model = JoinWallModel()
+        let joined = await model.join(
+            "https://evil.example/join/abcdefgh12", service: FixtureWallMembersService(), active: active, known: known)
+        #expect(joined == nil)
+        #expect(model.notice?.contains("evil.example") == true)
+        #expect(model.pending == nil)
+    }
+
+    @Test func aPastedLinkForAKnownOtherInstanceAsksToSwitch() async {
+        let model = JoinWallModel()
+        let joined = await model.join(
+            "https://experimental.blocwerk.app/join/abcdefgh12", service: FixtureWallMembersService(), active: active, known: known)
+        #expect(joined == nil)
+        #expect(model.pending == PendingInvite(token: "abcdefgh12", switchTo: known[1]))
     }
 
     @Test func aBadLinkIsRefusedBeforeAnyRequest() async {
         let model = JoinWallModel()
-        let result = await model.join("not a link", service: FixtureWallMembersService())
+        let result = await model.join("not a link", service: FixtureWallMembersService(), active: active, known: known)
         #expect(result == nil)
         #expect(model.notice == "That is not an invite link.")
     }
@@ -67,30 +105,60 @@ struct WallMembersTests {
     @Test func aDeadInviteLinkSaysSo() async {
         let (service, _) = service { _ in (404, Data()) }
         let model = JoinWallModel()
-        let result = await model.join("https://x.test/join/abcdefgh12", service: service)
+        let result = await model.join("https://blocwerk.app/join/abcdefgh12", service: service, active: active, known: known)
         #expect(result == nil)
         #expect(model.notice == "This invite link does not work any more. Ask for a new one.")
     }
 
     @Test func joiningClearsTheFieldAndReturnsTheWall() async {
         let model = JoinWallModel()
-        model.text = "https://x.test/join/abcdefgh12"
-        let joined = await model.join(model.text, service: FixtureWallMembersService())
+        model.text = "https://blocwerk.app/join/abcdefgh12"
+        let joined = await model.join(model.text, service: FixtureWallMembersService(), active: active, known: known)
         #expect(joined?.name == "Home Wall")
         #expect(model.text.isEmpty)
         #expect(model.notice == nil)
     }
 
-    @Test func anOpenedLinkWaitsForTheMembersYes() {
+    @Test func anOpenedLinkWaitsForTheMembersYesAcrossASignIn() {
         let model = JoinWallModel()
-        model.receive(URL(string: "blocwerk-companion://join/abcdefgh12")!)
-        #expect(model.pendingToken == "abcdefgh12")
-        model.receive(URL(string: "blocwerk-companion://auth?code=zzzzzzzzzz")!)
-        #expect(model.pendingToken == "abcdefgh12")
+        model.receive(URL(string: "blocwerk-companion://join/abcdefgh12")!, active: active, known: known, signedIn: false)
+        #expect(model.pending == PendingInvite(token: "abcdefgh12", openedBeforeSignIn: true))
+        model.receive(URL(string: "blocwerk-companion://auth?code=zzzzzzzzzz")!, active: active, known: known, signedIn: true)
+        #expect(model.pending?.token == "abcdefgh12")
+        model.dismissPending()
+        model.receive(URL(string: "https://blocwerk.app/join/abcdefgh34")!, active: active, known: known, signedIn: true)
+        #expect(model.pending == PendingInvite(token: "abcdefgh34"))
+    }
+
+    @Test func anOpenedLinkForAnUnknownInstanceIsRefused() {
+        let model = JoinWallModel()
+        model.receive(URL(string: "https://evil.example/join/abcdefgh12")!, active: active, known: known, signedIn: true)
+        #expect(model.pending == nil)
+        #expect(model.notice?.contains("evil.example") == true)
+    }
+
+    @Test func thePreviewNamesTheWallWithoutJoining() async throws {
+        let (service, base) = service { _ in (200, Data(#"{"wallId":"5c97d764-de30-4729-876a-057113711c6a","name":"Home","memberCount":4}"#.utf8)) }
+        let preview = try #require(try await service.preview(token: "abcdefgh12"))
+        #expect(preview == JoinPreview(wallId: wall, name: "Home", memberCount: 4))
+        let request = try #require(StubURLProtocol.recorded(for: base).first)
+        #expect(request.httpMethod == "GET")
+        #expect(request.url?.path() == "/api/v1/join/abcdefgh12")
+    }
+
+    @Test func noPreviewRouteFallsBackToNamingTheInstance() async throws {
+        let (service, _) = service { _ in (404, Data()) }
+        #expect(try await service.preview(token: "abcdefgh12") == nil)
+        let model = JoinWallModel()
+        model.pending = PendingInvite(token: "abcdefgh12")
+        await model.loadPreview(service: service)
+        #expect(model.preview == nil)
     }
 
     @Test func linkFailuresHaveTheirOwnSentences() async {
-        #expect(WallLinkActions.message(for: APIError.status(429), kind: .visit) == "You have made 20 visitor links this hour. Try again later.")
+        #expect(WallLinkActions.message(for: APIError.rateLimited(retryAfter: 90), kind: .visit) == "You have made 20 visitor links this hour. Try again later.")
+        #expect(WallLinkActions.message(for: APIError.rateLimited(retryAfter: 30), kind: .invite) == "Too many requests. Try again in 30 seconds.")
+        #expect(WallLinkActions.message(for: APIError.rateLimited(retryAfter: nil), kind: .invite) == "Too many requests. Try again in a moment.")
         #expect(WallLinkActions.message(for: APIError.status(403), kind: .invite) == "Only wall members can make this link.")
         #expect(WallLinkActions.message(for: URLError(.timedOut), kind: .invite).hasPrefix("Could not make the invite link."))
     }

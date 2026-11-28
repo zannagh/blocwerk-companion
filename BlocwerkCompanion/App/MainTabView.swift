@@ -20,8 +20,8 @@ struct MainTabView: View {
             BWTabBar(selection: $selection)
         }
         // An invite link opened in the app: the Walls tab asks whether to join.
-        .onChange(of: joinWall.pendingToken) { _, token in
-            if token != nil {
+        .onChange(of: joinWall.pending) { _, pending in
+            if pending != nil {
                 selection = .walls
             }
         }

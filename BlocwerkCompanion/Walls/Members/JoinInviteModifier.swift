@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Asks before joining a wall from an invite link opened in the app, then opens the wall.
+/// Asks before joining a wall from an invite link opened in the app: names the wall (when the instance says) and the
+/// instance, switches instance first when the link is for another known one, then opens the wall.
 struct JoinInviteModifier: ViewModifier {
     let model: JoinWallModel
     let openWall: (UUID) -> Void
@@ -8,25 +9,57 @@ struct JoinInviteModifier: ViewModifier {
     @Environment(InstanceStore.self) private var instances
 
     func body(content: Content) -> some View {
-        content.alert(
-            "Join this wall?", isPresented: Binding(
-                get: { model.pendingToken != nil },
-                set: { if !$0 { model.pendingToken = nil } })
-        ) {
-            Button("Join") {
-                guard let token = model.pendingToken else {
-                    return
-                }
-                model.pendingToken = nil
-                Task {
-                    if let joined = await model.join(token, service: WallMembersServices.current(instances: instances)) {
-                        openWall(joined.wallId)
-                    }
-                }
+        content
+            .alert(title, isPresented: Binding(
+                get: { model.pending != nil },
+                set: { if !$0 { model.dismissPending() } })
+            ) {
+                Button(model.pending?.switchTo == nil ? "Join" : "Switch and join") { confirm() }
+                Button("Cancel", role: .cancel) { model.dismissPending() }
+            } message: {
+                Text(message)
             }
-            Button("Cancel", role: .cancel) { model.pendingToken = nil }
-        } message: {
-            Text("Someone sent you an invite link to a wall. You will become a member.")
+            .task(id: model.pending) { await model.loadPreview(service: WallMembersServices.current(instances: instances)) }
+    }
+
+    private var title: String {
+        model.pending?.switchTo == nil ? "Join this wall?" : "Switch instance and join?"
+    }
+
+    private var message: String {
+        guard let pending = model.pending else {
+            return ""
+        }
+        var lines: [String] = []
+        if pending.openedBeforeSignIn {
+            lines.append("You opened an invite link before signing in.")
+        }
+        let host = (pending.switchTo ?? instances.active)?.host() ?? "this instance"
+        if let preview = model.preview {
+            lines.append("Join \u{201C}\(preview.name)\u{201D} (\(preview.memberCount) member\(preview.memberCount == 1 ? "" : "s")) on \(host)? You will become a member.")
+        } else if pending.switchTo != nil {
+            lines.append("This invite link is for \(host). The app switches to it, then asks you to join.")
+        } else {
+            lines.append("Someone sent you an invite link to a wall on \(host). You will become a member.")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func confirm() {
+        guard let pending = model.pending else {
+            return
+        }
+        if let instance = pending.switchTo {
+            // Switching is the yes to the host; the prompt comes back for the join on that instance.
+            model.pending = PendingInvite(token: pending.token, switchTo: nil, openedBeforeSignIn: pending.openedBeforeSignIn)
+            Task { await instances.activate(instance) }
+            return
+        }
+        model.dismissPending()
+        Task {
+            if let joined = await model.join(token: pending.token, service: WallMembersServices.current(instances: instances)) {
+                openWall(joined.wallId)
+            }
         }
     }
 }

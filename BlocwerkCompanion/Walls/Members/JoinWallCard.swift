@@ -15,7 +15,9 @@ struct JoinWallCard: View {
                 .keyboardType(.URL)
             Button(model.isJoining ? "Joining..." : "Join") {
                 Task {
-                    if let joined = await model.join(model.text, service: WallMembersServices.current(instances: instances)) {
+                    if let joined = await model.join(
+                        model.text, service: WallMembersServices.current(instances: instances),
+                        active: instances.active, known: instances.instances) {
                         openWall(joined.wallId)
                     }
                 }

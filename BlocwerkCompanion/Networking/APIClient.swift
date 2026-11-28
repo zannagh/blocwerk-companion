@@ -37,6 +37,9 @@ struct APIClient: Sendable {
             await onUnauthorized()
             throw APIError.unauthorized
         }
+        if http.statusCode == 429 {
+            throw APIError.rateLimited(retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) })
+        }
         guard (200..<300).contains(http.statusCode) else {
             throw APIError.status(http.statusCode)
         }
