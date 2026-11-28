@@ -90,8 +90,15 @@ struct SetterTests {
         #expect(reviseMethod == "PUT" && revisePath.hasSuffix("/boulders/\(WallPaths.id(draft.id))"))
         #expect(reviseBody["footColorOnly"] == .string(""))
         #expect(reviseBody["id"] == nil && reviseBody["isDraft"] == nil)
-        let encoded = try JSONEncoder().encode(body)
-        #expect(String(decoding: encoded, as: UTF8.self).contains(#""footColorOnly":null"#))
+        #expect(reviseBody["setters"] == .null && body["setters"] == nil)
+        let encoded = String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
+        #expect(encoded.contains(#""footColorOnly":null"#))
+        // The server binds `styles` as an int: 3, never 3.0.
+        #expect(encoded.contains(#""styles":3"#) && !encoded.contains(#""styles":3."#))
+        let cleared = BoulderDraft(
+            id: UUID(), name: "Crimpy", grade: "6A", isDraft: false, footColorOnly: nil, customRule: nil,
+            styles: 0, holds: [hold], variantOf: nil)
+        #expect(SetterRequest.revise(cleared, wallId: wallId, requestId: request).2["customRule"] == .string(""))
     }
 
     @Test func aTapFindsTheTopmostHold() throws {

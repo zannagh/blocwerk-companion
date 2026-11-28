@@ -1,8 +1,9 @@
 import Foundation
 
-/// The setter routes for a device key (lane D's `POST`/`PUT /api/v1/walls/{w}/boulders`), with the bodies of the
-/// web's offline create and revise (`CreateBoulderRequest`, `ReviseBoulderRequest`): the same fields, holds as
-/// `{ holdId, type, usage }` with the roles by name, and a `clientRequestId` so a replay is stored once.
+/// The setter routes for a device key (`POST`/`PUT /api/v1/walls/{w}/boulders`), with the bodies of the web's offline
+/// create and revise (`CreateBoulderRequest`, `ReviseBoulderRequest`): the same fields, holds as
+/// `{ holdId, type, usage }` with the roles by name, and a `clientRequestId` so a replay is stored once. The answer is
+/// `{ applied, clientRequestId, result }` or `{ message, permanent }`, which `HTTPMarkWriter` reads as for marks.
 enum SetterRequest {
     static func create(_ draft: BoulderDraft, wallId: UUID, requestId: UUID) -> (String, String, [String: JSONValue]) {
         var body = fields(of: draft, requestId: requestId)
@@ -15,8 +16,12 @@ enum SetterRequest {
 
     static func revise(_ draft: BoulderDraft, wallId: UUID, requestId: UUID) -> (String, String, [String: JSONValue]) {
         var body = fields(of: draft, requestId: requestId)
-        // An empty foot colour clears the rule on a revise; null would leave it as it was.
+        // On a revise null leaves a field as it was, so a cleared foot colour or custom rule is sent empty.
         body["footColorOnly"] = .string(draft.footColorOnly ?? "")
+        body["customRule"] = .string(draft.customRule ?? "")
+        // The app has no setter picker and the document no setter ids: null keeps the boulder's setters, where an
+        // absent list would bind as empty and clear them.
+        body["setters"] = .null
         return ("PUT", "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(draft.id))", body)
     }
 
