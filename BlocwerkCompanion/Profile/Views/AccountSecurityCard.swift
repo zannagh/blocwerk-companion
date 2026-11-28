@@ -1,0 +1,62 @@
+import SwiftUI
+
+/// "Security": email, password sign-in, two-factor and linked logins as the instance reports them, read-only. Every
+/// change stays on the web, behind a full sign-in; the button opens that page of the instance in the browser.
+struct AccountSecurityCard: View {
+    let service: any ProfileService
+
+    @State private var model: AccountSecurityModel?
+
+    var body: some View {
+        BWCard(title: "Security") {
+            switch model?.phase ?? .loading {
+            case .loading:
+                BWLoadingText()
+            case .loaded(let security):
+                rows(security)
+                webLink(security.manageUrl)
+            case .unavailable:
+                Text("Your email, password, two-factor authentication and linked accounts are managed on the web.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                webLink("/profile?tab=account")
+            case .failed(let message):
+                Text(message).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                Button("Try again") { Task { await model?.load() } }
+                    .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            }
+        }
+        .task(id: service.cacheIdentity) {
+            let model = AccountSecurityModel(service: service)
+            self.model = model
+            await model.load()
+        }
+    }
+
+    @ViewBuilder
+    private func rows(_ security: AccountSecurity) -> some View {
+        SecurityValueRow(label: "Email", value: Self.emailText(security))
+        if let username = security.loginUsername {
+            SecurityValueRow(label: "Username", value: username)
+        }
+        SecurityValueRow(label: "Password", value: security.hasPassword ? "Set" : "Not set")
+        SecurityValueRow(label: "Two-factor", value: security.totpEnabled ? "On" : "Off")
+        SecurityValueRow(
+            label: "Linked logins",
+            value: security.linkedProviders.isEmpty ? "None" : security.linkedProviders.joined(separator: ", "))
+        Text("Changes are made on the web, where you sign in in full.")
+            .bwFont(.small)
+            .foregroundStyle(.bwTextSecondary)
+    }
+
+    private func webLink(_ path: String) -> some View {
+        WebLinkRow(title: "Manage on the web", hint: "Opens in the browser", path: path)
+    }
+
+    static func emailText(_ security: AccountSecurity) -> String {
+        guard let email = security.email, !email.isEmpty else {
+            return "None"
+        }
+        return security.emailVerified ? email : "\(email) (not verified)"
+    }
+}
