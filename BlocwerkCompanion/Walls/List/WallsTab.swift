@@ -6,8 +6,9 @@ struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(\.scenePhase) private var phase
-    @State private var path: [WallRoute] = DebugLaunch.wallRoutes
+    @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
     @State private var live = WallLiveCenter()
+    @Environment(JoinWallModel.self) private var joinWall
 
     var body: some View {
         Group {
@@ -22,6 +23,8 @@ struct WallsTab: View {
                         }
                 }
                 .environment(\.wallDataSource, source)
+                .environment(\.openWall) { path = [.wall($0)] }
+                .joinInvites(joinWall) { path = [.wall($0)] }
                 .environment(live)
                 .environment(markQueue(for: source))
                 .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {

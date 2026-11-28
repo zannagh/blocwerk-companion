@@ -41,4 +41,15 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
             MeWall(id: UUID(), name: "Gym Boulder Room", memberCount: 12, hasPhoto: false, photoSha: nil),
         ]
     }
+
+    func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile? {
+        var progression = ActivityFixtures.progression(now: .now)
+        progression = Progression(
+            boulderScore: progression.boulderScore, boulderGrade: progression.boulderGrade,
+            trainingScore: progression.trainingScore, windowDays: windowDays, groupBy: groupBy,
+            buckets: progression.buckets)
+        return UserProfile(
+            id: id, name: "Sam Sender", role: "User", memberSince: Date(timeIntervalSince1970: 1_717_200_000),
+            avatarUrl: nil, progression: progression)
+    }
 }

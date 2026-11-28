@@ -9,15 +9,19 @@ struct CommentRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             HStack(spacing: BWSpace.m) {
-                Text(initial)
-                    .bwFont(.chip)
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(.bwSecondaryTint, in: .circle)
-                    .accessibilityHidden(true)
-                Text(comment.author.name)
-                    .bwFont(.button)
-                    .foregroundStyle(.bwTextHeading)
+                AuthorLink(author: comment.author) {
+                    HStack(spacing: BWSpace.m) {
+                        Text(initial)
+                            .bwFont(.chip)
+                            .foregroundStyle(.white)
+                            .frame(width: 28, height: 28)
+                            .background(.bwSecondaryTint, in: .circle)
+                            .accessibilityHidden(true)
+                        Text(comment.author.name)
+                            .bwFont(.button)
+                            .foregroundStyle(.bwTextHeading)
+                    }
+                }
                 Spacer(minLength: 0)
                 Text(RelativeTime.text(comment.createdAt))
                     .bwFont(.caption)
