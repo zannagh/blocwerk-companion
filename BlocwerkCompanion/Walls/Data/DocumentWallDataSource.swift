@@ -26,6 +26,11 @@ extension DocumentWallDataSource {
     }
 
     func wall(_ id: UUID) async throws -> WallData {
+        try await readWall(id)
+    }
+
+    /// The index, the documents it names and the reader's marks.
+    func readWall(_ id: UUID) async throws -> WallData {
         let index: DataDocumentIndex = try await decoded(WallPaths.index(id))
         async let holds: HoldsDocument? = optional(id, .holds, in: index)
         async let boulders: BouldersDocument? = optional(id, .boulders, in: index)
@@ -37,7 +42,7 @@ extension DocumentWallDataSource {
         let marks = await mine
         return try await WallData(
             wall: wall, holds: holds, boulders: boulders, comments: comments,
-            mine: marks.map(MineMarks.init(document:)) ?? .none, hasMarks: marks != nil)
+            mine: marks.map(MineMarks.init(document:)) ?? .none, hasMarks: marks != nil, cursor: index.cursor)
     }
 
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data {

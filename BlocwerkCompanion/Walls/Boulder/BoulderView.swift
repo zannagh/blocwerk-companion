@@ -28,8 +28,9 @@ struct BoulderView: View {
             }
         }
         .bwTopBar()
-        .task(id: source?.cacheIdentity) { await model.load(from: source) }
-        .refreshable { await model.load(from: source) }
+        .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
+            await model.load(from: source)
+        }
     }
 
     @ViewBuilder
@@ -37,6 +38,9 @@ struct BoulderView: View {
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, grid: WallPanelGrid
     ) -> some View {
         BoulderHeader(boulder: boulder, mine: data.mine)
+        if let savedAt = data.savedAt {
+            OfflineNotice(savedAt: savedAt)
+        }
         BoulderNotices(boulder: boulder, holds: holds)
         PanelViewer(wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels)
             .id(boulder.id)
