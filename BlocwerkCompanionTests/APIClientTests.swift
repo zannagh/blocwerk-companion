@@ -50,4 +50,21 @@ struct APIClientTests {
         #expect(account.avatarUrl == "/api/v1/me/avatar")
         #expect(account.keyName == "iPhone: Alex")
     }
+
+    @Test func aQueryStaysAQuery() throws {
+        let base = try #require(URL(string: "https://x.test"))
+        let url = APIClient.url(for: "/api/v1/users/abc?windowDays=90&groupBy=Week", on: base)
+        #expect(url.path() == "/api/v1/users/abc")
+        #expect(url.query() == "windowDays=90&groupBy=Week")
+    }
+
+    @Test func oddPathsNeverCrash() throws {
+        let base = try #require(URL(string: "https://x.test/sub"))
+        #expect(APIClient.url(for: "/a/b", on: base).path() == "/sub/a/b")
+        #expect(APIClient.url(for: "/a?", on: base).query() == nil)
+        #expect(APIClient.url(for: "?x=1", on: base).query() == "x=1")
+        #expect(APIClient.url(for: "", on: base).host() == "x.test")
+        #expect(APIClient.url(for: "/a b?q=a%20b", on: base).query() == "q=a%20b")
+        #expect(APIClient.url(for: "/a?q=1?2", on: base).query() == "q=1?2")
+    }
 }

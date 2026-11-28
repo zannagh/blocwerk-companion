@@ -8,8 +8,3 @@ struct ChartScale: Equatable, Sendable {
 
     static let empty = ChartScale(min: 0, max: 1, ticks: [])
 }
-
-struct ChartTick: Equatable, Sendable {
-    let value: Double
-    let label: String
-}
