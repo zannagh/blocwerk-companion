@@ -60,7 +60,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
             return .unknown
         }
         let wall = walls.first { $0.id == id }
-        var facts = WallFacts(memberCount: wall?.memberCount)
+        var facts = WallFacts(memberCount: wall?.memberCount, isAdmin: wall?.role.map { $0 == "Admin" })
         if wall?.mayEditHolds == true {
             facts.links = try? await client.getDocument("/api/v1/walls/\(WallPaths.id(id))/hold-links", as: HoldLinksResponse.self).status
         }

@@ -7,6 +7,8 @@ struct BetaVideoPlayerScreen: View {
     let wallId: UUID
     let video: BetaVideo
     let service: (any BetaVideoService)?
+    var canDelete = false
+    var onDelete: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var playback: BetaPlayback?
@@ -46,6 +48,12 @@ struct BetaVideoPlayerScreen: View {
         HStack {
             Text(video.title).bwFont(.navTitle).foregroundStyle(.white).lineLimit(1)
             Spacer()
+            if canDelete, let onDelete {
+                Button("Delete", role: .destructive, action: onDelete)
+                    .bwFont(.small)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, BWSpace.m)
+            }
             Button("Close", systemImage: "xmark") { dismiss() }
                 .buttonStyle(BWIconButtonStyle(color: .white))
         }
