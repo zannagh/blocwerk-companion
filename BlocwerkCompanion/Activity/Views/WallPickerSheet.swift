@@ -1,0 +1,60 @@
+import SwiftUI
+
+/// "Which wall are you on?": starts a session on the chosen wall.
+struct WallPickerSheet: View {
+    let model: ActivityViewModel
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var walls: [MeWall]?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BWSpace.xl) {
+            Text("Which wall are you on?")
+                .bwFont(.sectionTitle)
+                .foregroundStyle(.bwTextHeading)
+            if let walls {
+                list(walls)
+            } else {
+                BWLoadingText()
+            }
+            Button("Cancel") { dismiss() }
+                .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        }
+        .padding(BWSpace.xxxl)
+        .presentationDetents([.medium])
+        .presentationBackground(.bwBgSurface)
+        .task { walls = await model.loadWalls() ?? [] }
+    }
+
+    @ViewBuilder
+    private func list(_ walls: [MeWall]) -> some View {
+        if walls.isEmpty {
+            Text("You are not a member of any wall yet.")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(BWSpace.xl)
+        } else {
+            ScrollView {
+                VStack(spacing: BWSpace.m) {
+                    ForEach(walls, id: \.id) { wall in
+                        Button {
+                            dismiss()
+                            Task { await model.startSession(on: wall) }
+                        } label: {
+                            Text(wall.name)
+                                .bwFont(.button)
+                                .foregroundStyle(.bwText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, BWSpace.xl)
+                                .padding(.horizontal, 14)
+                                .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.md))
+                                .overlay { RoundedRectangle(cornerRadius: BWRadius.md).strokeBorder(.bwBorder) }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}

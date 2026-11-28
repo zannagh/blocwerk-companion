@@ -5,6 +5,7 @@ import Foundation
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
 /// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES` and `-bwWallPage activity|members|overview|boulders|details`.
+/// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`.
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
@@ -84,6 +85,60 @@ enum DebugLaunch {
         UserDefaults.standard.string(forKey: "bwWallPage").flatMap(WallPage.init(rawValue:))
         #else
         nil
+        #endif
+    }
+
+    // MARK: Activity
+
+    static var usesActivityFixtures: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwActivityFixtures")
+        #else
+        false
+        #endif
+    }
+
+    /// `-bwActivitySession YES`: the fixtures start with a live climbing session.
+    static var hasActivitySession: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwActivitySession")
+        #else
+        false
+        #endif
+    }
+
+    /// `-bwActivityPage overview|list`.
+    static var activityPage: ActivityPage? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwActivityPage").flatMap(ActivityPage.init(rawValue:))
+        #else
+        nil
+        #endif
+    }
+
+    /// `-bwActivityAnchor progression|recent`: scroll the Activity page to a section.
+    static var activityAnchor: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwActivityAnchor")
+        #else
+        nil
+        #endif
+    }
+
+    /// `-bwOpenActivity <uuid>`, `-bwOpenTraining hangboard|pullups`: pages to open on the Activity tab.
+    static var activityRoutes: [ActivityRoute] {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        if let id = defaults.string(forKey: "bwOpenActivity").flatMap(UUID.init(uuidString:)) {
+            return [.activity(id)]
+        }
+        switch defaults.string(forKey: "bwOpenTraining") {
+        case "hangboard": return [.hangboard]
+        case "pullups": return [.pullups]
+        default: return []
+        }
+        #else
+        []
         #endif
     }
 }
