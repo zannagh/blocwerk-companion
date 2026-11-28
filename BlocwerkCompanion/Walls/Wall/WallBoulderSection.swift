@@ -1,0 +1,59 @@
+import SwiftUI
+
+/// The wall page's boulder list: the heading with its count, the filter card, the rows and the archive.
+struct WallBoulderSection: View {
+    @Bindable var model: WallViewModel
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
+            Text("Boulders")
+                .bwFont(.sectionTitle)
+                .foregroundStyle(.bwTextHeading)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(model.list.active.count)")
+                .bwFont(.chip)
+                .foregroundStyle(.bwTextSecondary)
+                .padding(.horizontal, BWSpace.m)
+                .padding(.vertical, BWSpace.xxs)
+                .background(.bwBgSurfaceAlt, in: .capsule)
+        }
+        if let data = model.data {
+            if !data.visibleBoulders.isEmpty {
+                BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks)
+            }
+            rows(data)
+        }
+    }
+
+    @ViewBuilder
+    private func rows(_ data: WallData) -> some View {
+        if data.boulders == nil {
+            BWNotice(text: "Boulders are not available for this wall.", kind: .info)
+        } else if data.visibleBoulders.isEmpty {
+            BWEmptyState(message: "No boulders yet.")
+        } else if model.list.active.isEmpty && model.list.archived.isEmpty {
+            BWEmptyState(message: "No boulders match your filters.")
+        } else {
+            VStack(spacing: BWSpace.m) {
+                ForEach(model.list.active) { link(for: $0, data: data) }
+            }
+            if !model.list.archived.isEmpty {
+                DisclosureGroup("Archive (\(model.list.archived.count))") {
+                    VStack(spacing: BWSpace.m) {
+                        ForEach(model.list.archived) { link(for: $0, data: data) }
+                    }
+                    .padding(.top, BWSpace.m)
+                }
+                .bwFont(.button)
+                .foregroundStyle(.bwTextHeading)
+            }
+        }
+    }
+
+    private func link(for boulder: BouldersDocumentBoulder, data: WallData) -> some View {
+        NavigationLink(value: WallRoute.boulder(wallId: model.wallId, boulderId: boulder.id)) {
+            BoulderRow(boulder: boulder, family: model.families[boulder.id], mine: data.mine)
+        }
+        .buttonStyle(.plain)
+    }
+}

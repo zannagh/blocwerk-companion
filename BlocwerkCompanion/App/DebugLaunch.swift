@@ -3,8 +3,8 @@ import Foundation
 /// Debug builds only: launch arguments that open a screen directly, for headless screenshots.
 /// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
-/// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>` and
-/// `-bwOpenBoulder <id>`.
+/// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
+/// `-bwOpenBoulder <id>` and `-bwShowAllHolds YES`.
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
@@ -67,6 +67,14 @@ enum DebugLaunch {
         return [.wall(wall), .boulder(wallId: wall, boulderId: boulder)]
         #else
         []
+        #endif
+    }
+
+    static var showsAllHolds: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwShowAllHolds")
+        #else
+        false
         #endif
     }
 }
