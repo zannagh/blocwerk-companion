@@ -6,6 +6,8 @@ struct BoulderEditorView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(MarkQueue.self) private var queue
     @Environment(\.dismiss) private var dismiss
+    @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @State private var model: BoulderEditorModel
 
     init(wallId: UUID, mode: BoulderEditorMode) {
@@ -27,10 +29,12 @@ struct BoulderEditorView: View {
             }
         }
         .bwTopBar()
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .task(id: source?.cacheIdentity) {
             if model.state != .ready {
                 await model.load(from: source)
             }
+            await loadSetters()
         }
     }
 
@@ -52,7 +56,22 @@ struct BoulderEditorView: View {
         HoldPickerView(model: model, grid: grid)
         SetterRulesCard(model: model)
         StyleChips(value: $model.styles)
+        SetterSettersCard(model: model)
         SetterSubmitRow(model: model) { isDraft in save(isDraft: isDraft) }
+    }
+
+    /// The wall's members for the "Setter(s)" card; without them the card stays hidden and the server decides.
+    private func loadSetters() async {
+        guard model.setterOptions.isEmpty, let service = WallMembersServices.current(instances: instances),
+              let members = try? await service.members(of: model.wallId)
+        else {
+            return
+        }
+        var reader: UUID?
+        if case .signedIn(let account?) = auth.state {
+            reader = account.id
+        }
+        model.offerSetters(members, reader: reader)
     }
 
     private func save(isDraft: Bool) {

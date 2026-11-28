@@ -32,6 +32,16 @@ final class BoulderEditorModel {
     var styles = 0
     /// The picked holds and their roles.
     private(set) var picks: [UUID: HoldRole] = [:]
+    /// The "Setter(s)" card: the wall's members, those ticked, and whether the reader changed the ticks.
+    var setterOptions: [WallMember] = []
+    var selectedSetters: Set<UUID> = []
+    var settersTouched = false
+    /// The revised boulder's byline, shown above its setter ticks.
+    private(set) var currentSetBy: String?
+    /// The panel the picker shows, and every panel shown so far (a revise saves only once each panel with
+    /// picks on it was looked at).
+    private(set) var shownPanel: WallPanel?
+    private(set) var seenPanels: Set<WallPanel> = []
     private let boulderId: UUID
 
     static let customRuleLimit = 200
@@ -108,9 +118,19 @@ final class BoulderEditorModel {
             isEditingDraft = boulder.isDraft
             fill(from: boulder, holds: wall.holds)
             name = boulder.name
+            currentSetBy = boulder.setBy
             original = boulder.isHistoric ? nil : baseline(of: boulder)
         }
         start = grid.start(for: Set(picks.keys))
+        if let first = start ?? grid.first {
+            show(first)
+        }
+    }
+
+    /// Shows a panel in the picker and counts it as looked at.
+    func show(_ panel: WallPanel) {
+        shownPanel = panel
+        seenPanels.insert(panel)
     }
 
     func choose(_ quadrant: HoldQuadrant, for holdId: UUID) {
@@ -148,7 +168,8 @@ final class BoulderEditorModel {
             styles: styles,
             holds: picks.map { DraftHold(holdId: $0.key, type: $0.value.kind, usage: $0.value.usage) }
                 .sorted { $0.holdId.uuidString < $1.holdId.uuidString },
-            variantOf: variantOf)
+            variantOf: variantOf,
+            setters: setterList)
     }
 
     /// The form's fields as loaded, with every hold the boulder has (one the wall lost counts as removed).

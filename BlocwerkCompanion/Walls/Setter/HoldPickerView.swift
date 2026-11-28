@@ -1,35 +1,74 @@
 import SwiftUI
 
 /// The setter's hold picker on the panel grid: one panel at a time with chevrons, pinch and pan, tap a hold to
-/// choose its role in the radial menu, and the count of picked holds below.
+/// choose its role in the radial menu, and the count of picked holds below. It also opens full screen, as the
+/// web's takeover, where tapping still picks holds.
 struct HoldPickerView: View {
     let model: BoulderEditorModel
     let grid: WallPanelGrid
+    var isFullScreen = false
 
-    @State private var panel: WallPanel?
     @State private var tapped: (hold: HoldsDocumentHold, at: CGPoint)?
     @State private var zoom: CGFloat = 1
+    @State private var showsFullScreen = false
+    @State private var opensFullScreen = DebugLaunch.opensFullScreen
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            if let shown = panel ?? model.start ?? grid.first {
+            if let shown = model.shownPanel ?? model.start ?? grid.first {
                 ZStack {
                     photo(of: shown)
                     PanelControls(
                         panel: shown, isWallView: false, showsAllHolds: .constant(false),
                         step: { grid.neighbour(of: shown, dCol: $0, dRow: $1) },
                         go: { next in
-                            panel = next
+                            model.show(next)
                             tapped = nil
                             zoom = 1
                         })
+                    if !isFullScreen {
+                        fullScreenButton
+                    }
                 }
-                .clipShape(.rect(cornerRadius: BWRadius.card))
+                .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
             }
-            Text("\(model.picks.count) selected · tap a hold to choose its role")
+            Text(countLine)
                 .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
+                .foregroundStyle(isFullScreen ? Color.white : .bwTextSecondary)
+                .padding(.horizontal, isFullScreen ? BWSpace.xl : 0)
         }
+        .onChange(of: model.shownPanel) {
+            tapped = nil
+            zoom = 1
+        }
+        .task {
+            if opensFullScreen && !isFullScreen {
+                opensFullScreen = false
+                showsFullScreen = true
+            }
+        }
+        .fullScreenCover(isPresented: $showsFullScreen) {
+            HoldPickerFullScreen(model: model, grid: grid)
+        }
+    }
+
+    private var countLine: String {
+        let others = model.picksOnOtherPanels
+        let elsewhere = others > 0 ? ", \(others) on other panels" : ""
+        return "\(model.picks.count) selected\(elsewhere) · tap a hold to choose its role"
+    }
+
+    private var fullScreenButton: some View {
+        Button("Pick holds in full screen", systemImage: "arrow.up.left.and.arrow.down.right") { showsFullScreen = true }
+            .labelStyle(.iconOnly)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.bwTextHeading)
+            .frame(width: 38, height: 38)
+            .background(.bwBgSurface, in: .circle)
+            .overlay { Circle().strokeBorder(.bwBorder) }
+            .bwShadow(.md)
+            .padding(BWSpace.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     private func photo(of shown: WallPanel) -> some View {
