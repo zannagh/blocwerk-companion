@@ -1,7 +1,8 @@
 import Foundation
 
 /// Debug builds only: launch arguments that open a screen directly, for headless screenshots.
-/// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`.
+/// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
+/// `-bwAuthStub signedIn|signedOut` (a sample account, without Keychain or network).
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
@@ -26,6 +27,18 @@ enum DebugLaunch {
         UserDefaults.standard.bool(forKey: "bwOpenSettings")
         #else
         false
+        #endif
+    }
+
+    static var authStub: AuthState? {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "bwAuthStub") {
+        case "signedIn": .signedIn(.sample)
+        case "signedOut": .signedOut
+        default: nil
+        }
+        #else
+        nil
         #endif
     }
 }
