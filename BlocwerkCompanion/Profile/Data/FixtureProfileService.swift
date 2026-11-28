@@ -1,0 +1,44 @@
+import Foundation
+
+/// A sample profile for screenshots (`-bwProfileFixtures YES`): a patch is applied in memory, nothing is saved.
+final class FixtureProfileService: ProfileService, @unchecked Sendable {
+    static let wallId = UUID(uuidString: "6B1B0C2E-1111-4A6F-9C11-00000000A001")!
+
+    private var current = MeProfile(
+        id: UUID(uuidString: "00000000-0000-0000-0000-00000000B10C")!, name: "Alex Climber", accountName: "Alex Climber",
+        customDisplayName: nil, role: "User", memberSince: Date(timeIntervalSince1970: 1_735_689_600), avatarUrl: nil,
+        homeWallId: wallId, gradeScale: "font",
+        notifications: Dictionary(uniqueKeysWithValues: NotificationOption.allCases.map { ($0.rawValue, $0 != .appOnline) }))
+
+    var cacheIdentity: String { "fixture" }
+
+    func profile() async throws -> MeProfile {
+        current
+    }
+
+    func update(_ patch: ProfilePatch) async throws -> MeProfile {
+        let custom: String? = switch patch.displayName {
+        case .absent: current.customDisplayName
+        case .clear: nil
+        case .set(let name): name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : name
+        }
+        let home: UUID? = switch patch.homeWall {
+        case .absent: current.homeWallId
+        case .clear: nil
+        case .set(let id): id
+        }
+        current = MeProfile(
+            id: current.id, name: custom ?? current.accountName, accountName: current.accountName,
+            customDisplayName: custom, role: current.role, memberSince: current.memberSince, avatarUrl: current.avatarUrl,
+            homeWallId: home, gradeScale: patch.gradeScale ?? current.gradeScale,
+            notifications: current.notifications.merging(patch.notifications ?? [:]) { $1 })
+        return current
+    }
+
+    func walls() async throws -> [MeWall] {
+        [
+            MeWall(id: Self.wallId, name: "Home Wall", memberCount: 4, hasPhoto: false, photoSha: nil),
+            MeWall(id: UUID(), name: "Gym Boulder Room", memberCount: 12, hasPhoto: false, photoSha: nil),
+        ]
+    }
+}
