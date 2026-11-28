@@ -9,12 +9,14 @@ final class ActivityViewModel {
     private(set) var state = ActivityLoadState<ActivityContent>.loading
     private(set) var years: [Int] = []
     private(set) var selectedYear = CalendarDay.today().year
-    private(set) var selectedDay: DaySummary?
+    private(set) var dayCard: DayCard?
     var chartSpan = 5
     var notice: String?
 
     let service: any ActivityService
     private let today: CalendarDay
+    /// Counts the taps on the grid: an answer that arrives after a newer tap is dropped.
+    private var daySelection = 0
 
     init(service: any ActivityService, today: CalendarDay = .today()) {
         self.service = service
@@ -72,18 +74,37 @@ final class ActivityViewModel {
         guard let content else {
             return
         }
-        let ids = content.activities.filter { $0.date == day }.map(\.id)
-        var details: [ActivityDetail] = []
-        for id in ids {
-            if let detail = try? await service.activity(id) {
-                details.append(detail)
-            }
+        daySelection += 1
+        let selection = daySelection
+        if day < today.adding(days: -content.progression.windowDays) {
+            dayCard = .older(day)
+            return
         }
-        selectedDay = DaySummary(day: day, details: details)
+        let card = await card(for: day, in: content)
+        if selection == daySelection {
+            dayCard = card
+        }
     }
 
     func closeDay() {
-        selectedDay = nil
+        daySelection += 1
+        dayCard = nil
+    }
+
+    private func card(for day: CalendarDay, in content: ActivityContent) async -> DayCard {
+        var details: [ActivityDetail] = []
+        do {
+            for activity in content.activities where activity.date == day {
+                if let detail = try await service.activity(activity.id) {
+                    details.append(detail)
+                }
+            }
+        } catch is CancellationError {
+            return dayCard ?? .summary(DaySummary(day: day, details: []))
+        } catch {
+            return .failed(day, ActivityError.message(for: error, doing: "load this day"))
+        }
+        return .summary(DaySummary(day: day, details: details))
     }
 
     func deleteHangboard(_ id: UUID) async {
@@ -98,7 +119,7 @@ final class ActivityViewModel {
         do {
             try await work()
             await load()
-            if let day = selectedDay?.day {
+            if let day = dayCard?.day {
                 await select(day: day)
             }
         } catch {

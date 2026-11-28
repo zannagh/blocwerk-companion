@@ -29,12 +29,13 @@ struct ActivityOverviewPage: View {
                     Task { await model.endSession() }
                 }
             }
+            UnsentTrainingNotice()
             if let session = content.session {
                 ActivitySessionNotice(session: session)
             }
             ContributionGridSection(model: model)
-            if let summary = model.selectedDay {
-                DaySummaryCard(model: model, summary: summary)
+            if let card = model.dayCard {
+                DaySummaryCard(model: model, card: card)
             }
             ProgressionSection(model: model, content: content, showAll: showAll)
                 .id("progression")
