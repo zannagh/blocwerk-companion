@@ -45,6 +45,15 @@ extension DocumentWallDataSource {
             mine: marks.map(MineMarks.init(document:)) ?? .none, hasMarks: marks != nil, cursor: index.cursor)
     }
 
+    func gallery(_ wallId: UUID) async throws -> GalleryDocument? {
+        try await readGallery(wallId)
+    }
+
+    func readGallery(_ wallId: UUID) async throws -> GalleryDocument? {
+        let index: DataDocumentIndex = try await decoded(WallPaths.index(wallId))
+        return try await optional(wallId, .gallery, in: index)
+    }
+
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data {
         let path = WallPaths.asset(wallId, sha: sha, width: width)
         guard WallPaths.isSha(sha), let data = try await fetch(path) else {

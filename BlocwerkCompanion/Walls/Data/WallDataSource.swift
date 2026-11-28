@@ -24,6 +24,9 @@ protocol WallDataSource: Sendable {
     /// The wall's member count and, for an editor, its cross-panel link state; unknown parts are nil.
     func facts(_ id: UUID) async -> WallFacts
 
+    /// The wall's gallery document (its stored snapshots, newest first); nil when the instance has none.
+    func gallery(_ wallId: UUID) async throws -> GalleryDocument?
+
     /// A photo rendition (`/a/{sha}/{width}`), as stored bytes.
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data
 }
@@ -41,5 +44,9 @@ extension WallDataSource {
 
     func facts(_ id: UUID) async -> WallFacts {
         .unknown
+    }
+
+    func gallery(_ wallId: UUID) async throws -> GalleryDocument? {
+        nil
     }
 }

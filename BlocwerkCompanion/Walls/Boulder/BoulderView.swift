@@ -56,6 +56,7 @@ struct BoulderView: View {
         PanelViewer(wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels)
             .id(boulder.id)
         actions(boulder, mine: mine, pending: pending)
+        BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
         BoulderComments(
             comments: model.comments, isSaved: data.comments != nil, pending: pending,
             post: boulder.isDraft ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) },
