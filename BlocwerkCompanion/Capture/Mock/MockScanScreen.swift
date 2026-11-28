@@ -9,7 +9,7 @@ struct MockScanScreen: View {
     @State private var controller: MockScanController?
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack {
             if let controller {
                 MockSceneView(controller: controller)
                     .ignoresSafeArea()
@@ -20,15 +20,21 @@ struct MockScanScreen: View {
                     .bwFont(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        }
+        // A bar of its own, so the button does not cover the badge and the notices.
+        .safeAreaInset(edge: .top) {
             if let onClose {
-                Button("Close", systemImage: "xmark.circle.fill") {
-                    controller?.stop()
-                    onClose()
+                HStack {
+                    Button("Close", systemImage: "xmark.circle.fill") {
+                        controller?.stop()
+                        onClose()
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.bwIcon)
+                    .bwHUDPanel()
+                    Spacer()
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.bwIcon)
-                .bwHUDPanel()
-                .padding(BWSpace.xxl)
+                .padding(.horizontal, BWSpace.xxl)
             }
         }
         .task {

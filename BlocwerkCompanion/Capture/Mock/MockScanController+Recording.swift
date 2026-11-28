@@ -112,7 +112,7 @@ extension MockScanController {
         guard let recorder else {
             return
         }
-        // Filmed like Patrick does, in portrait: the recorded pose is the sensor's.
+        // Filmed hand-held in portrait: the recorded pose is the sensor's.
         guard let frame = await renderer.render(
             pose: MockCameraPath.sensorPose(pose), time: time, withDepth: withDepth)
         else {

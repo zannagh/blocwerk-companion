@@ -11,19 +11,21 @@ final class CoverageEngine: Sendable {
     private let state = Mutex(CoverageSession())
     private let overlayClock = Mutex(OverlayClock())
     private let isBusy = Mutex(false)
+    private let isHoldingMesh = Mutex(false)
     private let onUpdate: @Sendable (CoverageUpdate) -> Void
 
     init(onUpdate: @escaping @Sendable (CoverageUpdate) -> Void) {
         self.onUpdate = onUpdate
     }
 
-    /// A new capture: no views, a new reference. The mesh stays.
-    func reset() {
+    /// A new capture: no views, a new reference. The mesh stays unless the origin changed.
+    func reset(keepingMesh: Bool = true) {
+        if !keepingMesh {
+            isHoldingMesh.withLock { $0 = false }
+        }
         queue.async { [self] in
             let update = state.withLock { session in
-                let mesh = session.map.triangles
-                session.reset()
-                session.setSurfaceTriangles(mesh)
+                session.reset(keepingMesh: keepingMesh)
                 return session.update(hints: [], includeOverlay: true)
             }
             onUpdate(update)
@@ -46,8 +48,25 @@ final class CoverageEngine: Sendable {
         }
     }
 
+    /// Keeps a mesh from before a pause in the coverage. While `holdingNewMesh`, new ARKit mesh
+    /// is not taken in (it is in a provisional origin until relocalisation succeeds).
+    func retain(_ mesh: MeshSnapshot?, holdingNewMesh: Bool) {
+        isHoldingMesh.withLock { $0 = holdingNewMesh }
+        queue.async { [self] in
+            state.withLock { session in
+                session.retainedMesh = mesh
+                if let mesh {
+                    session.setMesh(mesh)
+                }
+            }
+        }
+    }
+
     /// Rebuilds the surfels from the current ARKit mesh.
     func submitMesh(_ anchors: MeshAnchors) {
+        guard !isHoldingMesh.withLock({ $0 }) else {
+            return
+        }
         queue.async { [self] in
             let mesh = ARMeshExtractor.snapshot(of: anchors.anchors, worldFrame: 0)
             state.withLock { $0.setMesh(mesh) }

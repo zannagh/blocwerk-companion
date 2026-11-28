@@ -26,3 +26,33 @@ extension MeshSurface {
         }
     }
 }
+
+extension MeshSurface {
+    /// ARMeshClassification raw values of surface that does not move: wall and ceiling.
+    static let staticClasses: Set<UInt8> = [1, 3]
+
+    /// The surfel cells that hold static surface.
+    static func staticKeys(of mesh: MeshSnapshot) -> Set<SurfelKey> {
+        var keys = Set<SurfelKey>()
+        for (index, triangle) in mesh.triangles.enumerated()
+        where index < mesh.classifications.count && staticClasses.contains(mesh.classifications[index]) {
+            keys.insert(SurfelKey((triangle.a + triangle.b + triangle.c) / 3))
+        }
+        return keys
+    }
+}
+
+extension MeshSurface {
+    /// ARMeshClassification raw value of the floor.
+    static let floorClass: UInt8 = 2
+
+    /// The median height of the floor-classified triangles, nil when there are none.
+    static func floorHeight(of mesh: MeshSnapshot) -> Float? {
+        var heights: [Float] = []
+        for (index, triangle) in mesh.triangles.enumerated()
+        where index < mesh.classifications.count && mesh.classifications[index] == floorClass {
+            heights.append((triangle.a.y + triangle.b.y + triangle.c.y) / 3)
+        }
+        return heights.isEmpty ? nil : heights.sorted()[heights.count / 2]
+    }
+}

@@ -7,7 +7,7 @@ enum WeakSpotFinder {
 
     static func hint(in map: SurfelMap, camera: CoverageCamera) -> CaptureHint? {
         var best: (status: CoverageStatus, angle: Float, surfel: Surfel)?
-        for surfel in map.surfels.values {
+        for surfel in map.counted.compactMap({ map.surfels[$0] }) {
             let toSurfel = surfel.centre - camera.position
             let distance = simd_length(toSurfel)
             guard distance < reach, distance > 0 else {
@@ -26,8 +26,8 @@ enum WeakSpotFinder {
         guard let best,
               let need = HintNeed(
                   views: map.views[best.surfel.key] ?? SurfelViews(), facesDown: best.surfel.facesDown,
-                  greenMillimetresPerPixel: map.greenMillimetresPerPixel,
-                  isConfined: map.confined.contains(best.surfel.key))
+                  greenMillimetresPerPixel: map.greenThreshold(for: best.surfel),
+                  isConfined: map.isRelaxed(best.surfel))
         else {
             return nil
         }

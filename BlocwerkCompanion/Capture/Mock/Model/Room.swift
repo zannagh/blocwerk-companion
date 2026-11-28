@@ -12,8 +12,13 @@ struct Room: Sendable {
     func eye(_ target: SIMD3<Float>, _ facet: ModelFacet, _ distance: Float, _ turn: Float) -> SIMD3<Float> {
         let direction = reachable(facet.normal, from: target, distance: distance)
         let free = freeDistance(from: target, along: direction) * 0.7
-        let along = min(distance, free)
-        var eye = target + direction * along + outward * (distance - along) + facet.u * turn
+        // Under a low overhang come closer rather than below crouching height.
+        let lowest = FacetPathPlanner.phoneHeights.lowerBound
+        let fits = direction.y < 0 ? max((target.y - lowest) / -direction.y, 0.55) : distance
+        let open = min(distance, free)
+        let along = min(open, fits)
+        // Only missing space in front is made up by stepping back into the room.
+        var eye = target + direction * along + outward * (distance - open) + facet.u * turn
         let heights = FacetPathPlanner.phoneHeights
         eye.y = min(max(eye.y, heights.lowerBound), heights.upperBound)
         return eye
