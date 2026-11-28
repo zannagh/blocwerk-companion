@@ -11,6 +11,7 @@ struct WallListView: View {
         BWPage {
             BWPageTitle("My Walls")
             content
+            JoinWallCard()
         }
         .refreshable { await model.load(from: source) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {

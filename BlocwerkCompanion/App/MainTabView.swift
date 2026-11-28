@@ -4,6 +4,7 @@ struct MainTabView: View {
     /// The tab shown first. The web app opens on Walls; that page is still web-only here, so the
     /// app opens on Tools, where the native features are.
     @State private var selection = DebugLaunch.tab ?? .tools
+    @Environment(JoinWallModel.self) private var joinWall
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,6 +18,12 @@ struct MainTabView: View {
                 }
             }
             BWTabBar(selection: $selection)
+        }
+        // An invite link opened in the app: the Walls tab asks whether to join.
+        .onChange(of: joinWall.pendingToken) { _, token in
+            if token != nil {
+                selection = .walls
+            }
         }
     }
 }

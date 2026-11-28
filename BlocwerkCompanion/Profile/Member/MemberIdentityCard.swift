@@ -18,8 +18,8 @@ struct MemberIdentityCard: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
         }
-        .bwCard(padding: BWSpace.xxxl)
         .frame(maxWidth: .infinity)
+        .bwCard(padding: BWSpace.xxxl)
         .accessibilityElement(children: .combine)
     }
 }

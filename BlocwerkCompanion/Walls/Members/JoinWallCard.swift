@@ -1,0 +1,30 @@
+import SwiftUI
+
+/// "Join a wall": paste an invite link (or its code) and join. Opening an invite link in the app does the same.
+struct JoinWallCard: View {
+    @Environment(InstanceStore.self) private var instances
+    @Environment(JoinWallModel.self) private var model
+    @Environment(\.openWall) private var openWall
+
+    var body: some View {
+        @Bindable var model = model
+        BWCard(title: "Join a wall") {
+            BWInputField(title: "Paste an invite link", text: $model.text)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+            Button(model.isJoining ? "Joining..." : "Join") {
+                Task {
+                    if let joined = await model.join(model.text, service: WallMembersServices.current(instances: instances)) {
+                        openWall(joined.wallId)
+                    }
+                }
+            }
+            .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            .disabled(model.isJoining || model.text.trimmingCharacters(in: .whitespaces).isEmpty)
+            if let notice = model.notice {
+                Text(notice).bwFont(.small).foregroundStyle(.bwDangerText)
+            }
+        }
+    }
+}
