@@ -43,7 +43,7 @@ struct AccountSecurityCard: View {
         SecurityValueRow(label: "Two-factor", value: security.totpEnabled ? "On" : "Off")
         SecurityValueRow(
             label: "Linked logins",
-            value: security.linkedProviders.isEmpty ? "None" : security.linkedProviders.joined(separator: ", "))
+            value: security.linkedProviders.isEmpty ? "None" : security.linkedProviders.map(Self.providerName).joined(separator: ", "))
         Text("Changes are made on the web, where you sign in in full.")
             .bwFont(.small)
             .foregroundStyle(.bwTextSecondary)
@@ -51,6 +51,17 @@ struct AccountSecurityCard: View {
 
     private func webLink(_ path: String) -> some View {
         WebLinkRow(title: "Manage on the web", hint: "Opens in the browser", path: path)
+    }
+
+    /// The instance names providers in lower case (`github`, `google`, `microsoft`, `apple`).
+    static func providerName(_ id: String) -> String {
+        switch id.lowercased() {
+        case "github": "GitHub"
+        case "google": "Google"
+        case "microsoft": "Microsoft"
+        case "apple": "Apple"
+        default: id.capitalized
+        }
     }
 
     static func emailText(_ security: AccountSecurity) -> String {

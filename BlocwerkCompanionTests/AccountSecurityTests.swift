@@ -61,4 +61,9 @@ struct AccountSecurityTests {
         none.email = nil
         #expect(AccountSecurityCard.emailText(none) == "None")
     }
+
+    @Test func providersGetTheirDisplayNames() {
+        #expect(["github", "google", "microsoft", "apple", "other"].map(AccountSecurityCard.providerName)
+            == ["GitHub", "Google", "Microsoft", "Apple", "Other"])
+    }
 }
