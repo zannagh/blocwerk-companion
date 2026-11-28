@@ -1,6 +1,6 @@
 import Foundation
 
-/// The admin pages over the routes proposed for a device key (`/api/v1/walls/{w}/settings`, `photo`, `members/…`,
+/// The admin pages over the device-key routes (`/api/v1/walls/{w}/settings`, `photo`, `members/…`, `leave`,
 /// `invite-link/rotate`, `scan-mode`, `scans/…`, and `DELETE /api/v1/walls/{w}`), signed by the instance's API client. A refusal's
 /// `{ message }` is shown as it is; a 404 on a route this instance lacks says the app cannot change walls yet.
 struct HTTPWallAdminService: WallAdminService {
@@ -48,7 +48,7 @@ struct HTTPWallAdminService: WallAdminService {
     }
 
     func leaveWall(_ wallId: UUID) async throws {
-        try await send("DELETE", wall(wallId, "members/me"))
+        try await send("POST", wall(wallId, "leave"))
     }
 
     private func wall(_ wallId: UUID, _ rest: String) -> String {

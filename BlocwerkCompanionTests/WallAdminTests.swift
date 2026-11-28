@@ -60,6 +60,8 @@ struct WallAdminTests {
             case ("PATCH", let path) where path.hasSuffix("/settings"):
                 let json = #"{"name":"W","angle":20,"underMaintenance":false,"myRole":"Admin","ownerId":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","panelCount":1,"allowAnonymousKiosk":false,"allowKioskKeyboardShortcuts":false}"#
                 return (200, Data(json.utf8))
+            case ("POST", let path) where path.hasSuffix("/leave"), ("DELETE", let path) where path.contains("/members/"):
+                return (204, Data())
             case ("PUT", let path) where path.hasSuffix("/role"):
                 return (400, Data(#"{"message":"The owner's role cannot be changed."}"#.utf8))
             default:
@@ -81,6 +83,13 @@ struct WallAdminTests {
         let delete = try #require(StubURLProtocol.recorded(for: base).last)
         #expect(delete.httpMethod == "DELETE" && delete.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))")
         #expect(String(decoding: delete.httpBody ?? Data(), as: UTF8.self) == #"{"confirmName":"W"}"#)
+        let member = UUID()
+        try await admin.removeMember(wide, userId: member)
+        let removed = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(removed.httpMethod == "DELETE" && removed.url?.path().hasSuffix("/members/\(WallPaths.id(member))") == true)
+        try await admin.leaveWall(wide)
+        let left = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(left.httpMethod == "POST" && left.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))/leave")
     }
 
     @Test func wordsFollowTheWeb() {
