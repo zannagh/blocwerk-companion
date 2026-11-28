@@ -1,0 +1,37 @@
+import SwiftUI
+
+/// A boulder's hold as the web app outlines it (`hold-shine`): a soft glow, a dark casing, the role colour and a
+/// thin light line, on the smoothed outline, with no fill. A virtual or kept hold gets the plain dashed look.
+enum HoldShine {
+    static func draw(
+        _ hold: HoldsDocumentHold, colour hex: UInt32, in context: inout GraphicsContext, size: CGSize
+    ) {
+        let path = HoldOutline.path(for: hold, in: size, smooth: true)
+        let colour = HoldPalette.rgb(hex)
+        if hold.isVirtual || hold.kept {
+            context.stroke(path, with: .color(.black.opacity(0.5)), style: line(4))
+            context.stroke(
+                path, with: .color(lightened(hex).opacity(0.85)), style: line(2, dash: [7, 5]))
+            return
+        }
+        context.drawLayer { glow in
+            glow.addFilter(.blur(radius: 2))
+            glow.stroke(path, with: .color(colour.opacity(0.38)), style: line(11))
+        }
+        context.stroke(path, with: .color(.black.opacity(0.6)), style: line(5.5))
+        context.stroke(path, with: .color(colour), style: line(3.5))
+        context.stroke(path, with: .color(.white.opacity(0.75)), style: line(1))
+    }
+
+    private static func line(_ width: CGFloat, dash: [CGFloat] = []) -> StrokeStyle {
+        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
+    }
+
+    /// The colour mixed 65 % with white, as the web's `color-mix` does for the plain look.
+    private static func lightened(_ hex: UInt32) -> Color {
+        func mix(_ shift: UInt32) -> Double {
+            0.65 * Double((hex >> shift) & 0xFF) / 255 + 0.35
+        }
+        return Color(red: mix(16), green: mix(8), blue: mix(0))
+    }
+}

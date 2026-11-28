@@ -38,6 +38,7 @@ struct HTTPWallDataSourceTests {
         let wall = try await http.wall(WallFixtureIDs.wide)
         #expect(wall.mine.tick(for: WallFixtureIDs.pinky)?.attempts == 1)
         #expect(wall.holds?.holds.count == 6)
+        #expect(wall.hasMarks)
     }
 
     @Test func keepsVerifiedDocumentsAndRejectsDamagedOnes() async throws {
