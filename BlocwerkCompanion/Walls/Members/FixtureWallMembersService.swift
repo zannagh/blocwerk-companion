@@ -24,6 +24,10 @@ struct FixtureWallMembersService: WallMembersService {
         WallShareLink(token: "samplevisittoken", url: URL(string: "https://blocwerk.app/visit/samplevisittoken")!, expiresAt: .now.addingTimeInterval(3_600))
     }
 
+    func preview(token: String) async throws -> JoinPreview? {
+        JoinPreview(wallId: FixtureProfileService.wallId, name: "Home Wall", memberCount: 4)
+    }
+
     func join(token: String) async throws -> JoinedWall {
         JoinedWall(wallId: FixtureProfileService.wallId, name: "Home Wall")
     }

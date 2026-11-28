@@ -109,6 +109,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
             case .status(403): throw WallDataError.notFound(path)
             case .status(let status): throw WallDataError.http(status)
             case .unauthorized: throw WallDataError.unauthorized
+            case .rateLimited: throw WallDataError.http(429)
             case .notHTTP: throw WallDataError.http(0)
             }
         }

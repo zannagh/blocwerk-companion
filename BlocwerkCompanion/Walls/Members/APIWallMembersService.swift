@@ -24,6 +24,11 @@ struct APIWallMembersService: WallMembersService {
         return try await post("/api/v1/join/\(encoded)")
     }
 
+    func preview(token: String) async throws -> JoinPreview? {
+        let encoded = token.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? token
+        return try await client.getOptional("/api/v1/join/\(encoded)")
+    }
+
     private func post<Response: Decodable>(_ path: String) async throws -> Response {
         try DocumentDecoder.decode(Response.self, from: try await client.send(path, method: "POST"))
     }

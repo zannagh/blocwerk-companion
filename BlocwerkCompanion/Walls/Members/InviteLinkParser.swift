@@ -1,34 +1,38 @@
 import Foundation
 
-/// The invite token inside what someone pasted or opened: `https://host/join/{token}`,
-/// `blocwerk-companion://join/{token}` or the bare token.
+/// The invite inside what someone pasted or opened: `https://host/join/{token}`, `blocwerk-companion://join/{token}`
+/// or the bare token.
 enum InviteLinkParser {
-    static func token(from text: String) -> String? {
+    static func parse(_ text: String) -> InviteLink? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return nil
         }
         if let url = URL(string: trimmed), url.scheme != nil {
-            return token(in: url)
+            return parse(url)
         }
-        return isToken(trimmed) ? trimmed : nil
+        return isToken(trimmed) ? InviteLink(token: trimmed, host: nil) : nil
     }
 
-    static func token(in url: URL) -> String? {
+    static func parse(_ url: URL) -> InviteLink? {
         let parts = url.pathComponents.filter { $0 != "/" }
-        let candidate: String?
         if url.scheme == "blocwerk-companion" {
-            candidate = url.host() == "join" ? parts.first : nil
-        } else if let index = parts.firstIndex(of: "join"), parts.indices.contains(index + 1) {
-            candidate = parts[index + 1]
-        } else {
-            candidate = nil
+            guard url.host() == "join", let token = parts.first, isToken(token) else {
+                return nil
+            }
+            return InviteLink(token: token, host: nil)
         }
-        return candidate.flatMap { isToken($0) ? $0 : nil }
+        guard url.scheme == "https", let host = url.host()?.lowercased(),
+              let index = parts.firstIndex(of: "join"), parts.indices.contains(index + 1), isToken(parts[index + 1])
+        else {
+            return nil
+        }
+        return InviteLink(token: parts[index + 1], host: host)
     }
 
+    /// ASCII letters, digits, `-` and `_` only: a look-alike letter from another script is not a token.
     private static func isToken(_ text: String) -> Bool {
         text.count >= 8 && text.count <= 200
-            && text.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+            && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
     }
 }
