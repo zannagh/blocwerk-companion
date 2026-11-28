@@ -43,6 +43,18 @@ struct DeviceLinkTests {
         }
     }
 
+    @Test(arguments: [
+        ("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "1MM-SP7"),
+        ("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1W0-771"),
+    ])
+    func derivesTheServersMatchCode(challenge: String, expected: String) {
+        #expect(MatchCode.code(for: challenge) == expected)
+    }
+
+    @Test func theLinkShowsTheCodeOfItsChallenge() {
+        #expect(link.matchCode == "1MM-SP7")
+    }
+
     @Test func cancellingSaysNothing() {
         #expect(DeviceLinkError.cancelled.message == nil)
         #expect(DeviceLinkError.stateMismatch.message != nil)

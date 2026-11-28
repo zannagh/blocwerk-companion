@@ -23,12 +23,14 @@ The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font Li
 their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.
 The app icon (with its dark and tinted variants) and the logo on the first screen are the web app's
 mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds the launch
-arguments in `DebugLaunch` open a tab, tool or settings directly, and `-bwAuthStub signedIn|signedOut`
-shows the Profile with a sample account or the sign-in screen without Keychain or network.
+arguments in `DebugLaunch` open a tab, tool or settings directly, and `-bwAuthStub signedIn|signedOut|confirming|signingIn`
+shows the Profile with a sample account, the sign-in screen or its match code step without Keychain or network.
 
 ## Signing in
 
-*Profile > Sign in* opens the instance's `/device-link` page in a browser sheet
+*Profile > Sign in* first shows a match code (`XXX-XXX`, from the PKCE challenge; the instance's
+consent page shows the same code, so a link someone else started stands out). *Continue* opens the
+instance's `/device-link` page in a browser sheet
 (`ASWebAuthenticationSession`, sharing Safari's cookies). The web app signs you in if needed (any
 provider, two-factor included) and asks to link this iPhone. On *Link* it redirects to
 `blocwerk-companion://auth?code=…&state=…`; the app checks the state and trades the one-time code

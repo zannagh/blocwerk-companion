@@ -22,6 +22,7 @@ struct AuthStoreTests {
                 ? (200, Data(Self.issued.utf8)) : (200, Data(Self.account.utf8))
         }
         await auth.load(instance: base)
+        auth.prepareSignIn()
         await auth.signIn()
 
         #expect(try credentials.key(for: base) == "bwk_new")
@@ -44,6 +45,7 @@ struct AuthStoreTests {
     @Test func aRefusedCodeLeavesTheUserSignedOut() async throws {
         let (auth, credentials, base) = makeStore { _ in (400, Data(#"{"error":"invalid_grant"}"#.utf8)) }
         await auth.load(instance: base)
+        auth.prepareSignIn()
         await auth.signIn()
 
         #expect(auth.state == .signedOut)
@@ -55,6 +57,7 @@ struct AuthStoreTests {
         let cancel = FakeWebAuthenticator { _ in .failure(.cancelled) }
         let (auth, _, base) = makeStore(authenticator: cancel) { _ in (500, Data()) }
         await auth.load(instance: base)
+        auth.prepareSignIn()
         await auth.signIn()
 
         #expect(auth.state == .signedOut)
@@ -111,5 +114,38 @@ struct AuthStoreTests {
 
         #expect(auth.state == .signedOut)
         #expect(try credentials.key(for: base) == nil)
+    }
+
+    @Test func showsTheCodeBeforeTheBrowserOpensAndSendsItsChallenge() async throws {
+        let browser = FakeWebAuthenticator.approving(code: "the-code")
+        let (auth, _, base) = makeStore(authenticator: browser) { _ in (500, Data()) }
+        await auth.load(instance: base)
+
+        auth.prepareSignIn()
+        #expect(auth.state == .confirming)
+        #expect(browser.opened.isEmpty)
+        let link = try #require(auth.pendingLink)
+        #expect(link.matchCode == MatchCode.code(for: link.pkce.challenge))
+
+        await auth.signIn()
+        let page = try #require(browser.opened.first)
+        let sent = URLComponents(url: page, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "code_challenge" }?.value
+        #expect(sent == link.pkce.challenge)
+        #expect(auth.pendingLink == nil)
+    }
+
+    @Test func cancellingTheCodeStepOpensNothing() async {
+        let browser = FakeWebAuthenticator.approving(code: "the-code")
+        let (auth, _, base) = makeStore(authenticator: browser) { _ in (500, Data()) }
+        await auth.load(instance: base)
+
+        auth.prepareSignIn()
+        auth.cancelSignIn()
+        await auth.signIn()
+
+        #expect(auth.state == .signedOut)
+        #expect(auth.pendingLink == nil)
+        #expect(browser.opened.isEmpty)
     }
 }

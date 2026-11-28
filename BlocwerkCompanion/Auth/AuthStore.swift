@@ -10,6 +10,8 @@ final class AuthStore {
     /// Shown on the sign-in screen after a failed or ended sign-in.
     var notice: String?
     private(set) var instance: URL?
+    /// The link being made while `state` is `.confirming` or `.signingIn`; its match code is on screen.
+    var pendingLink: DeviceLink?
 
     @ObservationIgnored let credentials: any CredentialStore
     @ObservationIgnored let authenticator: any WebAuthenticator
@@ -50,6 +52,7 @@ final class AuthStore {
         }
         self.instance = instance
         notice = nil
+        pendingLink = nil
         key = instance.flatMap { try? credentials.key(for: $0) }
         state = key == nil ? .signedOut : .signedIn(nil)
         await refreshAccount()
@@ -81,5 +84,10 @@ final class AuthStore {
         isStub = true
         self.instance = instance
         self.state = state
+        #if DEBUG
+        if state == .confirming || state == .signingIn, let instance {
+            pendingLink = .sample(instance: instance)
+        }
+        #endif
     }
 }
