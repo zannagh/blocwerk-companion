@@ -6,7 +6,7 @@ import Testing
 struct MemberProfileTests {
     private let member = UUID(uuidString: "6B1B0C2E-1111-4A6F-9C11-0000000000AA")!
 
-    private func reply(_ id: UUID) -> String {
+    nonisolated private static func reply(_ id: UUID) -> String {
         """
         {"id":"\(id.uuidString.lowercased())","name":"Sam","role":"User","memberSince":"2024-06-01T00:00:00+00:00","avatarUrl":null,
         "progression":{"boulderScore":6500,"boulderGrade":"6B+","trainingScore":10,"windowDays":30,"groupBy":"Day","buckets":[]}}
@@ -14,15 +14,15 @@ struct MemberProfileTests {
     }
 
     @Test func decodesAMemberProfile() throws {
-        let profile = try DocumentDecoder.decode(UserProfile.self, from: Data(reply(member).utf8))
+        let profile = try DocumentDecoder.decode(UserProfile.self, from: Data(Self.reply(member).utf8))
         #expect(profile.name == "Sam")
         #expect(profile.progression.windowDays == 30)
         #expect(profile.avatarUrl == nil)
     }
 
     @Test func asksForTheWindowAndTheGrouping() async throws {
-        let (session, base) = StubURLProtocol.session { [reply] request in
-            (200, Data(reply(UUID(uuidString: request.url!.lastPathComponent)!).utf8))
+        let (session, base) = StubURLProtocol.session { request in
+            (200, Data(Self.reply(UUID(uuidString: request.url?.lastPathComponent ?? "") ?? UUID()).utf8))
         }
         let service = APIProfileService(client: APIClient(baseURL: base, session: session))
         _ = try await service.member(member, windowDays: 180, groupBy: "Month")
