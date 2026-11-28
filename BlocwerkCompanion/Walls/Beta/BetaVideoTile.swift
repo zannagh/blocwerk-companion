@@ -9,9 +9,7 @@ struct BetaVideoTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xs) {
             ZStack {
-                WallPhoto(wallId: wallId, sha: video.thumbnailSha, widths: WallPhotoWidths.card) { photo in
-                    Image(uiImage: photo).resizable().scaledToFill()
-                }
+                poster
                 badge
             }
             .frame(width: 112, height: 150)
@@ -25,6 +23,18 @@ struct BetaVideoTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(video.isPlayable ? video.title : "\(video.title), still optimizing")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// The poster frame; a clip without one gets a quiet tile, as the web does.
+    @ViewBuilder
+    private var poster: some View {
+        if WallPaths.isSha(video.thumbnailSha) {
+            WallPhoto(wallId: wallId, sha: video.thumbnailSha, widths: WallPhotoWidths.card) { photo in
+                Image(uiImage: photo).resizable().scaledToFill()
+            }
+        } else {
+            Rectangle().fill(.bwBgSurfaceAlt)
+        }
     }
 
     @ViewBuilder

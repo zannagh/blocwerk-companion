@@ -6,12 +6,16 @@ struct GalleryThumb: View {
     let image: GalleryDocumentImage
 
     var body: some View {
-        WallPhoto(wallId: wallId, sha: image.sha, widths: WallPhotoWidths.card) { photo in
-            Image(uiImage: photo)
-                .resizable()
-                .scaledToFill()
-        }
-        .aspectRatio(1, contentMode: .fit)
+        // The square comes first and the photo fills it as an overlay: a filled photo must not set the tile's size.
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                WallPhoto(wallId: wallId, sha: image.sha, widths: WallPhotoWidths.card) { photo in
+                    Image(uiImage: photo)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
         .clipShape(.rect(cornerRadius: BWRadius.small))
         .overlay(alignment: .topLeading) {
             BWBadge(text: "Snapshot", kind: .success).padding(BWSpace.s)
