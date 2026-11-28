@@ -10,7 +10,8 @@ enum MultipartBody {
     /// Writes `parts` to `destination` and returns the body's size in bytes.
     @discardableResult
     static func write(_ parts: [MultipartPart], boundary: String, to destination: URL) throws -> Int64 {
-        FileManager.default.createFile(atPath: destination.path(percentEncoded: false), contents: nil)
+        FileManager.default.createFile(
+            atPath: destination.path(percentEncoded: false), contents: nil, attributes: [.protectionKey: UploadFiles.protection])
         let output = try FileHandle(forWritingTo: destination)
         defer { try? output.close() }
         var total: Int64 = 0

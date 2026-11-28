@@ -11,9 +11,15 @@ struct PickedMovie: Transferable {
         FileRepresentation(contentType: .movie) { movie in
             SentTransferredFile(movie.file)
         } importing: { received in
+            // The size is known before anything is copied: a clip the instance would refuse is not copied at all.
+            let size = (try? received.file.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init) ?? 0
+            guard size < UploadLimits.maxClipBytes else {
+                throw UploadPrepareError.clipTooLarge
+            }
             let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
             let copy = UploadFiles.directory.appending(path: "\(UUID().uuidString.lowercased()).\(ext)")
             try FileManager.default.copyItem(at: received.file, to: copy)
+            UploadFiles.protect(copy)
             let mime = UTType(filenameExtension: ext)?.preferredMIMEType ?? "video/quicktime"
             return PickedMovie(file: copy, contentType: mime)
         }

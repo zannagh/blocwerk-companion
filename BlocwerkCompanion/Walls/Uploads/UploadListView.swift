@@ -9,6 +9,10 @@ struct UploadListView: View {
     @Environment(UploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
 
+    private var activeInstance: String? {
+        instances.client.map { WallCaches.partition(for: $0.baseURL) }
+    }
+
     var body: some View {
         let jobs = center.jobs(wallId: wallId, boulderId: boulderId, photosOnly: photosOnly)
         if !jobs.isEmpty {
@@ -21,7 +25,8 @@ struct UploadListView: View {
                                 Task { await center.retry(job.id, client: client) }
                             }
                         },
-                        dismiss: { center.dismiss(job.id) })
+                        dismiss: { center.dismiss(job.id) },
+                        waitingFor: job.instance == activeInstance || job.instanceHost.isEmpty ? nil : job.instanceHost)
                 }
             }
         }

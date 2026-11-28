@@ -38,6 +38,17 @@ enum UploadError {
         return .failed(message: "This upload is still being received. Try again in a few minutes.", permanent: false)
     }
 
+    /// An answer from another address than the request's: a redirect the system followed on its own. The upload is
+    /// not taken as stored.
+    static let redirected = UploadState.failed(
+        message: "The instance answered from a different address, so this upload was not accepted.", permanent: true)
+
+    static func transportFailure(isCancellation: Bool) -> UploadState {
+        isCancellation
+            ? .failed(message: "Cancelled.", permanent: true)
+            : .failed(message: "The upload did not go through. Check your connection and try again.", permanent: false)
+    }
+
     static func message(for error: any Error) -> UploadState {
         if let url = error as? URLError, url.code == .cancelled {
             return .failed(message: "Cancelled.", permanent: true)

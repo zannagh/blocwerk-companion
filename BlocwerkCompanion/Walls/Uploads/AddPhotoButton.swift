@@ -36,7 +36,8 @@ struct AddPhotoButton: View {
             guard let data = try await picked.loadTransferable(type: Data.self) else {
                 throw UploadPrepareError.unreadable
             }
-            let job = try UploadPreparer.photo(data, wallId: wallId, instance: WallCaches.partition(for: client.baseURL))
+            let job = try UploadPreparer.photo(data, wallId: wallId, instance: WallCaches.partition(for: client.baseURL),
+                instanceHost: client.baseURL.host() ?? "")
             await center.enqueue(job, client: client)
         } catch let error as UploadPrepareError {
             notice = error.message

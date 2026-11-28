@@ -7,6 +7,8 @@ struct UploadRowView: View {
     let cancel: () -> Void
     let retry: () -> Void
     let dismiss: () -> Void
+    /// The instance this upload belongs to when it is not the active one: it waits until that one is active again.
+    var waitingFor: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
@@ -29,6 +31,10 @@ struct UploadRowView: View {
     private var content: some View {
         switch job.state {
         case .queued, .uploading:
+            if let waitingFor {
+                Text("Waiting for \(waitingFor). Switch to it to follow this upload.")
+                    .bwFont(.small).foregroundStyle(.bwTextSecondary)
+            }
             HStack(spacing: BWSpace.m) {
                 ProgressView(value: job.progress)
                     .tint(.bwAccent)
@@ -47,7 +53,7 @@ struct UploadRowView: View {
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 Text(message).bwFont(.small).foregroundStyle(.bwDangerText)
                 HStack(spacing: BWSpace.xl) {
-                    if job.canRetry {
+                    if job.canRetry, waitingFor == nil {
                         Button("Try again", action: retry).bwFont(.small).foregroundStyle(.bwAccent)
                     }
                     Button("Dismiss", action: dismiss).bwFont(.small).foregroundStyle(.bwTextSecondary)
