@@ -1,0 +1,20 @@
+import Foundation
+
+/// One wall as the screens read it. A kind the reader cannot get (holds, boulders, comments) is nil, and the
+/// screens say so instead of showing it as empty.
+struct WallData: Hashable, Sendable {
+    let wall: WallDocument
+    let holds: HoldsDocument?
+    let boulders: BouldersDocument?
+    let comments: CommentsDocument?
+    let mine: MineMarks
+
+    var visibleBoulders: [BouldersDocumentBoulder] {
+        boulders?.boulders ?? []
+    }
+
+    /// A boulder's comments, oldest first, as the document lists them.
+    func comments(for boulderId: UUID) -> [CommentsDocumentComment] {
+        comments?.comments.filter { $0.boulderId == boulderId } ?? []
+    }
+}
