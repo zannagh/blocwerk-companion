@@ -20,7 +20,7 @@ struct HistoryRow: View {
                 }
             }
             Spacer(minLength: 0)
-            Text(entry.at.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+            Text(entry.at.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(Locale(identifier: "en_US"))))
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             Button("Delete this log", systemImage: "xmark", action: delete)

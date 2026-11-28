@@ -30,6 +30,7 @@ struct BoulderView: View {
                 }
             }
         }
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .bwToast($toast)
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
