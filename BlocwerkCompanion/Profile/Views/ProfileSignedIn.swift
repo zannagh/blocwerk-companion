@@ -42,7 +42,7 @@ struct ProfileSignedIn: View {
             ProfileTabChips(selection: $section)
             switch section {
             case .app: ProfileAppSection(profile: profile, model: model)
-            case .account: ProfileAccountSection()
+            case .account: ProfileAccountSection(profile: profile, model: model)
             case .topLogger: ProfileTopLoggerSection()
             }
         }

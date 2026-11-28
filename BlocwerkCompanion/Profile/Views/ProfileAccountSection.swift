@@ -2,8 +2,12 @@ import SwiftUI
 
 /// The Account tab. Email, password, two-factor, linked accounts, API keys and deleting the account stay on the web.
 struct ProfileAccountSection: View {
+    let profile: MeProfile
+    let model: ProfileViewModel
+
     var body: some View {
         VStack(spacing: BWSpace.xxl) {
+            AppleIDCard(profile: profile, model: model)
             BWCard(title: "Security") {
                 Text("Your email, password, two-factor authentication and linked accounts are managed on the web.")
                     .bwFont(.small)

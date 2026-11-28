@@ -7,4 +7,5 @@ enum ProfileField: Hashable, Sendable {
     case gradeScale
     case notifications
     case avatar
+    case apple
 }

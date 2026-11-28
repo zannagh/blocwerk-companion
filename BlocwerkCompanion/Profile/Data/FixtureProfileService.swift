@@ -8,7 +8,8 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         id: UUID(uuidString: "00000000-0000-0000-0000-00000000B10C")!, name: "Alex Climber", accountName: "Alex Climber",
         customDisplayName: nil, role: "User", memberSince: Date(timeIntervalSince1970: 1_735_689_600), avatarUrl: nil,
         homeWallId: wallId, gradeScale: "font",
-        notifications: Dictionary(uniqueKeysWithValues: NotificationOption.allCases.map { ($0.rawValue, $0 != .appOnline) }))
+        notifications: Dictionary(uniqueKeysWithValues: NotificationOption.allCases.map { ($0.rawValue, $0 != .appOnline) }),
+        appleLinked: false)
 
     var cacheIdentity: String { "fixture" }
 
@@ -31,7 +32,7 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
             id: current.id, name: custom ?? current.accountName, accountName: current.accountName,
             customDisplayName: custom, role: current.role, memberSince: current.memberSince, avatarUrl: current.avatarUrl,
             homeWallId: home, gradeScale: patch.gradeScale ?? current.gradeScale,
-            notifications: current.notifications.merging(patch.notifications ?? [:]) { $1 })
+            notifications: current.notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: current.appleLinked)
         return current
     }
 
@@ -65,7 +66,25 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         current = MeProfile(
             id: current.id, name: current.name, accountName: current.accountName, customDisplayName: current.customDisplayName,
             role: current.role, memberSince: current.memberSince, avatarUrl: avatarUrl, homeWallId: current.homeWallId,
-            gradeScale: current.gradeScale, notifications: current.notifications)
+            gradeScale: current.gradeScale, notifications: current.notifications, appleLinked: current.appleLinked)
         return current
+    }
+
+    func appleNonce() async throws -> String {
+        "fixture-nonce"
+    }
+
+    func linkApple(identityToken: String, nonce: String) async throws {
+        setAppleLinked(true)
+    }
+
+    func unlinkApple() async throws {
+        setAppleLinked(false)
+    }
+
+    private func setAppleLinked(_ linked: Bool) {
+        var copy = current
+        copy.appleLinked = linked
+        current = copy
     }
 }

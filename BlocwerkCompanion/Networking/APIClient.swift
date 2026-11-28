@@ -21,18 +21,10 @@ struct APIClient: Sendable {
     }
 
     @discardableResult
-    func send(_ path: String, method: String, body: Data? = nil, contentType: String = "application/json") async throws -> Data {
-        var request = URLRequest(url: Self.url(for: path, on: baseURL))
-        request.httpMethod = method
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let body {
-            request.httpBody = body
-            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
-        }
-        let (data, response) = try await session.data(for: authorizer.authorize(request), delegate: SameOriginRedirects())
-        guard let http = response as? HTTPURLResponse else {
-            throw APIError.notHTTP
-        }
+    func send(
+        _ path: String, method: String, body: Data? = nil, contentType: String = "application/json"
+    ) async throws -> Data {
+        let (data, http) = try await response(path, method: method, body: body, contentType: contentType)
         if http.statusCode == 401 {
             await onUnauthorized()
             throw APIError.unauthorized
@@ -44,6 +36,24 @@ struct APIClient: Sendable {
             throw APIError.status(http.statusCode)
         }
         return data
+    }
+
+    /// The answer as it is, whatever its status: for the routes whose refusals carry a message of their own.
+    func response(
+        _ path: String, method: String, body: Data? = nil, contentType: String = "application/json"
+    ) async throws -> (Data, HTTPURLResponse) {
+        var request = URLRequest(url: Self.url(for: path, on: baseURL))
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpBody = body
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await session.data(for: authorizer.authorize(request), delegate: SameOriginRedirects())
+        guard let http = response as? HTTPURLResponse else {
+            throw APIError.notHTTP
+        }
+        return (data, http)
     }
 
     /// `path` with an optional `?query`: the path is appended to the base and the query is kept as a query. Never

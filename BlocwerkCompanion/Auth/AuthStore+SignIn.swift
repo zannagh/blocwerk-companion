@@ -46,6 +46,7 @@ extension AuthStore {
             try credentials.save(issued.token, for: instance)
             key = issued.token
             state = .signedIn(nil)
+            offersAppleLink = true
             await refreshAccount()
         } catch let error as DeviceLinkError {
             guard self.instance == instance else {
