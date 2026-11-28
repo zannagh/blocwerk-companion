@@ -78,7 +78,8 @@ struct GalleryLightbox: View {
         if let current {
             HStack(spacing: BWSpace.m) {
                 BWBadge(text: "Snapshot", kind: .success)
-                Text(GalleryFormat.date(current.capturedAt)).bwFont(.small).foregroundStyle(.white)
+                Text(GalleryFormat.dateTime(current.capturedAt)).bwFont(.small).foregroundStyle(.white)
+                Text(GalleryFormat.size(current.bytes)).bwFont(.small).foregroundStyle(.white.opacity(0.7))
                 Spacer()
                 Text("\(index + 1) of \(images.count)").bwFont(.small).foregroundStyle(.white.opacity(0.7))
             }

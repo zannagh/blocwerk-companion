@@ -18,11 +18,14 @@ struct WallBoulderSection: View {
                 .padding(.vertical, BWSpace.xxs)
                 .background(.bwBgSurfaceAlt, in: .capsule)
             Spacer(minLength: 0)
-            NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: nil)) {
-                Label("New", systemImage: "plus")
+            // As on the web, a boulder needs holds to be made of.
+            if hasHolds {
+                NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: nil)) {
+                    Label("New", systemImage: "plus")
+                }
+                .buttonStyle(BWPrimaryButtonStyle(compact: true))
+                .accessibilityLabel("New boulder")
             }
-            .buttonStyle(BWPrimaryButtonStyle(compact: true))
-            .accessibilityLabel("New boulder")
         }
         ForEach(waitingCreates, id: \.id) { draft in
             PendingBoulderRow(name: draft.name, grade: draft.grade)
@@ -40,9 +43,11 @@ struct WallBoulderSection: View {
         if data.boulders == nil {
             BWNotice(text: "Boulders are not available for this wall.", kind: .info)
         } else if data.visibleBoulders.isEmpty {
-            BWEmptyState(message: "No boulders yet.")
+            BWEmptyState(message: hasHolds ? "No boulders yet. Create your first boulder!" : "No boulders yet. Add holds to the wall first.")
         } else if model.list.active.isEmpty && model.list.archived.isEmpty {
-            BWEmptyState(message: "No boulders match your filters.")
+            BWEmptyState(
+                message: model.filter.search.trimmingCharacters(in: .whitespaces).isEmpty
+                    ? "No boulders match your filters." : "No boulders match your search.")
         } else {
             VStack(spacing: BWSpace.m) {
                 ForEach(model.list.active) { link(for: $0, data: data) }
@@ -58,6 +63,10 @@ struct WallBoulderSection: View {
                 .foregroundStyle(.bwTextHeading)
             }
         }
+    }
+
+    private var hasHolds: Bool {
+        (model.holdCount ?? 0) > 0
     }
 
     private func link(for boulder: BouldersDocumentBoulder, data: WallData) -> some View {
