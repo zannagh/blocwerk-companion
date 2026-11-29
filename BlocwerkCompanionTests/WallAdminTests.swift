@@ -109,6 +109,22 @@ struct WallAdminTests {
         #expect(photo.value(forHTTPHeaderField: "Content-Type") == "image/jpeg")
     }
 
+    @Test func theGuestRoleIsSentAndReadByTheServersName() async throws {
+        let (session, base) = StubURLProtocol.session { _ in (204, Data()) }
+        let admin = HTTPWallAdminService(client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_a"), session: session))
+        try await admin.setRole(wide, userId: UUID(), role: .guest)
+        let sent = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(String(decoding: sent.httpBody ?? Data(), as: UTF8.self) == #"{"role":"Guest"}"#)
+        #expect(WallRole(rawValue: "Guest") == .guest && WallRole.guest.label == "Guest (read-only)")
+    }
+
+    @Test func aMemberListReadsTheHiddenMarkAndAnOlderServersListWithoutIt() throws {
+        let json = #"[{"userId":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","name":"T","role":"Guest","isOwner":false,"joinedAt":"2026-11-29T10:00:00Z","isHidden":true},{"userId":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a11","name":"M","role":"Member","isOwner":false,"joinedAt":"2026-11-29T10:00:00Z"}]"#
+        let members = try DocumentDecoder.decode([WallMember].self, from: Data(json.utf8))
+        #expect(members.map(\.isHiddenAccount) == [true, false])
+        #expect(members[0].badge == "Guest")
+    }
+
     @Test func aPhotoOnlyForAWallWithoutOneAndUnder20MB() async throws {
         var bare = WallSettings(
             name: "W", description: nil, angle: 0, underMaintenance: false, myRole: .admin, ownerId: UUID(),

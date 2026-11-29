@@ -22,11 +22,15 @@ struct WallMemberAdminRow: View {
             .buttonStyle(.plain)
             .accessibilityHint("Opens their profile")
             Spacer(minLength: 0)
+            if member.isHiddenAccount {
+                BWBadge(text: "Hidden", kind: .info)
+                    .accessibilityLabel("Hidden account: only wall admins see it here")
+            }
             if member.isOwner || isReader {
                 BWBadge(text: member.badge, kind: member.isOwner ? .accent : .success)
             } else {
                 Picker("Role of \(member.name)", selection: Binding(get: { WallRole(rawValue: member.role) ?? .member }, set: setRole)) {
-                    ForEach(WallRole.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(WallRole.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.menu)
                 .fixedSize()
