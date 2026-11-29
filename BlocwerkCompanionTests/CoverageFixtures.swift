@@ -25,6 +25,14 @@ enum CoverageFixtures {
         MeshSurface.triangles(of: wallMesh()).flatMap { $0.samples(spacing: 0.05) }
     }
 
+    /// A view from `degrees` to the side; `cosine` (to the surfel's normal) is set apart, so a
+    /// test decides whether it sees an underside.
+    static func view(degrees: Float, cosine: Float = 0.6, distance: Float = 1) -> ViewSample {
+        let angle = degrees * .pi / 180
+        let direction = SIMD3<Float>(sin(angle), 0, cos(angle))
+        return ViewSample(bin: .frontal, direction: direction, cosine: cosine, distance: distance)
+    }
+
     /// A camera at `position` looking at `target`.
     static func camera(at position: SIMD3<Float>, lookingAt target: SIMD3<Float>) -> CoverageCamera {
         let back = simd_normalize(position - target)

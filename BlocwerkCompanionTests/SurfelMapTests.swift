@@ -50,17 +50,35 @@ struct SurfelMapTests {
         #expect(bin([5, 0.55, -1.8]) == nil)
     }
 
-    @Test func greenNeedsDirectionsAndSharpness() {
+    @Test func greenNeedsASharpViewAndASecondAngle() {
         var views = SurfelViews()
         #expect(views.status(facesDown: false) == .red)
-        views.add(.fromLeft, millimetresPerPixel: 0.6)
+        views.add(CoverageFixtures.view(degrees: 0), millimetresPerPixel: 1.5, greenMillimetresPerPixel: 2)
         #expect(views.status(facesDown: false) == .orange)
-        views.add(.frontal, millimetresPerPixel: 1.5)
-        views.add(.fromRight, millimetresPerPixel: 0.8)
+        views.add(CoverageFixtures.view(degrees: 15), millimetresPerPixel: 1.5, greenMillimetresPerPixel: 2)
+        #expect(views.status(facesDown: false) == .orange)
+        // The second view may be blurry; the first one was sharp.
+        views.add(CoverageFixtures.view(degrees: 30), millimetresPerPixel: 3, greenMillimetresPerPixel: 2)
         #expect(views.status(facesDown: false) == .green)
         #expect(views.status(facesDown: true) == .yellow)
-        #expect(views.onlyMissesBelow(facesDown: true, greenMillimetresPerPixel: 1))
-        #expect(views.status(facesDown: false, greenMillimetresPerPixel: 0.5) == .yellow)
+        #expect(views.onlyMissesBelow(facesDown: true))
+    }
+
+    @Test func twoBlurryViewsStayYellow() {
+        var views = SurfelViews()
+        views.add(CoverageFixtures.view(degrees: 0), millimetresPerPixel: 3, greenMillimetresPerPixel: 2)
+        views.add(CoverageFixtures.view(degrees: 40), millimetresPerPixel: 3, greenMillimetresPerPixel: 2)
+
+        #expect(views.status(facesDown: false) == .yellow)
+        #expect(HintNeed(views: views, facesDown: false, greenMillimetresPerPixel: 2) == .closer)
+    }
+
+    @Test func obliqueViewsAreLessSharp() {
+        let straight = ViewSample(bin: .frontal, direction: [0, 0, 1], cosine: 1, distance: 2)
+        let oblique = ViewSample(bin: .fromLeft, direction: [-0.87, 0, 0.5], cosine: 0.5, distance: 2)
+
+        #expect(abs(straight.millimetresPerPixel(focalLength: 2000) - 1) < 1e-4)
+        #expect(abs(oblique.millimetresPerPixel(focalLength: 2000) - 2) < 1e-4)
     }
 
     @Test func aRepeatedPassChangesNothingAndACloserOneUpgrades() {
@@ -115,12 +133,12 @@ struct SurfelMapTests {
     @Test func keepsViewsWhenTheMeshIsRebuilt() {
         var map = map()
         map.observe(camera([1, 0.5, -0.8], [1, 0.5, -2]), visibility: AlwaysVisible())
-        let seen = map.summary.area[.yellow] ?? 0
+        let seen = map.summary.area[.orange] ?? 0
 
         map.setMesh(CoverageFixtures.wallMesh())
 
         #expect(seen > 0)
-        #expect(abs((map.summary.area[.yellow] ?? 0) - seen) < 1e-4)
+        #expect(abs((map.summary.area[.orange] ?? 0) - seen) < 1e-4)
     }
 
     @Test func colouresTheMeshByItsSurfels() {
@@ -131,8 +149,14 @@ struct SurfelMapTests {
         let triangles = overlay.reduce(0) { $0 + $1.indices.count / 3 }
 
         #expect(triangles == map.triangles.count)
-        #expect(Set(overlay.map(\.status)).isSuperset(of: [.red, .yellow]))
-        #expect(!overlay.contains { $0.status == .green })
+        #expect(Set(overlay.map(\.tone)).isSuperset(of: [.coverage(.red), .coverage(.orange)]))
+        #expect(!overlay.contains { $0.tone == .coverage(.green) })
+    }
+
+    @Test func tintsTheWholeWallBeforeRecording() {
+        let overlay = map().overlay(tinted: true).flatMap(\.groups)
+
+        #expect(Set(overlay.map(\.tone)) == [.wall])
     }
 }
 
@@ -169,11 +193,11 @@ struct ConfinedSurfelTests {
 
     @Test func aConfinedSurfelIsDoneWhenSharpEnough() {
         var views = SurfelViews()
-        views.add(.fromLeft, millimetresPerPixel: 2)
-        #expect(views.status(facesDown: false, isConfined: true) == .yellow)
-        views.add(.fromLeft, millimetresPerPixel: 0.8)
-        #expect(views.status(facesDown: false, isConfined: true) == .green)
-        #expect(views.status(facesDown: false, isConfined: false) == .orange)
+        views.add(CoverageFixtures.view(degrees: -40), millimetresPerPixel: 2, greenMillimetresPerPixel: 1)
+        #expect(views.status(facesDown: false, greenMillimetresPerPixel: 1, isConfined: true) == .yellow)
+        views.add(CoverageFixtures.view(degrees: -40), millimetresPerPixel: 0.8, greenMillimetresPerPixel: 1)
+        #expect(views.status(facesDown: false, greenMillimetresPerPixel: 1, isConfined: true) == .green)
+        #expect(views.status(facesDown: false, greenMillimetresPerPixel: 1, isConfined: false) == .orange)
         #expect(HintNeed(views: views, facesDown: false, greenMillimetresPerPixel: 1, isConfined: true) == nil)
     }
 }

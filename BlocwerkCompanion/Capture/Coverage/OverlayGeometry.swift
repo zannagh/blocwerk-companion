@@ -5,18 +5,18 @@ struct OverlayGeometry: Sendable {
     /// Lifts the colour off the surface it lies on.
     static let lift: Float = 0.01
 
-    var status: CoverageStatus
+    var tone: OverlayTone
     var positions: [SIMD3<Float>] = []
     var normals: [SIMD3<Float>] = []
     var indices: [UInt32] = []
 
     /// One entry per colour present.
-    static func make(pairs: [(SurfaceTriangle, CoverageStatus)]) -> [OverlayGeometry] {
-        var groups = Dictionary(uniqueKeysWithValues: CoverageStatus.allCases.map { ($0, OverlayGeometry(status: $0)) })
-        for (triangle, colour) in pairs {
-            groups[colour]?.add(triangle)
+    static func make(pairs: [(SurfaceTriangle, OverlayTone)]) -> [OverlayGeometry] {
+        var groups = Dictionary(uniqueKeysWithValues: OverlayTone.all.map { ($0, OverlayGeometry(tone: $0)) })
+        for (triangle, tone) in pairs {
+            groups[tone]?.add(triangle)
         }
-        return CoverageStatus.allCases.compactMap { groups[$0] }.filter { !$0.indices.isEmpty }
+        return OverlayTone.all.compactMap { groups[$0] }.filter { !$0.indices.isEmpty }
     }
 
     private mutating func add(_ triangle: SurfaceTriangle) {

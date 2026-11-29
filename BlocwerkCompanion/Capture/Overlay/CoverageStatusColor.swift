@@ -24,3 +24,13 @@ extension CoverageStatus {
         }
     }
 }
+
+extension OverlayTone {
+    var uiColor: UIColor {
+        switch self {
+        // The detected wall before recording: a calm blue, unlike any coverage colour.
+        case .wall: UIColor(red: 0.25, green: 0.55, blue: 0.98, alpha: 1)
+        case .coverage(let status): status.uiColor
+        }
+    }
+}
