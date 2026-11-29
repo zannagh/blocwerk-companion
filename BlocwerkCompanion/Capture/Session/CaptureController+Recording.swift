@@ -137,13 +137,15 @@ extension CaptureController {
         watchLimits()
     }
 
-    /// Turns autofocus off, then locks the camera for the next segment and says what could be
-    /// locked. The run comes first: with autofocus on, ARKit would keep moving the lens.
+    /// Sets the camera up for the next segment (`ExposurePolicy`: continuous autofocus, the
+    /// shutter and ISO by hand, white balance locked) and says what it records with.
     private func runLocked() -> SegmentPlan {
-        session.run(CaptureConfiguration.make(autoFocus: false))
-        let lock = cameraLock.lock()
-        log("sessionRun", ["mode": "cameraLock", "resetTracking": false, "fullyLocked": lock?.isFullyLocked == true])
-        lockWarning = lock?.isFullyLocked == true ? nil : "The camera settings could not all be locked."
+        session.run(CaptureConfiguration.make())
+        let lock = processor.camera.prepareRecording()
+        let manual = lock?.exposureManual == true
+        log("sessionRun", ["mode": "cameraSetup", "resetTracking": false, "manualExposure": manual])
+        lockWarning = manual && lock?.whiteBalanceLocked == true
+            ? nil : "The exposure or white balance could not be set; the camera chooses them."
         return SegmentPlan(cameraLock: lock)
     }
 
@@ -154,9 +156,10 @@ extension CaptureController {
     }
 
     private func releaseCamera() {
-        cameraLock.unlock()
+        processor.camera.release()
         // No reset options: the world origin and the mesh stay.
         session.run(CaptureConfiguration.make())
+        processor.camera.prepare(newSession: false)
         log("sessionRun", ["mode": "cameraUnlock", "resetTracking": false])
     }
 
