@@ -9,6 +9,7 @@ struct WallsTab: View {
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
     @State private var live = WallLiveCenter()
     @Environment(JoinWallModel.self) private var joinWall
+    @Environment(WallNavigator.self) private var navigator
 
     var body: some View {
         Group {
@@ -58,6 +59,9 @@ struct WallsTab: View {
             }
         }
         .onChange(of: auth.state.isSignedIn) { path = [] }
+        // The bottom bar's Home and Session items open a wall here.
+        .onChange(of: navigator.request) { openRequestedWall() }
+        .onAppear { openRequestedWall() }
     }
 
     /// The signed-in account, whose writes the queue sends.
@@ -99,5 +103,13 @@ struct WallsTab: View {
             return nil
         }
         return HTTPWallDataSource(client: client)
+    }
+
+    /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).
+    private func openRequestedWall() {
+        if let request = navigator.request {
+            path = [request.route]
+            navigator.request = nil
+        }
     }
 }

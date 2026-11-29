@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct BWTabBarItem: View {
-    let tab: AppTab
+    let item: BarItem
     let isSelected: Bool
     let select: () -> Void
 
@@ -10,14 +10,12 @@ struct BWTabBarItem: View {
     var body: some View {
         Button(action: select) {
             VStack(spacing: 3) {
-                Image(systemName: tab.symbol)
-                    .environment(\.symbolVariants, .none)
-                    .font(.system(size: 20))
+                symbol
                     .frame(height: 22)
-                Text(tab.title)
+                Text(item.title)
                     .bwFont(.tabLabel)
             }
-            .foregroundStyle(isSelected ? Color.bwAccent : .bwTextSecondary)
+            .foregroundStyle(isSelected || item.isLive ? Color.bwAccent : .bwTextSecondary)
             .frame(maxWidth: .infinity, minHeight: 58)
             .overlay(alignment: .top) {
                 Capsule()
@@ -31,5 +29,17 @@ struct BWTabBarItem: View {
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// The live session's item is a filled red dot, as on the web; the others are outlined symbols.
+    @ViewBuilder
+    private var symbol: some View {
+        if item.isLive {
+            Image(systemName: item.symbol).font(.system(size: 14))
+        } else {
+            Image(systemName: item.symbol)
+                .environment(\.symbolVariants, .none)
+                .font(.system(size: 20))
+        }
     }
 }
