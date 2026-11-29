@@ -22,7 +22,10 @@ struct PasswordSignInTests {
     static func sentBodies(_ base: URL) throws -> [[String: Any]] {
         try StubURLProtocol.recorded(for: base)
             .filter { $0.url?.path() == route }
-            .map { try #require(try JSONSerialization.jsonObject(with: #require($0.httpBody)) as? [String: Any]) }
+            .map { request in
+                let data = try #require(request.httpBody)
+                return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+            }
     }
 
     @Test func signsInStoresTheKeyAndOffersTheAppleLink() async throws {
