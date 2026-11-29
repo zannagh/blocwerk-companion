@@ -4,6 +4,9 @@ struct MainTabView: View {
     /// The tab shown first. The web app opens on Walls; that page is still web-only here, so the
     /// app opens on Tools, where the native features are.
     @State private var selection = DebugLaunch.tab ?? .tools
+    /// Home or Session while it is the one that opened the Walls tab; plain Walls otherwise.
+    @State private var opened: BarItem? = DebugLaunch.tabSamples?.contains("opened") == true
+        ? .session(wallId: DebugLaunch.sampleWallId) : nil
     @State private var bar = TabBarState()
     @State private var navigator = WallNavigator()
     @Environment(JoinWallModel.self) private var joinWall
@@ -22,12 +25,18 @@ struct MainTabView: View {
                     }
                 }
             }
-            BWTabBar(items: bar.items, selection: selection, select: choose)
+            if let session = bar.session, selection == .walls, opened?.isLive == true {
+                SessionBar(session: session, isEnding: bar.isEnding, error: bar.endError, showActivity: { choose(.tab(.activity)) }) {
+                    Task { await bar.endSession(instances: instances) }
+                }
+            }
+            BWTabBar(items: bar.items, isSelected: isSelected, select: choose)
         }
         .environment(navigator)
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {
+                opened = nil
                 selection = .walls
             }
         }
@@ -35,8 +44,21 @@ struct MainTabView: View {
             await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
         }
         .onChange(of: instances.active) { bar.reset() }
+        .onChange(of: bar.session) { _, session in
+            if session == nil, opened?.isLive == true {
+                opened = nil
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn) }
+        }
+    }
+
+    /// Walls is selected unless Home or Session opened it.
+    private func isSelected(_ item: BarItem) -> Bool {
+        switch item {
+        case .tab(let tab): tab == selection && (tab != .walls || opened == nil)
+        case .home, .session: selection == .walls && opened == item
         }
     }
 
@@ -44,11 +66,14 @@ struct MainTabView: View {
     private func choose(_ item: BarItem) {
         switch item {
         case .tab(let tab):
+            opened = nil
             selection = tab
         case .home(let wallId):
+            opened = item
             selection = .walls
             navigator.open(wallId)
         case .session(let wallId):
+            opened = item
             selection = .walls
             navigator.open(wallId, page: .boulders)
         }

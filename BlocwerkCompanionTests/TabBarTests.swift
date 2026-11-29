@@ -7,36 +7,41 @@ struct TabBarTests {
     private let home = UUID()
     private let live = UUID()
 
+    private func session(on wall: UUID) -> ClimbingSession {
+        ClimbingSession(id: UUID(), wallId: wall, startedAt: .now, endedAt: nil, wallName: "Wall")
+    }
+
     @Test func theBarHasTheFourTabsAndNothingElseByDefault() {
         let bar = TabBarState()
         #expect(bar.items == [.tab(.walls), .tab(.activity), .tab(.tools), .tab(.profile)])
     }
 
-    @Test func homeAndSessionJoinInTheWebsOrder() {
+    @Test func sessionTakesActivitysSlotAsOnTheWeb() {
         let bar = TabBarState()
-        bar.apply(home: home, session: live)
-        #expect(bar.items == [.tab(.walls), .home(wallId: home), .session(wallId: live), .tab(.activity), .tab(.tools), .tab(.profile)])
-        #expect(bar.items.map(\.title) == ["Walls", "Home", "Session", "Activity", "Tools", "Profile"])
+        bar.apply(home: home, session: session(on: live))
+        #expect(bar.items == [.tab(.walls), .home(wallId: home), .session(wallId: live), .tab(.tools), .tab(.profile)])
+        #expect(bar.items.map(\.title) == ["Walls", "Home", "Session", "Tools", "Profile"])
+        #expect(bar.sessionWallId == live)
     }
 
     @Test func aSessionThatEndsAndAHomeWallThatIsClearedLeaveTheBar() {
         let bar = TabBarState()
-        bar.apply(home: home, session: live)
-        bar.apply(home: UUID?.none as UUID??, session: UUID?.none as UUID??)
-        #expect(bar.items.count == 4)
+        bar.apply(home: home, session: session(on: live))
+        bar.apply(home: UUID?.none as UUID??, session: ClimbingSession?.none as ClimbingSession??)
+        #expect(bar.items == [.tab(.walls), .tab(.activity), .tab(.tools), .tab(.profile)])
     }
 
     @Test func aReadThatFailedKeepsWhatWasShown() {
         let bar = TabBarState()
-        bar.apply(home: home, session: live)
-        bar.apply(home: UUID??.none, session: UUID??.none)
+        bar.apply(home: home, session: session(on: live))
+        bar.apply(home: UUID??.none, session: ClimbingSession??.none)
         #expect(bar.homeWallId == home)
         #expect(bar.sessionWallId == live)
     }
 
     @Test func resettingForAnotherAccountDropsBoth() {
         let bar = TabBarState()
-        bar.apply(home: home, session: live)
+        bar.apply(home: home, session: session(on: live))
         bar.reset()
         #expect(bar.items.count == 4)
     }

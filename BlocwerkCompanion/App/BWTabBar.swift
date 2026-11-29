@@ -3,13 +3,13 @@ import SwiftUI
 /// The web app's phone tab bar: equal columns, an accent bar over the selected item.
 struct BWTabBar: View {
     let items: [BarItem]
-    let selection: AppTab
+    let isSelected: (BarItem) -> Bool
     let select: (BarItem) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
-                BWTabBarItem(item: item, isSelected: item == .tab(selection)) {
+                BWTabBarItem(item: item, isSelected: isSelected(item)) {
                     select(item)
                 }
             }
