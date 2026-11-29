@@ -17,6 +17,8 @@ struct WallSettings: Codable, Hashable, Sendable {
     var panelCount: Int
     var allowAnonymousKiosk: Bool
     var allowKioskKeyboardShortcuts: Bool
+    /// The reader is the admin who turned update mode on; absent from an older server.
+    var underMaintenanceByMe: Bool?
 
     /// Only the owner may delete the wall; everyone else may leave it.
     func isOwned(by reader: UUID?) -> Bool {
