@@ -9,22 +9,22 @@ extension SurfelMap {
             for (name, bin) in ViewBins.named where surfelViews.bins.contains(bin) {
                 summary.binPatchCounts[name, default: 0] += 1
             }
-            if !isRelaxed(surfel),
-               surfelViews.onlyMissesBelow(facesDown: surfel.facesDown, greenMillimetresPerPixel: greenThreshold(for: surfel)) {
+            if !isRelaxed(surfel), surfelViews.onlyMissesBelow(facesDown: needsUnderside(surfel)) {
                 summary.missingBelowCount += 1
             }
         }
         return summary
     }
 
-    /// The counted part of the mesh, coloured by surfel state, in chunks of about a metre.
-    func overlay() -> [OverlayChunk] {
+    /// The counted part of the mesh in chunks of about a metre: coloured by surfel state, or
+    /// in one tint before recording (`tinted`).
+    func overlay(tinted: Bool = false) -> [OverlayChunk] {
         OverlayChunk.make(from: triangles) { triangle in
             let key = SurfelKey((triangle.a + triangle.b + triangle.c) / 3)
             guard counted.contains(key), let surfel = surfels[key] else {
                 return nil
             }
-            return status(of: surfel)
+            return tinted ? .wall : .coverage(status(of: surfel))
         }
     }
 

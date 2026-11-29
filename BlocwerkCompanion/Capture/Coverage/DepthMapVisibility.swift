@@ -14,7 +14,7 @@ struct DepthMapVisibility: VisibilityTesting {
     /// Size of the camera image the projected pixels refer to.
     var imageWidth: Int
     var imageHeight: Int
-    var minimumConfidence: UInt8 = 1
+    var minimumConfidence: UInt8 = 0
 
     func isVisible(_ point: ProjectedPoint) -> Bool {
         let scale = Float(width) / Float(imageWidth)
@@ -32,7 +32,8 @@ struct DepthMapVisibility: VisibilityTesting {
         guard measured > 0 else {
             return false
         }
-        // LiDAR depth is coarse: 5 cm plus 3 % of the distance.
-        return abs(measured - point.depth) <= 0.05 + 0.03 * point.depth
+        // LiDAR depth is coarse, and the pose drifts against the mesh over a long recording: 10 cm
+        // plus 5 % of the distance. Real occluders (people, the hand, a volume) are further in front.
+        return abs(measured - point.depth) <= 0.10 + 0.05 * point.depth
     }
 }

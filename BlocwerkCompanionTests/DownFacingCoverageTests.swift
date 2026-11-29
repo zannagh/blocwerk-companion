@@ -14,8 +14,8 @@ struct DownFacingCoverageTests {
     private func views(of patch: Surfel, from cameras: [SIMD3<Float>]) -> SurfelViews {
         var views = SurfelViews()
         for camera in cameras {
-            if let bin = ViewClassifier.bin(of: patch, from: camera) {
-                views.add(bin, millimetresPerPixel: 0.5)
+            if let view = ViewClassifier.view(of: patch, from: camera) {
+                views.add(view, millimetresPerPixel: 0.5, greenMillimetresPerPixel: 1)
             }
         }
         return views
@@ -49,6 +49,18 @@ struct DownFacingCoverageTests {
         let level = try #require(ViewClassifier.bin(of: overhang, from: [1, 1.5, -0.5]))
 
         #expect(!level.contains(.lookingUp))
-        #expect(SurfelViews(bins: [.frontal, .fromLeft, .fromRight], bestMillimetresPerPixel: 0.5).status(facesDown: true) == .yellow)
+    }
+
+    @Test func aSteepViewSeesTheUndersideAndOneFromAboveDoesNot() throws {
+        let overhang = patch(normal: [0, -0.5, 0.866], at: [1, 1.5, -1.7])
+
+        let level = try #require(ViewClassifier.view(of: overhang, from: [1, 1.5, -0.5]))
+        let above = try #require(ViewClassifier.view(of: overhang, from: [1, 2.2, -0.6]))
+        let sides = views(of: overhang, from: [[1, 2.2, -0.6], [0.3, 2.2, -0.7]])
+
+        #expect(level.seesUnderside)
+        #expect(!above.seesUnderside)
+        #expect(sides.status(facesDown: true) == .yellow)
+        #expect(HintNeed(views: sides, facesDown: true, greenMillimetresPerPixel: 1) == .fromBelow)
     }
 }

@@ -54,26 +54,26 @@ final class CaptureSceneOverlay {
             Task { [weak self] in
                 // MeshResource's async initialiser does its work off the main actor; only the
                 // Sendable vertex data and the finished resource pass through here.
-                var models: [(MeshResource, CoverageStatus)] = []
+                var models: [(MeshResource, OverlayTone)] = []
                 for group in groups {
                     if let mesh = try? await MeshResource(from: [PatchMeshBuilder.descriptor(for: group)]) {
-                        models.append((mesh, group.status))
+                        models.append((mesh, group.tone))
                     }
                 }
                 guard let self, self.chunks[chunk.id]?.fingerprint == fingerprint else {
                     return
                 }
                 entity.children.removeAll()
-                for (mesh, status) in models {
-                    entity.addChild(ModelEntity(mesh: mesh, materials: [Self.material(status)]))
+                for (mesh, tone) in models {
+                    entity.addChild(ModelEntity(mesh: mesh, materials: [Self.material(tone)]))
                 }
             }
         }
     }
 
-    private static func material(_ status: CoverageStatus) -> UnlitMaterial {
-        var material = UnlitMaterial(color: status.uiColor)
-        material.blending = .transparent(opacity: .init(floatLiteral: 0.55))
+    private static func material(_ tone: OverlayTone) -> UnlitMaterial {
+        var material = UnlitMaterial(color: tone.uiColor)
+        material.blending = .transparent(opacity: .init(floatLiteral: tone == .wall ? 0.35 : 0.55))
         material.faceCulling = .none
         return material
     }
