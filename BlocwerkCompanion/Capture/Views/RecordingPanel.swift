@@ -15,6 +15,12 @@ struct RecordingPanel: View {
             if let storage = driver.storage {
                 StorageStatusView(status: storage, isIdle: false)
             }
+            if CaptureLimits().isPastServerLimit(elapsed: driver.stats.duration) {
+                Text("Past 11 minutes: today's server takes less than this capture. It is kept on the iPhone; finish soon.")
+                    .bwFont(.caption)
+                    .foregroundStyle(.bwWarningText)
+                    .multilineTextAlignment(.center)
+            }
             controls
         }
         .confirmationDialog(
