@@ -3,6 +3,7 @@ import SwiftUI
 /// One piece laid flat, with each edge's length and bevel written beside it.
 struct PieceDiagram: View {
     let piece: CutPiece
+    var maxSide: CGFloat = 300
 
     var body: some View {
         Canvas { context, size in
@@ -19,7 +20,7 @@ struct PieceDiagram: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: 300)
+        .frame(maxWidth: maxSide)
         .accessibilityHidden(true)
     }
 

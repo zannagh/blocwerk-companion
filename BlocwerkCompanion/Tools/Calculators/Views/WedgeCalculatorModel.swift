@@ -14,6 +14,8 @@ final class WedgeCalculatorModel {
     var lowerAngle = "30"
 
     private(set) var result: WedgeResult?
+    /// The wood thickness the result was calculated with.
+    private(set) var resultThickness = 0.0
     /// The wall angle the result was calculated for (the side view turns by it).
     private(set) var resultWallAngle = 45.0
     private(set) var error: String?
@@ -31,6 +33,7 @@ final class WedgeCalculatorModel {
                 wall: v[0], target: v[1], faceWidth: v[2], faceHeight: v[3], thickness: v[4],
                 lower: usesLowerPortion ? v[5] : nil)
             resultWallAngle = v[0]
+            resultThickness = v[4]
         } catch let refusal as CalculatorError {
             error = refusal.message
         } catch {

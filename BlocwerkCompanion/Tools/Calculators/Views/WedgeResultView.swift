@@ -4,10 +4,11 @@ import SwiftUI
 struct WedgeResultView: View {
     let result: WedgeResult
     let wallAngle: Double
+    let thickness: Double
 
     var body: some View {
         VStack(spacing: BWSpace.xxl) {
-            StatGrid(items: stats)
+            StatGrid(items: result.summary)
             if !DebugLaunch.hidesDiagram {
                 BWCard(title: "Cross Section (side view)") {
                     CrossSectionView(result: result, wallAngle: wallAngle)
@@ -16,32 +17,14 @@ struct WedgeResultView: View {
                         .foregroundStyle(.bwTextSecondary)
                 }
             }
-            PieceList(pieces: result.pieces, bevelLabel: "angle")
+            PieceList(pieces: result.pieces, bevelLabel: "angle", plan: plan)
         }
     }
 
-    private var stats: [(label: String, value: String)] {
-        var items = [("Angle Change", degrees(result.angleChange))]
-        if let faceToLower = result.faceToLowerFold, let lowerToWall = result.lowerToWallFold {
-            items += [
-                ("Face → Lower Fold", degrees(faceToLower)), ("Lower → Wall Fold", degrees(lowerToWall)),
-                ("Lower Portion Length", millimetres(result.lowerPortionLength)),
-            ]
-        } else {
-            items.append(("Base Length", millimetres(result.lowerPortionLength)))
+    private var plan: CuttingPlanDocument {
+        CuttingPlanDocument(title: "Angle Change Wedge", fileName: CuttingPlanContent.fileName("Angle Change Wedge")) {
+            [result, wallAngle, thickness] in
+            CuttingPlanContent.wedge(result, wallAngle: wallAngle, thickness: thickness)
         }
-        items += [
-            ("Tip from Wall", millimetres(result.depth)), ("Wall Footprint", millimetres(result.wallFootprint)),
-            ("Overall Width", millimetres(result.overallWidth)),
-        ]
-        return items
-    }
-
-    private func degrees(_ value: Double) -> String {
-        "\(GeometryMath.one(value))°"
-    }
-
-    private func millimetres(_ value: Double) -> String {
-        "\(GeometryMath.one(value)) mm"
     }
 }
