@@ -2,10 +2,12 @@ import SwiftUI
 
 /// The signed-out Profile: "Sign in to <instance>". Signing in shows the link's match code first,
 /// because the browser sheet covers the app; it stays on screen while the sheet is open. The
-/// buttons sit in their own stack so a Sign in with Apple button can go under the first one.
+/// buttons sit in their own stack so a Sign in with Apple button can go under the first one, and "Sign in with
+/// username" (a sheet with the account's username and password) under that.
 struct SignInCard: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
+    @State private var passwordSignIn: PasswordSignInModel?
 
     private var host: String {
         instances.active?.host() ?? "Blocwerk"
@@ -40,6 +42,12 @@ struct SignInCard: View {
         }
         .frame(maxWidth: .infinity)
         .bwCard()
+        .sheet(item: $passwordSignIn) { model in
+            PasswordSignInSheet(model: model)
+        }
+        .task {
+            passwordSignIn = DebugLaunch.passwordSignIn
+        }
     }
 
     private var codeMessage: String {
@@ -76,6 +84,10 @@ struct SignInCard: View {
             AppleSignInButton { Task { await auth.signInWithApple() } }
                 .frame(height: 50)
                 .accessibilityLabel("Sign in with Apple")
+            Button("Sign in with username") {
+                passwordSignIn = PasswordSignInModel()
+            }
+            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
         }
     }
 }
