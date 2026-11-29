@@ -10,6 +10,7 @@ struct WallsTab: View {
     @State private var live = WallLiveCenter()
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(WallNavigator.self) private var navigator
+    @Environment(TabResets.self) private var resets
 
     var body: some View {
         Group {
@@ -61,6 +62,7 @@ struct WallsTab: View {
         .onChange(of: auth.state.isSignedIn) { path = [] }
         // The bottom bar's Home and Session items open a wall here.
         .onChange(of: navigator.request) { openRequestedWall() }
+        .onChange(of: resets.count(.walls)) { path = [] }
         .onAppear { openRequestedWall() }
     }
 

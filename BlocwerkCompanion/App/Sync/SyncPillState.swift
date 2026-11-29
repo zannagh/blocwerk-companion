@@ -33,7 +33,8 @@ struct SyncPillState: Equatable {
         return SyncPillState(
             tone: shownBubble?.tone ?? base.tone, label: shownBubble?.label ?? base.label, isOpenable: true,
             badge: lasting != nil && shownBubble?.kind != .conflict ? rejected : 0, detail: base.detail,
-            errors: snapshot.rejected.map { "\($0.kind): \($0.message)" }, rejections: snapshot.rejected, showsSignIn: lasting?.isUrgent == true,
+            errors: snapshot.rejected.map { "\($0.kind): \($0.message)" }, rejections: snapshot.rejected,
+            showsSignIn: lasting?.needsSignIn == true,
             showsDismiss: rejected > 0)
     }
 }

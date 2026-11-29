@@ -4,6 +4,8 @@ import SwiftUI
 struct BWTopBar: View {
     var title: String?
 
+    @Environment(\.goToWalls) private var goToWalls
+
     var body: some View {
         ZStack {
             if let title {
@@ -13,9 +15,7 @@ struct BWTopBar: View {
                     .padding(.horizontal, 110)
             }
             HStack {
-                Text("Blocwerk")
-                    .bwFont(.brand)
-                    .accessibilityAddTraits(.isHeader)
+                brand
                 Spacer()
                 AppearanceToggleButton()
             }
@@ -26,6 +26,22 @@ struct BWTopBar: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(minHeight: 52)
         .background(.bwTopBarBg, ignoresSafeAreaEdges: .top)
+    }
+}
+
+extension BWTopBar {
+    /// "Blocwerk", a way back to My Walls like the web's brand link.
+    @ViewBuilder
+    fileprivate var brand: some View {
+        let text = Text("Blocwerk").bwFont(.brand)
+        if let goToWalls {
+            Button(action: goToWalls) { text.frame(minHeight: 44) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Blocwerk, go to My Walls")
+                .accessibilityAddTraits(.isHeader)
+        } else {
+            text.accessibilityAddTraits(.isHeader)
+        }
     }
 }
 

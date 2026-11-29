@@ -5,6 +5,7 @@ struct SyncBubble: Equatable {
     enum Kind: Equatable {
         case offline
         case online
+        case uploading
         case uploaded
         case conflict
     }
@@ -19,6 +20,12 @@ struct SyncBubble: Equatable {
         kind: .offline, label: "Switched to offline mode", tone: .warn,
         detail: "No connection. Ascents, ratings and comments still work and sync later.", lifetime: 4)
     static let online = SyncBubble(kind: .online, label: "Switched to online mode", tone: .ok, detail: "Connected again.", lifetime: 3)
+
+    static func uploading(_ count: Int) -> SyncBubble {
+        SyncBubble(
+            kind: .uploading, label: "Uploading \(SyncSummary.changes(count))", tone: .info,
+            detail: "Sending what you did while offline.", lifetime: 4)
+    }
 
     static func uploaded(_ count: Int) -> SyncBubble {
         SyncBubble(

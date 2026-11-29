@@ -10,12 +10,13 @@ extension DebugLaunch {
         #endif
     }
 
-    /// `-bwSyncSample offline|uploading|signin|conflict` shows the connection pill in that state without a network.
+    /// `-bwSyncSample offline|uploading|signin|conflict|maintenance` shows the connection pill in that state without a network.
     static var syncSample: SyncSnapshot? {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "bwSyncSample") {
         case "offline": SyncSnapshot(isOnline: false, pending: 2)
         case "uploading": SyncSnapshot(pending: 3)
+        case "maintenance": SyncSnapshot(maintenance: SyncMaintenance(message: nil))
         case "signin": SyncSnapshot(isSignedIn: false, pending: 2)
         case "conflict":
             SyncSnapshot(rejected: [

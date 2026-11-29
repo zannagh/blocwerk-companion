@@ -6,14 +6,22 @@ struct SyncSummary: Equatable {
     var tone: SyncTone
     /// Shown over a passing bubble: a session to sign in to.
     var isUrgent = false
+    /// Offers Sign in.
+    var needsSignIn = false
     var label: String
     var detail: String
 
     static func make(from snapshot: SyncSnapshot) -> SyncSummary? {
         let count = snapshot.pending
+        // Offline outranks an update notice: a device with no network cannot know whether one is happening.
+        if snapshot.isOnline, let maintenance = snapshot.maintenance {
+            return SyncSummary(
+                tone: .warn, isUrgent: true, label: maintenance.message ?? "Blocwerk is updating…",
+                detail: "The server is being updated. What you have queued stays saved on this device.")
+        }
         if !snapshot.isSignedIn, count > 0 {
             return SyncSummary(
-                tone: .warn, isUrgent: true, label: "Sign in to sync",
+                tone: .warn, isUrgent: true, needsSignIn: true, label: "Sign in to sync",
                 detail: "Your session ended. \(actions(count)) saved on this device.")
         }
         if !snapshot.isOnline {
