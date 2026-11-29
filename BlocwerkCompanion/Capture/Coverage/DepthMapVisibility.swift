@@ -33,7 +33,8 @@ struct DepthMapVisibility: VisibilityTesting {
             return false
         }
         // LiDAR depth is coarse, and the pose drifts against the mesh over a long recording: 10 cm
-        // plus 5 % of the distance. Real occluders (people, the hand, a volume) are further in front.
-        return abs(measured - point.depth) <= 0.10 + 0.05 * point.depth
+        // plus 5 % of the distance, at most 20 cm, so a climber on the wall (20–40 cm off it) still
+        // hides what is behind them.
+        return abs(measured - point.depth) <= min(0.10 + 0.05 * point.depth, 0.2)
     }
 }

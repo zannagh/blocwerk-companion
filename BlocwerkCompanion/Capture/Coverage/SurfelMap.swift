@@ -53,9 +53,26 @@ struct SurfelMap: Equatable, Sendable {
         refreshSets()
     }
 
+    /// The wall model is rebuilt only when the direction turns by more than 10°: the automatic
+    /// reference moves a little with almost every frame, and a rebuild costs tens of milliseconds.
     mutating func setReference(_ plane: ReferencePlane?) {
+        let turned = Self.turned(from: reference, to: plane)
         reference = plane
-        refreshWall()
+        if turned {
+            refreshWall()
+        }
+    }
+
+    private static func turned(from old: ReferencePlane?, to new: ReferencePlane?) -> Bool {
+        guard let old, let new else {
+            return (old == nil) != (new == nil)
+        }
+        let a = SIMD2(old.direction.x, old.direction.z)
+        let b = SIMD2(new.direction.x, new.direction.z)
+        guard simd_length(a) > 1e-3, simd_length(b) > 1e-3 else {
+            return true
+        }
+        return simd_dot(simd_normalize(a), simd_normalize(b)) < cos(Float.pi / 18)
     }
 
     func status(of surfel: Surfel) -> CoverageStatus {
@@ -119,7 +136,8 @@ struct SurfelMap: Equatable, Sendable {
     }
 
     private mutating func refreshWall() {
-        wall = WallModelBuilder.build(surfels, reference: reference, lowestCamera: lowestCamera)
+        wall = WallModelBuilder.build(
+            surfels, reference: reference, lowestCamera: lowestCamera, highestCamera: highestCamera)
         counted = wall.counted
     }
 }

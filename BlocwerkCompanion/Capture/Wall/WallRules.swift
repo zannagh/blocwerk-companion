@@ -14,7 +14,11 @@ enum WallRules {
     static let facingUpAbove: Float = 0.75
     /// A normal with less height than this is horizontal and facing down: a roof or the ceiling.
     static let horizontalBelow: Float = -0.9
-    /// A downward surface this close to the wall's top or above it is the ceiling, in metres.
+    /// A downward surface starting this far above the highest phone is the ceiling, in metres; a
+    /// roof on the wall starts lower.
+    static let ceilingAbovePhone: Float = 1.5
+    /// Without a phone height: a downward surface this close to the wall's top or above it is
+    /// the ceiling, in metres.
     static let ceilingMargin: Float = 0.1
     /// Small pieces this close above the floor are clutter on the mats, in metres.
     static let aboveFloor: Float = 0.15

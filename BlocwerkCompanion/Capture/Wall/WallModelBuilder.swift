@@ -9,16 +9,18 @@ enum WallModelBuilder {
     /// - Parameters:
     ///   - reference: the main wall's direction; without one every direction counts.
     ///   - lowestCamera: the lowest the phone has been, to tell the floor from a table.
+    ///   - highestCamera: the highest it has been; downward surfaces far above it are ceiling.
     static func build(
-        _ surfels: [SurfelKey: Surfel], reference: ReferencePlane?, lowestCamera: Float?
+        _ surfels: [SurfelKey: Surfel], reference: ReferencePlane?, lowestCamera: Float?, highestCamera: Float? = nil
     ) -> WallModel {
         let regions = SurfelRegions.regions(of: surfels).map { SurfelRegion(keys: $0, surfels: surfels) }
         let floor = floorHeight(of: regions, lowestCamera: lowestCamera)
-        let large = regions.filter { $0.area >= WallRules.surfaceArea }
+        let phone = highestCamera ?? floor.map { $0 + SurfelMap.reachAboveFloor }
+        let large = regions.filter { $0.area >= WallRules.surfaceArea && !isAboveReach($0, phone: phone) }
         let top = large.filter { isUpright($0, reference: reference, floor: floor) }.map(\.highest).max()
         let surfaces = large.filter { region in
             region.isHorizontalDown
-                ? !isCeiling(region, top: top, floor: floor)
+                ? !isCeiling(region, top: top, floor: floor, phone: phone)
                 : isUpright(region, reference: reference, floor: floor)
         }
         var assignment: [SurfelKey: Int] = [:]
@@ -77,12 +79,22 @@ enum WallModelBuilder {
         return simd_dot(simd_normalize(own), simd_normalize(main)) >= sideCosine
     }
 
-    /// A horizontal downward region at the wall's top or above it, or below the floor.
-    private static func isCeiling(_ region: SurfelRegion, top: Float?, floor: Float?) -> Bool {
+    /// A downward region (flat or sloped) whose lowest point is far above the phone: the ceiling.
+    /// A roof on the wall starts within reach.
+    private static func isAboveReach(_ region: SurfelRegion, phone: Float?) -> Bool {
+        guard let phone, region.normal.y < CoverageRules.facingDownBelow else {
+            return false
+        }
+        return region.lowest >= phone + WallRules.ceilingAbovePhone
+    }
+
+    /// A horizontal downward region below the floor, or, while the phone's height is unknown,
+    /// at the wall's top or above it.
+    private static func isCeiling(_ region: SurfelRegion, top: Float?, floor: Float?, phone: Float?) -> Bool {
         if let floor, region.centre.y < floor {
             return true
         }
-        guard let top else {
+        guard phone == nil, let top else {
             return false
         }
         return region.centre.y >= top - WallRules.ceilingMargin
