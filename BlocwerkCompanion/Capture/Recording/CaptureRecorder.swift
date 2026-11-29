@@ -43,6 +43,11 @@ actor CaptureRecorder: FrameRecording {
         self.framesPerSecond = framesPerSecond
         self.pieceDuration = pieceDuration
         plan = firstSegment
+        OpenPackages.shared.open(directory)
+    }
+
+    deinit {
+        OpenPackages.shared.close(directory)
     }
 
     var stats: RecordingStats {

@@ -5,6 +5,8 @@ extension CaptureRecorder {
     /// failure, or when the task is cancelled, what was written is kept and the manifest has no
     /// file list, which marks it incomplete.
     func finish(mesh: MeshSnapshot? = nil) async throws -> RecordingStats {
+        // Nothing is written after this: an incomplete package may be recovered.
+        defer { OpenPackages.shared.close(directory) }
         guard !isClosed, !manifest.segments.isEmpty else {
             isClosed = true
             return stats

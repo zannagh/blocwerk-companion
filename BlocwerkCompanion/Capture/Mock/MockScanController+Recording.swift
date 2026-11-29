@@ -107,8 +107,9 @@ extension MockScanController {
     private func advance() async {
         let time = path.time(ofFrame: frameIndex)
         let pose = path.pose(at: time)
-        // Depth at 5 per second, like the phone.
-        let withDepth = frameIndex % 2 == 0
+        // Depth at the phone's rate (10 per second): every frame at the path's 10 fps.
+        let depthStride = max(Int((path.framesPerSecond * DepthSampler().interval).rounded()), 1)
+        let withDepth = frameIndex % depthStride == 0
         guard let recorder else {
             return
         }

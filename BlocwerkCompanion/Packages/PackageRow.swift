@@ -18,6 +18,14 @@ struct PackageRow: View {
         return package.isComplete ? nil : "Unfinished recording"
     }
 
+    private var recovered: String? {
+        guard let recovery = package.recovery, package.isComplete else {
+            return nil
+        }
+        let frames = "\(package.frameCount ?? 0) frames"
+        return "Recovered scan: " + (recovery.meshMissing ? "\(frames), mesh missing" : frames)
+    }
+
     var body: some View {
         HStack(spacing: BWSpace.xl) {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
@@ -36,6 +44,9 @@ struct PackageRow: View {
                     .foregroundStyle(.bwTextSecondary)
                 if let problem {
                     BWChip(text: problem, kind: .warning)
+                }
+                if let recovered {
+                    BWChip(text: recovered, kind: .info)
                 }
             }
             Spacer(minLength: 0)

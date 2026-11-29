@@ -84,6 +84,26 @@ struct SegmentRecordingTests {
         #expect(await recorder.isPaused)
     }
 
+    @Test func pausedTimeDoesNotCountTowardsTheLimit() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let recorder = CaptureRecorder(root: root, manifest: Fixtures.manifest())
+        try await record(recorder, from: 10, count: 4)
+        try await recorder.pause()
+        await recorder.resume(SegmentPlan())
+        // Resumed 100 s later: the pause must not count.
+        try await record(recorder, from: 110, count: 4)
+
+        let stats = try await recorder.finish()
+
+        let manifest = try manifest(in: recorder.directory)
+        let recorded = manifest.segments.reduce(0) { $0 + ($1.endTime - $1.startTime) }
+        #expect(stats.segmentCount == 2)
+        #expect(abs(stats.duration - recorded) < 1e-9)
+        #expect(stats.duration < 1)
+        #expect(CaptureLimits().stopReason(freeBytes: nil, elapsed: stats.duration) == nil)
+    }
+
     @Test func plyHasAHeaderAndTheBinaryBody() throws {
         let data = PLYWriter.data(for: mesh())
         let header = PLYWriter.header(for: mesh())

@@ -43,7 +43,7 @@ struct PackageStore: Sendable {
         return CapturePackage(
             url: url, byteCount: byteCount,
             startedAt: manifest?.startedAt, frameCount: manifest?.frames.count,
-            isComplete: isComplete)
+            isComplete: isComplete, recovery: manifest?.recovery)
     }
 
     private func size(of directory: URL) -> Int64 {
