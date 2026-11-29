@@ -63,9 +63,9 @@ enum ActivityFormat {
         count > 1 ? "\(count) tries" : nil
     }
 
-    /// `Friday, Nov 28`, in the zone of the date it is given.
+    /// `Friday, 28 Nov 2026`, as the web heads a day; the calendar day itself, so GMT whatever the zone.
     static func dayTitle(_ day: CalendarDay) -> String {
-        formatted(day.date, "EEEE, MMM d", in: .gmt)
+        formatted(day.date, "EEEE, d MMM yyyy", in: .gmt)
     }
 
     static func rowDate(_ day: CalendarDay, withYear: Bool) -> String {

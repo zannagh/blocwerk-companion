@@ -48,6 +48,7 @@ struct MainTabView: View {
             resets.reset(.walls)
             choose(.tab(.walls))
         }
+        .environment(\.openSession) { choose(.session(wallId: $0)) }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {

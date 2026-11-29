@@ -5,6 +5,7 @@ struct WallPickerSheet: View {
     let model: ActivityViewModel
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSession) private var openSession
     @State private var walls: [MeWall]?
     @State private var loadError: String?
 
@@ -54,7 +55,12 @@ struct WallPickerSheet: View {
                     ForEach(walls, id: \.id) { wall in
                         Button {
                             dismiss()
-                            Task { await model.startSession(on: wall) }
+                            Task {
+                                // The wall's boulder list opens once the session runs, as on the web.
+                                if await model.startSession(on: wall) {
+                                    openSession?(wall.id)
+                                }
+                            }
                         } label: {
                             Text(wall.name)
                                 .bwFont(.button)

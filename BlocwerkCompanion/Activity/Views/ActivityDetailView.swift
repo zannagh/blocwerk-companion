@@ -10,7 +10,7 @@ struct ActivityDetailView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Activity")
+            BWBackTitle(title: "Back to activities")
             switch model.state {
             case .loading:
                 BWLoadingText()
