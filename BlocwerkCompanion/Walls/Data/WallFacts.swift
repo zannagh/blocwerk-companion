@@ -8,6 +8,8 @@ struct WallFacts: Hashable, Sendable {
     var links: WallLinkStatus?
     /// The reader is an admin of the wall (may add and delete its gallery photos); nil when the instance does not say.
     var isAdmin: Bool?
+    /// Holds linked across panels, as pairs of ids: one physical hold each (the usage heat counts them once).
+    var linkPairs: [[UUID]] = []
 
     static let unknown = WallFacts()
 }
