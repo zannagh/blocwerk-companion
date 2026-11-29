@@ -11,6 +11,7 @@ extension ActivityViewModel {
         do {
             _ = try await service.startSession(wallId: wall.id, clientRequestId: startRequestId)
             startRequestId = UUID()
+            NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             await load()
         } catch {
             notice = ActivityError.message(for: error, doing: "start the session")
@@ -20,6 +21,7 @@ extension ActivityViewModel {
     func endSession() async {
         do {
             try await service.endSession()
+            NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             await load()
         } catch {
             notice = ActivityError.message(for: error, doing: "end the session")

@@ -3,6 +3,8 @@ import Foundation
 /// A page pushed on the Walls tab.
 enum WallRoute: Hashable {
     case wall(UUID)
+    /// A wall opened on one of its pages (the bottom bar's Session item opens the boulder list).
+    case wallPage(wallId: UUID, page: WallPage)
     case boulder(wallId: UUID, boulderId: UUID)
     case member(UUID)
     /// The setter form: a new boulder, or a variant of one.
@@ -23,6 +25,8 @@ enum WallRoute: Hashable {
         switch self {
         case .wall(let wallId):
             "/walls/\(WallPaths.id(wallId))"
+        case .wallPage(let wallId, let page):
+            "/walls/\(WallPaths.id(wallId))?view=\(page.rawValue)"
         case .boulder(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
         case .member(let userId):
