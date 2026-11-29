@@ -26,7 +26,10 @@ struct BoulderView: View {
                 BWEmptyState(title: "This boulder is not available", message: message)
                 WebPageCard(path: WallRoute.boulder(wallId: model.wallId, boulderId: model.boulderId).webPath)
             case .loaded:
-                if let data = model.data, let boulder = model.boulder, let holds = model.holds, let grid = model.grid {
+                if let data = model.data, WallUpdateMode.hides(data.wall, readerId: readerId) {
+                    BWBackTitle(title: "Boulder")
+                    WallMaintenanceNotice(name: data.wall.name)
+                } else if let data = model.data, let boulder = model.boulder, let holds = model.holds, let grid = model.grid {
                     loaded(boulder, data: data, holds: holds, grid: grid)
                 }
             }

@@ -6,8 +6,9 @@ import SwiftUI
 struct WallView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(\.wallAdmin) private var admin
-    /// Update mode for a reader who is not an admin: the web hides the whole wall then.
-    @State private var isBeingUpdated = false
+    @Environment(AuthStore.self) private var auth
+    /// The settings, read only for an older server whose wall document does not say update mode.
+    @State private var settings: WallSettings?
     @State private var model: WallViewModel
     @State private var page = DebugLaunch.wallPage ?? .overview
 
@@ -31,7 +32,7 @@ struct WallView: View {
                     WebPageCard(path: WallRoute.wall(model.wallId).webPath)
                 }
             case .loaded:
-                if let data = model.data, isBeingUpdated {
+                if let data = model.data, WallUpdateMode.hides(data.wall, readerId: auth.readerId, settings: settings) {
                     WallMaintenanceView(name: data.wall.name)
                 } else if let data = model.data, let grid = model.grid {
                     pager(data, grid: grid)
@@ -42,8 +43,8 @@ struct WallView: View {
         .bwTopBar()
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             await model.load(from: source)
-            if let settings = try? await admin?.settings(model.wallId) {
-                isBeingUpdated = settings.underMaintenance && settings.myRole != .admin
+            if model.data?.wall.underMaintenance == nil {
+                settings = try? await admin?.settings(model.wallId)
             }
         }
     }
