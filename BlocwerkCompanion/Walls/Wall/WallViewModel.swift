@@ -12,6 +12,8 @@ final class WallViewModel {
     private(set) var facts = WallFacts.unknown
     private(set) var grid: WallPanelGrid?
     private(set) var families: [UUID: BoulderFamily] = [:]
+    /// Boulders per hold, for the overview's usage heat.
+    private(set) var usageCounts: [UUID: Int] = [:]
     private(set) var list = BoulderListResult(active: [], archived: [])
     private(set) var facets: [UUID: BoulderFacets] = [:]
     private(set) var browseCounts = BoulderBrowseCounts()
@@ -74,6 +76,7 @@ final class WallViewModel {
         data = wall
         grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)
         families = BoulderFamilies.rows(wall.visibleBoulders)
+        usageCounts = WallUsageHeat.counts(wall.visibleBoulders, holds: wall.holds)
         facets = BoulderFacetIndex.facets(wall.visibleBoulders, families: families, holds: wall.holds)
         let active = Set(wall.visibleBoulders.filter { !$0.isArchived }.map(\.id))
         browseCounts = BoulderBrowseCounts(
