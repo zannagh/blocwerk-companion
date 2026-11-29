@@ -11,8 +11,8 @@ enum SyncSources {
         let ours = jobs.filter { $0.instance == partition }
         let waitingMarks = queue?.entries.count ?? instance.map(MarkQueues.unsentCount(for:)) ?? 0
         var rejected: [SyncRejection] = []
-        if let failure = queue?.failure {
-            rejected.append(SyncRejection(id: "marks", kind: "Change", message: failure))
+        for refusal in queue?.refusals ?? [] {
+            rejected.append(SyncRejection(id: "mark:\(refusal.id.uuidString)", kind: refusal.kind, message: refusal.message))
         }
         for job in ours {
             if case .failed(let message, let permanent) = job.state, permanent {
@@ -33,7 +33,16 @@ enum SyncSources {
         queue(for: instance)?.flush()
     }
 
-    /// Forgets the refused actions that are listed (the refused uploads and the last refused change).
+    /// Forgets one refused action (its × in the panel): a refused change or a refused upload.
+    static func dismiss(_ rejectionId: String, instance: URL?, uploads: UploadCenter) {
+        if rejectionId.hasPrefix("mark:"), let id = UUID(uuidString: String(rejectionId.dropFirst(5))) {
+            queue(for: instance)?.dismissRefusal(id)
+        } else if let id = UUID(uuidString: rejectionId) {
+            uploads.dismiss(id)
+        }
+    }
+
+    /// Forgets the refused actions that are listed (the refused uploads and every refused change).
     static func dismiss(instance: URL?, uploads: UploadCenter) {
         queue(for: instance)?.dismissFailure()
         let partition = instance.map(WallCaches.partition(for:))

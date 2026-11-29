@@ -118,7 +118,9 @@ struct BoulderView: View {
         BoulderRatingCard(stats: boulder.stats) {
             RatingPicker(stars: queue.rating(for: boulder.id, mine: mine)) { enqueue(.setRating(stars: $0), on: boulder) }
         }
-        QueueStatus(waiting: queue.pending(for: boulder.id).count, failure: queue.failure)
+        QueueStatus(
+            waiting: queue.pending(for: boulder.id).count,
+            failure: queue.refusals.first { $0.boulderId == boulder.id }?.message)
     }
 
     private var readerId: UUID? {
