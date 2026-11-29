@@ -31,6 +31,10 @@ struct CaptureSummaryView: View {
                         package: package, title: "Export .bwscan",
                         opensImmediately: driver.isMock && MockScanOptions.from().openExport)
                         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                    Text("Export makes a second copy and takes at most 4 GB. \(ArchiveError.usbCopy)")
+                        .bwFont(.caption)
+                        .foregroundStyle(.bwTextSecondary)
+                        .multilineTextAlignment(.center)
                 }
                 Button("New capture", systemImage: "plus") { driver.perform(.newCapture) }
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))

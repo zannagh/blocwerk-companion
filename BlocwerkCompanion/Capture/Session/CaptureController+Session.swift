@@ -12,12 +12,14 @@ extension CaptureController {
             let configuration = CaptureConfiguration.make()
             configuration.initialWorldMap = worldMap
             session.run(configuration, options: [.resetTracking])
+            log("sessionRun", ["mode": "relocalizeFromWorldMap", "resetTracking": true])
             meshArchive.resumeRebuildsMesh()
             // Coverage keeps what was meshed before, and takes in no new mesh until ARKit has found
             // the old origin: the two must not mix.
             processor.coverage.retain(meshArchive.retained, holdingNewMesh: true)
             watchRelocalization()
         } else if step == .paused {
+            log("relocalizationImpossible", ["reason": "no world map was saved at the pause"])
             isRelocalizing = true
             Task { await relocalizationFailed() }
         } else {
@@ -32,6 +34,7 @@ extension CaptureController {
     func pauseSession() async {
         sessionRequest += 1
         let request = sessionRequest
+        log("appLeftCapture")
         await pauseRecording()
         // The screen may have come back while the segment was being closed.
         guard request == sessionRequest else {
@@ -40,6 +43,7 @@ extension CaptureController {
         relocalizationWatch?.cancel()
         isRelocalizing = false
         session.pause()
+        log("sessionPaused")
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
@@ -54,6 +58,7 @@ extension CaptureController {
 
     /// Waits 20 s for ARKit to report that it found the old origin.
     func watchRelocalization() {
+        log("relocalizationStarted")
         isRelocalizing = true
         sawRelocalizing = false
         relocalizationWatch?.cancel()
@@ -77,6 +82,7 @@ extension CaptureController {
         } else if status == .normal, sawRelocalizing {
             isRelocalizing = false
             relocalizationWatch?.cancel()
+            log("relocalized")
             // Back in the old origin: ARKit's mesh is the truth again.
             processor.coverage.retain(nil, holdingNewMesh: false)
         }
@@ -90,6 +96,7 @@ extension CaptureController {
             return
         }
         isRelocalizing = false
+        log("relocalizationFailed", ["afterSeconds": 20])
         errorMessage = "The earlier position was not found, so the capture was saved as it is. Start a new one for the rest of the wall."
         await finishRecording()
         session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])

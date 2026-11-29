@@ -14,6 +14,10 @@ struct ReadyPanel: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
                 .multilineTextAlignment(.center)
+            Text("Keep it one recording: a slow pass from 3–4 m first, then walk in slowly for the close passes, and end where you started. Stay in the app until you finish.")
+                .bwFont(.caption)
+                .foregroundStyle(.bwTextSecondary)
+                .multilineTextAlignment(.center)
             Button("Record", systemImage: "record.circle") { driver.perform(.record) }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 .disabled(!driver.canRecord)

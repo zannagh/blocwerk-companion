@@ -10,6 +10,20 @@ enum TrackingMessage {
         }
     }
 
+    /// Why tracking is limited, for the event log; nil unless limited.
+    static func reason(for state: ARCamera.TrackingState) -> String? {
+        guard case .limited(let reason) = state else {
+            return nil
+        }
+        switch reason {
+        case .initializing: return "initializing"
+        case .excessiveMotion: return "excessiveMotion"
+        case .insufficientFeatures: return "insufficientFeatures"
+        case .relocalizing: return "relocalizing"
+        @unknown default: return "unknown"
+        }
+    }
+
     /// A hint for the user, or nil while tracking is good.
     static func text(for state: ARCamera.TrackingState) -> String? {
         switch state {

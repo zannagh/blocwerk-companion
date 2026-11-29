@@ -42,11 +42,15 @@ enum PackageArchiver {
         }
     }
 
-    /// The archive is a full copy: the files plus headers have to fit.
+    /// The archive is a full copy: the files plus headers have to fit, in the zip's 4 GB, before a
+    /// byte is copied.
     static func checkSpace(for files: [URL], free: Int64? = FreeSpace.available(at: .temporaryDirectory)) throws {
         let needed = files.reduce(Int64(0)) { total, file in
             total + Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
         } + Int64(files.count) * 200 + 1_000_000
+        guard needed < Int64(UInt32.max) else {
+            throw ArchiveError.tooLarge
+        }
         if let free, free < needed {
             throw ArchiveError.notEnoughSpace(needed: needed, free: free)
         }
