@@ -6,11 +6,20 @@ extension HTTPBoulderActionService {
     func send(
         _ method: String, _ path: String, body: [String: String]? = nil, conflictMeansChanged: Bool = false
     ) async throws -> Data {
+        try await sendRaw(
+            method, path, body: try body.map { try JSONEncoder().encode($0) }, conflictMeansChanged: conflictMeansChanged)
+    }
+
+    /// The same with a JSON body already encoded (the variant links send lists and nulls).
+    @discardableResult
+    func sendRaw(
+        _ method: String, _ path: String, body: Data? = nil, conflictMeansChanged: Bool = false
+    ) async throws -> Data {
         var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
-            request.httpBody = try JSONEncoder().encode(body)
+            request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let data: Data
