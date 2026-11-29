@@ -16,7 +16,7 @@ struct WedgeCalculatorView: View {
                 inputs
             }
             if let result = model.result {
-                WedgeResultView(result: result, wallAngle: model.resultWallAngle)
+                WedgeResultView(result: result, wallAngle: model.resultWallAngle, thickness: model.resultThickness)
             }
         }
         .bwTopBar()

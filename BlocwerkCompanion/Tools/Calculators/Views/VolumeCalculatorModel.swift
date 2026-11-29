@@ -27,6 +27,8 @@ final class VolumeCalculatorModel {
     var roofHeight = "300"
 
     private(set) var result: VolumeResult?
+    /// The wood thickness the result was calculated with (the plan's sheets name it).
+    private(set) var resultThickness = 0.0
     private(set) var error: String?
 
     /// Title of the piece list and the PDF-less summary: what is being cut.
@@ -43,6 +45,7 @@ final class VolumeCalculatorModel {
         error = nil
         do {
             result = try compute()
+            resultThickness = CalculatorNumber.parse(thickness) ?? 0
         } catch let refusal as CalculatorError {
             error = refusal.message
         } catch {
