@@ -3,6 +3,15 @@ import Foundation
 
 /// Debug launch arguments for the panel viewer's magnifier and full screen.
 extension DebugLaunch {
+    /// `-bwHeat YES`: the wall photo opens with the usage heat and its counts on.
+    static var showsHeat: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwHeat")
+        #else
+        false
+        #endif
+    }
+
     /// `-bwLensAt 0.4,0.5`: the boulder photo's magnifier shown at that point of the photo.
     static var lensAt: CGPoint? {
         #if DEBUG
