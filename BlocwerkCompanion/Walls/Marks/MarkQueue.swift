@@ -73,6 +73,11 @@ final class MarkQueue {
         await draining?.value
     }
 
+    /// Forgets the last refusal (the connection pill's Dismiss).
+    func dismissFailure() {
+        failure = nil
+    }
+
     /// Stops sending and forgets everything (an explicit sign-out).
     func discard() {
         draining?.cancel()
