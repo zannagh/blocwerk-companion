@@ -15,7 +15,8 @@ final class MarkQueue {
     /// Writes the instance applied whose wall was not read again yet: still shown, so nothing flickers back.
     private(set) var recentlyApplied: [AppliedMark] = []
     /// The last refusal, shown until the next write.
-    private(set) var failure: String?
+    /// The refused changes, newest first, at most `refusalLimit`; kept with the queue until dismissed.
+    private(set) var refusals: [QueuedRefusal]
     /// The signed-in account; only its writes are sent.
     var reader: UUID? {
         didSet {
@@ -38,6 +39,12 @@ final class MarkQueue {
 
     /// How long an applied write is shown if its wall is not read again.
     static let appliedLifetime: TimeInterval = 30
+    static let refusalLimit = 50
+
+    /// The newest refusal's reason, for readers of the last one.
+    var failure: String? {
+        refusals.first?.message
+    }
 
     init(writer: any MarkWriter, file: URL?) {
         self.writer = writer
@@ -45,11 +52,11 @@ final class MarkQueue {
         let stored = file.map(MarkQueueFile.load) ?? MarkQueueFile()
         entries = stored.entries
         ratings = stored.ratings
+        refusals = stored.refusals
     }
 
     /// Queues a write (as the signed-in reader's) and starts sending.
     func add(_ mark: QueuedMark) {
-        failure = nil
         var mark = mark
         mark.ownerId = mark.ownerId ?? reader
         entries.append(mark)
@@ -73,9 +80,16 @@ final class MarkQueue {
         await draining?.value
     }
 
-    /// Forgets the last refusal (the connection pill's Dismiss).
+    /// Forgets every refusal (the connection pill's Dismiss).
     func dismissFailure() {
-        failure = nil
+        refusals = []
+        save()
+    }
+
+    /// Forgets one refusal (its × in the pill's panel).
+    func dismissRefusal(_ id: UUID) {
+        refusals.removeAll { $0.id == id }
+        save()
     }
 
     /// Stops sending and forgets everything (an explicit sign-out).
@@ -85,7 +99,7 @@ final class MarkQueue {
         entries = []
         ratings = [:]
         recentlyApplied = []
-        failure = nil
+        refusals = []
         save()
     }
 
@@ -107,7 +121,7 @@ final class MarkQueue {
                 failures = 0
                 applied(head)
             case .permanent(let message):
-                failure = message
+                refusals = Array(([QueuedRefusal(head, message: message, at: now())] + refusals).prefix(Self.refusalLimit))
                 remove(head)
             case .retry:
                 failures += 1
@@ -153,7 +167,7 @@ final class MarkQueue {
 
     private func save() {
         if let file {
-            MarkQueueFile(entries: entries, ratings: ratings).save(to: file)
+            MarkQueueFile(entries: entries, ratings: ratings, refusals: refusals).save(to: file)
         }
     }
 }

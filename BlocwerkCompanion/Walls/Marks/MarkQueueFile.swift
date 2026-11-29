@@ -6,6 +6,22 @@ import Foundation
 struct MarkQueueFile: Codable, Sendable {
     var entries: [QueuedMark] = []
     var ratings: [UUID: Int] = [:]
+    /// The refused changes not dismissed yet, newest first.
+    var refusals: [QueuedRefusal] = []
+
+    init(entries: [QueuedMark] = [], ratings: [UUID: Int] = [:], refusals: [QueuedRefusal] = []) {
+        self.entries = entries
+        self.ratings = ratings
+        self.refusals = refusals
+    }
+
+    /// A file from before the refusal log has none; it still loads.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        entries = try container.decode([QueuedMark].self, forKey: .entries)
+        ratings = try container.decode([UUID: Int].self, forKey: .ratings)
+        refusals = try container.decodeIfPresent([QueuedRefusal].self, forKey: .refusals) ?? []
+    }
 
     static func url(partition: String) -> URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

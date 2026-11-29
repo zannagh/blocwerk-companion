@@ -9,6 +9,8 @@ struct SyncPillState: Equatable {
     var badge = 0
     var detail = ""
     var errors: [String] = []
+    /// The refused actions themselves, for a × on each in the panel.
+    var rejections: [SyncRejection] = []
     var showsSignIn = false
     var showsDismiss = false
 
@@ -31,7 +33,8 @@ struct SyncPillState: Equatable {
         return SyncPillState(
             tone: shownBubble?.tone ?? base.tone, label: shownBubble?.label ?? base.label, isOpenable: true,
             badge: lasting != nil && shownBubble?.kind != .conflict ? rejected : 0, detail: base.detail,
-            errors: snapshot.rejected.map { "\($0.kind): \($0.message)" }, showsSignIn: lasting?.needsSignIn == true,
+            errors: snapshot.rejected.map { "\($0.kind): \($0.message)" }, rejections: snapshot.rejected,
+            showsSignIn: lasting?.needsSignIn == true,
             showsDismiss: rejected > 0)
     }
 }
