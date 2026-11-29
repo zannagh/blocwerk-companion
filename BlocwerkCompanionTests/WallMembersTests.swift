@@ -202,16 +202,21 @@ struct WallMembersTests {
         #expect(facts.links?.showsHint == true)
     }
 
-    @Test func aPlainMemberNeverAsksForTheLinkState() async throws {
+    @Test func aPlainMemberGetsThePairsButNotTheLinkState() async throws {
         let wallId = wall.uuidString.lowercased()
         let list = #"[{"id":"\#(wallId)","name":"Z","memberCount":3,"hasPhoto":false,"photoSha":null,"role":"Member","isOwner":false}]"#
+        let (a, b) = (UUID(), UUID())
+        let links = #"{"panelCount":null,"linkCount":null,"linksFinalized":null,"pairs":[["\#(a.uuidString)","\#(b.uuidString)"]]}"#
         let (session, base) = StubURLProtocol.session { request in
-            request.url?.path() == "/api/v1/me/walls" ? (200, Data(list.utf8)) : (403, Data())
+            switch request.url?.path() {
+            case "/api/v1/me/walls": (200, Data(list.utf8))
+            case "/api/v1/walls/\(wallId)/hold-links": (200, Data(links.utf8))
+            default: (403, Data())
+            }
         }
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let http = HTTPWallDataSource(client: APIClient(baseURL: base, session: session), store: ShaFileStore(folder: folder))
         let facts = await http.facts(wall)
-        #expect(facts.links == nil)
-        #expect(StubURLProtocol.recorded(for: base).allSatisfy { $0.url?.path() != "/api/v1/walls/\(wallId)/hold-links" })
+        #expect(facts.links == nil && facts.linkPairs == [[a, b]])
     }
 }
