@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 extension CaptureController {
     func watchLimits() {
@@ -16,8 +17,11 @@ extension CaptureController {
         guard step == .recording, !Task.isCancelled else {
             return
         }
+        // At most a second of the raw logs is lost if the app is killed mid-recording.
+        raw?.flushSoon()
         let free = refreshStorage()
         if let reason = limits.stopReason(freeBytes: free, elapsed: stats.duration) {
+            log("limitReached", ["message": reason.message, "freeBytes": free ?? -1])
             errorMessage = reason.message
             await finishRecording()
         }
@@ -62,6 +66,7 @@ extension CaptureController {
                 overlayVersion += 1
             }
         case .recordingFailed(let message):
+            log("recordingFailed", ["message": message])
             errorMessage = "Recording stopped: \(message)"
             await finishRecording()
         case .interrupted:
@@ -87,8 +92,21 @@ extension CaptureController {
     }
 
     /// Hot: the segment is paused, so what was recorded is safe and can be finished or resumed.
+    func observeMemoryWarnings() {
+        let name = UIApplication.didReceiveMemoryWarningNotification
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
+                self?.log("memoryWarning")
+                self?.raw?.flushSoon()
+            }
+        }
+    }
+
     private func updateThermalState() async {
-        thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
+        let state = ProcessInfo.processInfo.thermalState
+        log("thermalState", ["state": state.rawValue, "names": "0 nominal, 1 fair, 2 serious, 3 critical"])
+        raw?.flushSoon()
+        thermal = ThermalPolicy(state)
         if thermal == .stop, step == .recording {
             errorMessage = ThermalPolicy.stopMessage
             await pauseRecording()

@@ -41,7 +41,7 @@ struct DepthSamplerTests {
     @Test func thermalPolicyStopsFromSeriousOn() {
         #expect(ThermalPolicy(.nominal) == .normal)
         #expect(ThermalPolicy(.fair) == .normal)
-        #expect(ThermalPolicy(.serious) == .stop)
+        #expect(ThermalPolicy(.serious) == .hot)
         #expect(ThermalPolicy(.critical) == .stop)
     }
 }

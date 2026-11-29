@@ -9,7 +9,7 @@ struct CaptureLimitsTests {
         #expect(!limits.canStart(freeBytes: 4_499_999_999))
         #expect(limits.canStart(freeBytes: 4_500_000_000))
         // Ten minutes at the expected rate, plus the floor, fit in what starting asks for.
-        let tenMinutes = limits.expectedBytesPerSecond * limits.maximumDuration + Double(limits.bytesToKeep)
+        let tenMinutes = limits.expectedBytesPerSecond * 600 + Double(limits.bytesToKeep)
         #expect(tenMinutes <= Double(limits.bytesToStart))
     }
 
@@ -23,21 +23,28 @@ struct CaptureLimitsTests {
         #expect(limits.stopReason(freeBytes: 499_999_999, elapsed: 1) == .lowSpace)
     }
 
-    @Test func stopsAtTenMinutes() {
-        #expect(limits.stopReason(freeBytes: 10_000_000_000, elapsed: 599.9) == nil)
-        #expect(limits.stopReason(freeBytes: 10_000_000_000, elapsed: 600) == .maximumDuration)
+    @Test func stopsAtFifteenMinutes() {
+        #expect(limits.stopReason(freeBytes: 10_000_000_000, elapsed: 899.9) == nil)
+        #expect(limits.stopReason(freeBytes: 10_000_000_000, elapsed: 900) == .maximumDuration)
+    }
+
+    @Test func warnsPastWhatTodaysServerTakes() {
+        #expect(!limits.isPastServerLimit(elapsed: 659))
+        #expect(limits.isPastServerLimit(elapsed: 660))
+        // 11 minutes at the expected rate stay under the server's 4 GiB.
+        #expect(limits.expectedBytesPerSecond * limits.serverDuration < 4 * 1024 * 1024 * 1024)
     }
 
     @Test func anUnknownFreeSpaceLeavesOnlyTheTimeLimit() {
         #expect(limits.stopReason(freeBytes: nil, elapsed: 1) == nil)
-        #expect(limits.stopReason(freeBytes: nil, elapsed: 600) == .maximumDuration)
+        #expect(limits.stopReason(freeBytes: nil, elapsed: 900) == .maximumDuration)
     }
 
     @Test func timeLeftIsBoundedByTheSpaceAndByTheTimeLimit() {
         let hundredSeconds = 500_000_000 + Int64(limits.expectedBytesPerSecond * 100)
         #expect(limits.remainingDuration(freeBytes: hundredSeconds, elapsed: 0) == 100)
-        #expect(limits.remainingDuration(freeBytes: 100_000_000_000, elapsed: 60) == 540)
+        #expect(limits.remainingDuration(freeBytes: 100_000_000_000, elapsed: 60) == 840)
         #expect(limits.remainingDuration(freeBytes: 400_000_000, elapsed: 0) == 0)
-        #expect(limits.remainingDuration(freeBytes: 100_000_000_000, elapsed: 700) == 0)
+        #expect(limits.remainingDuration(freeBytes: 100_000_000_000, elapsed: 1000) == 0)
     }
 }

@@ -30,6 +30,12 @@ struct CaptureManifest: Codable, Equatable, Sendable {
     var mesh: MeshFile?
     /// Filled when the recording is closed without errors; empty means incomplete.
     var files: [PackageFile] = []
+    /// How the package was recorded and what its raw streams hold. Phone side only: the server
+    /// ignores it.
+    var capture: CaptureSettings?
+    /// The files in `raw/`, hashed when the recording closed. Kept out of `files`, which the
+    /// server checks against the file kinds it takes.
+    var rawFiles: [PackageFile]?
 
     init(scanId: UUID, startedAt: Date, device: CaptureDevice) {
         self.scanId = scanId
