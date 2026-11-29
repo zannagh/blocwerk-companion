@@ -65,6 +65,8 @@ struct CoverageSession: Sendable {
         defer { previous = frame }
         pickReference(at: frame)
         guard isCounting else {
+            // The phone's heights tell the floor and the ceiling apart before recording too.
+            map.noteCamera(frame.camera)
             return update(hints: [], includeOverlay: includeOverlay)
         }
         if countingSince == nil {
