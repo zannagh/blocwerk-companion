@@ -25,6 +25,7 @@ struct MainTabView: View {
                     }
                 }
             }
+            .syncStatusPill { choose(.tab(.profile)) }
             if let session = bar.session, selection == .walls, opened?.isLive == true {
                 SessionBar(session: session, isEnding: bar.isEnding, error: bar.endError, showActivity: { choose(.tab(.activity)) }) {
                     Task { await bar.endSession(instances: instances) }
