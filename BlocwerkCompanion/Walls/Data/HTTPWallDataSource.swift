@@ -51,8 +51,8 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         store.count(prefix: "index-")
     }
 
-    /// The member count from the wall list and, for an admin or moderator, the cross-panel link state
-    /// (`/api/v1/walls/{w}/hold-links`); the hint stays hidden for anyone else and where the route is missing.
+    /// The member count from the wall list, the linked hold pairs and, for an admin or moderator, the cross-panel link
+    /// state (`/api/v1/walls/{w}/hold-links`); the hint stays hidden for anyone else and where the route is missing.
     func facts(_ id: UUID) async -> WallFacts {
         guard let data = try? await fetch(WallPaths.meWalls),
               let walls = try? DocumentDecoder.decode([MeWall].self, from: data)
@@ -61,8 +61,10 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         }
         let wall = walls.first { $0.id == id }
         var facts = WallFacts(memberCount: wall?.memberCount, isAdmin: wall?.role.map { $0 == "Admin" })
-        if wall?.mayEditHolds == true {
-            facts.links = try? await client.getDocument("/api/v1/walls/\(WallPaths.id(id))/hold-links", as: HoldLinksResponse.self).status
+        // Every member reads the pairs; an older server answers a plain member 403, and then there are none.
+        if let links = try? await client.getDocument("/api/v1/walls/\(WallPaths.id(id))/hold-links", as: HoldLinksResponse.self) {
+            facts.links = wall?.mayEditHolds == true ? links.status : nil
+            facts.linkPairs = links.pairs ?? []
         }
         return facts
     }
