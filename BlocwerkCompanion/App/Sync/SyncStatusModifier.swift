@@ -32,7 +32,8 @@ struct SyncStatusModifier: ViewModifier {
                     SyncPillView(
                         state: pill, isExpanded: $model.isExpanded, signIn: openProfile,
                         retry: { SyncSources.retry(instance: instances.active) },
-                        dismiss: { SyncSources.dismiss(instance: instances.active, uploads: uploads) })
+                        dismiss: { SyncSources.dismiss(instance: instances.active, uploads: uploads) },
+                        dismissOne: { SyncSources.dismiss($0, instance: instances.active, uploads: uploads) })
                         .transition(.opacity)
                 }
             }
