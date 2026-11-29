@@ -63,6 +63,9 @@ final class WallViewModel {
         do {
             show(try await source.wall(wallId))
             self.facts = await facts
+            if let data, !self.facts.linkPairs.isEmpty {
+                usageCounts = WallUsageHeat.counts(data.visibleBoulders, holds: data.holds, pairs: self.facts.linkPairs)
+            }
             meta = await BoulderMetas.refresh(wallId, in: source)
             applyFilter()
         } catch is CancellationError {
