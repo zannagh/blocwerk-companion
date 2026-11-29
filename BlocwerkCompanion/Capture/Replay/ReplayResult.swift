@@ -1,0 +1,51 @@
+#if DEBUG
+import Foundation
+
+/// What a replay found: the final coverage and how often each hint showed.
+struct ReplayResult {
+    var frameCount = 0
+    /// Frames on which each kind of hint showed.
+    var hintFrames: [String: Int] = [:]
+    /// Frames whose first (primary) hint was each kind.
+    var primaryFrames: [String: Int] = [:]
+    var slowerFrames = 0
+    var summary = CoverageSummary()
+    /// The session after the last frame, to look into.
+    var session: CoverageSession?
+    /// Green share over time, one value a minute.
+    var greenByMinute: [Float] = []
+
+    private var start: TimeInterval?
+
+    var slowerShare: Float {
+        frameCount > 0 ? Float(slowerFrames) / Float(frameCount) : 0
+    }
+
+    mutating func note(_ update: CoverageUpdate, at time: TimeInterval) {
+        frameCount += 1
+        let begin = start ?? time
+        start = begin
+        if Int((time - begin) / 60) >= greenByMinute.count {
+            greenByMinute.append(update.display.summary.greenFraction)
+        }
+        if update.hints.contains(.slower) {
+            slowerFrames += 1
+        }
+        for hint in update.hints {
+            hintFrames[Self.kind(of: hint), default: 0] += 1
+        }
+        if let first = update.hints.first {
+            primaryFrames[Self.kind(of: first), default: 0] += 1
+        }
+    }
+
+    mutating func finish(_ session: CoverageSession) {
+        summary = session.map.summary
+        self.session = session
+    }
+
+    static func kind(of hint: CaptureHint) -> String {
+        String(describing: hint).components(separatedBy: "(").first ?? "\(hint)"
+    }
+}
+#endif

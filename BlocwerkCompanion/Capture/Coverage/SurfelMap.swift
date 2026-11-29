@@ -20,8 +20,10 @@ struct SurfelMap: Equatable, Sendable {
     private(set) var walls: Set<SurfelKey> = []
     /// Surfels without room in front of them for a frontal view, like the walls of an alcove.
     private(set) var confined: Set<SurfelKey> = []
-    /// The surfels that make up the wall: near the reference plane and facing like it. The
-    /// percentage, the strip, the hints and the overlay use only these.
+    /// The wall: its surfaces and the surfels on them (`WallModelBuilder`).
+    private(set) var wall = WallModel()
+    /// The surfels that make up the wall. The percentage, the strip, the hints and the overlay
+    /// use only these.
     private(set) var counted: Set<SurfelKey> = []
     private(set) var reference: ReferencePlane?
     /// Camera heights seen so far, in world y. ARKit's y = 0 is where the session started (about
@@ -51,21 +53,44 @@ struct SurfelMap: Equatable, Sendable {
         refreshSets()
     }
 
+    /// The wall model is rebuilt only when the direction turns by more than 10°: the automatic
+    /// reference moves a little with almost every frame, and a rebuild costs tens of milliseconds.
     mutating func setReference(_ plane: ReferencePlane?) {
+        let turned = Self.turned(from: reference, to: plane)
         reference = plane
-        counted = WallSelection.counted(surfels, reference: plane)
+        if turned {
+            refreshWall()
+        }
+    }
+
+    private static func turned(from old: ReferencePlane?, to new: ReferencePlane?) -> Bool {
+        guard let old, let new else {
+            return (old == nil) != (new == nil)
+        }
+        let a = SIMD2(old.direction.x, old.direction.z)
+        let b = SIMD2(new.direction.x, new.direction.z)
+        guard simd_length(a) > 1e-3, simd_length(b) > 1e-3 else {
+            return true
+        }
+        return simd_dot(simd_normalize(a), simd_normalize(b)) < cos(Float.pi / 18)
     }
 
     func status(of surfel: Surfel) -> CoverageStatus {
         let surfelViews = views[surfel.key] ?? SurfelViews()
         return surfelViews.status(
-            facesDown: surfel.facesDown, greenMillimetresPerPixel: greenThreshold(for: surfel),
+            facesDown: needsUnderside(surfel), greenMillimetresPerPixel: greenThreshold(for: surfel),
             isConfined: isRelaxed(surfel))
     }
 
-    /// No frontal view is possible: confined, or out of reach above the phone.
+    /// Faces down and is high enough above the floor to be filmed from below.
+    func needsUnderside(_ surfel: Surfel) -> Bool {
+        surfel.facesDown && surfel.centre.y - (wall.floor ?? floorHeight) >= CoverageRules.undersideClearance
+    }
+
+    /// No room for a second angle (confined): one sharp view is enough. Surfels out of reach
+    /// above the phone get a looser sharpness instead (`greenThreshold`).
     func isRelaxed(_ surfel: Surfel) -> Bool {
-        confined.contains(surfel.key) || SurfelReach.isOutOfReach(surfel, phoneHeight: phoneHeight, floor: floorHeight)
+        confined.contains(surfel.key)
     }
 
     func greenThreshold(for surfel: Surfel) -> Float {
@@ -99,12 +124,20 @@ struct SurfelMap: Equatable, Sendable {
     }
 
     /// - Returns: whether the view improved anything.
-    mutating func addView(_ bin: ViewBins, of key: SurfelKey, sharpness: Float) -> Bool {
-        views[key, default: SurfelViews()].add(bin, millimetresPerPixel: sharpness)
+    mutating func addView(_ view: ViewSample, of surfel: Surfel, focalLength: Float) -> Bool {
+        views[surfel.key, default: SurfelViews()].add(
+            view, millimetresPerPixel: view.millimetresPerPixel(focalLength: focalLength),
+            greenMillimetresPerPixel: greenThreshold(for: surfel))
     }
 
     private mutating func refreshSets() {
         confined = ConfinedSurfels.find(in: surfels, walls: walls)
-        counted = WallSelection.counted(surfels, reference: reference)
+        refreshWall()
+    }
+
+    private mutating func refreshWall() {
+        wall = WallModelBuilder.build(
+            surfels, reference: reference, lowestCamera: lowestCamera, highestCamera: highestCamera)
+        counted = wall.counted
     }
 }
