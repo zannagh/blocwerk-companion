@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The wall carousel's Members page: the count and the members, each a link to their profile. An admin also changes
-/// roles, removes members and renews the invite link. The leaderboard is on the web for now.
+/// roles, removes members and renews the invite link. The leaderboard follows.
 struct WallMembersPage: View {
     let wallId: UUID
 
@@ -19,8 +19,9 @@ struct WallMembersPage: View {
             if adminModel?.isAdmin == true {
                 InviteRotateCard(newLink: adminModel?.newInvite) { Task { await adminModel?.rotateInvite(admin) } }
             }
-            WebPageCard(path: "\(WallRoute.wall(wallId).webPath)?view=members", message: "The leaderboard is on the web for now.")
+            WallLeaderboardCard(wallId: wallId)
         }
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .refreshable { await model.load(wallId, from: service) }
         .task(id: service?.cacheIdentity) {
             await model.load(wallId, from: service)

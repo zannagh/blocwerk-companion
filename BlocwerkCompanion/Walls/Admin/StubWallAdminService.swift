@@ -22,8 +22,9 @@ actor StubWallAdminService: WallAdminService {
         }
         let data = try await source.wall(wallId)
         let made = WallSettings(
-            name: data.wall.name, description: data.wall.description, angle: data.wall.angle, underMaintenance: false,
-            myRole: .admin, ownerId: readerId, photoSha: data.wall.photoSha ?? data.wall.panels.first?.sha,
+            name: data.wall.name, description: data.wall.description, angle: data.wall.angle,
+            underMaintenance: DebugLaunch.maintenanceSample, myRole: DebugLaunch.maintenanceSample ? .member : .admin,
+            ownerId: readerId, photoSha: data.wall.photoSha ?? data.wall.panels.first?.sha,
             panelCount: data.wall.panels.count, allowAnonymousKiosk: false, allowKioskKeyboardShortcuts: false)
         walls[wallId] = made
         return made
