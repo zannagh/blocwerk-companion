@@ -5,6 +5,8 @@ import Foundation
 extension BoulderEditorModel {
     /// The wall's members to offer, with the reader ticked on a create.
     func offerSetters(_ members: [WallMember], reader: UUID?) {
+        // An admin's member list names hidden accounts too: only the account itself is offered as a setter.
+        let members = members.filter { !$0.isHiddenAccount || $0.userId == reader }
         setterOptions = members
         if !isRevise, let reader, members.contains(where: { $0.userId == reader }), !settersTouched {
             selectedSetters = [reader]

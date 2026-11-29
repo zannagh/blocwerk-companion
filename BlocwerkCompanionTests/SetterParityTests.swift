@@ -25,6 +25,19 @@ struct SetterParityTests {
         #expect(body["setters"] == .array(sent))
     }
 
+    @Test func aHiddenAccountIsOfferedAsSetterOnlyToItself() async throws {
+        let wall = try await FixtureWallDataSource().wall(WallFixtureIDs.wide)
+        let model = BoulderEditorModel(wallId: WallFixtureIDs.wide, mode: .create(variantOf: nil))
+        model.prepare(with: wall)
+        let reader = UUID()
+        var hidden = member(UUID(), "Tester")
+        hidden.isHidden = true
+        model.offerSetters([member(reader, "Me"), hidden], reader: reader)
+        #expect(model.setterOptions.map(\.userId) == [reader])
+        model.offerSetters([member(reader, "Me"), hidden], reader: hidden.userId)
+        #expect(model.setterOptions.count == 2)
+    }
+
     @Test func aReviseSendsSettersOnlyOnceTicked() async throws {
         let wall = try await FixtureWallDataSource().wall(WallFixtureIDs.wide)
         let model = BoulderEditorModel(wallId: WallFixtureIDs.wide, mode: .revise(WallFixtureIDs.pinky))

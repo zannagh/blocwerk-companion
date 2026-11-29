@@ -69,7 +69,7 @@ struct WallMembersPage: View {
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
             }
         case .loaded(let members):
-            BWStatTile(value: "\(members.count)", label: "Members")
+            BWStatTile(value: "\(members.filter { !$0.isHiddenAccount }.count)", label: "Members")
             if let failure = adminModel?.failure {
                 BWNotice(text: failure, kind: .danger)
             }
