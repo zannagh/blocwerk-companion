@@ -29,7 +29,7 @@ struct BWToastModifier: ViewModifier {
                 }
                 AccessibilityNotification.Announcement(shown).post()
                 do {
-                    try await Task.sleep(for: .seconds(2.5))
+                    try await Task.sleep(for: .seconds(2))
                     message = nil
                 } catch {
                     // A newer message replaced this one.

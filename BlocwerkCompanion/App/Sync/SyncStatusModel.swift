@@ -30,7 +30,7 @@ final class SyncStatusModel {
         if next.rejected.count > before.rejected.count {
             show(.conflict(next.rejected.count))
         } else if next.isOnline != before.isOnline {
-            show(next.isOnline ? .online : .offline)
+            show(next.isOnline ? (next.pending > 0 ? .uploading(next.pending) : .online) : .offline)
         } else if before.pending > 0, next.pending == 0, next.isOnline, next.isSignedIn, next.rejected.count <= before.rejected.count {
             show(.uploaded(before.pending))
         }

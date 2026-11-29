@@ -6,6 +6,7 @@ struct ActivityTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @State private var path: [ActivityRoute] = DebugLaunch.activityRoutes
+    @Environment(TabResets.self) private var resets
 
     var body: some View {
         Group {
@@ -29,6 +30,7 @@ struct ActivityTab: View {
                 .bwTopBar()
             }
         }
+        .onChange(of: resets.count(.activity)) { path = [] }
         .onChange(of: instances.active) { path = [] }
         .onChange(of: auth.state.isSignedIn) { path = [] }
     }

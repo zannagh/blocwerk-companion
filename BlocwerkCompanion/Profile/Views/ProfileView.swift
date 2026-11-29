@@ -7,6 +7,7 @@ struct ProfileView: View {
     @Environment(AuthStore.self) private var auth
     @State private var showsSettings = DebugLaunch.opensSettings
     @State private var section = DebugLaunch.profileSection ?? .app
+    @Environment(TabResets.self) private var resets
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,7 @@ struct ProfileView: View {
                     .toolbarVisibility(.hidden, for: .navigationBar)
             }
         }
+        .onChange(of: resets.count(.profile)) { showsSettings = false }
     }
 
     private var service: (any ProfileService)? {
