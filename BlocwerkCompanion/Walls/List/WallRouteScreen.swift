@@ -18,6 +18,8 @@ struct WallRouteScreen: View {
             BoulderEditorView(wallId: wallId, mode: .create(variantOf: origin))
         case .editBoulder(let wallId, let boulderId):
             BoulderEditorView(wallId: wallId, mode: .revise(boulderId))
+        case .markVariants(let wallId, let boulderId):
+            MarkVariantPage(wallId: wallId, boulderId: boulderId)
         case .wallSettings(let wallId):
             WallSettingsView(wallId: wallId)
         case .wallScan(let wallId):

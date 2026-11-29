@@ -79,6 +79,13 @@ struct BoulderView: View {
             }
             .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
         }
+        // As on the web: Mark Variant for who may edit a boulder that is on the wall.
+        if !boulder.isDraft && !boulder.isArchived && !boulder.isHistoric && canEdit != false {
+            NavigationLink(value: WallRoute.markVariants(wallId: model.wallId, boulderId: boulder.id)) {
+                Label("Mark Variant", systemImage: "link")
+            }
+            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        }
         BoulderTagsCard(boulder: boulder)
         BoulderHistory(entries: history(of: boulder)) { entry in
             deleteGo(entry, on: boulder)
