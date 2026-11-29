@@ -89,7 +89,9 @@ final class RawCapture: Sendable {
     }
 
     private static func json(_ object: [String: Any]) -> String? {
-        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]) else {
+        // A non-finite number would raise an Objective-C exception, which `try?` does not catch.
+        guard JSONSerialization.isValidJSONObject(object),
+              let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]) else {
             return nil
         }
         return String(decoding: data, as: UTF8.self)

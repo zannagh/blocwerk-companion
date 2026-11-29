@@ -17,6 +17,8 @@ extension CaptureController {
         guard step == .recording, !Task.isCancelled else {
             return
         }
+        // At most a second of the raw logs is lost if the app is killed mid-recording.
+        raw?.flushSoon()
         let free = refreshStorage()
         if let reason = limits.stopReason(freeBytes: free, elapsed: stats.duration) {
             log("limitReached", ["message": reason.message, "freeBytes": free ?? -1])
@@ -95,6 +97,7 @@ extension CaptureController {
         Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
                 self?.log("memoryWarning")
+                self?.raw?.flushSoon()
             }
         }
     }
@@ -102,6 +105,7 @@ extension CaptureController {
     private func updateThermalState() async {
         let state = ProcessInfo.processInfo.thermalState
         log("thermalState", ["state": state.rawValue, "names": "0 nominal, 1 fair, 2 serious, 3 critical"])
+        raw?.flushSoon()
         thermal = ThermalPolicy(state)
         if thermal == .stop, step == .recording {
             errorMessage = ThermalPolicy.stopMessage
