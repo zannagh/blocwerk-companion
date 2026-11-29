@@ -20,6 +20,11 @@ enum MarkQueues {
         return made
     }
 
+    /// The queue of `partition` if it was opened (a read, for the connection pill).
+    static func existing(for partition: String) -> MarkQueue? {
+        queues[partition]
+    }
+
     /// How many writes wait for `instance`, loaded or only on disk.
     static func unsentCount(for instance: URL) -> Int {
         let partition = WallCaches.partition(for: instance)
