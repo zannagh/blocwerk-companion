@@ -1,7 +1,7 @@
 import Foundation
 
 /// One entry on the Tools page. A native tool opens in the app; a web tool opens the same page
-/// of the instance. Making a web tool native means changing its `webPath` case in `destination`.
+/// of the instance. Making a web tool native means changing its case in `destination`.
 enum AppTool: String, CaseIterable, Hashable {
     case wallScan = "wall-scan"
     case imageStitcher = "image-stitcher"
@@ -35,8 +35,7 @@ enum AppTool: String, CaseIterable, Hashable {
         switch self {
         case .wallScan: .native
         case .imageStitcher: .web(path: "/tools/image-stitcher")
-        case .volumeCalculator: .web(path: "/guides/homewalls/volumes")
-        case .angleWedge: .web(path: "/guides/homewalls/angle-wedge")
+        case .volumeCalculator, .angleWedge: .native
         }
     }
 }
