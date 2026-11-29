@@ -7,14 +7,18 @@ extension ActivityViewModel {
         try await service.walls()
     }
 
-    func startSession(on wall: MeWall) async {
+    /// Whether the session started; the sheet then opens its wall, as the web does.
+    @discardableResult
+    func startSession(on wall: MeWall) async -> Bool {
         do {
             _ = try await service.startSession(wallId: wall.id, clientRequestId: startRequestId)
             startRequestId = UUID()
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             await load()
+            return true
         } catch {
             notice = ActivityError.message(for: error, doing: "start the session")
+            return false
         }
     }
 

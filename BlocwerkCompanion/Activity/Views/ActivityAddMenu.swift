@@ -4,6 +4,8 @@ import SwiftUI
 struct ActivityAddMenu: View {
     let hasSession: Bool
     let startSession: () -> Void
+    /// Opens the live session's wall; nil where there is nowhere to open it.
+    var goToSession: (() -> Void)?
     let endSession: () -> Void
 
     var body: some View {
@@ -11,6 +13,9 @@ struct ActivityAddMenu: View {
             NavigationLink(value: ActivityRoute.hangboard) { Label("Hangboard", systemImage: "timer") }
             NavigationLink(value: ActivityRoute.pullups) { Label("Pull-ups", systemImage: "figure.strengthtraining.traditional") }
             if hasSession {
+                if let goToSession {
+                    Button("Go to session", systemImage: "arrow.right.circle", action: goToSession)
+                }
                 Button("End session", systemImage: "stop.circle", role: .destructive, action: endSession)
             } else {
                 Button("Start session", systemImage: "play.circle", action: startSession)
