@@ -14,9 +14,11 @@ extension CaptureController {
         packageWorldFrame = worldFrame
         var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         manifest.synthetic = false
+        manifest.capture = CaptureSettings()
         let recorder = CaptureRecorder(
             root: PackageStore.defaultRoot, manifest: manifest, firstSegment: runLocked())
         self.recorder = recorder
+        openRaw(in: recorder.directory)
         stats = RecordingStats()
         result = nil
         errorMessage = nil
@@ -28,6 +30,7 @@ extension CaptureController {
             return
         }
         errorMessage = nil
+        log("resumed")
         let plan = runLocked()
         Task {
             await recorder.resume(plan)
@@ -42,6 +45,7 @@ extension CaptureController {
             return
         }
         step = .paused
+        log("paused", ["message": errorMessage ?? ""])
         isClosingSegment = true
         endFrameIntake()
         let closing = Task {
@@ -59,6 +63,8 @@ extension CaptureController {
         worldMap = try? await session.currentWorldMap()
         // The mesh in the package's origin, in case the origin is lost before finishing.
         meshArchive.pause(with: await Self.meshByAnchor(MeshAnchors(session.currentFrame?.anchors ?? [])))
+        log("segmentClosed", ["frames": stats.frameCount, "worldMapSaved": worldMap != nil])
+        raw?.flushSoon()
         isClosingSegment = false
     }
 
@@ -70,6 +76,8 @@ extension CaptureController {
         // package. After a resume from the background ARKit rebuilt its mesh: the part from
         // before the pause is merged back in.
         let keepsOrigin = worldFrame == packageWorldFrame && !isRelocalizing
+        log("finishing", ["keepsOrigin": keepsOrigin, "message": errorMessage ?? ""])
+        let raw = raw
         step = .finishing
         endFrameIntake()
         let anchors = MeshAnchors(keepsOrigin ? session.currentFrame?.anchors ?? [] : [])
@@ -79,6 +87,10 @@ extension CaptureController {
         let closing = Task {
             await processor.stop()
             releaseCamera()
+            if let raw {
+                raw.close()
+                await recorder.setRawFiles(await Self.describe(raw))
+            }
             let mesh = archive.final(current: await Self.meshByAnchor(anchors), keepsOrigin: keepsOrigin)
             await recorder.setReferencePlane(reference)
             await recorder.setCoverage(CoverageReport(summary))
@@ -109,6 +121,7 @@ extension CaptureController {
             greenFraction: greenFraction, isComplete: await recorder.manifest.isComplete,
             meshFaces: meshFaces.flatMap { $0 > 0 ? $0 : nil })
         lockWarning = nil
+        closeRaw(of: recorder, keeping: stats.frameCount > 0)
         self.recorder = nil
         worldMap = nil
         meshArchive = MeshArchive()
@@ -117,6 +130,7 @@ extension CaptureController {
     }
 
     private func beginSegment(with recorder: CaptureRecorder) {
+        log("segmentStarted")
         step = .recording
         processor.start(recorder)
         processor.coverage.setCounting(true)
@@ -128,6 +142,7 @@ extension CaptureController {
     private func runLocked() -> SegmentPlan {
         session.run(CaptureConfiguration.make(autoFocus: false))
         let lock = cameraLock.lock()
+        log("sessionRun", ["mode": "cameraLock", "resetTracking": false, "fullyLocked": lock?.isFullyLocked == true])
         lockWarning = lock?.isFullyLocked == true ? nil : "The camera settings could not all be locked."
         return SegmentPlan(cameraLock: lock)
     }
@@ -142,6 +157,12 @@ extension CaptureController {
         cameraLock.unlock()
         // No reset options: the world origin and the mesh stay.
         session.run(CaptureConfiguration.make())
+        log("sessionRun", ["mode": "cameraUnlock", "resetTracking": false])
+    }
+
+    @concurrent
+    static func describe(_ raw: RawCapture) async -> [PackageFile] {
+        raw.describeFiles()
     }
 
     @concurrent

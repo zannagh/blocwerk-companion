@@ -11,6 +11,10 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     private let continuation: AsyncStream<CaptureEvent>.Continuation
     private let active = Mutex<ActiveRecording?>(nil)
     private let timing = Mutex(CoverageTiming())
+    /// The package's raw streams, from Record to Finish.
+    let raw = Mutex<RawCapture?>(nil)
+    /// Session time of the latest frame; anchor callbacks carry none.
+    private let lastFrameTime = Mutex<TimeInterval>(0)
 
     override init() {
         let (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
@@ -50,6 +54,7 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         guard ThermalPolicy(ProcessInfo.processInfo.thermalState) != .stop else {
             return
         }
+        lastFrameTime.withLock { $0 = frame.timestamp }
         record(frame)
         let (frameDue, meshDue) = timing.withLock {
             ($0.frameDue(at: frame.timestamp), $0.meshDue(at: frame.timestamp))
@@ -79,16 +84,22 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     }
 
     func session(_ session: ARSession, cameraDidChangeTrackingState camera: ARCamera) {
+        let state = camera.trackingState
+        var fields: [String: Any] = ["state": TrackingMessage.code(for: state)]
+        fields["reason"] = TrackingMessage.reason(for: state)
+        logEvent("tracking", fields)
         continuation.yield(.trackingChanged(
             hint: TrackingMessage.text(for: camera.trackingState),
             status: TrackingStatus(camera.trackingState)))
     }
 
     func sessionWasInterrupted(_ session: ARSession) {
+        logEvent("sessionInterrupted")
         continuation.yield(.interrupted)
     }
 
     func sessionInterruptionEnded(_ session: ARSession) {
+        logEvent("sessionInterruptionEnded")
         continuation.yield(.interruptionEnded)
     }
 
@@ -98,6 +109,35 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     }
 
     func session(_ session: ARSession, didFailWithError error: any Error) {
+        logEvent("sessionFailed", ["message": error.localizedDescription])
         continuation.yield(.sessionFailed(error.localizedDescription))
+    }
+
+    func session(_ session: ARSession, didAdd anchors: [ARAnchor]) {
+        logAnchors("add", anchors)
+    }
+
+    func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) {
+        logAnchors("update", anchors)
+    }
+
+    func session(_ session: ARSession, didRemove anchors: [ARAnchor]) {
+        logAnchors("remove", anchors)
+    }
+
+    private func logEvent(_ name: String, _ fields: [String: Any] = [:]) {
+        raw.withLock { $0 }?.event(name, fields)
+    }
+
+    private func logAnchors(_ operation: String, _ anchors: [ARAnchor]) {
+        guard let raw = raw.withLock({ $0 }) else {
+            return
+        }
+        let time = lastFrameTime.withLock { $0 }
+        for case let anchor as ARMeshAnchor in anchors {
+            raw.anchor(operation, LoggedAnchor(
+                id: anchor.identifier, time: time, transform: anchor.transform,
+                vertexCount: anchor.geometry.vertices.count, faceCount: anchor.geometry.faces.count))
+        }
     }
 }

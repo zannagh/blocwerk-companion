@@ -82,6 +82,10 @@ actor CaptureRecorder: FrameRecording {
         manifest.coverage = report
     }
 
+    func setRawFiles(_ files: [PackageFile]) {
+        manifest.rawFiles = files.isEmpty ? nil : files
+    }
+
     /// Appends one frame to the segment's video and the manifest. The package directory
     /// appears with the first frame. A frame the encoder cannot take is counted and leaves no
     /// trace.

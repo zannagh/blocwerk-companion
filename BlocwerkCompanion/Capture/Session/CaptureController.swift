@@ -46,6 +46,8 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored var worldMap: ARWorldMap?
     /// The package's mesh across pauses and restarts, per anchor.
     @ObservationIgnored var meshArchive = MeshArchive()
+    /// The open package's raw streams (IMU, event log, mesh anchor log).
+    @ObservationIgnored var raw: RawCapture?
 
     var notices: [String] {
         [errorMessage, lockWarning, thermal.warning, trackingHint].compactMap(\.self)
@@ -71,6 +73,12 @@ final class CaptureController: CaptureDriving {
         session.delegate = processor
         observeEvents()
         observeThermalState()
+        observeMemoryWarnings()
+    }
+
+    /// One line of the open package's event log; nothing without a package.
+    func log(_ name: String, _ fields: [String: Any] = [:]) {
+        raw?.event(name, fields)
     }
 
     func perform(_ action: CaptureAction) {
