@@ -7,7 +7,7 @@ import Foundation
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
 /// `-bwOpenBoulder <id>`, `-bwShowAllHolds YES`, `-bwQueueSample YES` (writes waiting for the opened boulder),
 /// `-bwScrollToBottom YES` (the boulder page opens at its end), `-bwOpenSetter new|variant|revise` (on the opened
-/// wall, the variant and revise of the opened boulder), `-bwSetterTapFirst YES` (the role menu on a hold),
+/// wall, the variant and revise of the opened boulder), `-bwSetterTapFirst YES` (the role menu on a hold), `-bwOpen3D YES` (then the 3D view),
 /// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 /// Profile: `-bwProfileFixtures YES`, `-bwProfileSection app|account|topLogger`, `-bwExpandNotifications YES`.
@@ -62,7 +62,7 @@ enum DebugLaunch {
         #endif
     }
 
-    /// The wall, then the boulder on it, to open on the Walls tab.
+    /// The wall, then the boulder on it, to open on the Walls tab; with `-bwOpen3D YES`, then its 3D view.
     static var wallRoutes: [WallRoute] {
         #if DEBUG
         let defaults = UserDefaults.standard
@@ -76,6 +76,17 @@ enum DebugLaunch {
         default: break
         }
         let boulder = defaults.string(forKey: "bwOpenBoulder").flatMap(UUID.init(uuidString:))
+        if defaults.bool(forKey: "bwOpen3D") {
+            return pageRoutes(wall: wall, boulder: boulder) + [.view3D(wallId: wall, boulderId: boulder)]
+        }
+        return pageRoutes(wall: wall, boulder: boulder)
+        #else
+        []
+        #endif
+    }
+
+    private static func pageRoutes(wall: UUID, boulder: UUID?) -> [WallRoute] {
+        let defaults = UserDefaults.standard
         switch (defaults.string(forKey: "bwOpenSetter"), boulder) {
         case ("new", _):
             return [.wall(wall), .newBoulder(wallId: wall, variantOf: nil)]
@@ -88,9 +99,6 @@ enum DebugLaunch {
         default:
             return [.wall(wall)]
         }
-        #else
-        []
-        #endif
     }
 
     static var showsAllHolds: Bool {

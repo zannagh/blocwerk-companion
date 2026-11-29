@@ -23,6 +23,7 @@ struct WallOverviewPage: View {
             WallStatsBar(
                 holds: model.holdCount, boulders: model.boulderCount, members: model.facts.memberCount, open: open)
             WallActionsRow(wallId: model.wallId)
+            View3DLink(wallId: model.wallId)
             if let links = model.facts.links, links.showsHint {
                 PanelLinkCallout(wallId: model.wallId, status: links)
             }
