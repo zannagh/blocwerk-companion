@@ -14,6 +14,8 @@ struct PanelViewer: View {
     /// Offers the full-screen takeover (the boulder page, as on the web).
     var allowsFullScreen = false
     var isFullScreen = false
+    /// Boulders per hold for the usage heat (the wall view); nil offers no heat.
+    var usageCounts: [UUID: Int]?
 
     @Environment(AppSettings.self) private var settings
     @State private var panel: WallPanel?
@@ -21,6 +23,8 @@ struct PanelViewer: View {
     @State private var zoom: CGFloat = 1
     @State private var press = PanelPress()
     @State private var showsFullScreen = false
+    @State private var showsHeat = DebugLaunch.showsHeat
+    @State private var showsHeatCounts = DebugLaunch.showsHeat
     @State private var opensFullScreen = DebugLaunch.opensFullScreen
 
     private static let space = "panelViewer"
@@ -35,6 +39,9 @@ struct PanelViewer: View {
                     go: { next in panel = next; zoom = 1 })
                 if allowsFullScreen && !isFullScreen {
                     fullScreenButton
+                }
+                if let usageCounts {
+                    PanelHeatControls(isOn: $showsHeat, showsCounts: $showsHeatCounts, max: usageCounts.values.max() ?? 0)
                 }
             }
             .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
@@ -68,6 +75,12 @@ struct PanelViewer: View {
                         Image(uiImage: image).resizable()
                         HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds)
                             .frame(width: size.width, height: size.height)
+                        if showsHeat, let usageCounts {
+                            PanelHeatLayer(
+                                holds: grid.holds(on: shown), counts: usageCounts, max: usageCounts.values.max() ?? 0,
+                                aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts)
+                                .frame(width: size.width, height: size.height)
+                        }
                     }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
                         press.content = $0
