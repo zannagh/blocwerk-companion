@@ -4,10 +4,18 @@ import SwiftUI
 struct PieceList: View {
     let pieces: [CutPiece]
     var bevelLabel = "bevel"
+    /// The plan as a PDF to share; nil leaves the button out.
+    var plan: CuttingPlanDocument?
 
     var body: some View {
         let groups = Self.groups(pieces)
         BWCard(title: "Cutting Plan (\(pieces.reduce(0) { $0 + $1.quantity }) pieces)") {
+            if let plan {
+                ShareLink(item: plan, preview: SharePreview(plan.title)) {
+                    Label("Cutting plan PDF", systemImage: "arrow.down.doc")
+                }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            }
             ForEach(groups.indices, id: \.self) { index in
                 PieceCard(piece: groups[index].piece, count: groups[index].count, bevelLabel: bevelLabel)
             }

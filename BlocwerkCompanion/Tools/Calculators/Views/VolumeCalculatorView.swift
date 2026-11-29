@@ -16,7 +16,7 @@ struct VolumeCalculatorView: View {
                 inputs
             }
             if let result = model.result {
-                VolumeResultView(result: result)
+                VolumeResultView(result: result, title: model.title, thickness: model.resultThickness)
             }
         }
         .bwTopBar()
