@@ -46,6 +46,12 @@ plus its PKCE verifier (S256) at `POST /api/device-link/token` for a personal AP
 - Wall scan needs no account. Debug builds also accept `http://localhost` and `http://127.0.0.1` as
   the instance address, for a server on the same Mac.
 
+## Wall members
+
+A wall admin changes a member's role on the wall's Members page, including *Guest (read-only)*. A hidden account
+(see the server's `docs/hidden-accounts.md`) shows there for admins only, marked *Hidden*; it is left out of the
+count and of the setter picker.
+
 ## Instances
 
 *Profile > App settings > Blocwerk instances* lists `blocwerk.app` and `experimental.blocwerk.app`
