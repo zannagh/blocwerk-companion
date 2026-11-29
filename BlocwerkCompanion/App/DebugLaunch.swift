@@ -76,6 +76,9 @@ enum DebugLaunch {
         default: break
         }
         let boulder = defaults.string(forKey: "bwOpenBoulder").flatMap(UUID.init(uuidString:))
+        if let boulder, opensVariants {
+            return [.wall(wall), .boulder(wallId: wall, boulderId: boulder), .markVariants(wallId: wall, boulderId: boulder)]
+        }
         if defaults.bool(forKey: "bwOpen3D") {
             return pageRoutes(wall: wall, boulder: boulder) + [.view3D(wallId: wall, boulderId: boulder)]
         }
