@@ -11,8 +11,10 @@ struct SettingsView: View {
             AppearanceCard()
             FaceIDCard()
             AboutSection()
+            OfflineStorageCard()
             DeveloperSection()
         }
         .bwTopBar()
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
     }
 }
