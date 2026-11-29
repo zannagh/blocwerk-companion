@@ -119,6 +119,7 @@ struct MainTabView: View {
                 .overlay { Capsule().strokeBorder(.bwNavBorder) }
         }
         .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Color.bwBg.ignoresSafeArea(edges: .bottom))
         .accessibilityLabel("Show navigation bar")
     }
 }
