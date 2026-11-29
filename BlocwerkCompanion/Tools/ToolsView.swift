@@ -3,6 +3,7 @@ import SwiftUI
 /// The Tools tab: the web's Tools and Guides pages, with the native tools opening in the app.
 struct ToolsView: View {
     @State private var path: [AppTool] = DebugLaunch.tool.map { [$0] } ?? []
+    @Environment(TabResets.self) private var resets
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -19,6 +20,7 @@ struct ToolsView: View {
                     .toolbarVisibility(.hidden, for: .navigationBar)
             }
         }
+        .onChange(of: resets.count(.tools)) { path = [] }
     }
 
     /// Native tools only; web tools never get pushed.

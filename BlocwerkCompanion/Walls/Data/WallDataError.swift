@@ -15,6 +15,8 @@ enum WallDataError: Error, Equatable, LocalizedError {
             "This iPhone was signed out. Sign in again to see your walls."
         case .notFound:
             "This wall is not available."
+        case .http(403):
+            "You don't have access to this page. Your account is not allowed to open it."
         case .http(let status):
             "The instance answered \(status)."
         case .integrity:

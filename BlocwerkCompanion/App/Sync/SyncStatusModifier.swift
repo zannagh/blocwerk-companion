@@ -19,6 +19,7 @@ struct SyncStatusModifier: ViewModifier {
 
     @State private var model = SyncStatusModel()
     @State private var connectivity = ConnectivityMonitor()
+    @State private var maintenance: SyncMaintenance?
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(UploadCenter.self) private var uploads
@@ -34,6 +35,16 @@ struct SyncStatusModifier: ViewModifier {
                         retry: { SyncSources.retry(instance: instances.active) },
                         dismiss: { SyncSources.dismiss(instance: instances.active, uploads: uploads) })
                         .transition(.opacity)
+                }
+            }
+            .task(id: AliveKey(instance: instances.active, phase: scenePhase)) {
+                guard scenePhase == .active, DebugLaunch.syncSample == nil else {
+                    return
+                }
+                // A deploy is announced a little ahead: ask every 20 s, and every 5 s while one is announced.
+                while !Task.isCancelled {
+                    maintenance = await AliveWatcher.read(instance: instances.active)
+                    try? await Task.sleep(for: .seconds(maintenance == nil ? 20 : 5))
                 }
             }
             .task(id: scenePhase) {
@@ -53,8 +64,15 @@ struct SyncStatusModifier: ViewModifier {
         if let sample = DebugLaunch.syncSample {
             return sample
         }
-        return SyncSources.read(
+        var snapshot = SyncSources.read(
             instance: instances.active, isSignedIn: auth.state.isSignedIn, isOnline: connectivity.isOnline,
             queue: SyncSources.queue(for: instances.active), jobs: uploads.jobs)
+        snapshot.maintenance = maintenance
+        return snapshot
+    }
+
+    private struct AliveKey: Hashable {
+        let instance: URL?
+        let phase: ScenePhase
     }
 }

@@ -7,4 +7,6 @@ struct SyncSnapshot: Equatable {
     /// Actions saved on this device that have not gone out (waiting marks and uploads in progress).
     var pending = 0
     var rejected: [SyncRejection] = []
+    /// The instance announced an update.
+    var maintenance: SyncMaintenance?
 }
