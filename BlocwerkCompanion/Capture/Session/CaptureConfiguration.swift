@@ -1,10 +1,11 @@
 import ARKit
 
 enum CaptureConfiguration {
-    /// - Parameter autoFocus: off while recording, so ARKit does not override the focus lock.
-    static func make(autoFocus: Bool = true) -> ARWorldTrackingConfiguration {
+    /// Autofocus stays on, also while recording: at 0.3–1 m the depth of field is a few
+    /// centimetres, so a lens locked for the far pass would blur the close ones.
+    static func make() -> ARWorldTrackingConfiguration {
         let configuration = ARWorldTrackingConfiguration()
-        configuration.isAutoFocusEnabled = autoFocus
+        configuration.isAutoFocusEnabled = true
         configuration.worldAlignment = .gravity
         if let format = ARWorldTrackingConfiguration.recommendedVideoFormatFor4KResolution {
             configuration.videoFormat = format

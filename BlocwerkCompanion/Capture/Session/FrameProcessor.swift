@@ -7,6 +7,8 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     let queue = DispatchQueue(label: "me.zannagh.blocwerk.ios.frames", qos: .userInitiated)
     let events: AsyncStream<CaptureEvent>
     let coverage: CoverageEngine
+    /// The camera's focus, exposure and white balance.
+    let camera = CameraControl()
 
     private let continuation: AsyncStream<CaptureEvent>.Continuation
     private let active = Mutex<ActiveRecording?>(nil)
@@ -15,13 +17,23 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     let raw = Mutex<RawCapture?>(nil)
     /// Session time of the latest frame; anchor callbacks carry none.
     private let lastFrameTime = Mutex<TimeInterval>(0)
+    private let wallMask: LatestWallMask
+    private let meterClock = Mutex(OverlayClock())
 
     override init() {
         let (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
         self.events = events
         self.continuation = continuation
-        coverage = CoverageEngine { continuation.yield(.coverage($0)) }
+        let mask = LatestWallMask()
+        wallMask = mask
+        coverage = CoverageEngine { update in
+            mask.set(update.wallMask)
+            continuation.yield(.coverage(update))
+        }
         super.init()
+        camera.setLog { [weak self] name, fields in
+            self?.logEvent(name, fields)
+        }
     }
 
     func start(_ recorder: CaptureRecorder) {
@@ -56,6 +68,7 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         }
         lastFrameTime.withLock { $0 = frame.timestamp }
         record(frame)
+        meter(frame)
         let (frameDue, meshDue) = timing.withLock {
             ($0.frameDue(at: frame.timestamp), $0.meshDue(at: frame.timestamp))
         }
@@ -65,6 +78,16 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         if frameDue, case .normal = frame.camera.trackingState {
             coverage.submit(CoverageFrameFactory.make(from: frame))
         }
+    }
+
+    /// Five times a second: how bright the wall is, for the exposure.
+    private func meter(_ frame: ARFrame) {
+        guard meterClock.withLock({ $0.isDue(at: frame.timestamp, interval: ExposurePolicy.meterInterval) }),
+              let luma = WallMeter.luma(of: frame.capturedImage, mask: wallMask.get())
+        else {
+            return
+        }
+        camera.meter(luma: luma, at: frame.timestamp)
     }
 
     private func record(_ frame: ARFrame) {

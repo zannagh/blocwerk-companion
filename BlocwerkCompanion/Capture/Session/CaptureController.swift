@@ -31,7 +31,6 @@ final class CaptureController: CaptureDriving {
     var isClosingSegment = false
 
     @ObservationIgnored let processor = FrameProcessor()
-    @ObservationIgnored let cameraLock = CameraLock()
     @ObservationIgnored let limits = CaptureLimits()
     @ObservationIgnored var recorder: CaptureRecorder?
     @ObservationIgnored var sessionRequest = 0

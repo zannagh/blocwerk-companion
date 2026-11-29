@@ -12,6 +12,7 @@ extension CaptureController {
             let configuration = CaptureConfiguration.make()
             configuration.initialWorldMap = worldMap
             session.run(configuration, options: [.resetTracking])
+            processor.camera.prepare(newSession: false)
             log("sessionRun", ["mode": "relocalizeFromWorldMap", "resetTracking": true])
             meshArchive.resumeRebuildsMesh()
             // Coverage keeps what was meshed before, and takes in no new mesh until ARKit has found
@@ -24,6 +25,7 @@ extension CaptureController {
             Task { await relocalizationFailed() }
         } else {
             session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])
+            processor.camera.prepare(newSession: true)
             newWorldFrame()
         }
         UIApplication.shared.isIdleTimerDisabled = true
@@ -100,6 +102,7 @@ extension CaptureController {
         errorMessage = "The earlier position was not found, so the capture was saved as it is. Start a new one for the rest of the wall."
         await finishRecording()
         session.run(CaptureConfiguration.make(), options: [.resetTracking, .resetSceneReconstruction])
+        processor.camera.prepare(newSession: true)
         newWorldFrame()
     }
 }

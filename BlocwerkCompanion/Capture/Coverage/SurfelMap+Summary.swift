@@ -38,3 +38,17 @@ extension SurfelMap {
         return StripImage(cells: cells)
     }
 }
+
+extension SurfelMap {
+    /// The image cells the wall shows in, seen through one frame.
+    func wallMask(from camera: CoverageCamera, visibility: some VisibilityTesting) -> WallMask {
+        var mask = WallMask()
+        for key in counted {
+            guard let surfel = surfels[key], let point = camera.project(surfel.centre), visibility.isVisible(point) else {
+                continue
+            }
+            mask.mark(point, in: camera.intrinsics)
+        }
+        return mask
+    }
+}
