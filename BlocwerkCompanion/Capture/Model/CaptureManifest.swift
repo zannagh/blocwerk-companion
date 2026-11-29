@@ -36,6 +36,9 @@ struct CaptureManifest: Codable, Equatable, Sendable {
     /// The files in `raw/`, hashed when the recording closed. Kept out of `files`, which the
     /// server checks against the file kinds it takes.
     var rawFiles: [PackageFile]?
+    /// Set when an interrupted recording was finalised later. Phone side only: the server
+    /// ignores it.
+    var recovery: RecoveryInfo?
 
     init(scanId: UUID, startedAt: Date, device: CaptureDevice) {
         self.scanId = scanId

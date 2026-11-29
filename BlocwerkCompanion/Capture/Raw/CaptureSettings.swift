@@ -6,9 +6,12 @@ struct CaptureSettings: Codable, Equatable, Sendable {
     var clock = "All times are seconds since boot (ARFrame.timestamp, CMLogItem.timestamp, ProcessInfo.systemUptime)."
     var worldAlignment = "gravity"
     var sceneReconstruction = "mesh"
+    /// HEVC at 4K30, bits per second.
     var videoBitRate = VideoWriter.bitRate
     var videoKeyFrameIntervalSeconds = 1
     var depthSource = "sceneDepth (raw, not smoothed), unfiltered; 16-bit mm PNG, 0 = no value; confidence 0/1/2"
+    /// Seconds between depth maps (0.1: 10 per second); a map that could not be written is taken
+    /// on the next frame.
     var depthIntervalSeconds = DepthSampler().interval
     var imuIntervalSeconds = MotionRecorder.interval
     var exposure: String? = "Set by the app: ISO 800, the shutter follows the wall's brightness (aiming at 1/500 s, never "
@@ -16,6 +19,7 @@ struct CaptureSettings: Codable, Equatable, Sendable {
         + "the image. Each change is an `exposure` event; each frame records its ISO, shutter and lens position."
     var focus: String? = "Continuous autofocus (lens position per frame)."
     var whiteBalance: String? = "Automatic until recording starts (at least 1 s into the session), then locked."
+    /// Recorded time over all segments; paused time does not count.
     var maximumDurationSeconds = CaptureLimits().maximumDuration
     var rawStreams: [RawStreamInfo] = Self.streams
 

@@ -4,6 +4,7 @@ struct PackageListView: View {
     @State private var packages: [CapturePackage] = []
     @State private var errorMessage: String?
     @State private var isLoading = true
+    @State private var isRecovering = false
 
     private let store = PackageStore()
 
@@ -30,8 +31,8 @@ struct PackageListView: View {
         .scrollContentBackground(.hidden)
         .background(.bwBg)
         .bwTopBar()
-        .task { await reload() }
-        .refreshable { await reload() }
+        .task { await refresh() }
+        .refreshable { await refresh() }
     }
 
     @ViewBuilder
@@ -42,6 +43,21 @@ struct PackageListView: View {
                 .padding(48)
         } else if packages.isEmpty && errorMessage == nil {
             BWEmptyState(message: "No captures yet. Recordings from Tools > Wall scan show up here.")
+        }
+    }
+
+    /// Lists the packages, then finalises interrupted recordings off the main actor and lists
+    /// again if any was.
+    private func refresh() async {
+        await reload()
+        guard !isRecovering else {
+            return
+        }
+        isRecovering = true
+        defer { isRecovering = false }
+        let recovered = await PackageRecovery(root: store.root).recoverAll()
+        if !recovered.isEmpty {
+            await reload()
         }
     }
 
