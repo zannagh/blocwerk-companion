@@ -12,4 +12,8 @@ struct WallDocument: Codable, Hashable, Sendable {
     let photoSha: String?
     /// The live panels (the newest with a photo per cell), by row then column.
     let panels: [WallDocumentPanel]
+    /// Update mode; absent from an older server's document.
+    var underMaintenance: Bool?
+    /// The admin who turned update mode on, only while it is on: the one person who still sees the wall.
+    var maintenanceByUserId: UUID?
 }
