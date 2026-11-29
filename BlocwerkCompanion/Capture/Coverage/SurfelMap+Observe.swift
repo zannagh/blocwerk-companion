@@ -21,12 +21,12 @@ extension SurfelMap {
                 central.append(distance)
             }
             guard visibility.isVisible(point),
-                  let bin = ViewClassifier.bin(of: surfel, from: camera.position, referenceRight: right)
+                  let view = ViewClassifier.view(of: surfel, from: camera.position, referenceRight: right)
             else {
                 continue
             }
             seen += 1
-            if addView(bin, of: surfel.key, sharpness: distance * 1000 / camera.intrinsics.fx) {
+            if addView(view, of: surfel, focalLength: camera.intrinsics.fx) {
                 improved = true
             }
         }

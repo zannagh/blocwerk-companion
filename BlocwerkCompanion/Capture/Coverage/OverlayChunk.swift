@@ -11,11 +11,11 @@ struct OverlayChunk: Sendable {
     var groups: [OverlayGeometry]
 
     static func make(
-        from triangles: [SurfaceTriangle], status: (SurfaceTriangle) -> CoverageStatus?
+        from triangles: [SurfaceTriangle], tone: (SurfaceTriangle) -> OverlayTone?
     ) -> [OverlayChunk] {
-        var buckets: [SIMD3<Int32>: [(SurfaceTriangle, CoverageStatus)]] = [:]
+        var buckets: [SIMD3<Int32>: [(SurfaceTriangle, OverlayTone)]] = [:]
         for triangle in triangles {
-            guard let colour = status(triangle) else {
+            guard let colour = tone(triangle) else {
                 continue
             }
             let centre = (triangle.a + triangle.b + triangle.c) / 3

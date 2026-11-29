@@ -31,18 +31,24 @@ struct CoverageVisibilityTests {
         #expect(!seen(2159))
     }
 
-    @Test func depthMapHidesPointsBehindSomethingAndLowConfidence() {
-        let visibility = DepthMapVisibility(
+    /// Low confidence counts when the depth agrees: a long recording's far and grazing views
+    /// are mostly low confidence, and the pose drifts against the mesh by several centimetres.
+    @Test func depthMapHidesPointsBehindSomethingOrWithoutDepth() {
+        var visibility = DepthMapVisibility(
             depth: [2, 1, 2, 0], confidence: [2, 2, 0, 2], width: 2, height: 2,
             imageWidth: 640, imageHeight: 480)
-        func seen(_ x: Float, _ y: Float) -> Bool {
-            visibility.isVisible(ProjectedPoint(pixel: [x, y], depth: 2))
+        func seen(_ x: Float, _ y: Float, depth: Float = 2) -> Bool {
+            visibility.isVisible(ProjectedPoint(pixel: [x, y], depth: depth))
         }
 
         #expect(seen(10, 10))
+        #expect(seen(10, 10, depth: 2.15))
+        #expect(!seen(10, 10, depth: 2.4))
         #expect(!seen(400, 10))
-        #expect(!seen(10, 300))
+        #expect(seen(10, 300))
         #expect(!seen(400, 300))
+        visibility.minimumConfidence = 1
+        #expect(!seen(10, 300))
     }
 
     @Test func hintsFollowDistanceBlurLightAndOverhang() {

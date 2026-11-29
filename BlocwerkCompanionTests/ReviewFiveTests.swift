@@ -30,7 +30,9 @@ struct ReviewFiveTests {
 
         #expect(abs(map.floorHeight + 1.3) < 0.01)
         #expect(abs(map.phoneHeight - 0.7) < 0.01)
-        #expect(map.isRelaxed(top) && !map.isRelaxed(chest))
+        #expect(SurfelReach.isOutOfReach(top, phoneHeight: map.phoneHeight, floor: map.floorHeight))
+        #expect(!SurfelReach.isOutOfReach(chest, phoneHeight: map.phoneHeight, floor: map.floorHeight))
+        #expect(map.greenThreshold(for: top) > map.greenThreshold(for: chest))
     }
 
     @Test func withoutFloorMeshTheFloorIsBelowTheLowestCamera() {

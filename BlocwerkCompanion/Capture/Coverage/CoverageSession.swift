@@ -65,6 +65,8 @@ struct CoverageSession: Sendable {
         defer { previous = frame }
         pickReference(at: frame)
         guard isCounting else {
+            // The phone's heights tell the floor and the ceiling apart before recording too.
+            map.noteCamera(frame.camera)
             return update(hints: [], includeOverlay: includeOverlay)
         }
         if countingSince == nil {
@@ -94,7 +96,8 @@ struct CoverageSession: Sendable {
         let display = CoverageDisplay(
             summary: map.summary, strip: map.strip(), reference: map.reference,
             referenceIsManual: referenceIsManual, version: version)
-        return CoverageUpdate(display: display, hints: hints, overlay: includeOverlay ? map.overlay() : nil)
+        return CoverageUpdate(
+            display: display, hints: hints, overlay: includeOverlay ? map.overlay(tinted: countingSince == nil) : nil)
     }
 
     /// Automatic until half a minute into recording, or until a tap chose one: the direction

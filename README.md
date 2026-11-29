@@ -110,24 +110,39 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 
 Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
 
-1. **Record.** The phone's mesh of the room is coloured as you film it, in 10 cm cells (surfels):
-   red not seen, orange seen from one side only, yellow missing a direction or detail, green seen
-   straight on, from two other directions and at least 1 mm per pixel (4K from about 2.9 m).
-   Cells facing down (overhangs, roofs, volume undersides) also need a view from at least 20°
-   below. Where there is no room to step back (surface in front closer than 0.75 m, like the
-   walls of a narrow alcove), a sharp enough view from any direction is enough. Floor faces are
-   left out. A second pass from closer or another angle upgrades cells; the
-   same pass again changes nothing. The percentage and the strip cover what has been seen so
-   far. Hints say when to step back, come closer, move more slowly or add light, and point to the
-   weakest part nearby ("Up: not filmed yet", "Right: film it from the side").
-2. **Wall direction.** The largest vertical surface facing the camera is taken as the wall's
+1. **The wall.** Before and while recording, the mesh is split into planar regions and the wall
+   is picked out of it (`Capture/Wall`): the large surfaces facing within ±100° of the wall's
+   direction (the main wall, overhangs, side walls), the holds and volumes on them (pieces within
+   0.6 m, facing the room), without the floor and mats (facing up, low), the ceiling (facing down
+   at or above the wall's top) and clutter (further than 0.6 m from every wall surface, or small
+   isolated pieces). Before recording the wall is tinted blue, so you see what will count.
+2. **Record.** The wall is coloured as you film it, in 10 cm cells (surfels): red not seen,
+   orange seen from one direction only, yellow seen from two directions but not sharply enough
+   (or an overhang not yet seen from below), green: one sharp view (at most 2 mm of surface per
+   pixel, measured along the surface, so a grazing view counts less) plus a second view at least
+   25° away from it. Cells facing down (overhangs, roofs) also need a view of their underside:
+   from at least 20° below, or within 45° of their normal; cells less than 0.5 m above the floor
+   are exempt. A view counts from 0.5 to 4 m and up to 70° off the surface, when the depth map
+   agrees within 10 cm + 5 % (any LiDAR confidence). Where there is no room to step back (the
+   walls of a narrow alcove), one sharp view is enough. These numbers are calibrated on a real
+   15-minute recording: its movement gives 85 % green on the main wall (`ScanReplay`, below).
+3. **Wall direction.** The largest vertical surface facing the camera is taken as the wall's
    direction a few seconds into recording (a quiet disc marks it); tap a surface to choose another.
-   It orients the side views and the strip and goes into the manifest as `referencePlane`.
-3. **Pause / resume** closes the segment and starts a new one in the same package. Leaving the app,
+   It orients the side walls, the strip and goes into the manifest as `referencePlane`.
+4. **Pause / resume** closes the segment and starts a new one in the same package. Leaving the app,
    an interruption or a hot iPhone pause too. On return ARKit looks for the old origin for 20 s;
    if it is not found, the capture is saved as it is and a new one starts.
-4. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
+5. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
    package; the summary offers the `.bwscan` export.
+
+## Offline replay (debug builds and tests)
+
+`ScanReplay` (`Capture/Replay`, debug only) runs the coverage and guidance logic over a recorded
+package: its final mesh, and each frame that has depth (five times a second) with its pose and
+depth map. The tests run it on `TestFixtures/scan-replay-mini`, a small synthetic package made by
+`swift scripts/make-replay-fixture.swift TestFixtures/scan-replay-mini`; no real scan goes into the
+repository. The same files compile for macOS with `swiftc -DDEBUG` (they only need Foundation,
+simd and ImageIO) for calibrating thresholds against a real package.
 
 ## Mock scan (simulator and debug builds)
 

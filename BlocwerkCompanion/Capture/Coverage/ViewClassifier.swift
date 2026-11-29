@@ -10,6 +10,11 @@ enum ViewClassifier {
     /// - Parameter referenceRight: the wall's right, for surfels without a horizontal right of
     ///   their own (roofs).
     static func bin(of surfel: Surfel, from camera: SIMD3<Float>, referenceRight: SIMD3<Float>? = nil) -> ViewBins? {
+        view(of: surfel, from: camera, referenceRight: referenceRight)?.bin
+    }
+
+    /// The view with its direction and angle; nil like `bin`.
+    static func view(of surfel: Surfel, from camera: SIMD3<Float>, referenceRight: SIMD3<Float>? = nil) -> ViewSample? {
         let toCamera = camera - surfel.centre
         let distance = simd_length(toCamera)
         guard CoverageRules.distance.contains(distance) else {
@@ -21,7 +26,8 @@ enum ViewClassifier {
             return nil
         }
         let below: ViewBins = direction.y <= -lookingUpSine ? .lookingUp : []
-        return surfelBin(direction, cosine: cosine, normal: surfel.normal, referenceRight: referenceRight).union(below)
+        let bin = surfelBin(direction, cosine: cosine, normal: surfel.normal, referenceRight: referenceRight).union(below)
+        return ViewSample(bin: bin, direction: direction, cosine: cosine, distance: distance)
     }
 
     /// The bin relative to the surfel's own normal. Under a roof, "below" in the surfel's frame
