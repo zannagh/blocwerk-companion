@@ -10,6 +10,8 @@ struct WallRouteScreen: View {
         switch route {
         case .wall(let wallId):
             WallView(wallId: wallId)
+        case .wallPage(let wallId, let page):
+            WallView(wallId: wallId, page: page)
         case .boulder(let wallId, let boulderId):
             BoulderView(wallId: wallId, boulderId: boulderId)
         case .member(let userId):

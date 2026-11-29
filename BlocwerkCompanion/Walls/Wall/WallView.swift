@@ -8,8 +8,9 @@ struct WallView: View {
     @State private var model: WallViewModel
     @State private var page = DebugLaunch.wallPage ?? .overview
 
-    init(wallId: UUID) {
+    init(wallId: UUID, page: WallPage? = nil) {
         _model = State(initialValue: WallViewModel(wallId: wallId))
+        _page = State(initialValue: page ?? DebugLaunch.wallPage ?? .overview)
     }
 
     var body: some View {
