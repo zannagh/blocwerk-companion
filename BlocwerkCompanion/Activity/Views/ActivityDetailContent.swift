@@ -31,7 +31,7 @@ struct ActivityDetailContent: View {
     }
 
     private var title: String {
-        day.map(ActivityFormat.dayTitle) ?? ActivityFormat.formatted(detail.startedAt, "EEEE, MMM d", in: .gmt)
+        day.map(ActivityFormat.dayTitle) ?? ActivityFormat.formatted(detail.startedAt, "EEEE, d MMM yyyy", in: .gmt)
     }
 
     private var subtitle: String {
