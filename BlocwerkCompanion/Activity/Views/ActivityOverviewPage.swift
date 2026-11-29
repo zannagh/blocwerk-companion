@@ -7,6 +7,7 @@ struct ActivityOverviewPage: View {
     let showAll: () -> Void
 
     @State private var showsWallPicker = false
+    @Environment(\.openSession) private var openSession
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -23,9 +24,9 @@ struct ActivityOverviewPage: View {
     private var page: some View {
         BWPage {
             BWPageTitle(title: "Activity") {
-                ActivityAddMenu(hasSession: content.session != nil) {
+                ActivityAddMenu(hasSession: content.session != nil, startSession: {
                     showsWallPicker = true
-                } endSession: {
+                }, goToSession: goToSession) {
                     Task { await model.endSession() }
                 }
             }
@@ -47,5 +48,13 @@ struct ActivityOverviewPage: View {
         .sheet(isPresented: $showsWallPicker) {
             WallPickerSheet(model: model)
         }
+    }
+
+    /// Opens the live session's wall on the Walls tab, when there is a session and tabs to open it in.
+    private var goToSession: (() -> Void)? {
+        guard let session = content.session, let openSession else {
+            return nil
+        }
+        return { openSession(session.wallId) }
     }
 }
