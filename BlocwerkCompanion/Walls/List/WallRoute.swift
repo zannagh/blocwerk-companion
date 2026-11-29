@@ -13,6 +13,8 @@ enum WallRoute: Hashable {
     case wallSettings(UUID)
     case wallScan(UUID)
     case wallDangerZone(UUID)
+    /// The wall's 3D view, or with a boulder, its holds in 3D.
+    case view3D(wallId: UUID, boulderId: UUID?)
 
     /// The same page on the web app.
     var webPath: String {
@@ -29,6 +31,8 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/revise"
         case .wallSettings(let wallId), .wallScan(let wallId), .wallDangerZone(let wallId):
             "/walls/\(WallPaths.id(wallId))?view=settings"
+        case .view3D(let wallId, let boulderId):
+            "/walls/\(WallPaths.id(wallId))/3d" + (boulderId.map { "?boulder=\(WallPaths.id($0))" } ?? "")
         }
     }
 }
