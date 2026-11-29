@@ -26,7 +26,8 @@ struct BoulderHeader: View {
                 }
                 BoulderMarkIcon(boulderId: boulder.id, mine: mine)
                 Spacer(minLength: 0)
-                if canEdit != false {
+                // As on the web: a historic boulder is revised from its notice instead.
+                if canEdit != false && !boulder.isHistoric {
                     NavigationLink(value: WallRoute.editBoulder(wallId: wallId, boulderId: boulder.id)) {
                         Image(systemName: "square.and.pencil")
                     }

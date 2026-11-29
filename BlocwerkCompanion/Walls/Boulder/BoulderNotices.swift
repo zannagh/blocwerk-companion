@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// What to know before climbing: the draft notice, the rule banners, and holds that are not drawn.
+/// What to know before climbing: the rule banners and holds that are not drawn (the draft notice, with its
+/// buttons, is `BoulderDraftNotice`).
 struct BoulderNotices: View {
     let boulder: BouldersDocumentBoulder
     let holds: BoulderHolds
 
     var body: some View {
-        if boulder.isDraft {
-            BWNotice(text: "This is a draft — it can't be climbed until it is published.")
-        }
         if let colour = boulder.footColorOnly, !colour.isEmpty {
             let warning = holds.isSaved && !holds.colourRuleMatches ? " — no such holds on this wall" : ""
             BWNotice(

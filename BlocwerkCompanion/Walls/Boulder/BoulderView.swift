@@ -58,6 +58,9 @@ struct BoulderView: View {
             OfflineNotice(savedAt: savedAt)
         }
         BoulderNotices(boulder: boulder, holds: holds)
+        BoulderActionsSection(boulder: boulder, wallId: model.wallId, canEdit: canEdit) {
+            await model.load(from: source)
+        }
         PanelViewer(
             wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels,
             allowsFullScreen: true)
