@@ -11,7 +11,7 @@ import Foundation
 /// `-bwFixturesOffline YES` (the fixtures read as saved two hours
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 /// Profile: `-bwProfileFixtures YES`, `-bwProfileSection app|account|topLogger`, `-bwExpandNotifications YES`.
-/// Uploads: `-bwUploadSample YES`.
+/// Uploads: `-bwUploadSample YES`. Sign-in: `-bwPasswordSignIn credentials|code|error` (with `-bwAuthStub signedOut`).
 /// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`.
 enum DebugLaunch {
     static var tab: AppTab? {

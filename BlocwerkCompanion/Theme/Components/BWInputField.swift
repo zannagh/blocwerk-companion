@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// A bordered text field with the accent focus ring. Set keyboard options on the outside.
+/// A bordered text field with the accent focus ring. Set keyboard options on the outside. `isSecure` hides what is
+/// typed (a password).
 struct BWInputField: View {
     let title: String
     @Binding var text: String
+    var isSecure = false
 
     @FocusState private var isFocused: Bool
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BWRadius.md)
-        TextField(title, text: $text)
+        field
             .focused($isFocused)
             .bwFont(.body)
             .foregroundStyle(.bwText)
@@ -23,5 +25,14 @@ struct BWInputField: View {
                 }
             }
             .animation(.easeOut(duration: 0.15), value: isFocused)
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        if isSecure {
+            SecureField(title, text: $text)
+        } else {
+            TextField(title, text: $text)
+        }
     }
 }
