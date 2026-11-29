@@ -26,7 +26,9 @@ struct ToolsView: View {
     private func destination(for tool: AppTool) -> some View {
         switch tool {
         case .wallScan: WallScanView()
-        case .imageStitcher, .volumeCalculator, .angleWedge: EmptyView()
+        case .volumeCalculator: VolumeCalculatorView()
+        case .angleWedge: WedgeCalculatorView()
+        case .imageStitcher: EmptyView()
         }
     }
 }
