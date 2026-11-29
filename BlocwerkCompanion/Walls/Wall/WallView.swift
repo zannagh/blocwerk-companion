@@ -68,7 +68,7 @@ struct WallView: View {
         case .members:
             WallMembersPage(wallId: model.wallId)
         case .activity:
-            WallWebPage(wallId: model.wallId, page: page, memberCount: model.facts.memberCount)
+            WallActivityPage(wallId: model.wallId, cursor: model.data?.cursor)
         }
     }
 }
