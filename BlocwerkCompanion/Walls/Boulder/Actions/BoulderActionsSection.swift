@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// The boulder page's action notices under the header: the draft notice, the historic notice and the grade
+/// proposal, with any refusal. A publish or archive reads the wall again so the page shows the new state.
+struct BoulderActionsSection: View {
+    let boulder: BouldersDocumentBoulder
+    /// `boulder-meta`'s `canEdit`; nil when the instance did not say (the buttons show, a refusal comes back here).
+    let canEdit: Bool?
+    let reload: () async -> Void
+
+    @Environment(\.wallDataSource) private var source
+    @State private var model: BoulderActionsModel
+
+    init(boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, reload: @escaping () async -> Void) {
+        self.boulder = boulder
+        self.canEdit = canEdit
+        self.reload = reload
+        _model = State(initialValue: BoulderActionsModel(wallId: wallId, boulderId: boulder.id))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            if let failure = model.failure {
+                BWNotice(text: failure, kind: .danger)
+            }
+            if boulder.isDraft {
+                BoulderDraftNotice(boulder: boulder, wallId: model.wallId, mayEdit: canEdit != false, isBusy: model.isBusy) {
+                    Task { if await model.publish(service) { await reload() } }
+                }
+            }
+            if boulder.isHistoric && canEdit != false {
+                BoulderHistoricNotice(boulder: boulder, wallId: model.wallId, isBusy: model.isBusy) { archived in
+                    Task { if await model.setArchived(service, archived) { await reload() } }
+                }
+            }
+            if let state = model.proposal, !boulder.isDraft {
+                GradeProposalCard(
+                    state: state, currentGrade: boulder.grade, isBusy: model.isBusy,
+                    accept: { Task { await model.accept(service); await reload() } },
+                    reject: { Task { await model.reject(service) } },
+                    propose: { await model.propose(service, grade: $0) })
+            }
+        }
+        .task(id: source?.cacheIdentity) { await model.loadProposal(service) }
+    }
+
+    private var service: (any BoulderActionService)? {
+        source.map(BoulderActionServices.service(for:))
+    }
+}
