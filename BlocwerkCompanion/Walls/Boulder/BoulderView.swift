@@ -90,6 +90,7 @@ struct BoulderView: View {
         BoulderHistory(entries: history(of: boulder)) { entry in
             deleteGo(entry, on: boulder)
         }
+        BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
     }
 
     /// The web page's middle: the attempt bar, the rules, the marks, the log and the rating. A draft cannot be
