@@ -8,6 +8,8 @@ struct SyncPillView: View {
     let signIn: () -> Void
     let retry: () -> Void
     let dismiss: () -> Void
+    /// Forgets one refused action; without it the panel lists them with no × each.
+    var dismissOne: ((String) -> Void)?
 
     var body: some View {
         VStack(alignment: .trailing, spacing: BWSpace.m) {
@@ -60,8 +62,18 @@ struct SyncPillView: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             Text(state.detail).bwFont(.small).foregroundStyle(.bwText)
-            ForEach(state.errors, id: \.self) { error in
-                Text(error).bwFont(.small).foregroundStyle(.bwDangerText)
+            ForEach(state.rejections) { rejection in
+                HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
+                    Text("\(rejection.kind): \(rejection.message)").bwFont(.small).foregroundStyle(.bwDangerText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let dismissOne {
+                        Button("Dismiss \(rejection.kind)", systemImage: "xmark") { dismissOne(rejection.id) }
+                            .labelStyle(.iconOnly)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.bwTextSecondary)
+                            .frame(minWidth: 32, minHeight: 32)
+                    }
+                }
             }
             HStack(spacing: BWSpace.l) {
                 if state.showsSignIn {
