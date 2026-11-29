@@ -18,7 +18,7 @@ struct WallOverviewPage: View {
                 if let description = data.wall.description, !description.isEmpty {
                     Text(description).bwFont(.secondary).foregroundStyle(.bwText)
                 }
-                PanelViewer(wallId: model.wallId, grid: grid)
+                PanelViewer(wallId: model.wallId, grid: grid, usageCounts: model.usageCounts)
             }
             .bwCard(padding: BWSpace.xl)
             WallStatsBar(
