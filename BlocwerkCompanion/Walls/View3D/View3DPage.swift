@@ -4,6 +4,7 @@ import SwiftUI
 /// web view. The device key stays in the app: the page loads a short-lived signed viewer URL.
 struct View3DPage: View {
     @Environment(\.wallDataSource) private var source
+    @Environment(AuthStore.self) private var auth
     @State private var model: View3DModel
 
     init(wallId: UUID, boulderId: UUID?) {
@@ -19,7 +20,14 @@ struct View3DPage: View {
         }
         .background(.bwBg)
         .bwTopBar()
-        .task { await model.load(from: service) }
+        .task {
+            // Update mode from the wall document first (it also holds offline); the instance says it again.
+            if let wall = try? await source?.wall(model.wallId).wall, WallUpdateMode.hides(wall, readerId: auth.readerId) {
+                model.pageFailed(View3DStatus.underMaintenance.message)
+                return
+            }
+            await model.load(from: service)
+        }
     }
 
     @ViewBuilder
