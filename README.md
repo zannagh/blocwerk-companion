@@ -108,7 +108,21 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 
 ## Capturing a wall
 
-Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
+Open *Tools > Wall scan > Start recording*. There is nothing to set up first. The tool opens on a
+*How to scan* page (the four stages and how to move, each with a drawing); the camera starts after
+it. It can be skipped once it has been read to the end, and opens again from the *?* button while
+scanning.
+
+**Stages.** A scan has four stages, shown at the top with Skip: (1) a far pass at 2.5–3 m (the found
+wall fills in a neutral grey, never green; done after a minute of far filming once the area stops
+growing, or two minutes), (2) close strips at 0.8–1.2 m, straight and then from about 30° to the
+side (done at 75 % sharp, then 75 % green, of the main wall and overhangs), (3) special areas
+(side walls, recesses, overhang undersides, named one at a time; done when less than 0.25 m² is
+weak or 90 % is green), (4) a closing far pass (20 s of far filming, ending within 1 m of where the
+scan started). Goals are in `Stages/StageGoals.swift`. The found wall area shows in m², with a
+pulsing dot while new surface arrives. When nothing new comes for 5 s, the hint names one move
+towards the nearest weak surface ("Nothing new from here: step left to the side wall"). Under
+0.8 m the hint says step back.
 
 1. **The wall.** Before and while recording, the mesh is split into planar regions and the wall
    is picked out of it (`Capture/Wall`): the large surfaces facing within ±100° of the wall's
@@ -118,14 +132,15 @@ Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
    isolated pieces). Before recording the wall is tinted blue, so you see what will count.
 2. **Record.** The wall is coloured as you film it, in 10 cm cells (surfels): red not seen,
    orange seen from one direction only, yellow seen from two directions but not sharply enough
-   (or an overhang not yet seen from below), green: one sharp view (at most 2 mm of surface per
-   pixel, measured along the surface, so a grazing view counts less) plus a second view at least
-   25° away from it. Cells facing down (overhangs, roofs) also need a view of their underside:
+   (or an overhang not yet seen from below), green: one sharp view (from 1.5 m or closer, 17 px/cm
+   with the 1x camera at 4K, from a frame whose motion blur stays under 2 px) plus a second view
+   at least 25° away from it. Cells facing down (overhangs, roofs) also need a view of their underside:
    from at least 20° below, or within 45° of their normal; cells less than 0.5 m above the floor
    are exempt. A view counts from 0.5 to 4 m and up to 70° off the surface, when the depth map
    agrees within 10 cm + 5 % (any LiDAR confidence). Where there is no room to step back (the
-   walls of a narrow alcove), one sharp view is enough. These numbers are calibrated on a real
-   15-minute recording: its movement gives 85 % green on the main wall (`ScanReplay`, below).
+   walls of a narrow alcove), one sharp view is enough. On the real 15-minute recording (`ScanReplay`, below;
+   not filmed in stages, and its close frames are soft from a locked focus the replay does not
+   model) the main wall reaches 80 % green at the app's 1/500 s shutter, 73 % at the recorded 1/100 s.
    **Camera.** ISO 800, and the shutter follows the wall's brightness (metered on the wall's part
    of the image, five times a second): about 1/500 s in a normally lit gym, never slower than
    1/250 s; when that is still too dark, ISO rises up to 1600. Autofocus stays continuous (at
@@ -144,8 +159,8 @@ Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
 ## Offline replay (debug builds and tests)
 
 `ScanReplay` (`Capture/Replay`, debug only) runs the coverage and guidance logic over a recorded
-package: its final mesh, and each frame that has depth (five times a second) with its pose and
-depth map. The tests run it on `TestFixtures/scan-replay-mini`, a small synthetic package made by
+package: its final mesh, and each frame that has depth with its pose and depth map; `skips`
+taps Skip at given seconds. It reports the green share, hint counts and when each stage began. The tests run it on `TestFixtures/scan-replay-mini`, a small synthetic package made by
 `swift scripts/make-replay-fixture.swift TestFixtures/scan-replay-mini`; no real scan goes into the
 repository. The same files compile for macOS with `swiftc -DDEBUG` (they only need Foundation,
 simd and ImageIO) for calibrating thresholds against a real package.
@@ -183,6 +198,8 @@ xcrun simctl launch <device> me.zannagh.blocwerk.ios -instanceURL https://blocwe
   -mockAutoRecord YES -mockHoldAt 0.6 -mockSpeed 4
 ```
 
+`-bwSkipScanGuide YES` skips the *How to scan* page, `-mockStage 3` skips ahead to that stage when
+recording starts, `-mockHoldAfter 80` stops feeding frames after 80 s of the path,
 `-mockOpenRecorder` opens the recorder, `-mockAutoRecord` starts recording, `-mockHoldAt 0.6`
 stops feeding frames at 60 % green, `-mockAutoFinish` finishes at the end of the path,
 `-mockOpenExport` opens the export sheet on the summary, `-mockSpeed` runs the path faster
@@ -211,7 +228,7 @@ capture summary or from the *Scans* tab; export checks there is room for the cop
 Scans/<scanId>/
   manifest.json            schema "blocwerk-scan/1"
   video/seg0-000.mov       HEVC 3840x2160, native sensor orientation; a new piece every 60 s
-  depth/f000000.png        raw scene depth, 16-bit millimetres, 0 = no value (10 per second)
+  depth/f000000.png        raw scene depth (`sceneDepth`; manifest `depthSemantic`), 16-bit millimetres, 0 = no value (10 per second)
   confidence/f000000.png   depth confidence, 8-bit, 0 low to 2 high
   mesh/arkit.ply           ARKit mesh at the end, binary little-endian PLY, world metres, per-face class
 ```

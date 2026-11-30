@@ -7,11 +7,11 @@ struct RecordingPanel: View {
     @State private var confirmsEarlyFinish = false
 
     var body: some View {
-        VStack(spacing: BWSpace.xl) {
+        VStack(spacing: BWSpace.l) {
+            // Small, so it hides little of the camera view.
             CoverageStrip(image: driver.coverage.strip)
-                .frame(height: 90)
-            ReferenceLine(coverage: driver.coverage)
-            CaptureStatsView(stats: driver.stats, isPaused: driver.step == .paused)
+                .frame(maxWidth: 150, maxHeight: 44)
+            CaptureStatsView(stats: driver.stats, storage: driver.storage, isPaused: driver.step == .paused)
             if let storage = driver.storage {
                 StorageStatusView(status: storage, isIdle: false)
             }
