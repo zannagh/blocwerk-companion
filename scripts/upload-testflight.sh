@@ -4,10 +4,25 @@
 #   ASC_KEY_ID      App Store Connect API key id
 #   ASC_ISSUER_ID   issuer id of that key
 #   ASC_KEY_PATH    absolute path of the key's .p8 file (only handed to xcodebuild, never read here)
+# Values not set in the environment are read from ASC_ENV_FILE (default ~/.appstoreconnect/asc.env,
+# plain KEY=value lines, mode 600). Nothing from it is printed.
 # Optional:
 #   ASC_PROFILE_NAME  App Store profile name, if not the one in ExportOptions.plist
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+env_file="${ASC_ENV_FILE:-$HOME/.appstoreconnect/asc.env}"
+if [[ -f "$env_file" ]]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      ASC_KEY_ID|ASC_ISSUER_ID|ASC_KEY_PATH)
+        if [[ -z "${!key:-}" ]]; then
+          export "$key=$value"
+        fi
+        ;;
+    esac
+  done < "$env_file"
+fi
 
 for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH; do
   if [[ -z "${!name:-}" ]]; then

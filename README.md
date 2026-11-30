@@ -280,11 +280,19 @@ Each release:
 ```sh
 scripts/archive.sh            # unsigned archive in build/
 
-export ASC_KEY_ID=...         # key id
-export ASC_ISSUER_ID=...      # issuer id
-export ASC_KEY_PATH=...       # absolute path of the .p8 file
 scripts/upload-testflight.sh  # signs manually (ExportOptions.plist) and uploads
 ```
+
+The upload reads the key settings from `~/.appstoreconnect/asc.env` (mode 600, or the file named in
+`ASC_ENV_FILE`), as plain lines:
+
+```sh
+ASC_KEY_ID=...       # key id
+ASC_ISSUER_ID=...    # issuer id
+ASC_KEY_PATH=...     # absolute path of the .p8 file
+```
+
+Values already set in the environment win over the file.
 
 The archive is made without a signing identity on purpose: the team's builds are signed manually
 during the export. `archive.sh` ad-hoc signs the app so that it carries
