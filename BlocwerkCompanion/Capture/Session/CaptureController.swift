@@ -89,6 +89,7 @@ final class CaptureController: CaptureDriving {
         case .resume: resumeRecording()
         case .finish: Task { await finishRecording() }
         case .newCapture: startOver()
+        case .skipStage: processor.coverage.skipStage()
         }
     }
 

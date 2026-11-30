@@ -3,9 +3,9 @@ import simd
 /// From where and how sharply one surfel was seen. It only ever improves, and a view that adds
 /// no new direction and no sharper detail changes nothing.
 ///
-/// Green: one sharp view (at most `greenMillimetresPerPixel`) and one other usable view at least
-/// `CoverageRules.secondViewDegrees` away from it; a downward surface also needs a view of its
-/// underside (`ViewSample.seesUnderside`).
+/// Green: one sharp view (close enough, `greenMillimetresPerPixel`, from a steady frame) and one
+/// other usable view at least `CoverageRules.secondViewDegrees` away from it; a downward surface
+/// also needs a view of its underside (`ViewSample.seesUnderside`).
 struct SurfelViews: Equatable, Sendable {
     /// Directions kept per list; a direction closer than `distinctCosine` to a kept one adds nothing.
     static let keptDirections = 8
@@ -13,7 +13,7 @@ struct SurfelViews: Equatable, Sendable {
     private static let secondViewCosine = cos(CoverageRules.secondViewDegrees * .pi / 180)
 
     var bins: ViewBins = []
-    /// The sharpest view so far, in millimetres of surface per image pixel.
+    /// The closest view so far, steady or not, in millimetres of surface per image pixel.
     var bestMillimetresPerPixel: Float?
     /// Directions (surfel to camera) of the sharp views.
     private(set) var sharpDirections: [SIMD3<Float>] = []
@@ -27,12 +27,15 @@ struct SurfelViews: Equatable, Sendable {
 
     /// - Returns: whether the view improved anything.
     @discardableResult
-    mutating func add(_ view: ViewSample, millimetresPerPixel: Float, greenMillimetresPerPixel: Float) -> Bool {
+    /// - Parameter isSteady: the frame's motion blur was under the limit.
+    mutating func add(
+        _ view: ViewSample, millimetresPerPixel: Float, greenMillimetresPerPixel: Float, isSteady: Bool = true
+    ) -> Bool {
         let before = self
         bins.formUnion(view.bin)
         bestMillimetresPerPixel = min(bestMillimetresPerPixel ?? .infinity, millimetresPerPixel)
         seesUnderside = seesUnderside || view.seesUnderside
-        let isSharp = millimetresPerPixel <= greenMillimetresPerPixel
+        let isSharp = isSteady && millimetresPerPixel <= greenMillimetresPerPixel
         let apart = { (other: SIMD3<Float>) in simd_dot(other, view.direction) <= Self.secondViewCosine }
         if !hasSpread, directions.contains(where: apart) {
             hasSpread = true
@@ -52,17 +55,22 @@ struct SurfelViews: Equatable, Sendable {
         facesDown: Bool, greenMillimetresPerPixel: Float = CoverageRules.greenMillimetresPerPixel,
         isConfined: Bool = false
     ) -> CoverageStatus {
-        guard let sharpest = bestMillimetresPerPixel else {
+        guard bestMillimetresPerPixel != nil else {
             return .red
         }
         let underside = !facesDown || seesUnderside
         if isConfined {
-            return sharpest <= greenMillimetresPerPixel && underside ? .green : .yellow
+            return hasSharpView && underside ? .green : .yellow
         }
         guard hasSpread || hasSharpPair else {
             return .orange
         }
         return hasSharpPair && underside ? .green : .yellow
+    }
+
+    /// Seen close enough from a steady frame at least once.
+    var hasSharpView: Bool {
+        !sharpDirections.isEmpty
     }
 
     /// Faces down and has everything for green except a view of its underside.

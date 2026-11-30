@@ -30,6 +30,8 @@ extension OverlayTone {
         switch self {
         // The detected wall before recording: a calm blue, unlike any coverage colour.
         case .wall: UIColor(red: 0.25, green: 0.55, blue: 0.98, alpha: 1)
+        // The far pass: a neutral light grey, the outline being found; not a coverage colour.
+        case .outline: UIColor(red: 0.82, green: 0.84, blue: 0.86, alpha: 1)
         case .coverage(let status): status.uiColor
         }
     }

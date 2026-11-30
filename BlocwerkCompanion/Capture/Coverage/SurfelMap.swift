@@ -124,10 +124,10 @@ struct SurfelMap: Equatable, Sendable {
     }
 
     /// - Returns: whether the view improved anything.
-    mutating func addView(_ view: ViewSample, of surfel: Surfel, focalLength: Float) -> Bool {
+    mutating func addView(_ view: ViewSample, of surfel: Surfel, focalLength: Float, isSteady: Bool = true) -> Bool {
         views[surfel.key, default: SurfelViews()].add(
             view, millimetresPerPixel: view.millimetresPerPixel(focalLength: focalLength),
-            greenMillimetresPerPixel: greenThreshold(for: surfel))
+            greenMillimetresPerPixel: greenThreshold(for: surfel), isSteady: isSteady)
     }
 
     private mutating func refreshSets() {

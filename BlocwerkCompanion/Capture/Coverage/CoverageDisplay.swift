@@ -8,4 +8,8 @@ struct CoverageDisplay: Equatable, Sendable {
     var referenceIsManual = false
     /// Rises with every change, so a view can skip redrawing an unchanged overlay.
     var version = 0
+    /// The scan's stage and how much wall has been found.
+    var stage = StageStatus()
+    /// Recording has started (stages and colours apply).
+    var isRecording = false
 }

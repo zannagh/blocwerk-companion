@@ -51,17 +51,18 @@ struct TargetHintTests {
     }
 
     @Test func farAwayTheHintSaysHowCloseToCome() throws {
-        // 640 px wide test camera: 2 mm per pixel needs 2 m or less straight on.
+        // 640 px wide test camera (fx 500): 2 mm per pixel needs 1 m or less.
         let far = CoverageFixtures.camera(at: [1, 0.5, 1.5], lookingAt: [1, 0.5, -2])
-        let map = map(view: far)
+        var map = map()
+        map.greenMillimetresPerPixel = 2
+        map.observe(far, visibility: AlwaysVisible())
         let target = try #require(TargetFinder.target(in: map, camera: far, previous: nil))
 
         let hint = TargetHint.hint(for: target, map: map, camera: far)
 
         #expect(target.need == .closer)
-        // Rounded down: the centre is a little off the axis, so 1.0 m becomes 0.9 m.
-        #expect(hint == .target(.thisArea, .closer(now: 3.5, need: 0.9), .ahead))
-        #expect(hint.text == "This area: step closer (now 3.5 m, need ≤ 0.9 m)")
+        #expect(hint == .target(.thisArea, .closer(now: 3.5, need: 1.0), .ahead))
+        #expect(hint.text == "This area: step closer (now 3.5 m, need ≤ 1.0 m)")
     }
 
     @Test func anOverhangAboveIsNamedSo() {

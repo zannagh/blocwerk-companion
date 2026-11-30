@@ -1,7 +1,7 @@
 import ARKit
 
 enum CoverageFrameFactory {
-    /// The live view uses smoothed depth; the package keeps the raw one.
+    /// The live view uses the raw depth, the same the package keeps and the replay calibrates on.
     static func make(from frame: ARFrame) -> CoverageFrame {
         let camera = frame.camera
         let image = frame.capturedImage
@@ -11,7 +11,7 @@ enum CoverageFrameFactory {
         return CoverageFrame(
             camera: CoverageCamera(transform: camera.transform, intrinsics: intrinsics),
             timestamp: frame.timestamp,
-            depth: visibility(of: frame.smoothedSceneDepth ?? frame.sceneDepth, intrinsics: intrinsics),
+            depth: visibility(of: frame.sceneDepth, intrinsics: intrinsics),
             exposureDuration: camera.exposureDuration,
             ambientIntensity: frame.lightEstimate.map { Double($0.ambientIntensity) })
     }

@@ -10,6 +10,9 @@ struct CaptureSettings: Codable, Equatable, Sendable {
     var videoBitRate = VideoWriter.bitRate
     var videoKeyFrameIntervalSeconds = 1
     var depthSource = "sceneDepth (raw, not smoothed), unfiltered; 16-bit mm PNG, 0 = no value; confidence 0/1/2"
+    /// The ARKit frame semantic the depth maps come from: "sceneDepth" (raw) or
+    /// "smoothedSceneDepth". Raw since the first build; smoothed depth is not even requested.
+    var depthSemantic = "sceneDepth"
     /// Seconds between depth maps (0.1: 10 per second); a map that could not be written is taken
     /// on the next frame.
     var depthIntervalSeconds = DepthSampler().interval

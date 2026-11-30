@@ -3,8 +3,12 @@ import simd
 extension SurfelMap {
     /// Looks at the surface through one frame and keeps what is new: a direction not seen
     /// before or a sharper view.
+    /// - Parameter isSteady: the frame's motion blur was under the limit, so close views count
+    ///   as sharp.
     @discardableResult
-    mutating func observe(_ camera: CoverageCamera, visibility: some VisibilityTesting) -> FrameObservation {
+    mutating func observe(
+        _ camera: CoverageCamera, visibility: some VisibilityTesting, isSteady: Bool = true
+    ) -> FrameObservation {
         noteCamera(camera)
         var distances: [Float] = []
         var central: [Float] = []
@@ -26,7 +30,7 @@ extension SurfelMap {
                 continue
             }
             seen += 1
-            if addView(view, of: surfel, focalLength: camera.intrinsics.fx) {
+            if addView(view, of: surfel, focalLength: camera.intrinsics.fx, isSteady: isSteady) {
                 improved = true
             }
         }

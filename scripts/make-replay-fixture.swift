@@ -1,6 +1,7 @@
 // Writes the small synthetic capture package the replay tests run on (TestFixtures/scan-replay-mini):
 // a wall with a 30° overhang above it, a side wall, floor and ceiling, filmed along a scripted path
-// (a far pass, two close passes from the sides, one from low down), with exact depth maps.
+// (the four stages: far pass, close strips straight and from the side, the side wall, a closing far
+// pass), with exact depth maps.
 // No real scan data goes into it. Usage: swift scripts/make-replay-fixture.swift <output dir>
 import CoreGraphics
 import Foundation
@@ -46,27 +47,37 @@ func lookAt(_ position: SIMD3<Float>, _ target: SIMD3<Float>) -> simd_float4x4 {
     return simd_float4x4(columns: (SIMD4(right, 0), SIMD4(up, 0), SIMD4(back, 0), SIMD4(position, 1)))
 }
 
-/// The path: (camera position, aim) pairs, one per depth frame at 5 Hz.
+/// The path: (camera position, aim) pairs, one per depth frame every `frameInterval` seconds, in
+/// the app's four stages at a walking pace (about 0.15 m/s far, 0.3 m/s close): a far pass at
+/// 2.7 m there and back, straight strips at 1 m (three wall rows and the overhang from below),
+/// the same strips from 30° to the left, the side wall from inside the corner, and a closing far
+/// pass that ends where the scan started.
+let frameInterval = 0.5
+
+func row(from: Float, to: Float, step: Float, _ pose: (Float) -> (SIMD3<Float>, SIMD3<Float>)) -> [(SIMD3<Float>, SIMD3<Float>)] {
+    let count = Int((abs(to - from) / step).rounded())
+    return (0...count).map { pose(from + (to - from) * Float($0) / Float(count)) }
+}
+
 func path() -> [(SIMD3<Float>, SIMD3<Float>)] {
     var poses: [(SIMD3<Float>, SIMD3<Float>)] = []
-    for step in 0...14 {
-        let x = -1.4 + Float(step) * 0.2
-        poses.append(([x, 0, 1.2], [x, 0, -2]))
+    for (from, to) in [(Float(-1.5), Float(1.5)), (1.5, -1.5)] {
+        poses += row(from: from, to: to, step: 0.05) { x in ([x, 0, 0.7], [x, 0, -2]) }
     }
-    for (offset, z) in [(Float(-1.0), Float(-0.6)), (1.0, -0.6)] {
-        for step in 0...14 {
-            let x = -1.4 + Float(step) * 0.2
-            poses.append(([x + offset, -0.2, z], [x, -0.3, -2]))
-        }
+    for (index, y) in [Float(-0.95), -0.35, 0.25].enumerated() {
+        let (from, to): (Float, Float) = index.isMultiple(of: 2) ? (-1.5, 1.5) : (1.5, -1.5)
+        poses += row(from: from, to: to, step: 0.15) { x in ([x, y, -1], [x, y, -2]) }
     }
-    for step in 0...14 {
-        let x = -1.4 + Float(step) * 0.2
-        poses.append(([x, -0.9, -0.4], [x, 1.2, -1.6]))
+    poses += row(from: 1.5, to: -1.5, step: 0.15) { x in ([x, 0.3, -0.9], [x, 1.3, -1.6]) }
+    for (index, y) in [Float(-0.95), -0.35, 0.25].enumerated() {
+        let (from, to): (Float, Float) = index.isMultiple(of: 2) ? (-1.5, 1.5) : (1.5, -1.5)
+        poses += row(from: from, to: to, step: 0.15) { x in ([x - 0.6, y, -1], [x, y, -2]) }
     }
-    for step in 0...9 {
-        let z = -0.2 - Float(step) * 0.15
-        poses.append(([-0.8, 0, z], [-2, 0, z - 0.3]))
+    poses += row(from: -1.5, to: 1.5, step: 0.15) { x in ([x - 0.6, 0.2, -0.8], [x, 1.3, -1.6]) }
+    for aim in [Float(0), 0.6] {
+        poses += row(from: 0.2, to: -1.6, step: 0.15) { z in ([-1.0, -0.4, z], [-2, -0.4, z - aim]) }
     }
+    poses += row(from: 1.5, to: -1.5, step: 0.05) { x in ([x, 0, 0.7], [x, 0, -2]) }
     return poses
 }
 
@@ -145,7 +156,7 @@ var depth: [[String: Any]] = []
 let confidence = png([UInt16](repeating: 2, count: depthWidth * depthHeight), bits: 8)
 for (index, (position, target)) in path().enumerated() {
     let pose = lookAt(position, target)
-    let t = 1000 + Double(index) * 0.2
+    let t = 1000 + Double(index) * frameInterval
     let flat = [pose.columns.0, pose.columns.1, pose.columns.2, pose.columns.3].flatMap { [$0.x, $0.y, $0.z, $0.w] }
     frames.append(["t": t, "segment": 0, "pose": flat, "tracking": "normal",
                    "intrinsics": ["fx": fx, "fy": fx, "cx": Float(width) / 2, "cy": Float(height) / 2],
@@ -158,6 +169,6 @@ for (index, (position, target)) in path().enumerated() {
 }
 try ply().write(to: out.appending(path: "mesh/arkit.ply"))
 let manifest: [String: Any] = ["schemaVersion": "blocwerk-scan/1", "synthetic": true, "frames": frames, "depth": depth,
-                               "video": ["width": width, "height": height, "fps": 5], "mesh": ["file": "mesh/arkit.ply"]]
+                               "video": ["width": width, "height": height, "fps": 2], "mesh": ["file": "mesh/arkit.ply"]]
 try JSONSerialization.data(withJSONObject: manifest, options: [.sortedKeys]).write(to: out.appending(path: "manifest.json"))
 print("wrote \(frames.count) frames to \(out.path)")
