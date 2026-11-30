@@ -15,7 +15,7 @@ struct CaptureFlowOverlay: View {
     private var panels: some View {
         VStack(spacing: BWSpace.m) {
             if driver.step == .recording || driver.step == .paused {
-                CoverageBadge(summary: driver.coverage.summary, isMock: driver.isMock)
+                StageBar(coverage: driver.coverage, isMock: driver.isMock) { driver.perform(.skipStage) }
             } else if let scene = driver.mockSceneTitle {
                 MockBadge(scene: scene)
             }

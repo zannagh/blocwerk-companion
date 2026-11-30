@@ -13,6 +13,10 @@ struct MockScanOptions: Equatable, Sendable {
     var openExport = false
     /// Opens the recorder from the Wall scan tool at once.
     var opensRecorder = false
+    /// Skips ahead to this stage (1–4) when recording starts.
+    var stage: Int?
+    /// Stops feeding frames after this many seconds of the path.
+    var holdAfter: Double?
     /// 1 is real time; larger runs the path faster.
     var speed: Double = 1
 
@@ -24,6 +28,10 @@ struct MockScanOptions: Equatable, Sendable {
         options.autoFinish = defaults.bool(forKey: "mockAutoFinish")
         options.openExport = defaults.bool(forKey: "mockOpenExport")
         options.opensRecorder = defaults.bool(forKey: "mockOpenRecorder")
+        let stage = defaults.integer(forKey: "mockStage")
+        options.stage = stage > 0 ? stage : nil
+        let after = defaults.double(forKey: "mockHoldAfter")
+        options.holdAfter = after > 0 ? after : nil
         let speed = defaults.double(forKey: "mockSpeed")
         options.speed = speed > 0 ? speed : 1
         return options
