@@ -24,9 +24,9 @@ enum SurfelReach {
     }
 
     /// The sharpest view possible from the reachable heights, with some slack: green asks no more.
-    /// Seen from a gap g below, the best is from g out, at 45°: √2·g away, stretched by √2.
+    /// Seen from a gap g below, the best is from g out, at 45°: √2·g away.
     static func reachableMillimetresPerPixel(_ surfel: Surfel, phoneHeight height: Float, focalLength: Float) -> Float {
         let gap = max(surfel.centre.y - height, CoverageRules.distance.lowerBound)
-        return 2 * gap * 1000 / focalLength * 1.25
+        return Float(2).squareRoot() * gap * 1000 / focalLength * 1.25
     }
 }

@@ -12,4 +12,6 @@ struct HintTarget: Equatable, Sendable {
     var normal: SIMD3<Float>
     /// Square metres still needing it there.
     var area: Float
+    /// Most of it is in a recess (no room to step back).
+    var isConfined = false
 }

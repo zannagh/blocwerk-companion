@@ -19,11 +19,17 @@ struct CoverageSession: Sendable {
     private(set) var referenceIsManual = false
     private var previous: CoverageFrame?
     private var countingSince: TimeInterval?
-    private var version = 0
+    var version = 0
     /// How long each wall direction's area has been in view.
     private var referenceScores: [Int: Float] = [:]
     private var motion = MotionGuard()
-    private var target: HintTarget?
+    var target: HintTarget?
+    /// The four stages of the scan.
+    var stages = StageTracker()
+    /// Notices when filming adds nothing new.
+    var stalls = StallWatch()
+    /// The previous frame's distance to the wall, for its motion blur.
+    private var lastDistance: Float?
 
     init(greenMillimetresPerPixel: Float = CoverageRules.greenMillimetresPerPixel) {
         map.greenMillimetresPerPixel = greenMillimetresPerPixel
@@ -37,7 +43,6 @@ struct CoverageSession: Sendable {
         map.setMesh(mesh)
         version += 1
     }
-
 
 
     /// Starts over for a new capture: no views, a new reference. The mesh stays when the origin
@@ -72,6 +77,8 @@ struct CoverageSession: Sendable {
             // The phone's heights tell the floor and the ceiling apart before recording too.
             map.noteCamera(frame.camera)
             motion.reset()
+            stages.pause()
+            stalls.restart()
             target = nil
             var idle = update(hints: [], includeOverlay: includeOverlay)
             idle.wallMask = mask
@@ -80,38 +87,55 @@ struct CoverageSession: Sendable {
         if countingSince == nil {
             countingSince = frame.timestamp
         }
-        let observation = if let depth = frame.depth {
-            map.observe(frame.camera, visibility: depth)
-        } else {
-            map.observe(frame.camera, visibility: AlwaysVisible())
-        }
-        if observation.counted {
-            version += 1
-        }
         let blur = previous.map {
             MotionBlur.pixels(
                 from: $0.camera, to: frame.camera, interval: frame.timestamp - $0.timestamp,
-                exposureDuration: frame.exposureDuration, distance: observation.medianDistance)
+                exposureDuration: frame.exposureDuration, distance: lastDistance)
         } ?? 0
-        target = TargetFinder.target(in: map, camera: frame.camera, previous: target)
+        let steady = blur <= CoverageRules.steadyBlurPixels
+        let observation = if let depth = frame.depth {
+            map.observe(frame.camera, visibility: depth, isSteady: steady)
+        } else {
+            map.observe(frame.camera, visibility: AlwaysVisible(), isSteady: steady)
+        }
+        lastDistance = observation.medianDistance ?? lastDistance
+        if observation.counted {
+            version += 1
+        }
         let input = GuidanceInput(
             observation: observation, exposureDuration: frame.exposureDuration,
             ambientIntensity: frame.ambientIntensity,
-            target: target.map { TargetHint.hint(for: $0, map: map, camera: frame.camera) })
+            target: stageHint(for: frame, observation: observation))
         let hint = CaptureGuidance.hint(for: input)
         var result = update(hints: hint.map { [$0] } ?? [], includeOverlay: includeOverlay)
         result.isMovingTooFast = motion.update(blur: blur, at: frame.timestamp)
-        result.target = hint.flatMap { if case .target = $0 { target } else { nil } }
+        result.target = hint.flatMap {
+            switch $0 {
+            case .target, .stall: target
+            default: nil
+            }
+        }
         result.wallMask = mask
         return result
     }
 
     func update(hints: [CaptureHint], includeOverlay: Bool = false) -> CoverageUpdate {
+        let tint = overlayTint
         let display = CoverageDisplay(
-            summary: map.summary, strip: map.strip(), reference: map.reference,
-            referenceIsManual: referenceIsManual, version: version)
+            summary: map.summary, strip: map.strip(tint: tint), reference: map.reference,
+            referenceIsManual: referenceIsManual, version: version, stage: stages.status,
+            isRecording: countingSince != nil)
         return CoverageUpdate(
-            display: display, hints: hints, overlay: includeOverlay ? map.overlay(tinted: countingSince == nil) : nil)
+            display: display, hints: hints, overlay: includeOverlay ? map.overlay(tint: tint) : nil)
+    }
+
+    /// One tint for the whole wall: blue before recording (what counts), neutral during the far
+    /// pass (the outline being found, never green); nil shows the coverage colours.
+    var overlayTint: OverlayTone? {
+        if countingSince == nil {
+            return .wall
+        }
+        return stages.stage == .farPass && !stages.status.isComplete ? .outline : nil
     }
 
     /// Automatic until half a minute into recording, or until a tap chose one: the direction

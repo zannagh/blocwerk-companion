@@ -4,6 +4,8 @@ enum CaptureAction: Equatable, Sendable {
     case pause
     case resume
     case finish
+    /// On to the next stage of the scan.
+    case skipStage
     /// Back to ready after the summary.
     case newCapture
 }

@@ -2,8 +2,9 @@
 /// view, too close for the depth sensor, too dark, then the part of the wall to film next.
 /// Moving too fast is not a hint but the amber ring (`MotionGuard`).
 enum CaptureGuidance {
-    /// Closer than this the LiDAR gives no depth, in metres.
-    static let nearest: Float = 0.5
+    /// Closer than this, in metres, "Step back" shows: under 0.5 m the LiDAR gives no depth, and
+    /// under 0.8 m a frame adds little depth detail but many frames. 0.8–1.2 m is the sweet spot.
+    static let nearest: Float = 0.8
     static let minimumAmbientIntensity: Double = 250
     static let longestExposure: Double = 1.0 / 50
 

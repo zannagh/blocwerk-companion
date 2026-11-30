@@ -24,8 +24,14 @@ enum TargetFinder {
         var weight: Float
     }
 
-    static func target(in map: SurfelMap, camera: CoverageCamera, previous: HintTarget?) -> HintTarget? {
-        let groups = weakCells(in: map, camera: camera)
+    /// - Parameter focus: the parts the stage is about; when none of them is weak, any part.
+    static func target(
+        in map: SurfelMap, camera: CoverageCamera, previous: HintTarget?, focus: TargetFocus = .anywhere
+    ) -> HintTarget? {
+        var groups = weakCells(in: map, camera: camera, focus: focus)
+        if focus != .anywhere, groups.isEmpty {
+            groups = weakCells(in: map, camera: camera, focus: .anywhere)
+        }
         let weights = groups.mapValues { cells in cells.reduce(0) { $0 + $1.weight } }
         guard var best = weights.max(by: { $0.value < $1.value })?.key else {
             return nil
@@ -42,7 +48,32 @@ enum TargetFinder {
         return makeTarget(best, cells: cells, map: map)
     }
 
-    private static func weakCells(in map: SurfelMap, camera: CoverageCamera) -> [Group: [Cell]] {
+    /// The weak part of the wall nearest the camera, anywhere on the wall: for the stall coach.
+    /// - Parameter needs: only cells lacking one of these count; nil takes any.
+    static func nearest(in map: SurfelMap, camera: CoverageCamera, needs: Set<HintNeed>? = nil) -> HintTarget? {
+        let groups = weakCells(in: map, camera: camera, focus: .anywhere, reach: TargetFocus.specialAreas.reach)
+            .filter { needs?.contains($0.key.need) ?? true }
+        let closest = groups.compactMap { group, cells in
+            cells.map { (group, $0, simd_distance($0.surfel.centre, camera.position)) }.min { $0.2 < $1.2 }
+        }.min { $0.2 < $1.2 }
+        guard let (group, cell, _) = closest, let cells = groups[group] else {
+            return nil
+        }
+        let around = cells.filter { simd_distance($0.surfel.centre, cell.surfel.centre) <= radius }
+        return makeTarget(group, cells: around.map { Cell(surfel: $0.surfel, weight: $0.weight) }, map: map)
+            ?? makeTarget(group, cells: cells, map: map)
+    }
+
+    /// Square metres of the focused parts that are not green yet, anywhere on the wall.
+    static func weakArea(in map: SurfelMap, camera: CoverageCamera, focus: TargetFocus) -> Float {
+        weakCells(in: map, camera: camera, focus: focus, reach: .infinity).values
+            .reduce(0) { total, cells in cells.reduce(total) { $0 + $1.surfel.area } }
+    }
+
+    private static func weakCells(
+        in map: SurfelMap, camera: CoverageCamera, focus: TargetFocus, reach: Float? = nil
+    ) -> [Group: [Cell]] {
+        let reach = reach ?? focus.reach
         var groups: [Group: [Cell]] = [:]
         for (key, segment) in map.wall.segmentOf {
             guard let surfel = map.surfels[key] else {
@@ -54,10 +85,12 @@ enum TargetFinder {
                 continue
             }
             let status = map.status(of: surfel)
+            let confined = map.isRelaxed(surfel)
             guard status != .green,
                   let need = HintNeed(
                       views: map.views[key] ?? SurfelViews(), facesDown: map.needsUnderside(surfel),
-                      greenMillimetresPerPixel: map.greenThreshold(for: surfel), isConfined: map.isRelaxed(surfel))
+                      greenMillimetresPerPixel: map.greenThreshold(for: surfel), isConfined: confined),
+                  focus.includes(kind: map.wall.segments[segment].kind, need: need, isConfined: confined)
             else {
                 continue
             }
@@ -79,8 +112,9 @@ enum TargetFinder {
         }
         let centre = near.reduce(SIMD3<Float>.zero) { $0 + $1.surfel.centre * $1.surfel.area } / area
         let segment = map.wall.segments[group.segment]
+        let confined = near.reduce(Float(0)) { $0 + (map.isRelaxed($1.surfel) ? $1.surfel.area : 0) }
         return HintTarget(
             segment: group.segment, kind: segment.kind, need: group.need, centre: centre,
-            normal: segment.normal, area: area)
+            normal: segment.normal, area: area, isConfined: confined * 2 > area)
     }
 }

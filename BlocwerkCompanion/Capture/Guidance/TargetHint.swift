@@ -22,17 +22,16 @@ enum TargetHint {
         case .notSeen: return .notSeen
         case .fromTheSide: return .fromTheSide
         case .fromBelow: return .fromBelow
+        case .steadier: return .steadier
         case .closer: return closer(target, map: map, camera: camera)
         }
     }
 
-    /// The most distance that still gives the green sharpness at the current angle, rounded down
-    /// to 10 cm, within the range views count from.
+    /// The most distance that still gives the green sharpness, rounded down to 10 cm, within the
+    /// range views count from.
     private static func closer(_ target: HintTarget, map: SurfelMap, camera: CoverageCamera) -> TargetNeed {
-        let offset = camera.position - target.centre
-        let now = simd_length(offset)
-        let cosine = max(simd_dot(offset / max(now, 1e-3), target.normal), 0.2)
-        let sharp = map.greenMillimetresPerPixel * camera.intrinsics.fx * cosine / 1000
+        let now = simd_distance(camera.position, target.centre)
+        let sharp = map.greenMillimetresPerPixel * camera.intrinsics.fx / 1000
         let need = (min(sharp, CoverageRules.distance.upperBound) * 10).rounded(.down) / 10
         guard now > need else {
             return .straighter

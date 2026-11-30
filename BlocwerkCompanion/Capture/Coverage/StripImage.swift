@@ -8,7 +8,8 @@ struct StripImage: Equatable, Sendable {
 
     var pixels: [UInt32]
 
-    init?(cells: [StripCell]) {
+    /// - Parameter tint: draws every cell in this tone instead of its coverage colour.
+    init?(cells: [StripCell], tint: OverlayTone? = nil) {
         guard let bounds = StripBounds(cells) else {
             return nil
         }
@@ -21,7 +22,7 @@ struct StripImage: Equatable, Sendable {
         for cell in cells.sorted(by: { $0.status > $1.status }) {
             let x = Int(left + (cell.position.x - bounds.minimum.x) * scale) - side / 2
             let y = Int(bottom - (cell.position.y - bounds.minimum.y) * scale) - side / 2
-            fill(x: x, y: y, side: side, color: cell.status.bgra)
+            fill(x: x, y: y, side: side, color: (tint ?? .coverage(cell.status)).bgra)
         }
     }
 
@@ -30,6 +31,17 @@ struct StripImage: Equatable, Sendable {
             for column in max(x, 0)..<min(x + side, Self.width) {
                 pixels[row * Self.width + column] = color
             }
+        }
+    }
+}
+
+extension OverlayTone {
+    /// Opaque BGRA in one word, as the strip image stores it.
+    var bgra: UInt32 {
+        switch self {
+        case .wall: 0xFF40_8CFA
+        case .outline: 0xFFC8_CDD2
+        case .coverage(let status): status.bgra
         }
     }
 }

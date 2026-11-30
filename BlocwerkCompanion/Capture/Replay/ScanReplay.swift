@@ -11,13 +11,23 @@ struct ScanReplay {
     var exposureOverride: Double?
     /// Every n-th depth frame only; 1 replays all.
     var stride = 1
+    /// Seconds into the replay at which the climber taps Skip, one stage each.
+    var skips: [TimeInterval] = []
 
     func run(session: CoverageSession = CoverageSession()) throws -> ReplayResult {
         var session = session
         session.setMesh(try mesh())
         session.isCounting = true
         var result = ReplayResult()
+        var start: TimeInterval?
+        var pending = skips.sorted()
         try forEachFrame { frame in
+            let begin = start ?? frame.timestamp
+            start = begin
+            while let next = pending.first, frame.timestamp - begin >= next {
+                session.skipStage()
+                pending.removeFirst()
+            }
             result.note(session.observe(frame), at: frame.timestamp)
         }
         result.finish(session)
