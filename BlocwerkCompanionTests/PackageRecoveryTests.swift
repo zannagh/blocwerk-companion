@@ -76,6 +76,29 @@ struct PackageRecoveryTests {
         #expect(listed.frameCount == recorded.frames.count)
     }
 
+    @Test func twoPassesAtOnceKeepEveryFrame() async throws {
+        let root = Fixtures.temporaryDirectory()
+        let later = Fixtures.temporaryDirectory()
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: later)
+        }
+        let recorder = try await pausedRecording(in: root)
+        let recorded = await recorder.manifest
+        let package = try copy(recorder.directory, to: later)
+
+        async let atLaunch = PackageRecovery(root: later).recoverAll()
+        async let fromSavedScans = PackageRecovery(root: later).recoverAll()
+        let results = await [atLaunch, fromSavedScans]
+
+        let manifest = try manifest(in: package)
+        #expect(results.contains { $0.map(\.lastPathComponent) == [package.lastPathComponent] })
+        #expect(manifest.frames == recorded.frames)
+        #expect(manifest.depth == recorded.depth)
+        #expect(manifest.recovery?.framesFromJournal == recorded.frames.count)
+        try expectFilesMatch(manifest, in: package)
+    }
+
     @Test func leavesAnOpenRecordingAlone() async throws {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
