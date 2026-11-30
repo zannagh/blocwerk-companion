@@ -9,6 +9,10 @@ struct ReplayResult {
     /// Frames whose first (primary) hint was each kind.
     var primaryFrames: [String: Int] = [:]
     var slowerFrames = 0
+    /// Frames per hinted place and need, as "place: need" without numbers.
+    var targetFrames: [String: Int] = [:]
+    /// How often the hinted part of the wall changed.
+    var targetSwitches = 0
     var summary = CoverageSummary()
     /// The session after the last frame, to look into.
     var session: CoverageSession?
@@ -16,6 +20,7 @@ struct ReplayResult {
     var greenByMinute: [Float] = []
 
     private var start: TimeInterval?
+    private var lastTarget: HintTarget?
 
     var slowerShare: Float {
         frameCount > 0 ? Float(slowerFrames) / Float(frameCount) : 0
@@ -28,7 +33,7 @@ struct ReplayResult {
         if Int((time - begin) / 60) >= greenByMinute.count {
             greenByMinute.append(update.display.summary.greenFraction)
         }
-        if update.hints.contains(.slower) {
+        if update.isMovingTooFast {
             slowerFrames += 1
         }
         for hint in update.hints {
@@ -37,6 +42,15 @@ struct ReplayResult {
         if let first = update.hints.first {
             primaryFrames[Self.kind(of: first), default: 0] += 1
         }
+        if case .target(let place, let need, _) = update.hints.first {
+            let needText = need.text.components(separatedBy: " (").first ?? need.text
+            targetFrames["\(place.text): \(needText)", default: 0] += 1
+        }
+        if let target = update.target, let last = lastTarget,
+           target.segment != last.segment || target.need != last.need {
+            targetSwitches += 1
+        }
+        lastTarget = update.target ?? lastTarget
     }
 
     mutating func finish(_ session: CoverageSession) {

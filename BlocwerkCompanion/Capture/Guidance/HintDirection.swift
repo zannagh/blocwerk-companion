@@ -39,6 +39,17 @@ enum HintDirection: Equatable, Hashable, Sendable {
         }
     }
 
+    /// After a surface's name: "Wall to your left".
+    var phrase: String {
+        switch self {
+        case .ahead: "ahead"
+        case .left: "to your left"
+        case .right: "to your right"
+        case .up: "above"
+        case .down: "below"
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .ahead: "scope"

@@ -17,6 +17,8 @@ final class CaptureController: CaptureDriving {
     var overlay: [OverlayChunk] = []
     var overlayVersion = 0
     var hints: [CaptureHint] = []
+    var isMovingTooFast = false
+    var target: HintTarget?
     var stats = RecordingStats()
     var storage: StorageStatus?
     var result: CaptureResult?
