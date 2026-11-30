@@ -8,7 +8,9 @@ extension CaptureController {
         let free = refreshStorage() ?? 0
         guard limits.canStart(freeBytes: free) else {
             let needed = limits.bytesToStart.formatted(.byteCount(style: .file))
-            errorMessage = "Recording needs \(needed) of free space. Delete captures or other data first."
+            let minutes = Int(limits.maximumDuration / 60)
+            errorMessage = "Recording needs \(needed) of free space, room for \(minutes) minutes; "
+                + "\(free.formatted(.byteCount(style: .file))) is free. Delete captures or other data first."
             return
         }
         packageWorldFrame = worldFrame

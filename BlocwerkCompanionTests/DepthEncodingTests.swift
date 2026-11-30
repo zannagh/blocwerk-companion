@@ -43,6 +43,30 @@ struct DepthEncodingTests {
         #expect(Array(pixels.prefix(3)) == [0, 1, 2])
     }
 
+    /// Reports the CPU cost of one depth map at ARKit's size; timing is not asserted.
+    @Test func measuresTheDepthEncodeTime() throws {
+        let width = 256
+        let height = 144
+        let metres = (0..<(width * height)).map { Float(0.5 + Double($0 % 997) / 300) }
+        let plane = PlaneData(
+            width: width, height: height, format: .float32Metres,
+            bytes: metres.withUnsafeBufferPointer { Data(buffer: $0) })
+        _ = try GrayPNGEncoder.depth(plane)
+        let runs = 50
+        let clock = ContinuousClock()
+        let elapsed = try clock.measure {
+            for _ in 0..<runs {
+                _ = try GrayPNGEncoder.depth(plane)
+            }
+        }
+        let milliseconds = Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000
+        let report = "Depth PNG encode, \(width)x\(height) Float32: \(milliseconds / Double(runs)) ms per map"
+        print(report)
+        // Kept in the test results, which do not hold the console output.
+        Attachment.record(report, named: "depth-encode-time.txt")
+        #expect(milliseconds > 0)
+    }
+
     private func decode(_ png: Data) throws -> CGImage {
         let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
         return try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))

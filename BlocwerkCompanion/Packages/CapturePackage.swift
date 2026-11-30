@@ -8,6 +8,8 @@ struct CapturePackage: Identifiable, Equatable, Sendable {
     var frameCount: Int?
     /// False for a recording that was never closed.
     var isComplete = false
+    /// Set for an interrupted recording that was finalised later.
+    var recovery: RecoveryInfo?
 
     var id: URL { url }
     var name: String { url.lastPathComponent }
