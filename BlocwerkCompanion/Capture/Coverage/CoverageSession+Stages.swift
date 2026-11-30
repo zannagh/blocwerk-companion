@@ -12,13 +12,16 @@ extension CoverageSession {
         stages.update(StageInput(
             timestamp: frame.timestamp, cameraPosition: frame.camera.position,
             distance: observation.medianDistance, summary: summary, specialWeakArea: special))
+        let status = stages.status
+        if stages.stage != stage || status.isComplete {
+            stalls.restart()
+        }
         if stages.stage != stage {
             target = nil
             version += 1
         }
-        let status = stages.status
-        if stalls.note(summary, at: frame.timestamp), let advice = stallAdvice(for: frame.camera, stage: status) {
-            return .stall(advice)
+        if let stall = stallHint(for: frame, summary: summary, status: status) {
+            return stall
         }
         guard !status.isComplete else {
             target = nil
@@ -35,11 +38,29 @@ extension CoverageSession {
         }
     }
 
-    /// One move towards the nearest weak surface; in the far passes towards wall not yet found.
-    private mutating func stallAdvice(for camera: CoverageCamera, stage: StageStatus) -> StallAdvice? {
-        let isFar = !stage.isComplete && (stage.stage == .farPass || stage.stage == .closingPass)
-        let nearest = TargetFinder.nearest(in: map, camera: camera, needs: isFar ? [.notSeen] : nil)
-            ?? TargetFinder.nearest(in: map, camera: camera)
+    /// The stall coach's hint, when filming has added nothing for a while. Not once the scan is
+    /// done, and not in the closing pass (its own hint leads back to the start). In the far pass
+    /// walking counts as progress, so only standing still stalls there.
+    private mutating func stallHint(
+        for frame: CoverageFrame, summary: CoverageSummary, status: StageStatus
+    ) -> CaptureHint? {
+        guard !status.isComplete, status.stage != .closingPass else {
+            return nil
+        }
+        let isFar = status.stage == .farPass
+        guard stalls.note(summary, walked: isFar ? frame.camera.position : nil, at: frame.timestamp),
+              let advice = stallAdvice(for: frame.camera, isFar: isFar)
+        else {
+            return nil
+        }
+        return .stall(advice)
+    }
+
+    /// One move towards the nearest weak surface; in the far pass towards wall not yet found.
+    private mutating func stallAdvice(for camera: CoverageCamera, isFar: Bool) -> StallAdvice? {
+        let nearest = isFar
+            ? TargetFinder.nearest(in: map, camera: camera, needs: [.notSeen])
+            : TargetFinder.nearest(in: map, camera: camera)
         guard let nearest else {
             return nil
         }
