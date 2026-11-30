@@ -9,6 +9,7 @@ struct CaptureARView: UIViewRepresentable {
     let coverage: CoverageDisplay
     let overlay: [OverlayChunk]
     let overlayVersion: Int
+    let target: HintTarget?
     /// The overlay costs GPU time, so it goes when the iPhone is hot.
     let showsOverlay: Bool
     let onTap: (WallTap) -> Void
@@ -32,5 +33,6 @@ struct CaptureARView: UIViewRepresentable {
         context.coordinator.overlay.update(
             reference: coverage.reference, overlay: overlay, version: overlayVersion,
             showsCoverage: showsOverlay)
+        context.coordinator.overlay.show(target)
     }
 }

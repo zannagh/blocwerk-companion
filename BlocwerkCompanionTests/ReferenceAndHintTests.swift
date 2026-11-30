@@ -47,9 +47,11 @@ struct ReferenceAndHintTests {
         map.setMesh(full)
         let camera = CoverageFixtures.camera(at: [0.5, 0.5, -0.8], lookingAt: [0.5, 0.5, -2])
 
-        let hint = WeakSpotFinder.hint(in: map, camera: camera)
+        let target = TargetFinder.target(in: map, camera: camera, previous: nil)
 
-        #expect(hint == .weakArea(.right, .notSeen))
+        #expect(target?.need == .notSeen)
+        #expect((target?.centre.x ?? 0) > 1)
+        #expect(target.map { TargetHint.hint(for: $0, map: map, camera: camera) } == .target(.surface(.wall, .right), .notSeen, .right))
     }
 
     @Test func directionsAreSeenFromTheCamera() {
