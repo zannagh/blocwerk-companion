@@ -1,5 +1,6 @@
 import ARKit
 import AVFoundation
+import Synchronization
 
 /// Sets up the camera ARKit records from (`ExposurePolicy`): continuous autofocus, a shutter and
 /// ISO set by hand and moved by the wall's brightness, and white balance locked once it settled.
@@ -16,6 +17,14 @@ final class CameraControl: @unchecked Sendable {
     /// earlier recording does nothing.
     private var generation = 0
     private var log: @Sendable (String, [String: Double]) -> Void = { _, _ in }
+    /// Since when the wall has been too dark at the longest shutter and the highest ISO.
+    private var lowLightSince: TimeInterval?
+    private let lowLight = Mutex(false)
+
+    /// The light has been too low for the capture's slowest setting for a couple of seconds.
+    var isLightLow: Bool {
+        lowLight.withLock { $0 }
+    }
 
     private var device: AVCaptureDevice? {
         ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera
@@ -87,6 +96,7 @@ final class CameraControl: @unchecked Sendable {
             guard let setting = current else {
                 return
             }
+            noteLight(luma: luma, setting: setting, at: time)
             // ARKit may reconfigure the device after a run; the exposure is set again then.
             if let device, device.exposureMode != .custom, apply(setting) {
                 log("exposureReapplied", ["duration": setting.duration, "iso": Double(setting.iso)])
@@ -141,6 +151,12 @@ extension CameraControl {
         device.setExposureModeCustom(duration: duration, iso: min(max(setting.iso, format.minISO), format.maxISO))
         current = setting
         return true
+    }
+
+    private func noteLight(luma: Float, setting: ExposureSetting, at time: TimeInterval) {
+        lowLightSince = controller.isLightLow(luma: luma, current: setting) ? lowLightSince ?? time : nil
+        let low = lowLightSince.map { time - $0 >= ExposurePolicy.lowLightAfter } ?? false
+        lowLight.withLock { $0 = low }
     }
 
     private func logLimits() {

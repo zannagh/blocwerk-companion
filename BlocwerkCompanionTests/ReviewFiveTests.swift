@@ -98,7 +98,7 @@ struct ReviewFiveTests {
         for step in 0..<20 {
             let frame = CoverageFrame(
                 camera: CoverageFixtures.camera(at: [1.5, 1, 0.5], lookingAt: [1.5, 1, -2]),
-                timestamp: Double(step) * 0.2, depth: nil, exposureDuration: 0.01, ambientIntensity: 1000)
+                timestamp: Double(step) * 0.2, depth: nil, exposureDuration: 0.01)
             _ = session.observe(frame)
         }
 

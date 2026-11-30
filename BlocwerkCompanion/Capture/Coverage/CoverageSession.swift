@@ -104,7 +104,6 @@ struct CoverageSession: Sendable {
         }
         let input = GuidanceInput(
             observation: observation, exposureDuration: frame.exposureDuration,
-            ambientIntensity: frame.ambientIntensity,
             target: stageHint(for: frame, observation: observation))
         let hint = CaptureGuidance.hint(for: input)
         var result = update(hints: hint.map { [$0] } ?? [], includeOverlay: includeOverlay)

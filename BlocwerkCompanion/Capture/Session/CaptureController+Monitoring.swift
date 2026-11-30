@@ -63,6 +63,11 @@ extension CaptureController {
             hints = step == .recording ? update.hints : []
             isMovingTooFast = step == .recording && update.isMovingTooFast
             target = step == .recording ? update.target : nil
+            if step == .recording {
+                for (name, fields) in guidanceLog.changes(update) {
+                    log(name, fields)
+                }
+            }
             if let geometry = update.overlay {
                 overlay = geometry
                 overlayVersion += 1

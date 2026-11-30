@@ -69,7 +69,7 @@ struct MockScanTests {
             let time = path.time(ofFrame: index)
             last = session.observe(CoverageFrame(
                 camera: CoverageCamera(transform: path.pose(at: time), intrinsics: MockFrameRenderer.intrinsics),
-                timestamp: time, depth: nil, exposureDuration: MockFrameRenderer.exposureDuration, ambientIntensity: 1000))
+                timestamp: time, depth: nil, exposureDuration: MockFrameRenderer.exposureDuration))
         }
 
         #expect(last.display.summary.greenFraction > 0.9)

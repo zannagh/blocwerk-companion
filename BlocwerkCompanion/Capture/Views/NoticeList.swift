@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Errors and warnings first, then the one hint.
+/// Errors and warnings first, then a one-time note the climber can close, then the one hint.
 struct NoticeList: View {
     let notices: [String]
+    var note: String?
+    var dismissNote: () -> Void = {}
     let hint: CaptureHint?
 
     var body: some View {
@@ -11,6 +13,11 @@ struct NoticeList: View {
                 BWNotice(text: notice)
                     .bwShadow(.lg)
             }
+            if let note {
+                DismissibleNotice(text: note, dismiss: dismissNote)
+                    .bwShadow(.lg)
+                    .transition(.opacity)
+            }
             if let hint {
                 HintChip(hint: hint)
                     .transition(.opacity)
@@ -18,5 +25,6 @@ struct NoticeList: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: hint)
+        .animation(.easeInOut(duration: 0.25), value: note)
     }
 }

@@ -11,7 +11,6 @@ struct MockFrameRenderer: Sendable {
     static let depthSize = (width: 256, height: 192)
     /// Short, like a bright gym: the path moves at a brisk pace.
     static let exposureDuration = 1.0 / 500
-    static let ambientIntensity = 1000.0
     /// What the virtual camera "locks" at the start of a segment: plausible values for a
     /// bright gym, all locked.
     static let cameraLock = CameraLockInfo(
@@ -46,7 +45,7 @@ struct MockFrameRenderer: Sendable {
             imageWidth: Self.intrinsics.width, imageHeight: Self.intrinsics.height)
         let coverage = CoverageFrame(
             camera: camera, timestamp: timestamp, depth: visibility,
-            exposureDuration: Self.exposureDuration, ambientIntensity: Self.ambientIntensity)
+            exposureDuration: Self.exposureDuration)
         return MockFrame(sample: sample, coverage: coverage)
     }
 

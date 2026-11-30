@@ -12,8 +12,7 @@ enum CoverageFrameFactory {
             camera: CoverageCamera(transform: camera.transform, intrinsics: intrinsics),
             timestamp: frame.timestamp,
             depth: visibility(of: frame.sceneDepth, intrinsics: intrinsics),
-            exposureDuration: camera.exposureDuration,
-            ambientIntensity: frame.lightEstimate.map { Double($0.ambientIntensity) })
+            exposureDuration: camera.exposureDuration)
     }
 
     private static func visibility(of depth: ARDepthData?, intrinsics: CameraIntrinsics) -> DepthMapVisibility? {

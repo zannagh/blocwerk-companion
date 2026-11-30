@@ -47,14 +47,34 @@ struct ExposureTests {
         #expect(setting == ExposureSetting(duration: 1.0 / 250, iso: 1600))
     }
 
-    @Test func aBrightWallShortensTheShutterAtISO800() throws {
+    @Test func aBrightWallLowersISOAndKeepsAFiveHundredth() throws {
         var controller = ExposureController(limits: limits)
 
         let proposed = controller.next(luma: 0.9, current: controller.initial, at: 0)
         let next = try #require(proposed)
 
-        #expect(next.iso == 800)
-        #expect(next.duration < 1.0 / 500)
+        #expect(next.duration == 1.0 / 500)
+        #expect(next.iso < 800 && next.iso > limits.lowestISO)
+    }
+
+    /// Scan 2's gym: the old split gave 1/2300 s at ISO 800; the same light is 1/500 s at ISO 175.
+    @Test func plentyOfLightBuysLessNoiseNotAShorterShutter() {
+        let controller = ExposureController(limits: limits)
+
+        let setting = controller.split(800.0 / 2300)
+
+        #expect(setting.duration == 1.0 / 500)
+        #expect(abs(setting.iso - 800.0 * 500 / 2300) < 0.5)
+    }
+
+    @Test func onlyAtTheLowestISODoesTheShutterGetShorter() {
+        let controller = ExposureController(limits: limits)
+
+        let setting = controller.split(25.0 / 4000)
+
+        #expect(setting.iso == limits.lowestISO)
+        #expect(abs(setting.duration - 1.0 / 4000) < 1e-9)
+        #expect(controller.split(1e-9).duration == limits.shortestDuration)
     }
 
     @Test func changesComeAtMostTwiceASecond() {
@@ -71,8 +91,25 @@ struct ExposureTests {
         let controller = ExposureController(limits: narrow)
 
         #expect(controller.split(1.0 / 250 * 3000).iso == 1200)
-        #expect(controller.split(1.0 / 1000 * 100) == ExposureSetting(duration: 1.0 / 1000, iso: 100))
+        let normal = controller.split(1.0 / 500 * 100)
+        #expect(normal.duration == 1.0 / 500 && abs(normal.iso - 100) < 0.01)
+        let bright = controller.split(1.0 / 1000 * 50)
+        #expect(abs(bright.duration - 1.0 / 1000) < 1e-9 && bright.iso == 50)
         #expect(narrow.clamped(ExposureSetting(duration: 1, iso: 10)) == ExposureSetting(duration: 1.0 / 30, iso: 50))
+    }
+}
+
+struct LowLightTests {
+    private let controller = ExposureController(limits: .wide)
+
+    @Test func lowOnlyAtTheSlowestSettingAndStillDark() {
+        let slowest = ExposureSetting(duration: 1.0 / 250, iso: 1600)
+
+        #expect(controller.isLightLow(luma: 0.2, current: slowest))
+        #expect(!controller.isLightLow(luma: 0.4, current: slowest))
+        // Not yet at the slowest setting: the exposure can still follow.
+        #expect(!controller.isLightLow(luma: 0.2, current: ExposureSetting(duration: 1.0 / 250, iso: 800)))
+        #expect(!controller.isLightLow(luma: 0.05, current: ExposureSetting(duration: 1.0 / 2300, iso: 800)))
     }
 }
 

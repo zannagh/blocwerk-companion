@@ -1,9 +1,12 @@
-/// How the capture exposes: the shutter drives, so motion blur stays small. ISO stays at 800
-/// while the shutter moves between the shortest the camera allows and 1/250 s; only when that
-/// is still too dark does ISO rise, up to 1600. Metered on the wall, not the whole frame.
+/// How the capture exposes: the shutter holds 1/500 s, short enough for handheld motion, and ISO
+/// follows the light between the format's lowest and 800 (less light amplified is less noise and
+/// less noise reduction smearing the holds). Only at the lowest ISO does the shutter get shorter;
+/// when ISO 800 is too dark the shutter lengthens up to 1/250 s, then ISO rises up to 1600.
+/// Metered on the wall, not the whole frame.
 enum ExposurePolicy {
+    /// The highest ISO at the target shutter; the settings start here.
     static let iso: Float = 800
-    /// The shutter the settings start from and that a normally lit gym gives at ISO 800.
+    /// The shutter held while ISO can follow the light.
     static let targetDuration: Double = 1.0 / 500
     /// Never slower than this.
     static let longestDuration: Double = 1.0 / 250
@@ -20,6 +23,9 @@ enum ExposurePolicy {
     static let changeInterval: Double = 0.5
     /// The wall is metered this often, in seconds.
     static let meterInterval: Double = 0.2
+    /// The wall has to stay too dark at the slowest setting this long, in seconds, before the
+    /// low-light note may show.
+    static let lowLightAfter: Double = 2
     /// White balance locks once the session has run this long, in seconds.
     static let whiteBalanceSettle: Double = 1
 }

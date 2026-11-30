@@ -68,15 +68,17 @@ final class MockScanController: CaptureDriving {
         case .resume: resume()
         case .finish: Task { await finish() }
         case .newCapture: startOver()
+        case .dismissNote: break
         case .skipStage:
             session.skipStage()
             publish(session.update(hints: hints, includeOverlay: true))
         }
     }
 
-    /// A tap on a surface makes it the reference direction.
+    /// Before recording, a tap on a surface makes it the main wall's direction; while recording
+    /// taps do nothing.
     func handleTap(_ tap: WallTap) {
-        guard let hit = tap.hit, session.setReference(at: hit) else {
+        guard step == .ready, let hit = tap.hit, session.setReference(at: hit) else {
             return
         }
         publish(session.update(hints: hints, includeOverlay: false))
