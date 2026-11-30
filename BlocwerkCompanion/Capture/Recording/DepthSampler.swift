@@ -2,13 +2,13 @@ import Foundation
 
 /// Depth and confidence are stored at a lower rate than the video. This picks the frames.
 struct DepthSampler: Sendable {
-    /// Seconds between depth samples: 5 per second.
-    var interval: TimeInterval = 0.2
+    /// Seconds between depth samples: 10 per second.
+    var interval: TimeInterval = 0.1
 
     private var lastWritten: TimeInterval?
     private var isPending = false
 
-    init(interval: TimeInterval = 0.2) {
+    init(interval: TimeInterval = 0.1) {
         self.interval = interval
     }
 

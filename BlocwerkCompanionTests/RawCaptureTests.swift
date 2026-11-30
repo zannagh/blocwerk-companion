@@ -64,7 +64,9 @@ struct RawCaptureTests {
         let decoded = try CaptureManifest.decoder().decode(CaptureManifest.self, from: data)
         #expect(decoded.capture?.rawStreams.map(\.file) == RawCapture.fileNames)
         #expect(decoded.capture?.imuIntervalSeconds == 0.01)
-        #expect(decoded.capture?.maximumDurationSeconds == 900)
+        #expect(decoded.capture?.maximumDurationSeconds == 1800)
+        #expect(decoded.capture?.videoBitRate == 30_000_000)
+        #expect(decoded.capture?.depthIntervalSeconds == 0.1)
     }
 
     @Test func heatPausesOnlyWhenCritical() {

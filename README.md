@@ -190,15 +190,17 @@ stops feeding frames at 60 % green, `-mockAutoFinish` finishes at the end of the
 
 ## Capture packages (`blocwerk-scan/1`)
 
-A capture is **4K video** (ARKit's 4K video format, HEVC, 45 Mbit/s, so roughly 340 MB per
-minute) plus the pose and intrinsics of every frame, depth five times a second and the ARKit mesh.
+A capture is **4K video** (ARKit's 4K video format, HEVC, 30 Mbit/s, so roughly 225 MB per
+minute) plus the pose and intrinsics of every frame, depth ten times a second and the ARKit mesh.
 There are no stills and the app picks no keyframes; that is the server's job. When recording
 starts, autofocus is turned off and then exposure (with ISO), white balance and focus are locked,
 so aim at the wall first. Both are released when recording stops.
 
-Recording needs 4.5 GB of free space to start (ten minutes at about 6.4 MB a second with depth, plus
-the 500 MB floor). It stops by itself below 500 MB free or after
-10 minutes of recorded time; the capture screen shows the time and space left.
+Recording needs about 8 GB of free space to start (30 minutes at about 4.15 MB a second with depth,
+plus the 500 MB floor). It stops by itself below 500 MB free or after 30 minutes of recorded time
+(paused time does not count). There is no countdown: the capture screen shows a note only within
+about 3 minutes of running out of space or time, or once the package passes 13 GiB (the server
+takes about 14 GiB).
 
 Each recording is a folder in the app's Documents, visible in the Files app under
 *On My iPhone > Blocwerk > Scans*. It is exported as one `.bwscan` file (a zip with every entry
@@ -209,7 +211,7 @@ capture summary or from the *Scans* tab; export checks there is room for the cop
 Scans/<scanId>/
   manifest.json            schema "blocwerk-scan/1"
   video/seg0-000.mov       HEVC 3840x2160, native sensor orientation; a new piece every 60 s
-  depth/f000000.png        raw scene depth, 16-bit millimetres, 0 = no value (5 per second)
+  depth/f000000.png        raw scene depth, 16-bit millimetres, 0 = no value (10 per second)
   confidence/f000000.png   depth confidence, 8-bit, 0 low to 2 high
   mesh/arkit.ply           ARKit mesh at the end, binary little-endian PLY, world metres, per-face class
 ```
@@ -235,6 +237,11 @@ has cooled down. Leaving the capture tab or the app also ends a recording.
 
 If writing fails, or iOS gives too little background time to close a recording, what was written is
 kept and the manifest says `complete: false`, with the reason in `error` where it could be saved.
+
+A recording the app never closed (it ended while recording or paused) is finalised when *Saved
+scans* opens: the frames come from the frame journal, the videos and depth maps from disk, frames
+whose video is missing are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
+`meshMissing`, `framesFromJournal`, `framesDropped`). The list marks it "Recovered scan".
 
 ## Release (TestFlight)
 

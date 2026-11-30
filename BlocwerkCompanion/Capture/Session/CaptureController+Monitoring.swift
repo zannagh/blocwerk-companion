@@ -33,8 +33,8 @@ extension CaptureController {
         storage = free.map {
             StorageStatus(
                 freeBytes: $0,
-                remainingDuration: limits.remainingDuration(freeBytes: $0, elapsed: stats.duration),
-                canStart: limits.canStart(freeBytes: $0))
+                canStart: limits.canStart(freeBytes: $0),
+                note: limits.note(freeBytes: $0, stats: stats))
         }
         return free
     }
