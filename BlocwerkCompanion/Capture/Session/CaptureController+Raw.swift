@@ -26,7 +26,7 @@ extension CaptureController {
         noteLowLight()
     }
 
-    /// Once per capture, at Record: when the light is too low even for the slowest setting the
+    /// Once per capture, at Record or in the first half minute: when the light is too low even for the slowest setting the
     /// capture allows, a note says so; the climber closes it. Never a lasting banner.
     func noteLowLight() {
         guard !lowLightNoted, processor.camera.isLightLow else {

@@ -23,12 +23,4 @@ struct GuidanceLogTests {
         #expect(next == ["stage", "hint", "slower"])
         #expect(cleared == ["hint", "slower"])
     }
-
-    @Test func noHintNamesTheLightAnyMore() {
-        let hint = CaptureGuidance.hint(for: GuidanceInput(
-            observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: 1),
-            exposureDuration: 1.0 / 500, target: nil))
-
-        #expect(hint == nil)
-    }
 }

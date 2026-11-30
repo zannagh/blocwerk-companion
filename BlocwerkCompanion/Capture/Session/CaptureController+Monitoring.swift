@@ -19,6 +19,9 @@ extension CaptureController {
         }
         // At most a second of the raw logs is lost if the app is killed mid-recording.
         raw?.flushSoon()
+        if stats.duration < ExposurePolicy.lowLightWindow {
+            noteLowLight()
+        }
         let free = refreshStorage()
         if let reason = limits.stopReason(freeBytes: free, elapsed: stats.duration) {
             log("limitReached", ["message": reason.message, "freeBytes": free ?? -1])

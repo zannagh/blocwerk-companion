@@ -26,6 +26,9 @@ enum ExposurePolicy {
     /// The wall has to stay too dark at the slowest setting this long, in seconds, before the
     /// low-light note may show.
     static let lowLightAfter: Double = 2
+    /// The low-light note may show this long into recording, in seconds: the exposure needs a
+    /// few seconds to reach its slowest setting after the screen opens.
+    static let lowLightWindow: Double = 30
     /// White balance locks once the session has run this long, in seconds.
     static let whiteBalanceSettle: Double = 1
 }

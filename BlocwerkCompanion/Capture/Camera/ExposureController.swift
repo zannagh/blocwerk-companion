@@ -42,6 +42,10 @@ struct ExposureController: Sendable {
     /// ISO does the shutter get shorter. When ISO 800 is not enough the shutter lengthens up to
     /// 1/250 s, and only then ISO rises up to 1600.
     func split(_ exposure: Double) -> ExposureSetting {
+        limits.clamped(unclampedSplit(exposure))
+    }
+
+    private func unclampedSplit(_ exposure: Double) -> ExposureSetting {
         let base = min(max(ExposurePolicy.iso, limits.lowestISO), limits.highestISO)
         let longest = min(ExposurePolicy.longestDuration, limits.longestDuration)
         let target = min(max(ExposurePolicy.targetDuration, limits.shortestDuration), longest)

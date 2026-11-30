@@ -16,6 +16,8 @@ struct StageTracker: Equatable, Sendable {
     private var specialAreaAtStart: Float?
     /// The strips and the special areas also end when their measure stops rising.
     private var plateau = StagePlateau()
+    /// Filming time the latest frame adds; none on the first frame after a pause.
+    private var frameSeconds: TimeInterval = 0
 
     var stage: ScanStage {
         status.stage
@@ -25,6 +27,7 @@ struct StageTracker: Equatable, Sendable {
         start = start ?? input.cameraPosition
         let seconds = lastTime.map { min(max(input.timestamp - $0, 0), 0.5) } ?? 0
         lastTime = input.timestamp
+        frameSeconds = seconds
         if let distance = input.distance, distance >= StageGoals.farFrom {
             farSeconds += seconds
         }
@@ -67,7 +70,7 @@ struct StageTracker: Equatable, Sendable {
             if share >= StageGoals.sharpShare {
                 status.stripsFromTheSide = true
                 plateau.reset()
-            } else if isFlat(share, at: input.timestamp) {
+            } else if isFlat(share) {
                 status.stripsFromTheSide = true
                 status.movedOnAt = input.timestamp
                 plateau.reset()
@@ -78,14 +81,14 @@ struct StageTracker: Equatable, Sendable {
         status.progress = 0.5 + min(green / StageGoals.stripsGreenShare, 1) / 2
         if green >= StageGoals.stripsGreenShare {
             advance()
-        } else if isFlat(green, at: input.timestamp) {
+        } else if isFlat(green) {
             advance(movedOnAt: input.timestamp)
         }
     }
 
     /// The measure has not risen for `plateauSeconds` and is past `plateauFloor`.
-    private mutating func isFlat(_ value: Float, at time: TimeInterval, floor: Float = StageGoals.plateauFloor) -> Bool {
-        plateau.note(value, at: time) >= StageGoals.plateauSeconds && value >= floor
+    private mutating func isFlat(_ value: Float, floor: Float = StageGoals.plateauFloor) -> Bool {
+        plateau.note(value, seconds: frameSeconds) >= StageGoals.plateauSeconds && value >= floor
     }
 
     private mutating func updateSpecial(_ input: StageInput) {
@@ -95,7 +98,7 @@ struct StageTracker: Equatable, Sendable {
         if input.specialWeakArea < StageGoals.specialWeakArea
             || input.summary.greenFraction >= StageGoals.specialGreenShare {
             advance()
-        } else if isFlat(status.progress + input.summary.greenFraction, at: input.timestamp, floor: 0) {
+        } else if isFlat(status.progress + input.summary.greenFraction, floor: 0) {
             advance(movedOnAt: input.timestamp)
         }
     }

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Keeps the hint on the screen long enough to act on. A different hint takes over only once it
-/// has been asked for steadily for `settleSeconds` and the shown one has stood for
+/// Keeps the hint on the screen long enough to act on. A different hint takes over only once
+/// something other than the shown one has been asked for steadily for `settleSeconds` (then the
+/// latest wins, so two alternating wishes cannot pin an old hint) and the shown one has stood for
 /// `minimumSeconds`. Urgent hints (no wall, too close, long exposure) and a finished target
 /// switch at once. The same hint with new words ("to your left" → "ahead", "now 1.6 m") keeps
 /// its marker current but its text only every `minimumSeconds`. Scan 2's replay changed the
@@ -13,8 +14,8 @@ struct HintHold: Equatable, Sendable {
     private(set) var hint: CaptureHint?
     private(set) var target: HintTarget?
     private var shownSince: TimeInterval?
-    private var candidate: Key?
-    private var candidateSince: TimeInterval?
+    /// Since when this frame's hint has differed from the shown one, whatever it was.
+    private var differentSince: TimeInterval?
 
     /// What a hint is about, without its direction: a stall and a target on the same part count
     /// as one.
@@ -36,25 +37,22 @@ struct HintHold: Equatable, Sendable {
         let held = shownSince.map { time - $0 >= Self.minimumSeconds } ?? true
         if key == Self.key(hint, target) {
             target = wantedTarget
-            candidate = nil
+            differentSince = nil
             if held, wanted != hint {
                 hint = wanted
                 shownSince = time
             }
             return (hint, target)
         }
-        if candidate != key {
-            candidate = key
-            candidateSince = time
-        }
-        let settled = time - (candidateSince ?? time) >= Self.settleSeconds
+        let settled = time - (differentSince ?? time) >= Self.settleSeconds
+        differentSince = differentSince ?? time
         let shownTarget = target != nil && Self.isTarget(hint)
         if hint == nil || Self.isUrgent(wanted) || (Self.isUrgent(hint) && settled)
             || (held && settled) || (shownTarget && isShownDone()) {
             hint = wanted
             target = wantedTarget
             shownSince = time
-            candidate = nil
+            differentSince = nil
         }
         return (hint, target)
     }

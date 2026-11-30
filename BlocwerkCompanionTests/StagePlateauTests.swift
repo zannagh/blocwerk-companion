@@ -36,6 +36,18 @@ struct StagePlateauTests {
         #expect(movedOn > 120 && movedOn < 122)
     }
 
+    @Test func aPauseDoesNotCountAsFlat() {
+        var tracker = StageTracker()
+        tracker.skip()
+        run(&tracker, from: 0, to: 40, sharp: 7, green: 6)
+        tracker.pause()
+        // Two minutes of rest, then twenty seconds of filming: 60 s flat in all, not 180.
+        run(&tracker, from: 160, to: 179, sharp: 7, green: 6)
+        #expect(!tracker.status.stripsFromTheSide)
+        run(&tracker, from: 179, to: 182, sharp: 7, green: 6)
+        #expect(tracker.status.stripsFromTheSide)
+    }
+
     @Test func slowGainKeepsTheStripsGoing() {
         var tracker = StageTracker()
         tracker.skip()
@@ -86,6 +98,18 @@ struct HintHoldTests {
             let wanted = step.isMultiple(of: 2) ? right : left
             #expect(hold.update(hint(wanted), target: wanted, at: time).target == left)
         }
+    }
+
+    @Test func twoAlternatingWishesStillReplaceAnOldHint() {
+        let other = HintTarget(segment: 3, kind: .wall, need: .notSeen, centre: [4, 1, -1], normal: [0, 0, 1], area: 1)
+        var hold = HintHold()
+        _ = hold.update(hint(left), target: left, at: 0)
+        var shown: HintTarget?
+        for step in 0..<40 {
+            let wanted = step.isMultiple(of: 2) ? right : other
+            shown = hold.update(hint(wanted), target: wanted, at: 5 + Double(step) * 0.2).target
+        }
+        #expect(shown != left)
     }
 
     @Test func theSameTargetRewordsOnlyEveryFourSeconds() {
