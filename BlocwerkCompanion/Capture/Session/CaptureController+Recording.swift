@@ -153,6 +153,8 @@ extension CaptureController {
         limitWatch?.cancel()
         processor.coverage.setCounting(false)
         hints = []
+        isMovingTooFast = false
+        target = nil
     }
 
     private func releaseCamera() {

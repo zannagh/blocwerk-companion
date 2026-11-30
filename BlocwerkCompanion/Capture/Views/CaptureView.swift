@@ -24,6 +24,7 @@ struct CaptureView: View {
                         coverage: controller.coverage,
                         overlay: controller.overlay,
                         overlayVersion: controller.overlayVersion,
+                        target: controller.target,
                         showsOverlay: controller.thermal == .normal,
                         onTap: controller.handleTap)
                         .ignoresSafeArea()

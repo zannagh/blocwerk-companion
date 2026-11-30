@@ -61,6 +61,8 @@ extension CaptureController {
         case .coverage(let update):
             coverage = update.display
             hints = step == .recording ? update.hints : []
+            isMovingTooFast = step == .recording && update.isMovingTooFast
+            target = step == .recording ? update.target : nil
             if let geometry = update.overlay {
                 overlay = geometry
                 overlayVersion += 1

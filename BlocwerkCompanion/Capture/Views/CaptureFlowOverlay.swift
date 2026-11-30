@@ -6,13 +6,20 @@ struct CaptureFlowOverlay: View {
     let driver: any CaptureDriving
 
     var body: some View {
+        ZStack {
+            MotionRing(isShowing: driver.isMovingTooFast)
+            panels
+        }
+    }
+
+    private var panels: some View {
         VStack(spacing: BWSpace.m) {
             if driver.step == .recording || driver.step == .paused {
                 CoverageBadge(summary: driver.coverage.summary, isMock: driver.isMock)
             } else if let scene = driver.mockSceneTitle {
                 MockBadge(scene: scene)
             }
-            NoticeList(notices: driver.notices, hints: driver.hints)
+            NoticeList(notices: driver.notices, hint: driver.hints.first)
             Spacer(minLength: 0)
             bottomPanel
                 .padding(BWSpace.xxl)

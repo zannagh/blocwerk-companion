@@ -11,6 +11,8 @@ final class CaptureSceneOverlay {
 
     private let coverageEntity = Entity()
     private let referenceEntity = Entity()
+    private let targetEntity = Entity()
+    private var shownTarget: HintTarget?
     private var shownReference: ReferencePlane?
     private var shownVersion = -1
     private var chunks: [SIMD3<Int32>: (fingerprint: Int, entity: Entity)] = [:]
@@ -18,6 +20,7 @@ final class CaptureSceneOverlay {
     init() {
         root.addChild(coverageEntity)
         root.addChild(referenceEntity)
+        root.addChild(targetEntity)
     }
 
     /// - Parameter version: rises when `overlay` changed; an unchanged version is not looked at.
@@ -35,6 +38,23 @@ final class CaptureSceneOverlay {
         }
         shownVersion = version
         apply(overlay)
+    }
+
+    /// Rings the part of the wall the hint points at; nothing without a target.
+    func show(_ target: HintTarget?) {
+        guard target != shownTarget else {
+            return
+        }
+        let moved = shownTarget.map { old in target.map { simd_distance(old.centre, $0.centre) > 0.15 } ?? true } ?? true
+        shownTarget = target
+        guard let target else {
+            targetEntity.children.removeAll()
+            return
+        }
+        if moved || targetEntity.children.isEmpty {
+            targetEntity.children.removeAll()
+            targetEntity.addChild(TargetMarker.entity(for: target))
+        }
     }
 
     private func apply(_ overlay: [OverlayChunk]) {
