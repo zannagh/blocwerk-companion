@@ -15,6 +15,8 @@ struct ExposureLock: Codable, Equatable, Sendable {
     var exposureLocked: Bool?
     var whiteBalanceLocked: Bool?
     var focusLocked: Bool?
+    /// The shutter and ISO were set by the app and followed the wall (`CaptureSettings.exposure`).
+    var exposureManual: Bool?
 
     init(_ lock: CameraLockInfo, at time: TimeInterval, withFlags: Bool = false) {
         // Clamped: one value outside the server's ranges would reject the package.
@@ -32,6 +34,7 @@ struct ExposureLock: Codable, Equatable, Sendable {
             exposureLocked = lock.exposureLocked
             whiteBalanceLocked = lock.whiteBalanceLocked
             focusLocked = lock.focusLocked
+            exposureManual = lock.exposureManual
         }
     }
 }
