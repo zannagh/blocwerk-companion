@@ -19,6 +19,9 @@ extension CaptureController {
         }
         // At most a second of the raw logs is lost if the app is killed mid-recording.
         raw?.flushSoon()
+        if stats.duration < ExposurePolicy.lowLightWindow {
+            noteLowLight()
+        }
         let free = refreshStorage()
         if let reason = limits.stopReason(freeBytes: free, elapsed: stats.duration) {
             log("limitReached", ["message": reason.message, "freeBytes": free ?? -1])
@@ -63,6 +66,11 @@ extension CaptureController {
             hints = step == .recording ? update.hints : []
             isMovingTooFast = step == .recording && update.isMovingTooFast
             target = step == .recording ? update.target : nil
+            if step == .recording {
+                for (name, fields) in guidanceLog.changes(update) {
+                    log(name, fields)
+                }
+            }
             if let geometry = update.overlay {
                 overlay = geometry
                 overlayVersion += 1

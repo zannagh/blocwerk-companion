@@ -7,5 +7,4 @@ struct CoverageFrame: Sendable {
     /// Nil when the frame has no depth; then every projected patch counts as seen.
     var depth: DepthMapVisibility?
     var exposureDuration: Double
-    var ambientIntensity: Double?
 }

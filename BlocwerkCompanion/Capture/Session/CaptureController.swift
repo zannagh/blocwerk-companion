@@ -25,6 +25,10 @@ final class CaptureController: CaptureDriving {
     var errorMessage: String?
     var lockWarning: String?
     var trackingHint: String?
+    /// The one-time low-light note, until the climber closes it.
+    var note: String?
+    /// The low-light note was shown in this capture already.
+    @ObservationIgnored var lowLightNoted = false
     var tracking = TrackingStatus.notAvailable
     var thermal = ThermalPolicy(ProcessInfo.processInfo.thermalState)
     /// True while ARKit looks for the origin of the earlier segments.
@@ -49,6 +53,8 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored var meshArchive = MeshArchive()
     /// The open package's raw streams (IMU, event log, mesh anchor log).
     @ObservationIgnored var raw: RawCapture?
+    /// Stage, hint and "Slower" changes for the event log.
+    @ObservationIgnored var guidanceLog = GuidanceLog()
 
     var notices: [String] {
         [errorMessage, lockWarning, thermal.warning, trackingHint].compactMap(\.self)
@@ -89,15 +95,24 @@ final class CaptureController: CaptureDriving {
         case .resume: resumeRecording()
         case .finish: Task { await finishRecording() }
         case .newCapture: startOver()
-        case .skipStage: processor.coverage.skipStage()
+        case .skipStage:
+            log("stageSkipped", ["stage": "\(coverage.stage.stage)"])
+            processor.coverage.skipStage()
+        case .dismissNote: dismissNote()
         }
     }
 
-    /// A tap on a surface makes it the reference direction.
+    /// Before recording, a tap on a surface makes it the main wall's direction. From Record on,
+    /// taps do nothing: the wall model is the app's business, and a stray tap must not change
+    /// what counts mid-scan.
     func handleTap(_ tap: WallTap) {
-        if let hit = tap.hit {
-            processor.coverage.setReference(at: hit)
+        guard step == .ready, let hit = tap.hit else {
+            if step != .ready {
+                log("tapIgnored")
+            }
+            return
         }
+        processor.coverage.setReference(at: hit)
     }
 
     private func startOver() {
@@ -107,6 +122,8 @@ final class CaptureController: CaptureDriving {
         result = nil
         stats = RecordingStats()
         errorMessage = nil
+        note = nil
+        lowLightNoted = false
         step = .ready
         processor.coverage.reset()
     }

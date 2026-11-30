@@ -8,4 +8,6 @@ enum CaptureAction: Equatable, Sendable {
     case skipStage
     /// Back to ready after the summary.
     case newCapture
+    /// Closes the one-time note.
+    case dismissNote
 }

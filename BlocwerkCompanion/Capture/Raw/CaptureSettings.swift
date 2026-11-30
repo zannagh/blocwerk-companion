@@ -17,9 +17,10 @@ struct CaptureSettings: Codable, Equatable, Sendable {
     /// on the next frame.
     var depthIntervalSeconds = DepthSampler().interval
     var imuIntervalSeconds = MotionRecorder.interval
-    var exposure: String? = "Set by the app: ISO 800, the shutter follows the wall's brightness (aiming at 1/500 s, never "
-        + "slower than 1/250 s); when 1/250 s is still too dark ISO rises up to 1600. Metered on the wall's part of "
-        + "the image. Each change is an `exposure` event; each frame records its ISO, shutter and lens position."
+    var exposure: String? = "Set by the app: the shutter holds 1/500 s and ISO follows the wall's brightness "
+        + "(the format's lowest up to 800); only at the lowest ISO is the shutter shorter. When ISO 800 is too dark "
+        + "the shutter lengthens up to 1/250 s, then ISO rises up to 1600. Metered on the wall's part of the image. "
+        + "Each change is an `exposure` event; each frame records its ISO, shutter and lens position."
     var focus: String? = "Continuous autofocus (lens position per frame)."
     var whiteBalance: String? = "Automatic until recording starts (at least 1 s into the session), then locked."
     /// Recorded time over all segments; paused time does not count.
@@ -31,7 +32,9 @@ struct CaptureSettings: Codable, Equatable, Sendable {
             file: RawCapture.eventsFile,
             content: "JSON lines {t, event, wallClock, ...}: recording, segment, pause, resume, finish, tracking "
                 + "(state and reason), session runs and resets, interruptions, relocalisation, thermal state, "
-                + "memory warnings. The tracking state of a frame is the last tracking event before it.",
+                + "memory warnings, exposure changes, the guidance shown (stage, hint, slower, stageSkipped), "
+                + "taps ignored while recording and the one-time low-light note. The tracking state of a frame is the "
+                + "last tracking event before it.",
             rate: "on change"),
         RawStreamInfo(
             file: RawCapture.anchorsFile,
