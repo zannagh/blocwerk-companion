@@ -14,6 +14,9 @@ extension MockScanController {
         stats = RecordingStats()
         errorMessage = nil
         session.isCounting = true
+        for _ in 1..<max(options.stage ?? 1, 1) {
+            session.skipStage()
+        }
         step = .recording
         run()
     }
@@ -98,6 +101,9 @@ extension MockScanController {
     }
 
     private var isHolding: Bool {
+        if let after = options.holdAfter, path.time(ofFrame: frameIndex) >= after {
+            return true
+        }
         guard let hold = options.holdAt else {
             return false
         }
