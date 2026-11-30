@@ -42,6 +42,16 @@ final class CoverageEngine: Sendable {
         }
     }
 
+    func skipStage() {
+        queue.async { [self] in
+            let update = state.withLock { session in
+                session.skipStage()
+                return session.update(hints: [], includeOverlay: true)
+            }
+            onUpdate(update)
+        }
+    }
+
     func setCounting(_ isCounting: Bool) {
         queue.async { [self] in
             state.withLock { $0.isCounting = isCounting }

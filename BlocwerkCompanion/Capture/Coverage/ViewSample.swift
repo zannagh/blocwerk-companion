@@ -11,10 +11,10 @@ struct ViewSample: Equatable, Sendable {
     /// Metres.
     var distance: Float
 
-    /// Millimetres of surface per image pixel along the surface's steepest direction: the
-    /// distance over the focal length, stretched by how obliquely the surface is seen.
+    /// Millimetres of surface per image pixel, nominal: the distance over the focal length. How
+    /// obliquely the surface is seen does not count here; views beyond 70° are not usable at all.
     func millimetresPerPixel(focalLength: Float) -> Float {
-        distance * 1000 / focalLength / max(cosine, 0.2)
+        distance * 1000 / focalLength
     }
 
     /// Sees a downward surface from below, or steeply enough to see its underside.

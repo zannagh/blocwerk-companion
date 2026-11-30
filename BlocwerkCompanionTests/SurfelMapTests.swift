@@ -73,14 +73,6 @@ struct SurfelMapTests {
         #expect(HintNeed(views: views, facesDown: false, greenMillimetresPerPixel: 2) == .closer)
     }
 
-    @Test func obliqueViewsAreLessSharp() {
-        let straight = ViewSample(bin: .frontal, direction: [0, 0, 1], cosine: 1, distance: 2)
-        let oblique = ViewSample(bin: .fromLeft, direction: [-0.87, 0, 0.5], cosine: 0.5, distance: 2)
-
-        #expect(abs(straight.millimetresPerPixel(focalLength: 2000) - 1) < 1e-4)
-        #expect(abs(oblique.millimetresPerPixel(focalLength: 2000) - 2) < 1e-4)
-    }
-
     @Test func aRepeatedPassChangesNothingAndACloserOneUpgrades() {
         var map = map()
         let far = camera([1, 0.5, 0.2], [1, 0.5, -2])
@@ -154,7 +146,7 @@ struct SurfelMapTests {
     }
 
     @Test func tintsTheWholeWallBeforeRecording() {
-        let overlay = map().overlay(tinted: true).flatMap(\.groups)
+        let overlay = map().overlay(tint: .wall).flatMap(\.groups)
 
         #expect(Set(overlay.map(\.tone)) == [.wall])
     }

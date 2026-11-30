@@ -7,6 +7,7 @@ enum TargetNeed: Equatable, Hashable, Sendable {
     case closer(now: Float, need: Float)
     /// Close enough, but seen too obliquely.
     case straighter
+    case steadier
     case fromTheSide
     case fromBelow
 
@@ -16,7 +17,8 @@ enum TargetNeed: Equatable, Hashable, Sendable {
         // The app's text is English, so the numbers are too (a point, not the locale's comma).
         case .closer(let now, let need):
             "step closer (now " + String(format: "%.1f", now) + " m, need ≤ " + String(format: "%.1f", need) + " m)"
-        case .straighter: "film it more head-on"
+        case .straighter: "point the phone straight at it"
+        case .steadier: "move slower here"
         case .fromTheSide: "one more view from the side"
         case .fromBelow: "film it from below"
         }

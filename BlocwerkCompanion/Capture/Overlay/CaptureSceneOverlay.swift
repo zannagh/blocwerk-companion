@@ -93,7 +93,7 @@ final class CaptureSceneOverlay {
 
     private static func material(_ tone: OverlayTone) -> UnlitMaterial {
         var material = UnlitMaterial(color: tone.uiColor)
-        material.blending = .transparent(opacity: .init(floatLiteral: tone == .wall ? 0.35 : 0.55))
+        material.blending = .transparent(opacity: .init(floatLiteral: tone == .wall || tone == .outline ? 0.35 : 0.55))
         material.faceCulling = .none
         return material
     }

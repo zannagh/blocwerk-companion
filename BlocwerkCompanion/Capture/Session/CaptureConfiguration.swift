@@ -11,7 +11,9 @@ enum CaptureConfiguration {
             configuration.videoFormat = format
         }
         configuration.sceneReconstruction = .mesh
-        configuration.frameSemantics = [.sceneDepth, .smoothedSceneDepth]
+        // Raw depth only: the package records it for our own fusion, and the coverage helper was
+        // calibrated on it. Smoothed depth would cost ARKit extra work for nothing.
+        configuration.frameSemantics = [.sceneDepth]
         return configuration
     }
 }

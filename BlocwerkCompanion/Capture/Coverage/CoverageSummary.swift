@@ -2,6 +2,13 @@
 struct CoverageSummary: Equatable, Sendable {
     /// Square metres per status.
     var area: [CoverageStatus: Float] = [:]
+    /// Square metres with at least one close, steady view (`SurfelViews.hasSharpView`).
+    var sharpArea: Float = 0
+    /// The main surfaces (wall and overhangs, not a recess) that strips cover: their area, the
+    /// part with a sharp view and the green part, in m².
+    var mainArea: Float = 0
+    var mainSharpArea: Float = 0
+    var mainGreenArea: Float = 0
     var patchCount = 0
     /// Patches that face down and lack only the view from below.
     var missingBelowCount = 0
@@ -16,6 +23,14 @@ struct CoverageSummary: Equatable, Sendable {
     var greenFraction: Float {
         let total = totalArea
         return total > 0 ? (area[.green] ?? 0) / total : 0
+    }
+
+    var mainSharpShare: Float {
+        mainArea > 0 ? mainSharpArea / mainArea : 0
+    }
+
+    var mainGreenShare: Float {
+        mainArea > 0 ? mainGreenArea / mainArea : 0
     }
 
     var canFinish: Bool {

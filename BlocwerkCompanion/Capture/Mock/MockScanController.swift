@@ -68,6 +68,9 @@ final class MockScanController: CaptureDriving {
         case .resume: resume()
         case .finish: Task { await finish() }
         case .newCapture: startOver()
+        case .skipStage:
+            session.skipStage()
+            publish(session.update(hints: hints, includeOverlay: true))
         }
     }
 
