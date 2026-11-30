@@ -64,10 +64,14 @@ struct CoverageSession: Sendable {
     mutating func observe(_ frame: CoverageFrame, includeOverlay: Bool = false) -> CoverageUpdate {
         defer { previous = frame }
         pickReference(at: frame)
+        let mask = frame.depth.map { map.wallMask(from: frame.camera, visibility: $0) }
+            ?? map.wallMask(from: frame.camera, visibility: AlwaysVisible())
         guard isCounting else {
             // The phone's heights tell the floor and the ceiling apart before recording too.
             map.noteCamera(frame.camera)
-            return update(hints: [], includeOverlay: includeOverlay)
+            var idle = update(hints: [], includeOverlay: includeOverlay)
+            idle.wallMask = mask
+            return idle
         }
         if countingSince == nil {
             countingSince = frame.timestamp
@@ -89,7 +93,9 @@ struct CoverageSession: Sendable {
             observation: observation, blurPixels: blur, exposureDuration: frame.exposureDuration,
             ambientIntensity: frame.ambientIntensity, summary: map.summary,
             weakSpot: WeakSpotFinder.hint(in: map, camera: frame.camera))
-        return update(hints: CaptureGuidance.hints(for: input), includeOverlay: includeOverlay)
+        var result = update(hints: CaptureGuidance.hints(for: input), includeOverlay: includeOverlay)
+        result.wallMask = mask
+        return result
     }
 
     func update(hints: [CaptureHint], includeOverlay: Bool = false) -> CoverageUpdate {

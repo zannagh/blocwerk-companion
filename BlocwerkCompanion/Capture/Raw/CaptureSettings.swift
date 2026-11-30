@@ -11,6 +11,11 @@ struct CaptureSettings: Codable, Equatable, Sendable {
     var depthSource = "sceneDepth (raw, not smoothed), unfiltered; 16-bit mm PNG, 0 = no value; confidence 0/1/2"
     var depthIntervalSeconds = DepthSampler().interval
     var imuIntervalSeconds = MotionRecorder.interval
+    var exposure: String? = "Set by the app: ISO 800, the shutter follows the wall's brightness (aiming at 1/500 s, never "
+        + "slower than 1/250 s); when 1/250 s is still too dark ISO rises up to 1600. Metered on the wall's part of "
+        + "the image. Each change is an `exposure` event; each frame records its ISO, shutter and lens position."
+    var focus: String? = "Continuous autofocus (lens position per frame)."
+    var whiteBalance: String? = "Automatic until recording starts (at least 1 s into the session), then locked."
     var maximumDurationSeconds = CaptureLimits().maximumDuration
     var rawStreams: [RawStreamInfo] = Self.streams
 

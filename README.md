@@ -126,6 +126,12 @@ Open *Tools > Wall scan > Start recording*. There is nothing to set up first.
    agrees within 10 cm + 5 % (any LiDAR confidence). Where there is no room to step back (the
    walls of a narrow alcove), one sharp view is enough. These numbers are calibrated on a real
    15-minute recording: its movement gives 85 % green on the main wall (`ScanReplay`, below).
+   **Camera.** ISO 800, and the shutter follows the wall's brightness (metered on the wall's part
+   of the image, five times a second): about 1/500 s in a normally lit gym, never slower than
+   1/250 s; when that is still too dark, ISO rises up to 1600. Autofocus stays continuous (at
+   close range the depth of field is a few centimetres); white balance locks when recording
+   starts. Each change is an `exposure` event in `raw/events.jsonl`, the format's limits a
+   `cameraFormat` event, and every frame records its ISO, shutter and lens position.
 3. **Wall direction.** The largest vertical surface facing the camera is taken as the wall's
    direction a few seconds into recording (a quiet disc marks it); tap a surface to choose another.
    It orients the side walls, the strip and goes into the manifest as `referencePlane`.
