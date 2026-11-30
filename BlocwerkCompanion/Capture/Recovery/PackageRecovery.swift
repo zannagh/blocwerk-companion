@@ -13,10 +13,15 @@ struct PackageRecovery: Sendable {
     /// The recorder's piece length.
     var pieceDuration: TimeInterval = 60
 
-    /// Off the main actor: hashing walks the whole package.
+    /// Single-flight (`RecoveryFlights`): during a pass over the same folder, waits for it.
     /// - Returns: the packages that were finalised.
-    @concurrent
     func recoverAll() async -> [URL] {
+        await RecoveryFlights.shared.run(root) { await recoverEach() }
+    }
+
+    /// Off the main actor: hashing walks the whole package.
+    @concurrent
+    private func recoverEach() async -> [URL] {
         let directories = (try? FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
         var recovered: [URL] = []
@@ -29,7 +34,7 @@ struct PackageRecovery: Sendable {
     }
 
     /// - Returns: false when the package is left as it is.
-    func recover(_ directory: URL) async throws -> Bool {
+    private func recover(_ directory: URL) async throws -> Bool {
         let package = PackageWriter(directory: directory)
         guard !openPackages.contains(directory),
               var manifest = Self.manifest(in: package), !manifest.isComplete
