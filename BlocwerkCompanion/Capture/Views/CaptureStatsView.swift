@@ -6,13 +6,14 @@ struct CaptureStatsView: View {
     var storage: StorageStatus?
     var isPaused = false
 
-    private var remaining: String? {
-        guard let storage else {
-            return nil
-        }
+    /// Whichever runs out first, space or the 30 minutes; without a space reading (the mock scan)
+    /// the time alone.
+    private var remaining: String {
         let limits = CaptureLimits()
-        let seconds = limits.remainingDuration(
-            freeBytes: storage.freeBytes, elapsed: stats.duration, bytesPerSecond: limits.bytesPerSecond(of: stats))
+        let seconds = storage.map {
+            limits.remainingDuration(
+                freeBytes: $0.freeBytes, elapsed: stats.duration, bytesPerSecond: limits.bytesPerSecond(of: stats))
+        } ?? max(limits.maximumDuration - stats.duration, 0)
         return "\(Int((seconds / 60).rounded(.down))) min left"
     }
 
@@ -23,7 +24,7 @@ struct CaptureStatsView: View {
             }
             Text(
                 ["\(stats.frameCount) frames", "\(stats.depthFrameCount) depth maps", "\(stats.droppedFrameCount) dropped", remaining]
-                    .compactMap { $0 }.joined(separator: " · "))
+                    .joined(separator: " · "))
                 .monospacedDigit()
         }
         .bwFont(.caption)
