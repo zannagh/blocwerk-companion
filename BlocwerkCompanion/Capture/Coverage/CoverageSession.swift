@@ -28,6 +28,8 @@ struct CoverageSession: Sendable {
     var stages = StageTracker()
     /// Notices when filming adds nothing new.
     var stalls = StallWatch()
+    /// Keeps a hint up long enough to act on.
+    var hintHold = HintHold()
     /// The previous frame's distance to the wall, for its motion blur.
     private var lastDistance: Float?
 
@@ -105,15 +107,16 @@ struct CoverageSession: Sendable {
         let input = GuidanceInput(
             observation: observation, exposureDuration: frame.exposureDuration,
             target: stageHint(for: frame, observation: observation))
-        let hint = CaptureGuidance.hint(for: input)
-        var result = update(hints: hint.map { [$0] } ?? [], includeOverlay: includeOverlay)
+        let wanted = CaptureGuidance.hint(for: input)
+        let map = map
+        let shown = hintHold.update(
+            wanted, target: HintHold.isTarget(wanted) ? target : nil, at: frame.timestamp,
+            isShownDone: { [hintHold] in
+                hintHold.target.map { !TargetFinder.isWeak($0, in: map, camera: frame.camera) } ?? false
+            })
+        var result = update(hints: shown.hint.map { [$0] } ?? [], includeOverlay: includeOverlay)
         result.isMovingTooFast = motion.update(blur: blur, at: frame.timestamp)
-        result.target = hint.flatMap {
-            switch $0 {
-            case .target, .stall: target
-            default: nil
-            }
-        }
+        result.target = shown.target
         result.wallMask = mask
         return result
     }

@@ -10,6 +10,8 @@ enum StageHint: Equatable, Hashable, Sendable {
     case walkToStart(HintDirection)
     /// All four stages are done.
     case allDone
+    /// The last stage stopped gaining, so the scan moved on: what comes next.
+    case movedOn(ScanStage, fromTheSide: Bool)
 
     var text: String {
         switch self {
@@ -19,6 +21,8 @@ enum StageHint: Equatable, Hashable, Sendable {
         case .walkToStart(let direction):
             direction == .ahead ? "Walk on to where you started" : "Walk back to where you started, \(direction.phrase)"
         case .allDone: "All four stages done: finish when you like"
+        case .movedOn(_, fromTheSide: true): "Nothing new from the front: next, the same strips from about 30° to the side"
+        case .movedOn(let stage, _): "Nothing new here for a minute: next, \(stage.number) · \(stage.title)"
         }
     }
 
@@ -28,6 +32,7 @@ enum StageHint: Equatable, Hashable, Sendable {
         case .walkAlong: "figure.walk"
         case .walkToStart(let direction): direction == .ahead ? "figure.walk" : direction.systemImage
         case .allDone: "checkmark.circle"
+        case .movedOn: "forward.end"
         }
     }
 }

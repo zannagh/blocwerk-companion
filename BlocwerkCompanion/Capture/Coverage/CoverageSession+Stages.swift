@@ -18,7 +18,16 @@ extension CoverageSession {
         }
         if stages.stage != stage {
             target = nil
+            hintHold = HintHold()
             version += 1
+        }
+        if let movedOn = status.movedOnAt, frame.timestamp - movedOn < StageGoals.movedOnHintSeconds {
+            if movedOn == frame.timestamp {
+                hintHold = HintHold()
+                stalls.restart()
+            }
+            target = nil
+            return .stage(.movedOn(status.stage, fromTheSide: status.stripsFromTheSide && status.stage == .closeStrips))
         }
         if let stall = stallHint(for: frame, summary: summary, status: status) {
             return stall
@@ -82,6 +91,7 @@ extension CoverageSession {
     mutating func skipStage() {
         stages.skip()
         stalls.restart()
+        hintHold = HintHold()
         target = nil
         version += 1
     }
