@@ -22,6 +22,8 @@ struct CoverageSession: Sendable {
     private var version = 0
     /// How long each wall direction's area has been in view.
     private var referenceScores: [Int: Float] = [:]
+    private var motion = MotionGuard()
+    private var target: HintTarget?
 
     init(greenMillimetresPerPixel: Float = CoverageRules.greenMillimetresPerPixel) {
         map.greenMillimetresPerPixel = greenMillimetresPerPixel
@@ -69,6 +71,8 @@ struct CoverageSession: Sendable {
         guard isCounting else {
             // The phone's heights tell the floor and the ceiling apart before recording too.
             map.noteCamera(frame.camera)
+            motion.reset()
+            target = nil
             var idle = update(hints: [], includeOverlay: includeOverlay)
             idle.wallMask = mask
             return idle
@@ -89,11 +93,15 @@ struct CoverageSession: Sendable {
                 from: $0.camera, to: frame.camera, interval: frame.timestamp - $0.timestamp,
                 exposureDuration: frame.exposureDuration, distance: observation.medianDistance)
         } ?? 0
+        target = TargetFinder.target(in: map, camera: frame.camera, previous: target)
         let input = GuidanceInput(
-            observation: observation, blurPixels: blur, exposureDuration: frame.exposureDuration,
-            ambientIntensity: frame.ambientIntensity, summary: map.summary,
-            weakSpot: WeakSpotFinder.hint(in: map, camera: frame.camera))
-        var result = update(hints: CaptureGuidance.hints(for: input), includeOverlay: includeOverlay)
+            observation: observation, exposureDuration: frame.exposureDuration,
+            ambientIntensity: frame.ambientIntensity,
+            target: target.map { TargetHint.hint(for: $0, map: map, camera: frame.camera) })
+        let hint = CaptureGuidance.hint(for: input)
+        var result = update(hints: hint.map { [$0] } ?? [], includeOverlay: includeOverlay)
+        result.isMovingTooFast = motion.update(blur: blur, at: frame.timestamp)
+        result.target = hint.flatMap { if case .target = $0 { target } else { nil } }
         result.wallMask = mask
         return result
     }

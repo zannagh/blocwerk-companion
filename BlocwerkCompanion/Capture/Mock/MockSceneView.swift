@@ -29,5 +29,6 @@ struct MockSceneView: UIViewRepresentable {
         context.coordinator.overlay.update(
             reference: controller.coverage.reference, overlay: controller.overlay,
             version: controller.overlayVersion, showsCoverage: true)
+        context.coordinator.overlay.show(controller.target)
     }
 }

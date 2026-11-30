@@ -51,19 +51,19 @@ struct CoverageVisibilityTests {
         #expect(!seen(10, 300))
     }
 
-    @Test func hintsFollowDistanceBlurLightAndOverhang() {
-        var summary = CoverageSummary(area: [.green: 0.5, .yellow: 0.5], patchCount: 100)
-        summary.missingBelowCount = 3
-        func hints(distance: Float?, blur: Float = 0, ambient: Double = 1000) -> [CaptureHint] {
-            CaptureGuidance.hints(for: GuidanceInput(
+    @Test func oneHintAtATimeMostUrgentFirst() {
+        let target = CaptureHint.target(.thisArea, .fromTheSide, .ahead)
+        func hint(distance: Float?, ambient: Double = 1000, exposure: Double = 1.0 / 500) -> CaptureHint? {
+            CaptureGuidance.hint(for: GuidanceInput(
                 observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: distance),
-                blurPixels: blur, exposureDuration: 1.0 / 60, ambientIntensity: ambient, summary: summary))
+                exposureDuration: exposure, ambientIntensity: ambient, target: target))
         }
 
-        #expect(hints(distance: 0.3) == [.stepBack, .aimUpIntoOverhang])
-        #expect(hints(distance: 2.5).first == .moveCloser)
-        #expect(hints(distance: nil).first == .pointAtWall)
-        #expect(hints(distance: 1, blur: 3, ambient: 100) == [.slower, .tooDark, .aimUpIntoOverhang])
+        #expect(hint(distance: nil) == .pointAtWall)
+        #expect(hint(distance: 0.3) == .stepBack)
+        #expect(hint(distance: 1, ambient: 100) == .tooDark)
+        #expect(hint(distance: 1, exposure: 1.0 / 30) == .longExposure)
+        #expect(hint(distance: 2.5) == target)
     }
 
     @Test func blurGrowsWithTurningSpeed() {

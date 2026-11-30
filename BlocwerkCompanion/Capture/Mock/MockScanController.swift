@@ -24,6 +24,8 @@ final class MockScanController: CaptureDriving {
     var overlay: [OverlayChunk] = []
     var overlayVersion = 0
     var hints: [CaptureHint] = []
+    var isMovingTooFast = false
+    var target: HintTarget?
     var stats = RecordingStats()
     var result: CaptureResult?
     var errorMessage: String?
@@ -113,6 +115,8 @@ final class MockScanController: CaptureDriving {
     func publish(_ update: CoverageUpdate) {
         coverage = update.display
         hints = step == .recording ? update.hints : []
+        isMovingTooFast = step == .recording && update.isMovingTooFast
+        target = step == .recording ? update.target : nil
         if let geometry = update.overlay {
             overlay = geometry
             overlayVersion += 1

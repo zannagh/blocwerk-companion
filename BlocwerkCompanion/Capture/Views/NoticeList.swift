@@ -1,8 +1,9 @@
 import SwiftUI
 
+/// Errors and warnings first, then the one hint.
 struct NoticeList: View {
     let notices: [String]
-    let hints: [CaptureHint]
+    let hint: CaptureHint?
 
     var body: some View {
         VStack(spacing: BWSpace.s) {
@@ -10,9 +11,12 @@ struct NoticeList: View {
                 BWNotice(text: notice)
                     .bwShadow(.lg)
             }
-            ForEach(hints, id: \.self) { hint in
+            if let hint {
                 HintChip(hint: hint)
+                    .transition(.opacity)
+                    .id(hint.text)
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: hint)
     }
 }

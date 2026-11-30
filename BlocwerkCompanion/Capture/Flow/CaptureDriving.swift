@@ -6,7 +6,12 @@ import Foundation
 protocol CaptureDriving: AnyObject {
     var step: CaptureStep { get }
     var coverage: CoverageDisplay { get }
+    /// The one hint shown (empty or one entry).
     var hints: [CaptureHint] { get }
+    /// The camera moves too fast: the amber ring shows.
+    var isMovingTooFast: Bool { get }
+    /// The part of the wall the hint points at.
+    var target: HintTarget? { get }
     /// Errors and warnings, most important first.
     var notices: [String] { get }
     var stats: RecordingStats { get }
