@@ -12,6 +12,9 @@ final class CameraControl: @unchecked Sendable {
     private var current: ExposureSetting?
     private var sessionStart = ProcessInfo.processInfo.systemUptime
     private var whiteBalanceLocked = false
+    /// Rises with every new session and every release, so a deferred white-balance lock of an
+    /// earlier recording does nothing.
+    private var generation = 0
     private var log: @Sendable (String, [String: Double]) -> Void = { _, _ in }
 
     private var device: AVCaptureDevice? {
@@ -31,7 +34,8 @@ final class CameraControl: @unchecked Sendable {
         queue.sync {
             if newSession {
                 sessionStart = ProcessInfo.processInfo.systemUptime
-                whiteBalanceLocked = false
+                generation += 1
+                unlockWhiteBalance()
             }
             return configure()
         }
@@ -44,7 +48,12 @@ final class CameraControl: @unchecked Sendable {
             let manual = configure()
             let settle = ExposurePolicy.whiteBalanceSettle - (ProcessInfo.processInfo.systemUptime - sessionStart)
             if settle > 0 {
-                queue.asyncAfter(deadline: .now() + settle) { [self] in lockWhiteBalance() }
+                let scheduled = generation
+                queue.asyncAfter(deadline: .now() + settle) { [self] in
+                    if generation == scheduled {
+                        lockWhiteBalance()
+                    }
+                }
             } else {
                 lockWhiteBalance()
             }
@@ -56,13 +65,18 @@ final class CameraControl: @unchecked Sendable {
     /// keeps following the wall, so the next recording starts from a settled one.
     func release() {
         queue.sync {
-            whiteBalanceLocked = false
-            guard let device, (try? device.lockForConfiguration()) != nil else {
-                return
-            }
-            defer { device.unlockForConfiguration() }
-            if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
-                device.whiteBalanceMode = .continuousAutoWhiteBalance
+            generation += 1
+            unlockWhiteBalance()
+        }
+    }
+
+    /// Logs the format's limits and the current exposure, for a package that opened its event
+    /// log after the camera was set up.
+    func logState() {
+        queue.async { [self] in
+            logLimits()
+            if let current {
+                log("exposure", ["duration": current.duration, "iso": Double(current.iso), "start": 1])
             }
         }
     }
@@ -70,7 +84,14 @@ final class CameraControl: @unchecked Sendable {
     /// The wall's brightness from the latest frame.
     func meter(luma: Float, at time: TimeInterval) {
         queue.async { [self] in
-            guard let setting = current, let next = controller.next(luma: luma, current: setting, at: time) else {
+            guard let setting = current else {
+                return
+            }
+            // ARKit may reconfigure the device after a run; the exposure is set again then.
+            if let device, device.exposureMode != .custom, apply(setting) {
+                log("exposureReapplied", ["duration": setting.duration, "iso": Double(setting.iso)])
+            }
+            guard let next = controller.next(luma: luma, current: setting, at: time) else {
                 return
             }
             if apply(next) {
@@ -87,10 +108,7 @@ extension CameraControl {
             return false
         }
         controller.limits = Self.limits(of: device)
-        log("cameraFormat", [
-            "shortestDuration": controller.limits.shortestDuration, "longestDuration": controller.limits.longestDuration,
-            "lowestISO": Double(controller.limits.lowestISO), "highestISO": Double(controller.limits.highestISO),
-        ])
+        logLimits()
         if (try? device.lockForConfiguration()) != nil {
             if device.isFocusModeSupported(.continuousAutoFocus) {
                 device.focusMode = .continuousAutoFocus
@@ -114,10 +132,33 @@ extension CameraControl {
         defer { device.unlockForConfiguration() }
         controller.limits = Self.limits(of: device)
         let setting = controller.limits.clamped(wanted)
-        device.setExposureModeCustom(
-            duration: CMTime(seconds: setting.duration, preferredTimescale: 1_000_000), iso: setting.iso)
+        // Clamped again as a CMTime: rounding to microseconds may fall just outside the format's
+        // range, and AVFoundation raises an exception there.
+        let format = device.activeFormat
+        let duration = CMTimeClampToRange(
+            CMTime(seconds: setting.duration, preferredTimescale: 1_000_000),
+            range: CMTimeRange(start: format.minExposureDuration, end: format.maxExposureDuration))
+        device.setExposureModeCustom(duration: duration, iso: min(max(setting.iso, format.minISO), format.maxISO))
         current = setting
         return true
+    }
+
+    private func logLimits() {
+        log("cameraFormat", [
+            "shortestDuration": controller.limits.shortestDuration, "longestDuration": controller.limits.longestDuration,
+            "lowestISO": Double(controller.limits.lowestISO), "highestISO": Double(controller.limits.highestISO),
+        ])
+    }
+
+    private func unlockWhiteBalance() {
+        whiteBalanceLocked = false
+        guard let device, device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance),
+              (try? device.lockForConfiguration()) != nil
+        else {
+            return
+        }
+        device.whiteBalanceMode = .continuousAutoWhiteBalance
+        device.unlockForConfiguration()
     }
 
     private func lockWhiteBalance() {
@@ -140,7 +181,7 @@ extension CameraControl {
         let gains = device.deviceWhiteBalanceGains
         // Exposure and focus move on purpose now; the flags say so.
         return CameraLockInfo(
-            exposureLocked: false, whiteBalanceLocked: device.isWhiteBalanceModeSupported(.locked), focusLocked: false,
+            exposureLocked: false, whiteBalanceLocked: whiteBalanceLocked, focusLocked: false,
             exposureDuration: current?.duration ?? device.exposureDuration.seconds, iso: current?.iso ?? device.iso,
             lensPosition: device.lensPosition, whiteBalanceGains: [gains.redGain, gains.greenGain, gains.blueGain],
             exposureManual: manualExposure)

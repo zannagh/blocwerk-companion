@@ -144,8 +144,8 @@ extension CaptureController {
         let lock = processor.camera.prepareRecording()
         let manual = lock?.exposureManual == true
         log("sessionRun", ["mode": "cameraSetup", "resetTracking": false, "manualExposure": manual])
-        lockWarning = manual && lock?.whiteBalanceLocked == true
-            ? nil : "The exposure or white balance could not be set; the camera chooses them."
+        // White balance may lock up to a second later (it settles first); only exposure warns.
+        lockWarning = manual ? nil : "The exposure could not be set; the camera chooses it."
         return SegmentPlan(cameraLock: lock)
     }
 

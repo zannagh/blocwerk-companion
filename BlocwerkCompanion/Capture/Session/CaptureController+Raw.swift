@@ -14,6 +14,7 @@ extension CaptureController {
             log("tracking", fields)
         }
         log("thermalState", ["state": ProcessInfo.processInfo.thermalState.rawValue])
+        processor.camera.logState()
     }
 
     /// Ends the raw streams. A recording without a single frame leaves no package: the folder
