@@ -17,6 +17,16 @@ enum StageGoals {
     static let sharpShare: Float = 0.75
     /// The strips from the side are done when this share of the main surfaces is green.
     static let stripsGreenShare: Float = 0.75
+    /// The strips (each set) and the special areas also end when their measure has not risen by
+    /// `plateauGain` for this long, in seconds: more filming there adds nothing. Calibrated on
+    /// scan 2 (`ScanReplay`), whose strips never reached their goal in 22 minutes.
+    static let plateauSeconds: TimeInterval = 60
+    /// The "next" hint after a plateau shows this long, in seconds.
+    static let movedOnHintSeconds: TimeInterval = 6
+    /// One percentage point.
+    static let plateauGain: Float = 0.01
+    /// The strips move on at a plateau only past this share, so a slow start is not cut short.
+    static let plateauFloor: Float = 0.5
     /// The special areas are done when less weak area than this is left on them, in m²…
     static let specialWeakArea: Float = 0.25
     /// … or when this share of the whole wall is green.

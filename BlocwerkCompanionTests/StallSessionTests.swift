@@ -24,7 +24,7 @@ struct StallSessionTests {
             let position = SIMD3<Float>(x(time), 0.5, z)
             let frame = CoverageFrame(
                 camera: CoverageFixtures.camera(at: position, lookingAt: [position.x, 0.5, -2]),
-                timestamp: time, depth: nil, exposureDuration: 0.002, ambientIntensity: nil)
+                timestamp: time, depth: nil, exposureDuration: 0.002)
             hints += session.observe(frame).hints
         }
         return hints

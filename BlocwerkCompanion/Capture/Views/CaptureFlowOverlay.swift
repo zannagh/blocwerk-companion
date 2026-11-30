@@ -19,7 +19,11 @@ struct CaptureFlowOverlay: View {
             } else if let scene = driver.mockSceneTitle {
                 MockBadge(scene: scene)
             }
-            NoticeList(notices: driver.notices, hint: driver.hints.first)
+            NoticeList(
+                notices: driver.notices,
+                note: driver.note,
+                dismissNote: { driver.perform(.dismissNote) },
+                hint: driver.hints.first)
             Spacer(minLength: 0)
             bottomPanel
                 .padding(BWSpace.xxl)

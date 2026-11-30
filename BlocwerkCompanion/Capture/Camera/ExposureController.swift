@@ -37,22 +37,42 @@ struct ExposureController: Sendable {
         return setting
     }
 
-    /// Shutter first at ISO 800, up to 1/250 s; past that ISO up to 1600; in very bright light the
-    /// shortest shutter with a lower ISO.
+    /// Around a normally lit wall the shutter stays at 1/500 s and ISO moves (down to the format's
+    /// lowest, up to 800): enough light buys less noise, not a shorter shutter. Only at the lowest
+    /// ISO does the shutter get shorter. When ISO 800 is not enough the shutter lengthens up to
+    /// 1/250 s, and only then ISO rises up to 1600.
     func split(_ exposure: Double) -> ExposureSetting {
-        let iso = min(max(ExposurePolicy.iso, limits.lowestISO), limits.highestISO)
+        limits.clamped(unclampedSplit(exposure))
+    }
+
+    private func unclampedSplit(_ exposure: Double) -> ExposureSetting {
+        let base = min(max(ExposurePolicy.iso, limits.lowestISO), limits.highestISO)
         let longest = min(ExposurePolicy.longestDuration, limits.longestDuration)
-        var duration = exposure / Double(iso)
-        if duration > longest {
-            let raised = Float(exposure / longest)
-            let highest = min(ExposurePolicy.highestISO, limits.highestISO)
-            return ExposureSetting(duration: longest, iso: min(max(raised, iso), highest))
+        let target = min(max(ExposurePolicy.targetDuration, limits.shortestDuration), longest)
+        let isoAtTarget = Float(exposure / target)
+        if isoAtTarget < limits.lowestISO {
+            let duration = max(exposure / Double(limits.lowestISO), limits.shortestDuration)
+            return ExposureSetting(duration: duration, iso: limits.lowestISO)
         }
-        if duration < limits.shortestDuration {
-            duration = limits.shortestDuration
-            let lowered = Float(exposure / duration)
-            return ExposureSetting(duration: duration, iso: max(min(lowered, iso), limits.lowestISO))
+        if isoAtTarget <= base {
+            return ExposureSetting(duration: target, iso: isoAtTarget)
         }
-        return ExposureSetting(duration: duration, iso: iso)
+        let duration = exposure / Double(base)
+        if duration <= longest {
+            return ExposureSetting(duration: duration, iso: base)
+        }
+        let highest = min(ExposurePolicy.highestISO, limits.highestISO)
+        return ExposureSetting(duration: longest, iso: min(Float(exposure / longest), highest))
+    }
+
+    /// The wall is still too dark with the longest shutter and the highest ISO the capture allows:
+    /// the light itself is low, not the setting.
+    func isLightLow(luma: Float, current: ExposureSetting) -> Bool {
+        let longest = min(ExposurePolicy.longestDuration, limits.longestDuration)
+        let highest = min(ExposurePolicy.highestISO, limits.highestISO)
+        guard current.duration >= longest * 0.99, current.iso >= highest * 0.99, luma > 0.002 else {
+            return false
+        }
+        return log2(ExposurePolicy.targetLuma / luma) >= ExposurePolicy.deadbandStops
     }
 }

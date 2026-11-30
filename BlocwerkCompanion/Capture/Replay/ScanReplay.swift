@@ -68,8 +68,7 @@ struct ScanReplay {
         return CoverageFrame(
             camera: CoverageCamera(transform: Self.matrix(frame.pose), intrinsics: intrinsics),
             timestamp: frame.t, depth: visibility,
-            exposureDuration: exposureOverride ?? frame.camera?.exposureDurationSeconds ?? 1.0 / 60,
-            ambientIntensity: nil)
+            exposureDuration: exposureOverride ?? frame.camera?.exposureDurationSeconds ?? 1.0 / 60)
     }
 
     static func matrix(_ values: [Float]) -> simd_float4x4 {

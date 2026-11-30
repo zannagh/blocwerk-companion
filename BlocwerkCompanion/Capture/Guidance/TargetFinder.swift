@@ -64,6 +64,14 @@ enum TargetFinder {
             ?? makeTarget(group, cells: cells, map: map)
     }
 
+    /// Whether the part a target points at still lacks what it named, anywhere on the wall.
+    static func isWeak(_ target: HintTarget, in map: SurfelMap, camera: CoverageCamera) -> Bool {
+        let group = Group(segment: target.segment, need: target.need)
+        let area = weakCells(in: map, camera: camera, focus: .anywhere, reach: .infinity)[group]?
+            .reduce(Float(0)) { $0 + $1.surfel.area } ?? 0
+        return area >= minimumArea
+    }
+
     /// Square metres of the focused parts that are not green yet, anywhere on the wall.
     static func weakArea(in map: SurfelMap, camera: CoverageCamera, focus: TargetFocus) -> Float {
         weakCells(in: map, camera: camera, focus: focus, reach: .infinity).values

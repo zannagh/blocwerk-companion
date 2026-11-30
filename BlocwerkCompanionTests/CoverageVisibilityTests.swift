@@ -53,15 +53,14 @@ struct CoverageVisibilityTests {
 
     @Test func oneHintAtATimeMostUrgentFirst() {
         let target = CaptureHint.target(.thisArea, .fromTheSide, .ahead)
-        func hint(distance: Float?, ambient: Double = 1000, exposure: Double = 1.0 / 500) -> CaptureHint? {
+        func hint(distance: Float?, exposure: Double = 1.0 / 500) -> CaptureHint? {
             CaptureGuidance.hint(for: GuidanceInput(
                 observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: distance),
-                exposureDuration: exposure, ambientIntensity: ambient, target: target))
+                exposureDuration: exposure, target: target))
         }
 
         #expect(hint(distance: nil) == .pointAtWall)
         #expect(hint(distance: 0.3) == .stepBack)
-        #expect(hint(distance: 1, ambient: 100) == .tooDark)
         #expect(hint(distance: 1, exposure: 1.0 / 30) == .longExposure)
         #expect(hint(distance: 2.5) == target)
     }
@@ -81,7 +80,7 @@ struct CoverageVisibilityTests {
         session.setMesh(CoverageFixtures.wallMesh())
         let frame = CoverageFrame(
             camera: CoverageFixtures.camera(at: [1, 0.5, -0.8], lookingAt: [1, 0.5, -2]),
-            timestamp: 1, depth: nil, exposureDuration: 0.01, ambientIntensity: 1000)
+            timestamp: 1, depth: nil, exposureDuration: 0.01)
 
         let idle = session.observe(frame)
         session.isCounting = true

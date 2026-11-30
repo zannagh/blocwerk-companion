@@ -123,6 +123,7 @@ extension CaptureController {
             greenFraction: greenFraction, isComplete: await recorder.manifest.isComplete,
             meshFaces: meshFaces.flatMap { $0 > 0 ? $0 : nil })
         lockWarning = nil
+        note = nil
         closeRaw(of: recorder, keeping: stats.frameCount > 0)
         self.recorder = nil
         worldMap = nil

@@ -14,6 +14,10 @@ struct StageTracker: Equatable, Sendable {
     private var farSeconds: TimeInterval = 0
     /// Weak special area when that stage began, for its progress.
     private var specialAreaAtStart: Float?
+    /// The strips and the special areas also end when their measure stops rising.
+    private var plateau = StagePlateau()
+    /// Filming time the latest frame adds; none on the first frame after a pause.
+    private var frameSeconds: TimeInterval = 0
 
     var stage: ScanStage {
         status.stage
@@ -23,6 +27,7 @@ struct StageTracker: Equatable, Sendable {
         start = start ?? input.cameraPosition
         let seconds = lastTime.map { min(max(input.timestamp - $0, 0), 0.5) } ?? 0
         lastTime = input.timestamp
+        frameSeconds = seconds
         if let distance = input.distance, distance >= StageGoals.farFrom {
             farSeconds += seconds
         }
@@ -34,7 +39,7 @@ struct StageTracker: Equatable, Sendable {
         }
         switch status.stage {
         case .farPass: updateFarPass(at: input.timestamp)
-        case .closeStrips: updateStrips(input.summary)
+        case .closeStrips: updateStrips(input)
         case .specialAreas: updateSpecial(input)
         case .closingPass: updateClosing(input)
         }
@@ -58,18 +63,32 @@ struct StageTracker: Equatable, Sendable {
         }
     }
 
-    private mutating func updateStrips(_ summary: CoverageSummary) {
+    private mutating func updateStrips(_ input: StageInput) {
         if !status.stripsFromTheSide {
-            let share = summary.mainSharpShare
+            let share = input.summary.mainSharpShare
             status.progress = min(share / StageGoals.sharpShare, 1) / 2
-            status.stripsFromTheSide = share >= StageGoals.sharpShare
+            if share >= StageGoals.sharpShare {
+                status.stripsFromTheSide = true
+                plateau.reset()
+            } else if isFlat(share) {
+                status.stripsFromTheSide = true
+                status.movedOnAt = input.timestamp
+                plateau.reset()
+            }
             return
         }
-        let green = summary.mainGreenShare
+        let green = input.summary.mainGreenShare
         status.progress = 0.5 + min(green / StageGoals.stripsGreenShare, 1) / 2
         if green >= StageGoals.stripsGreenShare {
             advance()
+        } else if isFlat(green) {
+            advance(movedOnAt: input.timestamp)
         }
+    }
+
+    /// The measure has not risen for `plateauSeconds` and is past `plateauFloor`.
+    private mutating func isFlat(_ value: Float, floor: Float = StageGoals.plateauFloor) -> Bool {
+        plateau.note(value, seconds: frameSeconds) >= StageGoals.plateauSeconds && value >= floor
     }
 
     private mutating func updateSpecial(_ input: StageInput) {
@@ -79,6 +98,8 @@ struct StageTracker: Equatable, Sendable {
         if input.specialWeakArea < StageGoals.specialWeakArea
             || input.summary.greenFraction >= StageGoals.specialGreenShare {
             advance()
+        } else if isFlat(status.progress + input.summary.greenFraction, floor: 0) {
+            advance(movedOnAt: input.timestamp)
         }
     }
 
@@ -99,9 +120,12 @@ struct StageTracker: Equatable, Sendable {
         return simd_distance(SIMD2(position.x, position.z), SIMD2(start.x, start.z)) <= StageGoals.startRadius
     }
 
-    private mutating func advance() {
+    /// - Parameter movedOnAt: set when a plateau ended the stage, for the "next" hint.
+    private mutating func advance(movedOnAt: TimeInterval? = nil) {
         farSeconds = 0
         specialAreaAtStart = nil
+        plateau.reset()
+        status.movedOnAt = movedOnAt
         guard let next = status.stage.next else {
             status.isComplete = true
             status.progress = 1

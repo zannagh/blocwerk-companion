@@ -23,5 +23,14 @@ protocol CaptureDriving: AnyObject {
     /// What a mock scan films, for its badge; nil for a real capture.
     var mockSceneTitle: String? { get }
 
+    /// A one-time note the climber can close (low light at the start of recording).
+    var note: String? { get }
+
     func perform(_ action: CaptureAction)
+}
+
+extension CaptureDriving {
+    var note: String? {
+        nil
+    }
 }

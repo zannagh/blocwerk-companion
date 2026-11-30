@@ -49,7 +49,7 @@ struct GreenRuleTests {
         func hint(_ distance: Float) -> CaptureHint? {
             CaptureGuidance.hint(for: GuidanceInput(
                 observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: distance),
-                exposureDuration: 0.002, ambientIntensity: nil, target: nil))
+                exposureDuration: 0.002, target: nil))
         }
         #expect(hint(0.75) == .stepBack)
         #expect(hint(0.85) == nil)
