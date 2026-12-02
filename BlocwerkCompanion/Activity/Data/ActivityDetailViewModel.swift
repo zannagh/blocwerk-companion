@@ -1,20 +1,23 @@
 import Foundation
 import Observation
 
-/// One activity's page: loads it and saves its length.
+/// One activity's page: loads it and saves its length and effort rating.
 @MainActor
 @Observable
 final class ActivityDetailViewModel {
-    private(set) var state = ActivityLoadState<ActivityDetail?>.loading
+    var state = ActivityLoadState<ActivityDetail?>.loading
     private(set) var isSaving = false
     private(set) var saved = false
     private(set) var saveError: String?
+    var isSavingEffort = false
+    var effortError: String?
 
     func load(_ id: UUID, from service: (any ActivityService)?) async {
         guard let service else {
             state = .failed("Sign in to see your activity.")
             return
         }
+        effortError = nil
         do {
             state = .loaded(try await service.activity(id))
         } catch is CancellationError {

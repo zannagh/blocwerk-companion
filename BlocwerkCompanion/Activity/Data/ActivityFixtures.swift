@@ -23,6 +23,9 @@ enum ActivityFixtures {
             boulderScore: 6830, boulderGrade: "6C+", trainingScore: 58, windowDays: 60, groupBy: "Week", buckets: buckets)
     }
 
+    /// One rating per sample activity; some stay unrated.
+    private static let efforts: [Int?] = [7, nil, 9, 3, 5, nil, 4, 6]
+
     static func activities(now: Date) -> [ActivitySummary] {
         let today = CalendarDay.today(now: now)
         let rows: [(Int, Int, Int, Int, Int, String?)] = [
@@ -35,7 +38,7 @@ enum ActivityFixtures {
             return ActivitySummary(
                 id: id(index), date: day, startedAt: now.addingTimeInterval(Double(-row.0 * 86_400 - 3_600)),
                 durationMinutes: row.1, boulderCount: row.2, hangboardCount: row.3, pullupCount: row.4,
-                wallName: row.5)
+                wallName: row.5, effort: ActivityEffort(rating: efforts[index]))
         }
     }
 
@@ -62,7 +65,7 @@ enum ActivityFixtures {
                     id: id(30 + $0), repetitions: 24, additionalWeightKg: 0, sets: 4, timestamp: summary.startedAt,
                     notes: nil)
             },
-            wallName: summary.wallName)
+            wallName: summary.wallName, effort: summary.effort)
     }
 
     /// A deterministic scatter: most days empty, a climbing rhythm of two or three a week.

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One activity: when it started, how long it ran (editable), and its boulders and training.
+/// One activity: when it started, how long it ran and how hard it was (both editable), and its boulders and training.
 struct ActivityDetailView: View {
     let activityId: UUID
     var day: CalendarDay?
@@ -18,9 +18,7 @@ struct ActivityDetailView: View {
                 BWEmptyState(title: "Activity is not available", message: message)
             case .loaded(let detail):
                 if let detail {
-                    ActivityDetailContent(detail: detail, model: model, save: { minutes in
-                        await model.saveDuration(activityId, minutes: minutes, to: service)
-                    }, day: day)
+                    content(detail)
                 } else {
                     BWEmptyState(message: "Activity not found.")
                 }
@@ -28,5 +26,14 @@ struct ActivityDetailView: View {
         }
         .refreshable { await model.load(activityId, from: service) }
         .task(id: service?.cacheIdentity) { await model.load(activityId, from: service) }
+    }
+
+    private func content(_ detail: ActivityDetail) -> some View {
+        ActivityDetailContent(
+            detail: detail,
+            model: model,
+            save: { await model.saveDuration(activityId, minutes: $0, to: service) },
+            saveEffort: { await model.saveEffort(activityId, rating: $0, to: service) },
+            day: day)
     }
 }
