@@ -29,6 +29,8 @@ protocol ActivityService: Sendable {
     func setProgression(windowDays: Int?, groupBy: String?) async throws -> Progression
     /// Sets an activity's length.
     func setDuration(_ id: UUID, minutes: Int) async throws -> ActivityDetail
+    /// Sets an activity's effort rating (1 to 10); nil clears it.
+    func setEffort(_ id: UUID, rating: Int?) async throws
 }
 
 /// An instance or a test double without the newer routes: each says so instead of guessing.
@@ -46,6 +48,10 @@ extension ActivityService {
     }
 
     func setDuration(_ id: UUID, minutes: Int) async throws -> ActivityDetail {
+        throw APIError.status(404)
+    }
+
+    func setEffort(_ id: UUID, rating: Int?) async throws {
         throw APIError.status(404)
     }
 }

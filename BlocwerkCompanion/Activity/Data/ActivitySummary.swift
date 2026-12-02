@@ -12,4 +12,5 @@ struct ActivitySummary: Codable, Hashable, Identifiable, Sendable {
     let wallName: String?
     /// The TopLogger gym of an imported activity.
     var gymName: String? = nil
+    var effort = ActivityEffort.unsupported
 }

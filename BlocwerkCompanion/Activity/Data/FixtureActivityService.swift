@@ -57,8 +57,11 @@ struct FixtureActivityService: ActivityService {
         }
         return ActivityDetail(
             id: detail.id, startedAt: detail.startedAt, durationMinutes: minutes, durationIsManual: true,
-            boulders: detail.boulders, hangboard: detail.hangboard, pullups: detail.pullups, wallName: detail.wallName)
+            boulders: detail.boulders, hangboard: detail.hangboard, pullups: detail.pullups, wallName: detail.wallName,
+            effort: detail.effort)
     }
+
+    func setEffort(_ id: UUID, rating: Int?) async throws {}
 
     func walls() async throws -> [MeWall] {
         [MeWall(id: ActivityFixtures.wallId, name: "Home Wall", memberCount: 4, hasPhoto: false, photoSha: nil)]
