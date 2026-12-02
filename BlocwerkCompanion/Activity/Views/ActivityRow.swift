@@ -16,7 +16,8 @@ struct ActivityRow: View {
                     Text(ActivityFormat.meta(of: activity))
                         .bwFont(.caption)
                         .foregroundStyle(.bwTextSecondary)
-                        .lineLimit(1)
+                        // The rating's label takes width: a rated row wraps rather than losing the wall's name.
+                        .lineLimit(activity.effort.rating == nil ? 1 : 2)
                 }
                 Spacer(minLength: 0)
                 if let rating = activity.effort.rating {
