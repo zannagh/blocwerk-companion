@@ -53,6 +53,11 @@ struct APIActivityService: ActivityService {
         return try DocumentDecoder.decode(ActivityDetail.self, from: try await client.send(ActivityPaths.activity(id), method: "PATCH", body: body))
     }
 
+    func setEffort(_ id: UUID, rating: Int?) async throws {
+        let body = try JSONEncoder().encode(ActivityEffortRequest(effort: rating))
+        try await client.send(ActivityPaths.effort(id), method: "PUT", body: body)
+    }
+
     func endSession() async throws {
         try await client.send(ActivityPaths.endSession, method: "POST")
     }

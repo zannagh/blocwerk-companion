@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An activity: its date and what was in it, and how long it took.
+/// An activity: its date and what was in it, its effort rating if it has one, and how long it took.
 struct ActivityRow: View {
     let activity: ActivitySummary
     let withYear: Bool
@@ -16,9 +16,14 @@ struct ActivityRow: View {
                     Text(ActivityFormat.meta(of: activity))
                         .bwFont(.caption)
                         .foregroundStyle(.bwTextSecondary)
-                        .lineLimit(1)
+                        // The rating's label takes width: a rated row wraps rather than losing the wall's name.
+                        .lineLimit(activity.effort.rating == nil ? 1 : 2)
                 }
                 Spacer(minLength: 0)
+                if let rating = activity.effort.rating {
+                    BWChip(text: "Effort \(rating)", kind: .info)
+                        .accessibilityLabel(EffortScale.spoken(rating))
+                }
                 Text(ActivityFormat.minutes(Double(activity.durationMinutes)))
                     .bwFont(.secondary)
                     .fontWeight(.semibold)

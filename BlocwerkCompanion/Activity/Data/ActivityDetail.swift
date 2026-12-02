@@ -12,6 +12,7 @@ struct ActivityDetail: Codable, Hashable, Identifiable, Sendable {
     let wallName: String?
     /// The TopLogger gym of an imported activity.
     var gymName: String? = nil
+    var effort = ActivityEffort.unsupported
 
     var isEmpty: Bool {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty
