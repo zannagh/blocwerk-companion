@@ -1,0 +1,82 @@
+import Foundation
+
+/// The wall updates being prepared, one folder per wall with the photos and `draft.json`. Photos are the reader's only
+/// copy, so they live in Application Support (never purged), outside backups.
+struct PanelPhotoStore: Sendable {
+    let folder: URL
+
+    static var root: URL {
+        URL.applicationSupportDirectory.appending(path: "PanelPhotos", directoryHint: .isDirectory)
+    }
+
+    init(folder: URL) {
+        self.folder = folder
+    }
+
+    init(partition: String, wallId: UUID) {
+        self.init(folder: Self.root.appending(path: "\(partition)/\(WallPaths.id(wallId))", directoryHint: .isDirectory))
+    }
+
+    func load() -> PanelPhotoDraft? {
+        guard let data = try? Data(contentsOf: url("draft.json")) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(PanelPhotoDraft.self, from: data)
+    }
+
+    func save(_ draft: PanelPhotoDraft) throws {
+        try prepareFolder()
+        try JSONEncoder().encode(draft).write(to: url("draft.json"), options: .atomic)
+    }
+
+    /// Stores a photo under a name of its own, which the instance also gets: it finds a photo again by its name.
+    func add(_ jpeg: Data) throws -> String {
+        try prepareFolder()
+        let name = "panel-\(UUID().uuidString.lowercased()).jpg"
+        try jpeg.write(to: url(name), options: .atomic)
+        return name
+    }
+
+    func url(_ name: String) -> URL {
+        folder.appending(path: name, directoryHint: .notDirectory)
+    }
+
+    func remove(_ name: String) {
+        try? FileManager.default.removeItem(at: url(name))
+    }
+
+    func discard() {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Deletes photos the draft does not name (left behind when the app ended between two writes).
+    func sweep(keeping draft: PanelPhotoDraft) {
+        let kept = Set(draft.answers.map(\.file) + draft.waiting + ["draft.json"])
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+        names.filter { !kept.contains($0) }.forEach(remove)
+    }
+
+    private func prepareFolder() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var base = Self.root
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? base.setResourceValues(values)
+    }
+}
+
+extension PanelPhotoStore {
+    private static func walls(_ partition: String) -> [URL] {
+        let base = root.appending(path: partition, directoryHint: .isDirectory)
+        return (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+    }
+
+    /// How many photos wait on this iPhone for an instance's walls.
+    static func photoCount(partition: String) -> Int {
+        walls(partition).reduce(0) { $0 + (PanelPhotoStore(folder: $1).load()?.photoCount ?? 0) }
+    }
+
+    static func discardAll(partition: String) {
+        walls(partition).forEach { PanelPhotoStore(folder: $0).discard() }
+    }
+}
