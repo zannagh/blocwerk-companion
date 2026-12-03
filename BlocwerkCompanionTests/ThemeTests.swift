@@ -43,7 +43,7 @@ struct ThemeTests {
     }
 
     @Test func showsTheWebAppsTabs() {
-        #expect(AppTab.allCases == [.walls, .activity, .tools, .profile])
+        #expect(AppTab.allCases == [.session, .walls, .activity, .tools, .profile])
     }
 
     @Test func remembersTheTheme() throws {

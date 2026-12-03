@@ -8,4 +8,7 @@ struct ClimbingSession: Codable, Hashable, Identifiable, Sendable {
     let endedAt: Date?
     /// The wall the session is on; nil from an instance that does not send it.
     var wallName: String? = nil
+    var project = SessionProjectState.unsupported
+    /// When inactivity would close it; nil when the instance does not say.
+    var closesAt: Date? = nil
 }

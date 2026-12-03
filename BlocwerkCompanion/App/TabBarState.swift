@@ -1,47 +1,64 @@
 import Foundation
 import Observation
 
-/// What the bottom bar shows beyond its plain tabs: Home while an account has a home wall, and Session, in Activity's
-/// place, while it has a live session. Read from the instance (profile and active session), kept when it cannot be
-/// reached.
+/// What the bottom bar shows beyond its plain tabs: Home while an account has a home wall, and Session, in the first
+/// tab's place, while it has a live session. Read from the instance (profile and active session), kept when it cannot
+/// be reached; the session also across a restart (`SessionStore`).
 @MainActor
 @Observable
 final class TabBarState {
     private(set) var homeWallId: UUID?
-    private(set) var session: ClimbingSession?
-    private(set) var isEnding = false
+    var session: ClimbingSession? {
+        didSet { store?.save(session) }
+    }
+    /// A session just ended here, to be rated.
+    var finished: SessionFinish?
+    var isEnding = false
     /// Why the last End session did not work.
-    private(set) var endError: String?
+    var endError: String?
+    var isSettingProject = false
+    /// Why the last change of the project, or "Still climbing", did not work.
+    var sessionNotice: String?
 
-    var sessionWallId: UUID? { session?.wallId }
+    @ObservationIgnored private var store: SessionStore?
+    /// Counts the changes made here: a read that began before one no longer says what is.
+    @ObservationIgnored private var changes = 0
 
-    /// Walls, Home (when set), Session instead of Activity (while live), Tools, Profile.
+    /// Counts the switches to another instance or account: an answer for the one before is dropped.
+    @ObservationIgnored private(set) var resets = 0
+
+    /// Walls (Session while one is live; Walls is then behind the brand and on the session page), Home (when set),
+    /// Activity, Tools, Profile.
     var items: [BarItem] {
-        var items: [BarItem] = [.tab(.walls)]
+        var items: [BarItem] = [.tab(session == nil ? .walls : .session)]
         if let homeWallId {
             items.append(.home(wallId: homeWallId))
         }
-        items.append(session.map { .session(wallId: $0.wallId) } ?? .tab(.activity))
-        items += [.tab(.tools), .tab(.profile)]
-        return items
+        return items + [.tab(.activity), .tab(.tools), .tab(.profile)]
     }
 
     /// Asks the active instance; signed out, there is nothing to show.
     func refresh(instances: InstanceStore, signedIn: Bool) async {
         if let samples = DebugLaunch.tabSamples {
             homeWallId = samples.contains("home") ? DebugLaunch.sampleWallId : nil
-            session = samples.contains("session") ? DebugLaunch.sampleSession : nil
+            session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
+            finished = finished ?? (samples.contains("ended") ? DebugLaunch.sampleFinish : nil)
             return
         }
         guard signedIn, let client = instances.client else {
             reset()
             return
         }
+        restore(from: SessionStore(partition: WallCaches.partition(for: client.baseURL)))
+        let seen = changes
         async let profile = try? await APIProfileService(client: client).profile()
         async let live: ClimbingSession?? = try? await APIActivityService(client: client).activeSession()
         // What could not be read keeps its last value.
         let home = await profile
         let answer = await live
+        guard seen == changes else {
+            return
+        }
         apply(home: home.map(\.homeWallId), session: answer)
     }
 
@@ -55,29 +72,31 @@ final class TabBarState {
         }
     }
 
-    /// Ends the live session, as Activity's add menu does; the Session item goes at once.
-    func endSession(instances: InstanceStore) async {
-        guard let client = instances.client, !isEnding else {
+    /// Shows the session kept from an earlier run, until the instance answers.
+    func restore(from store: SessionStore) {
+        guard self.store?.key != store.key else {
             return
         }
-        isEnding = true
-        endError = nil
-        defer { isEnding = false }
-        do {
-            if DebugLaunch.tabSamples == nil {
-                try await APIActivityService(client: client).endSession()
-            }
-            session = nil
-            NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
-        } catch {
-            endError = ActivityError.message(for: error, doing: "end the session")
-        }
+        self.store = nil
+        session = store.load()
+        self.store = store
     }
 
-    /// Forgets what was read, for another instance or account.
+    /// Takes a session as a write left it, over any read still under way.
+    func changed(to session: ClimbingSession?) {
+        changes += 1
+        self.session = session
+    }
+
+    /// Forgets what was read, for another instance or account; what is kept on disk stays with its instance.
     func reset() {
+        changes += 1
+        resets += 1
+        store = nil
         homeWallId = nil
         session = nil
+        finished = nil
         endError = nil
+        sessionNotice = nil
     }
 }
