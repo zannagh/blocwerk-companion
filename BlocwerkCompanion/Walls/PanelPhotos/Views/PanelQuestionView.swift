@@ -54,7 +54,7 @@ struct PanelQuestionView: View {
                 PanelChoiceTile(
                     wallId: model.wallId, place: place, guess: model.guess,
                     hasPhoto: plan.draft.answer(for: place.cell) != nil, isSelected: model.selected == place.cell
-                ) { model.selected = place.cell }
+                ) { model.choose(place.cell) }
             }
         }
     }
@@ -76,11 +76,12 @@ struct PanelQuestionView: View {
             }
             Button(confirmTitle) { model.confirm() }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(model.selected == nil)
+                .disabled(model.selected == nil || !model.isReady)
             Button("Delete and take it again", systemImage: "arrow.counterclockwise", action: retake)
                 .bwFont(.compactButton)
                 .foregroundStyle(.bwAccent)
                 .frame(minHeight: 44)
+                .disabled(!model.isReady)
         }
         .padding(.horizontal, BWSpace.xxl)
         .padding(.top, BWSpace.xl)
