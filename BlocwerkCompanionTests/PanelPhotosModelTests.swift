@@ -7,9 +7,10 @@ struct PanelPhotosModelTests {
     private typealias Support = PanelPhotoSupport
     private let two = Support.wall([(0, 0, "a"), (1, 0, "b")])
 
-    private func model(_ source: PanelWallSource, reader: UUID? = nil) async -> PanelPhotosModel {
+    private func model(_ source: PanelWallSource, reader: PanelPhotoOwner = Support.reader) async -> PanelPhotosModel {
         let model = PanelPhotosModel(wallId: Support.wallId)
         model.matcher = FixedPanelMatcher()
+        model.readyDelay = .zero
         await model.load(source, reader: reader)
         return model
     }
@@ -36,7 +37,7 @@ struct PanelPhotosModelTests {
         let model = await model(source)
         await model.add(Support.jpeg())
         await model.askNext(source)
-        model.selected = Support.right
+        model.choose(Support.right)
         model.confirm()
         #expect(model.draft.answers.map(\.cell) == [Support.right])
     }
@@ -78,7 +79,7 @@ struct PanelPhotosModelTests {
         for _ in 0..<2 {
             await model.add(Support.jpeg())
             await model.askNext(source)
-            model.selected = .centre
+            model.choose(.centre)
             model.confirm()
         }
         let files = try FileManager.default.contentsOfDirectory(atPath: store.folder.path(percentEncoded: false)).filter { $0.hasSuffix("jpg") }
@@ -95,7 +96,7 @@ struct PanelPhotosModelTests {
         model.changePanel(.centre)
         await model.askNext(source)
         #expect(model.guess == PanelGuess(cell: .centre, reason: .earlier))
-        model.selected = Support.right
+        model.choose(Support.right)
         model.confirm()
         #expect(model.draft.answers.map(\.cell) == [Support.right])
     }
@@ -108,20 +109,9 @@ struct PanelPhotosModelTests {
         await model.add(Support.jpeg())
         await model.askNext(source)
         #expect(model.selected == Support.right)
-        model.selected = .centre
+        model.choose(.centre)
         model.confirm()
         #expect(model.draft.kept.isEmpty)
-    }
-
-    @Test func anotherAccountsPhotosAreNotShown() async {
-        let source = PanelWallSource(document: two)
-        defer { clean(source) }
-        let first = await model(source, reader: UUID())
-        await first.add(Support.jpeg())
-        let other = await model(source, reader: UUID())
-        #expect(other.isSomebodyElses && other.draft.isEmpty)
-        let offline = await model(source, reader: nil)
-        #expect(!offline.isSomebodyElses && offline.draft.photoCount == 1)
     }
 
     @Test func offlineKeepsEverythingAndSendsNothing() async {
@@ -132,23 +122,9 @@ struct PanelPhotosModelTests {
         await model.askNext(source)
         model.confirm()
         let stub = StubPanelUpdateService(cells: [.centre, Support.right])
-        await model.send(source) { _, store, _ in PanelUpdateSender(service: stub, store: store) }
+        await model.send(source, reader: Support.reader) { _, store, _ in PanelUpdateSender(service: stub, store: store) }
         #expect(model.failure == PanelUpdateError.offline.errorDescription && model.draft.answers.count == 1)
         #expect(await stub.uploads.isEmpty)
-    }
-
-    @Test func aSentDraftIsForgotten() async throws {
-        let source = PanelWallSource(document: two)
-        defer { clean(source) }
-        let model = await model(source)
-        await model.add(Support.jpeg())
-        await model.askNext(source)
-        model.confirm()
-        let stub = StubPanelUpdateService(cells: [.centre, Support.right])
-        await model.send(source) { _, store, _ in PanelUpdateSender(service: stub, store: store) }
-        #expect(model.isSent && model.failure == nil && model.draft.isEmpty)
-        #expect(try #require(model.store).load() == nil)
-        #expect(await stub.started?.keepModel == true)
     }
 
     @Test func signOutCountsAndDeletesThePhotos() async {

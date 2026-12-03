@@ -5,6 +5,7 @@ import UIKit
 enum PanelPhotoSupport {
     static let wallId = WallFixtureIDs.wide
     static let right = PanelCell(col: 1, row: 0)
+    static let reader = PanelPhotoOwner(accountId: UUID(), keyTag: "a")
     static let far = PanelCell(col: 2, row: 0)
 
     static func sha(_ letter: String) -> String {
