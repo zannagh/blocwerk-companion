@@ -16,6 +16,7 @@ enum WallRoute: Hashable {
     /// A wall admin's pages.
     case wallSettings(UUID)
     case wallScan(UUID)
+    case panelPhotos(UUID)
     case wallDangerZone(UUID)
     /// The wall's 3D view, or with a boulder, its holds in 3D.
     case view3D(wallId: UUID, boulderId: UUID?)
@@ -37,7 +38,7 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/revise"
         case .markVariants(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/variants"
-        case .wallSettings(let wallId), .wallScan(let wallId), .wallDangerZone(let wallId):
+        case .wallSettings(let wallId), .wallScan(let wallId), .panelPhotos(let wallId), .wallDangerZone(let wallId):
             "/walls/\(WallPaths.id(wallId))?view=settings"
         case .view3D(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/3d" + (boulderId.map { "?boulder=\(WallPaths.id($0))" } ?? "")

@@ -89,6 +89,14 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   builds. The tests and the
   debug launch argument `-bwWallFixtures YES` use it.
 
+## Panel photos
+
+A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which
+panel it is, next to the panels' old photos. It preselects the next panel in order, or the one whose old photo is
+clearly the most similar (Vision, on the iPhone); nothing is stored before the tap. Photos and answers stay on the
+iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
+repository), which waits for a confirm on the website. New panels can only be shared as files so far.
+
 ## Requirements
 
 - Xcode 27.2 or later. No third-party dependencies; the Xcode project is checked in.

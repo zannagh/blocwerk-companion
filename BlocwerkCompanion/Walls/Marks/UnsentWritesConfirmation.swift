@@ -15,6 +15,7 @@ struct UnsentWritesConfirmation: ViewModifier {
                     return
                 }
                 unsent = MarkQueues.unsentCount(for: instance)
+                    + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
                 if unsent == 0 {
                     finish(instance)
                 } else {
@@ -29,7 +30,7 @@ struct UnsentWritesConfirmation: ViewModifier {
                 }
                 Button("Cancel", role: .cancel) { instance = nil }
             } message: {
-                Text("Your ascents, marks or comments made on this iPhone that were not sent yet will be lost.")
+                Text("Your ascents, marks, comments or panel photos made on this iPhone that were not sent yet will be lost.")
             }
     }
 
