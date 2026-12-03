@@ -5,13 +5,19 @@ struct PanelSendCard: View {
     let model: PanelPhotosModel
     let plan: PanelPhotoPlan
     let send: () -> Void
+    let deleteAll: () -> Void
 
     @State private var asksToSend = false
+    @State private var asksToDelete = false
     @State private var shared: [URL] = []
     @State private var isSharing = false
 
     var body: some View {
         BWCard(title: "Prepare the update") {
+            if let sentAt = model.draft.sentAt {
+                BWNotice(text: "Sent \(sentAt.formatted(.relative(presentation: .named))). Check and confirm the update on the "
+                    + "website within a day. The photos stay here until you delete them.", kind: .success)
+            }
             ForEach(plan.blockers, id: \.self) { text in
                 Label(text, systemImage: "exclamationmark.circle")
                     .bwFont(.small)
@@ -27,9 +33,9 @@ struct PanelSendCard: View {
                         .bwFont(.small)
                 }
             }
-            Button("Send \(photoText)", systemImage: "arrow.up.circle") { asksToSend = true }
+            Button(model.draft.sentAt == nil ? "Send \(photoText)" : "Send again", systemImage: "arrow.up.circle") { asksToSend = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(!plan.blockers.isEmpty || model.savedAt != nil)
+                .disabled(!plan.blockers.isEmpty || model.savedAt != nil || model.addsRunning > 0)
             Text("Nothing changes on the wall yet. You check and confirm the update on the website.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
@@ -37,6 +43,17 @@ struct PanelSendCard: View {
                 Button("Share as files", systemImage: "square.and.arrow.up", action: share)
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
+            if model.draft.photoCount > 0 {
+                Button("Delete all photos from this iPhone", systemImage: "trash", role: .destructive) { asksToDelete = true }
+                    .bwFont(.compactButton)
+                    .foregroundStyle(.bwDangerText)
+                    .frame(minHeight: 44)
+            }
+        }
+        .confirmationDialog("Delete all photos?", isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: deleteAll)
+        } message: {
+            Text("They cannot be brought back. Delete them once the update is confirmed on the website.")
         }
         .confirmationDialog("Send \(photoText)?", isPresented: $asksToSend, titleVisibility: .visible) {
             Button("Send", action: send)

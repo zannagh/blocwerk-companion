@@ -5,14 +5,14 @@ extension DebugLaunch {
     /// `-bwPanelSample question|list|clear`: starts the fixtures' wall with its own panel photos as new ones, one
     /// waiting for its question or all but the last answered. True when the question should open.
     @MainActor
-    static func addPanelSamples(to model: PanelPhotosModel, source: (any WallDataSource)?) async -> Bool {
+    static func addPanelSamples(to model: PanelPhotosModel, source: (any WallDataSource)?, owner: PanelPhotoOwner) async -> Bool {
         #if DEBUG
         guard let mode = UserDefaults.standard.string(forKey: "bwPanelSample"),
               let source, source.cacheIdentity == "fixtures"
         else {
             return false
         }
-        model.replaceSomebodyElses(reader: nil)
+        model.deleteAll(reader: owner)
         guard mode != "clear" else {
             return false
         }
@@ -23,7 +23,7 @@ extension DebugLaunch {
             }
             if mode == "list" {
                 await model.askNext(source)
-                model.selected = place.cell
+                model.choose(place.cell)
                 model.confirm()
             }
         }
