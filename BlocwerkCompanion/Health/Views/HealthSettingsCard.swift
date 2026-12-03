@@ -1,0 +1,99 @@
+import SwiftUI
+
+/// Profile, App tab: the Apple Health switch. Nothing shows without Health or on an instance without the routes.
+struct HealthSettingsCard: View {
+    @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
+    @Environment(\.healthSync) private var sync
+    @State private var status = HealthStatus.unavailable
+    @State private var isWorking = false
+    @State private var confirmsOff = false
+    @State private var error: String?
+
+    var body: some View {
+        Group {
+            if status != .unavailable {
+                card
+            } else {
+                // An empty group never appears, so its task would never run.
+                Color.clear.frame(height: 0)
+            }
+        }
+        .task(id: service?.partition) { await refresh() }
+        .confirmationDialog("Switch off Apple Health?", isPresented: $confirmsOff, titleVisibility: .visible) {
+            Button("Switch off and delete", role: .destructive) { Task { await switchOff() } }
+        } message: {
+            Text("The workout times and ratings taken from Apple Health are deleted from your instance. Health itself is not changed.")
+        }
+    }
+
+    private var card: some View {
+        BWCard(title: "Apple Health") {
+            Toggle("Use workouts from Health", isOn: Binding(
+                get: { status == .on },
+                set: { on in
+                    if on {
+                        Task { await switchOn() }
+                    } else {
+                        confirmsOff = true
+                    }
+                }))
+                .tint(.bwAccent)
+                .disabled(isWorking)
+            Text("A climbing workout from your Watch sets the length of the matching activity; you can undo it there. Blocwerk reads climbing workouts and their effort on this iPhone and sends your instance only their start, end and effort. Nothing is written to Health.")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+            if status == .on {
+                Text("End your session in Blocwerk and open the app after your Watch has synced. No workouts found? Check Health > Sharing > Apps > Blocwerk.")
+                    .bwFont(.caption)
+                    .foregroundStyle(.bwTextSecondary)
+            }
+            if let error {
+                Text(error).bwFont(.small).foregroundStyle(.bwDangerText)
+            }
+        }
+    }
+
+    private var service: (any HealthService)? {
+        APIHealthService.current(instances, auth)
+    }
+
+    private func refresh() async {
+        guard let service else {
+            status = .unavailable
+            return
+        }
+        status = (try? await sync.status(service)) ?? .unavailable
+    }
+
+    private func switchOn() async {
+        await change("switch on Apple Health") { service in
+            try await sync.switchOn(service)
+            if try await sync.run(service) > 0 {
+                NotificationCenter.default.post(name: .healthTimesChanged, object: nil)
+            }
+        }
+    }
+
+    private func switchOff() async {
+        await change("switch off Apple Health") { service in
+            try await sync.switchOff(service)
+            NotificationCenter.default.post(name: .healthTimesChanged, object: nil)
+        }
+    }
+
+    private func change(_ doing: String, _ work: (any HealthService) async throws -> Void) async {
+        guard let service, !isWorking else {
+            return
+        }
+        isWorking = true
+        error = nil
+        defer { isWorking = false }
+        do {
+            try await work(service)
+        } catch {
+            self.error = ActivityError.message(for: error, doing: doing)
+        }
+        await refresh()
+    }
+}

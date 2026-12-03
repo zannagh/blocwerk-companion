@@ -26,6 +26,9 @@ struct ActivityDetailView: View {
         }
         .refreshable { await model.load(activityId, from: service) }
         .task(id: service?.cacheIdentity) { await model.load(activityId, from: service) }
+        .onReceive(NotificationCenter.default.publisher(for: .healthTimesChanged)) { _ in
+            Task { await model.load(activityId, from: service) }
+        }
     }
 
     private func content(_ detail: ActivityDetail) -> some View {
@@ -34,6 +37,7 @@ struct ActivityDetailView: View {
             model: model,
             save: { await model.saveDuration(activityId, minutes: $0, to: service) },
             saveEffort: { await model.saveEffort(activityId, rating: $0, to: service) },
+            reload: { await model.load(activityId, from: service) },
             day: day)
     }
 }

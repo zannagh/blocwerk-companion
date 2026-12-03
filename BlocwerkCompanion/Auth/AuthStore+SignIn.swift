@@ -71,6 +71,7 @@ extension AuthStore {
         if let instance {
             try? credentials.delete(for: instance)
             WallCaches.clear(for: instance, discardingQueue: true)
+            healthMemory.forget(instance: instance)
         }
         key = nil
         state = .signedOut
@@ -106,5 +107,6 @@ extension AuthStore {
         try? await client.revokeOwnKey()
         try? credentials.delete(for: other)
         WallCaches.clear(for: other, discardingQueue: true)
+        healthMemory.forget(instance: other)
     }
 }
