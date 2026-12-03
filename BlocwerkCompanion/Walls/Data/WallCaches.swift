@@ -30,7 +30,7 @@ enum WallCaches {
         SessionStore(partition: partition).save(nil)
         if discardingQueue {
             MarkQueues.discard(partition)
-            PanelPhotoStore.discardAll(partition: partition)
+            PanelPhotosModels.discard(partition: partition)
         }
     }
 }

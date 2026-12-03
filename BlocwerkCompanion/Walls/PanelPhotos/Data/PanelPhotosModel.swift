@@ -9,23 +9,32 @@ final class PanelPhotosModel {
     private(set) var wall: WallDocument?
     /// Set when the wall is shown as saved, because the instance could not be reached.
     private(set) var savedAt: Date?
-    private(set) var draft: PanelPhotoDraft
+    var draft: PanelPhotoDraft
     private(set) var isLoading = true
-    /// Another account's photos are in this wall's folder; they are neither shown nor overwritten.
-    private(set) var isSomebodyElses = false
+    /// Photos that are not (known to be) the reader's are neither shown nor overwritten.
+    private(set) var access = PanelPhotoAccess.mine
     var failure: String?
     /// The photo the question is about.
     private(set) var asked: String?
+    /// The question has been on screen long enough that a tap is meant for it.
+    private(set) var isReady = false
     private(set) var guess: PanelGuess?
-    /// What the reader tapped in the question; the guess until then.
-    var selected: PanelCell?
-    private(set) var sentCount: Int?
-    private(set) var isSent = false
+    /// The panel the confirm button names: the reader's tap, else the guess.
+    private(set) var selected: PanelCell?
+    var sentCount: Int?
+    /// Photos being made ready, which are not in the draft yet.
+    private(set) var addsRunning = 0
 
     @ObservationIgnored var store: PanelPhotoStore?
     @ObservationIgnored var matcher: any PanelImageMatching = VisionPanelImageMatcher()
+    /// How long a new question ignores taps meant for the one before.
+    @ObservationIgnored var readyDelay = Duration.milliseconds(700)
+    /// How long the question waits for the picture match.
+    @ObservationIgnored var matchLimit = Duration.seconds(4)
     /// The earlier answer of a photo the reader asked to change.
     @ObservationIgnored private var earlier: [String: PanelCell] = [:]
+    /// Counts the questions, so a late result never reaches another one.
+    @ObservationIgnored private var question = 0
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -38,19 +47,23 @@ final class PanelPhotosModel {
 
     var isSending: Bool { sentCount != nil }
 
-    func load(_ source: (any WallDataSource)?, reader: UUID?) async {
+    func load(_ source: (any WallDataSource)?, reader: PanelPhotoOwner) async {
         guard let source else {
             return
         }
         if store == nil {
             store = PanelPhotoStore(partition: source.cacheIdentity, wallId: wallId)
+        }
+        if isSending {
+            access = draft.owner?.access(for: reader) ?? .unknown
+        } else {
             readDraft(reader: reader)
         }
         await reload(source)
         isLoading = false
     }
 
-    private func reload(_ source: any WallDataSource) async {
+    func reload(_ source: any WallDataSource) async {
         do {
             let data = try await source.wall(wallId)
             wall = data.wall
@@ -61,75 +74,115 @@ final class PanelPhotosModel {
         }
     }
 
-    private func readDraft(reader: UUID?) {
+    private func readDraft(reader: PanelPhotoOwner) {
+        draft = PanelPhotoDraft(wallId: wallId, owner: reader)
+        access = .mine
         guard let stored = store?.load() else {
-            draft.ownerId = reader
             return
         }
-        guard stored.belongs(to: reader) else {
-            isSomebodyElses = true
+        access = stored.owner?.access(for: reader) ?? .unknown
+        guard access == .mine else {
             return
         }
         draft = stored
-        draft.ownerId = stored.ownerId ?? reader
-        store?.sweep(keeping: draft)
+        draft.owner = PanelPhotoOwner(accountId: reader.accountId ?? stored.owner?.accountId, keyTag: reader.keyTag)
+        // A photo being added is not in the draft yet.
+        if addsRunning == 0 {
+            store?.sweep(keeping: draft)
+        }
     }
 
-    /// Deletes another account's photos, so this account can start.
-    func replaceSomebodyElses(reader: UUID?) {
+    /// Deletes all photos of this wall from this iPhone: after a send, or another account's.
+    func deleteAll(reader: PanelPhotoOwner) {
+        guard !isSending, access != .unknown else {
+            return
+        }
         store?.discard()
-        draft = PanelPhotoDraft(wallId: wallId, ownerId: reader)
-        isSomebodyElses = false
+        draft = PanelPhotoDraft(wallId: wallId, owner: reader)
+        access = .mine
+        asked = nil
+    }
+
+    /// After a sign-out: nothing can be written any more, which also stops a running send.
+    func forget() {
+        store = nil
+        asked = nil
+        draft = PanelPhotoDraft(wallId: wallId)
     }
 
     // MARK: Photos
 
     func add(_ data: Data) async {
-        guard let store else {
+        guard let store, access == .mine else {
             return
         }
+        addsRunning += 1
+        defer { addsRunning -= 1 }
         do {
             let name = try store.add(try await PanelPhotoImage.jpeg(data))
-            change { $0.waiting.append(name) }
+            change(whileSending: true) { $0.waiting.append(name) }
         } catch {
             failure = error as? UploadPrepareError == nil
                 ? "The photo could not be saved on this iPhone." : "That photo could not be used. Try another one."
         }
     }
 
-    /// Asks about the oldest photo without an answer.
+    /// Asks about the oldest photo without an answer. The suggestion comes once, when the pictures were compared, and
+    /// never replaces a panel the reader tapped.
     func askNext(_ source: (any WallDataSource)?, shown: () -> Void = {}) async {
+        question += 1
+        let current = question
         asked = draft.waiting.first
         guess = nil
         selected = nil
-        guard let asked, let plan else {
+        isReady = false
+        guard let photo = asked, let plan else {
             return
         }
-        if let cell = earlier[asked] {
-            guess = PanelGuess(cell: cell, reason: .earlier)
-        } else {
-            guess = PanelGuesser.guess(plan: plan, distances: [:])
-        }
-        selected = guess?.cell
         shown()
-        if earlier[asked] == nil {
-            await compare(asked, plan: plan, source: source)
+        let ready = Task {
+            try? await Task.sleep(for: readyDelay)
+            if question == current {
+                isReady = true
+            }
+        }
+        let found: PanelGuess? = if let cell = earlier[photo] {
+            PanelGuess(cell: cell, reason: .earlier)
+        } else {
+            PanelGuesser.guess(plan: plan, distances: await distances(photo, plan: plan, source: source))
+        }
+        await ready.value
+        guard question == current else {
+            return
+        }
+        guess = found
+        if selected == nil {
+            selected = found?.preselected
         }
     }
 
-    /// Looks for a clearly similar old photo; a panel the reader tapped meanwhile stays.
-    private func compare(_ photo: String, plan: PanelPhotoPlan, source: (any WallDataSource)?) async {
-        guard let source, let store, plan.open.count > 1 else {
-            return
+    /// How different the photo is from each old photo; nothing when that takes too long (a slow connection).
+    private func distances(
+        _ photo: String, plan: PanelPhotoPlan, source: (any WallDataSource)?
+    ) async -> [PanelCell: Double] {
+        guard let source, let store, plan.livePlaces.count > 1 else {
+            return [:]
         }
-        let first = guess
-        let references = await references(plan, source: source)
-        let distances = await matcher.distances(from: store.url(photo), to: references)
-        guard asked == photo, selected == first?.cell else {
-            return
+        let (results, result) = AsyncStream.makeStream(of: [PanelCell: Double].self)
+        let compare = Task {
+            let references = await references(plan, source: source)
+            result.yield(await matcher.distances(from: store.url(photo), to: references))
         }
-        guess = PanelGuesser.guess(plan: plan, distances: distances)
-        selected = guess?.cell
+        let limit = Task {
+            try? await Task.sleep(for: matchLimit)
+            result.yield([:])
+        }
+        defer {
+            compare.cancel()
+            limit.cancel()
+        }
+        var first = results.makeAsyncIterator()
+        return await first.next() ?? [:]
     }
 
     private func references(_ plan: PanelPhotoPlan, source: any WallDataSource) async -> [PanelCell: Data] {
@@ -146,14 +199,20 @@ final class PanelPhotosModel {
     }
 
     func stopAsking() {
+        question += 1
         asked = nil
     }
 
     // MARK: Answers
 
+    /// The reader tapped a panel: no suggestion changes it any more.
+    func choose(_ cell: PanelCell) {
+        selected = cell
+    }
+
     /// The reader confirmed `selected` for the photo asked about.
     func confirm() {
-        guard let photo = asked, let cell = selected, let place = plan?.place(cell) else {
+        guard isReady, let photo = asked, let cell = selected, let place = plan?.place(cell) else {
             return
         }
         let replaced = draft.answer(for: cell)
@@ -175,7 +234,7 @@ final class PanelPhotosModel {
 
     /// Throws away the photo asked about, to take it again.
     func dropAsked() {
-        guard let photo = asked, change({ $0.waiting.removeAll { $0 == photo } }) else {
+        guard isReady, let photo = asked, change({ $0.waiting.removeAll { $0 == photo } }) else {
             return
         }
         store?.remove(photo)
@@ -212,52 +271,29 @@ final class PanelPhotosModel {
         }
     }
 
-    // MARK: Sending
-
-    func send(_ source: (any WallDataSource)?, sender make: (any WallDataSource, PanelPhotoStore, [PanelCell]) -> PanelUpdateSender) async {
-        guard let source, let store, !isSending else {
-            return
-        }
-        failure = nil
-        sentCount = 0
-        defer { sentCount = nil }
-        await reload(source)
-        guard failure == nil, savedAt == nil, let plan else {
-            failure = PanelUpdateError.offline.errorDescription
-            return
-        }
-        guard plan.blockers.isEmpty else {
-            failure = plan.blockers.first
-            return
-        }
-        do {
-            try await make(source, store, plan.livePlaces.map(\.cell)).send(
-                draft, progress: { sentCount = $0 }, changed: { try keep($0) })
-            store.discard()
-            draft = PanelPhotoDraft(wallId: wallId, ownerId: draft.ownerId)
-            isSent = true
-        } catch {
-            failure = (error as? PanelUpdateError)?.errorDescription ?? "The photos could not be sent. Try again."
-        }
-    }
-
-    private func keep(_ changed: PanelPhotoDraft) throws {
-        draft = changed
-        try store?.save(changed)
-    }
-
-    /// Changes the draft only when it could be kept on disk.
+    /// Changes the draft only when it could be kept on disk. While photos are sent, only new ones may be added.
     @discardableResult
-    private func change(_ work: (inout PanelPhotoDraft) -> Void) -> Bool {
+    func change(whileSending: Bool = false, _ work: (inout PanelPhotoDraft) -> Void) -> Bool {
+        guard access == .mine, whileSending || !isSending else {
+            return false
+        }
         var changed = draft
         work(&changed)
+        changed.sentAt = nil
         do {
             try keep(changed)
-            isSent = false
             return true
         } catch {
             failure = "This could not be saved on this iPhone."
             return false
         }
+    }
+
+    func keep(_ changed: PanelPhotoDraft) throws {
+        guard let store else {
+            throw PanelUpdateError.refused("This iPhone was signed out.")
+        }
+        try store.save(changed)
+        draft = changed
     }
 }
