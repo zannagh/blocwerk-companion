@@ -8,6 +8,7 @@ struct ActivityOverviewPage: View {
 
     @State private var showsWallPicker = false
     @Environment(\.openSession) private var openSession
+    @Environment(\.endSession) private var endSession
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -27,7 +28,9 @@ struct ActivityOverviewPage: View {
                 ActivityAddMenu(hasSession: content.session != nil, startSession: {
                     showsWallPicker = true
                 }, goToSession: goToSession) {
-                    Task { await model.endSession() }
+                    Task {
+                        await end()
+                    }
                 }
             }
             UnsentTrainingNotice()
@@ -50,11 +53,25 @@ struct ActivityOverviewPage: View {
         }
     }
 
-    /// Opens the live session's wall on the Walls tab, when there is a session and tabs to open it in.
-    private var goToSession: (() -> Void)? {
-        guard let session = content.session, let openSession else {
-            return nil
+    /// Through the bar, which asks how it was; the plain way when the bar does not have this session.
+    private func end() async {
+        guard let endSession, let shown = content.session else {
+            await model.endSession()
+            return
         }
-        return { openSession(session.wallId) }
+        switch await endSession(shown.id) {
+        case .notShown:
+            await model.endSession()
+        case .failed(let message):
+            model.notice = message
+            await model.load()
+        case .ended:
+            await model.load()
+        }
+    }
+
+    /// Opens the session page, when there is a session and tabs to open it in.
+    private var goToSession: (() -> Void)? {
+        content.session == nil ? nil : openSession
     }
 }

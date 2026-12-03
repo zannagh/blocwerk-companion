@@ -141,6 +141,10 @@ final class MarkQueue {
         recentlyApplied.append(AppliedMark(mark: mark, at: now()))
         remove(mark)
         onApplied(mark)
+        if case .logAttempt = mark.action {
+            // The day's first go starts a session; a later one moves its closing time.
+            NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+        }
     }
 
     /// A read of the wall that started after these writes were applied has them: they stop being overlaid.

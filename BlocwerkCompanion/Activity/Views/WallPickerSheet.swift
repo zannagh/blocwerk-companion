@@ -56,9 +56,9 @@ struct WallPickerSheet: View {
                         Button {
                             dismiss()
                             Task {
-                                // The wall's boulder list opens once the session runs, as on the web.
+                                // The session page opens once the session runs.
                                 if await model.startSession(on: wall) {
-                                    openSession?(wall.id)
+                                    openSession?()
                                 }
                             }
                         } label: {

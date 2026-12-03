@@ -20,6 +20,16 @@ enum MarkQueues {
         return made
     }
 
+    /// The queue of a source's instance; the fixtures' is never sent.
+    static func queue(for source: any WallDataSource) -> MarkQueue {
+        queue(for: source.cacheIdentity) {
+            guard let http = source as? HTTPWallDataSource else {
+                return UnsentMarkWriter()
+            }
+            return HTTPMarkWriter(client: http.client)
+        }
+    }
+
     /// The queue of `partition` if it was opened (a read, for the connection pill).
     static func existing(for partition: String) -> MarkQueue? {
         queues[partition]

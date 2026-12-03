@@ -1,8 +1,9 @@
 import Foundation
 
 extension DebugLaunch {
-    /// `-bwTabSamples home,session,opened` shows the bottom bar's Home and Session items without an instance, and the
-    /// session bar as if the Session item had just been tapped.
+    /// `-bwTabSamples home,session` shows the bottom bar's Home and Session items without an instance. More words:
+    /// `project` (one is set), `old` (an instance without session projects), `closing` (about to time out), `ended` (the
+    /// sheet after ending).
     static var tabSamples: Set<String>? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "bwTabSamples").map { Set($0.split(separator: ",").map(String.init)) }
@@ -11,8 +12,18 @@ extension DebugLaunch {
         #endif
     }
 
-    static let sampleSession = ClimbingSession(
-        id: UUID(), wallId: sampleWallId, startedAt: .now, endedAt: nil, wallName: "Home Wall")
+    static func sampleSession(_ samples: Set<String>) -> ClimbingSession {
+        let project = SessionProject(
+            boulderId: UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!, wallId: sampleWallId, name: "Pinky To(e) Pinky", grade: "6B")
+        return ClimbingSession(
+            id: UUID(), wallId: sampleWallId, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, wallName: "Wide",
+            project: samples.contains("old") ? .unsupported : SessionProjectState(samples.contains("project") ? project : nil),
+            closesAt: samples.contains("closing") ? .now.addingTimeInterval(600) : nil)
+    }
 
-    static let sampleWallId = UUID(uuidString: "00000000-0000-0000-0000-0000000000a1")!
+    static var sampleFinish: SessionFinish {
+        FixtureActivityService.finish(of: sampleSession([]))
+    }
+
+    static let sampleWallId = UUID(uuidString: "5c97d764-de30-4729-876a-057113711c6a")!
 }
