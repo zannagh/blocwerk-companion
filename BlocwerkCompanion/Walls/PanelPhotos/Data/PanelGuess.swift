@@ -4,4 +4,9 @@ import Foundation
 struct PanelGuess: Hashable, Sendable {
     let cell: PanelCell
     let reason: PanelGuessReason
+
+    /// The panel to select for the reader; a second photo of a panel is theirs to choose.
+    var preselected: PanelCell? {
+        reason == .repeated ? nil : cell
+    }
 }

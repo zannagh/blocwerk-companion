@@ -4,8 +4,8 @@ import Foundation
 /// run they go to.
 struct PanelPhotoDraft: Codable, Hashable, Sendable {
     let wallId: UUID
-    /// Who took the photos; nil while the instance has not said who is signed in.
-    var ownerId: UUID?
+    /// Who took the photos.
+    var owner: PanelPhotoOwner?
     var answers: [PanelPhotoAnswer] = []
     /// Panels the reader said keep their old photo.
     var kept: Set<PanelCell> = []
@@ -13,6 +13,8 @@ struct PanelPhotoDraft: Codable, Hashable, Sendable {
     var waiting: [String] = []
     /// The instance's update run these photos are sent to.
     var runId: UUID?
+    /// When the photos were last sent. They stay here: the instance throws away an update nobody confirms.
+    var sentAt: Date?
 
     var photoCount: Int {
         answers.count + waiting.count
@@ -26,11 +28,11 @@ struct PanelPhotoDraft: Codable, Hashable, Sendable {
         answers.first { $0.cell == cell }
     }
 
-    /// Another account's photos are never shown; with either account unknown they count as the reader's own.
-    func belongs(to reader: UUID?) -> Bool {
-        guard let reader, let ownerId else {
-            return true
+    /// Takes over what a send learned about its photos, and nothing else: photos added meanwhile stay.
+    mutating func adopt(_ sending: PanelPhotoDraft) {
+        runId = sending.runId
+        for index in answers.indices {
+            answers[index].photoId = sending.answers.first { $0.file == answers[index].file }?.photoId
         }
-        return reader == ownerId
     }
 }

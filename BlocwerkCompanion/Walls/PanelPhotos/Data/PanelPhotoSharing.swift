@@ -1,6 +1,6 @@
 import Foundation
 
-/// Copies of the photos named after their panels ("Attic - Left panel.jpg"), for the share sheet and the website.
+/// Copies of the photos named after their panels ("Wall - Left panel.jpg"), for the share sheet and the website.
 enum PanelPhotoSharing {
     static var folder: URL {
         URL.temporaryDirectory.appending(path: "panel-photos", directoryHint: .isDirectory)
