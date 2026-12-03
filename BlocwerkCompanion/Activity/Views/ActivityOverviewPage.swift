@@ -29,12 +29,7 @@ struct ActivityOverviewPage: View {
                     showsWallPicker = true
                 }, goToSession: goToSession) {
                     Task {
-                        if let endSession, content.session != nil {
-                            model.notice = await endSession()
-                            await model.load()
-                        } else {
-                            await model.endSession()
-                        }
+                        await end()
                     }
                 }
             }
@@ -55,6 +50,23 @@ struct ActivityOverviewPage: View {
         .bwToast(Bindable(model).notice)
         .sheet(isPresented: $showsWallPicker) {
             WallPickerSheet(model: model)
+        }
+    }
+
+    /// Through the bar, which asks how it was; the plain way when the bar does not have this session.
+    private func end() async {
+        guard let endSession, let shown = content.session else {
+            await model.endSession()
+            return
+        }
+        switch await endSession(shown.id) {
+        case .notShown:
+            await model.endSession()
+        case .failed(let message):
+            model.notice = message
+            await model.load()
+        case .ended:
+            await model.load()
         }
     }
 

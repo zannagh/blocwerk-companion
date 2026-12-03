@@ -20,7 +20,7 @@ struct SessionClosingNotice: View {
     }
 
     static func shows(_ closesAt: Date, at now: Date) -> Bool {
-        closesAt.timeIntervalSince(now) <= lead
+        closesAt > now && closesAt.timeIntervalSince(now) <= lead
     }
 
     private func content(_ closesAt: Date) -> some View {

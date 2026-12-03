@@ -35,12 +35,26 @@ extension TabBarState {
         }
     }
 
-    /// An instance without `finish` (404) ends whichever session is open, and says nothing about it.
+    /// Ends the session a screen shows. The bar's own copy may be behind it, so it is read again first.
+    func finish(
+        shown id: UUID, with service: (any ActivityService)?, refresh: () async -> Void
+    ) async -> SessionEndResult {
+        await refresh()
+        guard session?.id == id else {
+            return .notShown
+        }
+        await finish(with: service)
+        return endError.map(SessionEndResult.failed) ?? .ended
+    }
+
+    /// An instance without `finish` (404) ends whichever session is open, so only while that is this one.
     private func end(_ live: ClimbingSession, with service: any ActivityService) async throws -> SessionFinish? {
         do {
             return try await service.finishSession(live.id)
         } catch APIError.status(404) {
-            try await service.endSession()
+            if try await service.activeSession()?.id == live.id {
+                try await service.endSession()
+            }
             return nil
         }
     }

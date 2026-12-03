@@ -40,12 +40,73 @@ struct SessionStateTests {
     }
 
     @Test func anInstanceWithoutFinishEndsTheOldWay() async {
-        let bar = bar(live())
-        let service = SessionStubService()
+        let session = live()
+        let bar = bar(session)
+        let service = SessionStubService(active: session)
         await bar.finish(with: service)
-        #expect(service.calls == ["finish", "end"])
+        #expect(service.calls == ["finish", "active", "end"])
         #expect(bar.session == nil)
         #expect(bar.endError == nil)
+    }
+
+    @Test func theOldWayDoesNotEndAnotherSession() async {
+        let bar = bar(live())
+        let service = SessionStubService(active: live())
+        await bar.finish(with: service)
+        #expect(service.calls == ["finish", "active"])
+        #expect(bar.session == nil)
+    }
+
+    @Test func endingTheShownSessionReadsTheBarAgainFirst() async {
+        let session = live()
+        let bar = TabBarState()
+        let service = SessionStubService(finish: finish(session, effort: .unrated))
+        let result = await bar.finish(shown: session.id, with: service) { bar.session = session }
+        #expect(result == .ended)
+        #expect(service.calls == ["finish"])
+        #expect(bar.session == nil)
+    }
+
+    @Test func aBarWithoutTheShownSessionEndsNothing() async {
+        for other in [nil, live()] {
+            let bar = TabBarState()
+            bar.session = other
+            let service = SessionStubService()
+            let result = await bar.finish(shown: UUID(), with: service) {}
+            #expect(result == .notShown)
+            #expect(service.calls.isEmpty)
+            #expect(bar.session == other)
+        }
+    }
+
+    @Test func endingTheShownSessionSaysWhyItFailed() async {
+        let session = live()
+        let bar = bar(session)
+        let result = await bar.finish(shown: session.id, with: SessionStubService(isOffline: true)) {}
+        #expect(result == .failed(bar.endError ?? ""))
+        #expect(bar.session == session)
+    }
+
+    @Test func anotherAccountsStoredSessionIsIgnored() throws {
+        let defaults = try #require(UserDefaults(suiteName: "tests-\(UUID().uuidString)"))
+        let mine = UUID()
+        func store(_ account: UUID?) -> SessionStore {
+            SessionStore(partition: "a", accountId: account, defaults: defaults)
+        }
+        let session = live()
+        store(mine).save(session)
+        // Saved again before the account is known: still that account's.
+        store(nil).save(session)
+        #expect(store(mine).load() != nil)
+        #expect(store(nil).load() != nil)
+        #expect(store(UUID()).load() == nil)
+
+        // Shown after a restart, and dropped once the account turns out to be another.
+        let bar = TabBarState()
+        bar.restore(from: store(nil))
+        #expect(bar.session != nil)
+        bar.restore(from: store(UUID()))
+        #expect(bar.session == nil)
     }
 
     @Test func offlineTheSessionStaysAndSaysWhy() async {
@@ -127,6 +188,8 @@ struct SessionStateTests {
         let now = Date.now
         #expect(!SessionClosingNotice.shows(now.addingTimeInterval(3_600), at: now))
         #expect(SessionClosingNotice.shows(now.addingTimeInterval(1_200), at: now))
+        #expect(!SessionClosingNotice.shows(now, at: now))
+        #expect(!SessionClosingNotice.shows(now.addingTimeInterval(-60), at: now))
     }
 
     @Test func openLeadsToTheBoulderOverItsList() {
