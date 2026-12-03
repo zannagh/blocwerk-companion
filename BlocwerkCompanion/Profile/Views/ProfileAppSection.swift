@@ -16,6 +16,7 @@ struct ProfileAppSection: View {
             homeWall
             gradeScale
             NotificationsCard(profile: profile, model: model)
+            HealthSettingsCard()
             AppearanceCard()
             LensCard()
         }

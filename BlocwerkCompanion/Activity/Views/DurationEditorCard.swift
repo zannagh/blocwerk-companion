@@ -33,7 +33,9 @@ struct DurationEditorCard: View {
                 }
             }
             if !detail.durationIsManual {
-                Text("auto-estimated from the span of logged items — set it to override")
+                Text(detail.timeSource == "Health"
+                    ? "taken from a workout in Apple Health — set it to override"
+                    : "auto-estimated from the span of logged items — set it to override")
                     .bwFont(.caption)
                     .foregroundStyle(.bwTextSecondary)
             }

@@ -10,7 +10,7 @@ First scaffold:
 - Sign-in to the instance from *Profile* (see *Signing in*).
 - The web app's look: its colours, type and phone layout (see *Styling*).
 - LiDAR capture: 4K video with per-frame data, depth and the ARKit mesh, exported as one `.bwscan` file.
-- No upload to an instance yet, and no HealthKit.
+- No upload to an instance yet.
 
 ## Styling
 
@@ -25,6 +25,16 @@ The app icon (with its dark and tinted variants) and the logo on the first scree
 mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds the launch
 arguments in `DebugLaunch` open a tab, tool or settings directly, and `-bwAuthStub signedIn|signedOut|confirming|signingIn`
 shows the Profile with a sample account, the sign-in screen or its match code step without Keychain or network.
+
+## Apple Health
+
+Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.
+The app reads climbing workouts and their effort rating; nothing is written to Health. A clearly matching workout sets
+the matching activity's length when the app opens or comes back, and after a session ends; the activity's page has Undo,
+and offers the workouts that were not applied by themselves. A typed length stays. Looked at: from 48 hours before
+switching on, at most 14 days back. A workout changed or deleted in Health does not remove times already applied.
+
+The App Store profile must contain HealthKit; `scripts/archive.sh` records the entitlement for the export.
 
 ## Signing in
 

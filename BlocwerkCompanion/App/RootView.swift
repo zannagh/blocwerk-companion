@@ -19,6 +19,7 @@ struct RootView: View {
                 MainTabView()
             }
         }
+        .modifier(HealthSyncRunner())
         .tint(.bwAccent)
         .offersAppleLink()
         .onOpenURL {

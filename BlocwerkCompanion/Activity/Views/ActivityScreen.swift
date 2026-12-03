@@ -26,6 +26,11 @@ struct ActivityScreen: View {
             await model.load()
             hasLoaded = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .healthTimesChanged)) { _ in
+            if hasLoaded, let model {
+                Task { await model.load() }
+            }
+        }
         // Coming back from a training log or an activity: what was saved there shows up.
         .onAppear {
             if hasLoaded, let model {

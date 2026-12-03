@@ -32,6 +32,8 @@
 #endif
   <key>NSFaceIDUsageDescription</key><string>Blocwerk asks for Face ID to open the app and to unlock this iPhone's key for your account.</string>
   <key>NSCameraUsageDescription</key><string>Blocwerk uses the camera and LiDAR scanner to capture your climbing wall.</string>
+  <key>NSHealthShareUsageDescription</key><string>Blocwerk reads your climbing workouts and their effort rating to set the length of your climbing activities. Only their start, end and effort are sent to your Blocwerk instance, if you switch this on.</string>
+  <key>NSHealthUpdateUsageDescription</key><string>Blocwerk does not write anything to Apple Health in this version.</string>
   <!-- There is no capability key for LiDAR: the app checks scene depth support at runtime. -->
   <key>UIRequiredDeviceCapabilities</key>
   <array>
