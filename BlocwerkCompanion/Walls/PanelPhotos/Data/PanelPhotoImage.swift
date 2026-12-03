@@ -8,21 +8,37 @@ enum PanelPhotoImage {
 
     @concurrent
     static func thumbnail(_ url: URL, longSide: Int) async -> UIImage? {
+        CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { small($0, longSide: longSide) }
+    }
+
+    /// A JPEG without location and other metadata. A very large photo is never decoded at its full size.
+    @concurrent
+    static func jpeg(_ data: Data) async throws -> Data {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = small(source, longSide: Int(UploadLimits.photoLongSide))
+        else {
+            throw UploadPrepareError.notAnImage
+        }
+        for quality in [0.9, 0.75, 0.6] {
+            if let jpeg = image.jpegData(compressionQuality: quality), Int64(jpeg.count) <= maxBytes {
+                return jpeg
+            }
+        }
+        throw UploadPrepareError.photoTooLarge
+    }
+
+    /// The camera's photo as data, off the main thread.
+    @concurrent
+    static func data(_ image: UIImage) async -> Data? {
+        image.jpegData(compressionQuality: 0.95)
+    }
+
+    /// Upright, and no larger than the photo is.
+    private static func small(_ source: CGImageSource, longSide: Int) -> UIImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: longSide,
         ]
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        else {
-            return nil
-        }
-        return UIImage(cgImage: image)
-    }
-
-    /// A JPEG without location and other metadata.
-    @concurrent
-    static func jpeg(_ data: Data) async throws -> Data {
-        try PhotoUploadPrep.prepare(data, maxBytes: maxBytes)
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
     }
 }

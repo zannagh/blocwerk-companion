@@ -6,6 +6,8 @@ struct PanelPhotoRow: View {
     let place: PanelPlace
     let ask: () -> Void
 
+    @State private var asksToDelete = false
+
     var body: some View {
         HStack(alignment: .center, spacing: BWSpace.xl) {
             picture("Old") { PanelReferenceImage(wallId: model.wallId, place: place) }
@@ -23,6 +25,11 @@ struct PanelPhotoRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             menu
+        }
+        .confirmationDialog(
+            "Delete the new photo of the \(place.cell.nameInSentence)?", isPresented: $asksToDelete, titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) { model.removePhoto(place.cell) }
         }
     }
 
@@ -62,7 +69,7 @@ struct PanelPhotoRow: View {
                     model.changePanel(place.cell)
                     ask()
                 }
-                Button("Delete the new photo", systemImage: "trash", role: .destructive) { model.removePhoto(place.cell) }
+                Button("Delete the new photo", systemImage: "trash", role: .destructive) { asksToDelete = true }
             } else {
                 Button(isKept ? "Plan a new photo" : "Keep the old photo") { model.setKept(place.cell, !isKept) }
             }

@@ -24,6 +24,20 @@ struct PanelPhotoStore: Sendable {
         return try? JSONDecoder().decode(PanelPhotoDraft.self, from: data)
     }
 
+    /// There is a list of photos, but it cannot be read.
+    var isUnreadable: Bool {
+        FileManager.default.fileExists(atPath: url("draft.json").path(percentEncoded: false)) && load() == nil
+    }
+
+    private var names: [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+    }
+
+    /// Photos on disk; a damaged list hides none of them.
+    var photoCount: Int {
+        names.count { $0.hasSuffix(".jpg") }
+    }
+
     func save(_ draft: PanelPhotoDraft) throws {
         try prepareFolder()
         try JSONEncoder().encode(draft).write(to: url("draft.json"), options: .atomic)
@@ -52,7 +66,6 @@ struct PanelPhotoStore: Sendable {
     /// Deletes photos the draft does not name (left behind when the app ended between two writes).
     func sweep(keeping draft: PanelPhotoDraft) {
         let kept = Set(draft.answers.map(\.file) + draft.waiting + ["draft.json"])
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
         names.filter { !kept.contains($0) }.forEach(remove)
     }
 
@@ -73,7 +86,7 @@ extension PanelPhotoStore {
 
     /// How many photos wait on this iPhone for an instance's walls.
     static func photoCount(partition: String) -> Int {
-        walls(partition).reduce(0) { $0 + (PanelPhotoStore(folder: $1).load()?.photoCount ?? 0) }
+        walls(partition).reduce(0) { $0 + PanelPhotoStore(folder: $1).photoCount }
     }
 
     static func discardAll(partition: String) {

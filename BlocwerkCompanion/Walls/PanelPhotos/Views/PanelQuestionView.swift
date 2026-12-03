@@ -7,6 +7,7 @@ struct PanelQuestionView: View {
     let retake: () -> Void
 
     @State private var showsEmpty = false
+    @State private var asksToDelete = false
 
     var body: some View {
         ScrollView {
@@ -28,6 +29,14 @@ struct PanelQuestionView: View {
         }
         .background(.bwBg)
         .safeAreaInset(edge: .bottom) { confirmBar }
+        .confirmationDialog("Delete this photo?", isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: retake)
+        }
+        .onChange(of: model.guess) { _, guess in
+            if let guess {
+                AccessibilityNotification.Announcement("\(guess.cell.name). \(guess.reason.label)").post()
+            }
+        }
     }
 
     @ViewBuilder
@@ -77,7 +86,7 @@ struct PanelQuestionView: View {
             Button(confirmTitle) { model.confirm() }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 .disabled(model.selected == nil || !model.isReady)
-            Button("Delete and take it again", systemImage: "arrow.counterclockwise", action: retake)
+            Button("Delete and take it again", systemImage: "arrow.counterclockwise") { asksToDelete = true }
                 .bwFont(.compactButton)
                 .foregroundStyle(.bwAccent)
                 .frame(minHeight: 44)
