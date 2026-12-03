@@ -21,19 +21,24 @@ struct HealthKitWorkoutSource: HealthWorkoutSource {
         var found: [HealthWorkout] = []
         for workout in try await query.result(for: store)
         where workout.sourceRevision.source.bundleIdentifier != Bundle.main.bundleIdentifier {
-            found.append(HealthWorkout(
-                id: workout.uuid, start: workout.startDate, end: workout.endDate, effort: await effort(of: workout)))
+            var read = HealthWorkout(id: workout.uuid, start: workout.startDate, end: workout.endDate)
+            do {
+                read.effort = try await effort(of: workout)
+            } catch {
+                read.effortUnreadable = true
+            }
+            found.append(read)
         }
         return found
     }
 
-    /// The newest rating the climber gave; Apple's estimate is not read. A failure just means no rating.
-    private func effort(of workout: HKWorkout) async -> Int? {
+    /// The newest rating the climber gave; Apple's estimate is not read. nil when there is none.
+    private func effort(of workout: HKWorkout) async throws -> Int? {
         let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
         let query = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(.workoutEffortScore), predicate: related)],
             sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 1)
-        guard let sample = try? await query.result(for: store).first else {
+        guard let sample = try await query.result(for: store).first else {
             return nil
         }
         let value = Int(sample.quantity.doubleValue(for: .appleEffortScore()).rounded())

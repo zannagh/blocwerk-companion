@@ -18,15 +18,15 @@ struct HealthSyncRunner: ViewModifier {
 
     private var key: HealthSyncRunKey {
         HealthSyncRunKey(
-            instance: instances.client?.baseURL, ready: auth.state.isSignedIn && !appLock.isLocked && scenePhase == .active,
+            instance: instances.client?.baseURL, account: APIHealthService.current(instances, auth)?.accountId, ready: auth.state.isSignedIn && !appLock.isLocked && scenePhase == .active,
             sessionChanges: sessionChanges)
     }
 
     private func run() async {
-        guard key.ready, let client = instances.client else {
+        guard key.ready, let service = APIHealthService.current(instances, auth) else {
             return
         }
-        if let changed = try? await sync.run(APIHealthService(client: client)), changed > 0 {
+        if let changed = try? await sync.run(service), changed > 0 {
             NotificationCenter.default.post(name: .healthTimesChanged, object: nil)
         }
     }

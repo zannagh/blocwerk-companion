@@ -81,7 +81,7 @@ actor HealthSync {
 
     func send(_ update: HealthTimeUpdate, _ span: WorkoutSpan, to service: any HealthService) async throws -> HealthSendResult {
         let result = try await service.setTime(update)
-        if result == .saved, span.effort != nil {
+        if result == .saved, span.effort != nil, !span.effortUnreadable {
             try memory.update(service.partition) { $0.sentEfforts.formUnion(span.workoutIds) }
         }
         return result
