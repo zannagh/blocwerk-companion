@@ -105,6 +105,7 @@ struct BoulderView: View {
                 enqueue(.logAttempt(type: type, requestId: UUID(), at: .now), on: boulder)
                 toast = "\(type.rawValue) logged"
             }
+            TodaysProjectButton(wallId: model.wallId, boulder: boulder)
         }
         BoulderRuleChips(boulder: boulder)
         if !boulder.isDraft {

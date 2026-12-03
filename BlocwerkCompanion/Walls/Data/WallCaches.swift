@@ -27,6 +27,7 @@ enum WallCaches {
         images(partition: partition).removeAll()
         WallImageCache.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(partition)")
+        SessionStore(partition: partition).save(nil)
         if discardingQueue {
             MarkQueues.discard(partition)
         }

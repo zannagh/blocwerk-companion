@@ -15,6 +15,7 @@ struct ActivityDetail: Codable, Hashable, Identifiable, Sendable {
     var effort = ActivityEffort.unsupported
     /// `Events`, `LiveSession` or `Health`; nil from an instance without Health times.
     var timeSource: String? = nil
+    var sessionRating = SessionRating.unsupported
 
     var isEmpty: Bool {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty

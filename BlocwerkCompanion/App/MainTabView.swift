@@ -4,9 +4,8 @@ struct MainTabView: View {
     /// The tab shown first. The web app opens on Walls; that page is still web-only here, so the
     /// app opens on Tools, where the native features are.
     @State private var selection = DebugLaunch.tab ?? .tools
-    /// Home or Session while it is the one that opened the Walls tab; plain Walls otherwise.
-    @State private var opened: BarItem? = DebugLaunch.tabSamples?.contains("opened") == true
-        ? .session(wallId: DebugLaunch.sampleWallId) : nil
+    /// Home while it is what opened the Walls tab; nil otherwise.
+    @State private var opened: BarItem?
     @State private var bar = TabBarState()
     @State private var navigator = WallNavigator()
     @State private var resets = TabResets()
@@ -29,11 +28,6 @@ struct MainTabView: View {
                 }
             }
             .syncStatusPill { choose(.tab(.profile)) }
-            if let session = bar.session, selection == .walls, opened?.isLive == true {
-                SessionBar(session: session, isEnding: bar.isEnding, error: bar.endError, showActivity: { choose(.tab(.activity)) }) {
-                    Task { await bar.endSession(instances: instances) }
-                }
-            }
             if isCollapsed {
                 showBarButton
             } else {
@@ -44,11 +38,24 @@ struct MainTabView: View {
         }
         .environment(navigator)
         .environment(resets)
+        .environment(bar)
         .environment(\.goToWalls) {
             resets.reset(.walls)
             choose(.tab(.walls))
         }
-        .environment(\.openSession) { choose(.session(wallId: $0)) }
+        .environment(\.openSession) { Task { await openSession() } }
+        .environment(\.endSession) {
+            await bar.finish(with: SessionServices.service(for: instances))
+            return bar.endError
+        }
+        .environment(\.openOnWalls) { request in
+            opened = nil
+            selection = .walls
+            navigator.request = request
+        }
+        .sheet(item: $bar.finished) { finish in
+            SessionEndSheet(finish: finish, service: SessionServices.service(for: instances))
+        }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {
@@ -57,12 +64,13 @@ struct MainTabView: View {
             }
         }
         .task(id: RefreshKey(instance: instances.active, signedIn: auth.state.isSignedIn, tab: selection, phase: scenePhase)) {
-            await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+            await keepFresh()
         }
         .onChange(of: instances.active) { bar.reset() }
         .onChange(of: bar.session) { _, session in
-            if session == nil, opened?.isLive == true {
-                opened = nil
+            // Ended here, elsewhere or by the instance: the first tab is Walls again.
+            if session == nil, selection == .session {
+                selection = .walls
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
@@ -70,15 +78,15 @@ struct MainTabView: View {
         }
     }
 
-    /// Walls is selected unless Home or Session opened it.
+    /// Walls is selected unless Home opened it.
     private func isSelected(_ item: BarItem) -> Bool {
         switch item {
         case .tab(let tab): tab == selection && (tab != .walls || opened == nil)
-        case .home, .session: selection == .walls && opened == item
+        case .home: selection == .walls && opened == item
         }
     }
 
-    /// A tab selects it; Home and Session open their wall on the Walls tab.
+    /// A tab selects it; Home opens its wall on the Walls tab.
     private func choose(_ item: BarItem) {
         switch item {
         case .tab(let tab):
@@ -92,10 +100,26 @@ struct MainTabView: View {
             opened = item
             selection = .walls
             navigator.open(wallId)
-        case .session(let wallId):
-            opened = item
-            selection = .walls
-            navigator.open(wallId, page: .boulders)
+        }
+    }
+
+    /// A session just started, or one another screen knows of: read first, so the page has it.
+    private func openSession() async {
+        if bar.session == nil {
+            await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+        }
+        if bar.session != nil {
+            choose(.tab(.session))
+        }
+    }
+
+    /// Reads now, and while a session is live on screen every minute, so one ended elsewhere goes away.
+    private func keepFresh() async {
+        await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+        while scenePhase == .active, (try? await Task.sleep(for: .seconds(60))) != nil {
+            if bar.session != nil {
+                await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+            }
         }
     }
 
