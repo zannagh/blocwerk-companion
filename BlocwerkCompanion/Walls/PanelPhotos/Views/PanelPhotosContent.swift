@@ -17,6 +17,8 @@ struct PanelPhotosContent: View {
             notices
             if model.access == .someoneElses {
                 someoneElses
+            } else if model.access == .unreadable {
+                unreadable
             } else if model.access == .unknown {
                 BWNotice(text: "Photos of this wall are kept on this iPhone, but it is not known whose. Go online once.")
             } else if let plan = model.plan {
@@ -30,7 +32,7 @@ struct PanelPhotosContent: View {
         .onChange(of: model.asked) { askedAgain() }
         .sheet(isPresented: $showsQuestion, onDismiss: questionClosed) { question }
         .fullScreenCover(isPresented: $showsCamera) {
-            PanelCamera { data in Task { await taken(data) } }.ignoresSafeArea()
+            PanelCamera { image in Task { await taken(image) } }.ignoresSafeArea()
         }
     }
 
@@ -41,6 +43,17 @@ struct PanelPhotosContent: View {
         }
         if let savedAt = model.savedAt {
             OfflineNotice(savedAt: savedAt)
+        }
+    }
+
+    private var unreadable: some View {
+        BWCard(title: "Photos cannot be read") {
+            Text("The list of this wall's photos is damaged. Nothing was deleted. To start again, delete the photos; this "
+                + "cannot be undone.")
+                .bwFont(.secondary)
+                .foregroundStyle(.bwTextSecondary)
+            Button("Delete them and start") { model.deleteAll(reader: auth.panelPhotoOwner) }
+                .buttonStyle(BWDangerButtonStyle())
         }
     }
 
@@ -138,9 +151,9 @@ struct PanelPhotosContent: View {
         }
     }
 
-    private func taken(_ data: Data?) async {
+    private func taken(_ image: UIImage?) async {
         showsCamera = false
-        guard let data else {
+        guard let image, let data = await PanelPhotoImage.data(image) else {
             return
         }
         await model.add(data)

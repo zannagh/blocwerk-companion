@@ -1,17 +1,17 @@
 import UIKit
 
-/// Hands the taken photo over as JPEG data, or nil when the reader cancelled.
+/// Hands the taken photo over, or nil when the reader cancelled.
 final class PanelCameraCoordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-    private let done: (Data?) -> Void
+    private let done: (UIImage?) -> Void
 
-    init(done: @escaping (Data?) -> Void) {
+    init(done: @escaping (UIImage?) -> Void) {
         self.done = done
     }
 
     func imagePickerController(
         _ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
     ) {
-        done((info[.originalImage] as? UIImage)?.jpegData(compressionQuality: 0.95))
+        done(info[.originalImage] as? UIImage)
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {

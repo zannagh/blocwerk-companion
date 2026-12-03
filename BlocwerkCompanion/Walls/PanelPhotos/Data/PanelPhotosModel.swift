@@ -81,6 +81,7 @@ final class PanelPhotosModel {
         draft = PanelPhotoDraft(wallId: wallId, owner: reader)
         access = .mine
         guard let stored = store?.load() else {
+            access = store?.isUnreadable == true ? .unreadable : .mine
             return
         }
         access = stored.owner?.access(for: reader) ?? .unknown
@@ -267,6 +268,10 @@ final class PanelPhotosModel {
         changed.sentAt = nil
         do {
             try keep(changed)
+            if !whileSending {
+                // The reader went on: an older error no longer applies.
+                failure = nil
+            }
             return true
         } catch {
             failure = "This could not be saved on this iPhone."
