@@ -13,6 +13,8 @@ struct ActivityDetail: Codable, Hashable, Identifiable, Sendable {
     /// The TopLogger gym of an imported activity.
     var gymName: String? = nil
     var effort = ActivityEffort.unsupported
+    /// `Events`, `LiveSession` or `Health`; nil from an instance without Health times.
+    var timeSource: String? = nil
 
     var isEmpty: Bool {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty

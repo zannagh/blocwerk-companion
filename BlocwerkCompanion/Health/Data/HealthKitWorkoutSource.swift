@@ -1,0 +1,42 @@
+import Foundation
+import HealthKit
+
+/// Climbing workouts and their effort rating from HealthKit. Read only.
+struct HealthKitWorkoutSource: HealthWorkoutSource {
+    private let store = HKHealthStore()
+
+    var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    func requestAccess() async throws {
+        let read: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.workoutEffortScore)]
+        try await store.requestAuthorization(toShare: [], read: read)
+    }
+
+    func climbingWorkouts(in interval: DateInterval) async throws -> [HealthWorkout] {
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForWorkouts(with: .climbing),
+            HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: []),
+        ])
+        let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
+        var found: [HealthWorkout] = []
+        for workout in try await query.result(for: store)
+        where workout.sourceRevision.source.bundleIdentifier != Bundle.main.bundleIdentifier {
+            found.append(HealthWorkout(
+                id: workout.uuid, start: workout.startDate, end: workout.endDate, effort: await effort(of: workout)))
+        }
+        return found
+    }
+
+    /// The newest rating the climber gave; Apple's estimate is not read. A failure just means no rating.
+    private func effort(of workout: HKWorkout) async -> Int? {
+        let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
+        let query = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.workoutEffortScore), predicate: related)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 1)
+        guard let sample = try? await query.result(for: store).first else {
+            return nil
+        }
+        let value = Int(sample.quantity.doubleValue(for: .appleEffortScore()).rounded())
+        return EffortScale.range.contains(value) ? value : nil
+    }
+}
