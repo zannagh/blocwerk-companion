@@ -59,6 +59,9 @@ final class PanelPhotosModel {
         } else {
             readDraft(reader: reader)
         }
+        if access != .mine {
+            stopAsking()
+        }
         await reload(source)
         isLoading = false
     }
