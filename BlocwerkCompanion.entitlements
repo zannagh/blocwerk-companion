@@ -4,6 +4,8 @@
 <dict>
   <!-- More memory for recording 4K video and depth. The App Store profile allows it. -->
   <key>com.apple.developer.kernel.increased-memory-limit</key><true/>
+  <!-- Apple Health: climbing workouts are read. -->
+  <key>com.apple.developer.healthkit</key><true/>
   <!-- Sign in with Apple: the capability is in the App Store profile. -->
   <key>com.apple.developer.applesignin</key>
   <array>

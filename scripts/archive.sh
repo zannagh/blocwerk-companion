@@ -31,4 +31,9 @@ if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q increased-memory-
   exit 1
 fi
 
+if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.developer.healthkit; then
+  echo "error: the HealthKit entitlement is missing from the archived app" >&2
+  exit 1
+fi
+
 echo "Archived to $archive"
