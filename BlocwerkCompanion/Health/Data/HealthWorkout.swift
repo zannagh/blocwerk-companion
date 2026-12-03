@@ -8,6 +8,8 @@ struct HealthWorkout: Hashable, Identifiable, Sendable {
     let end: Date
     /// The climber's own effort rating of it in Health, 1 to 10.
     var effort: Int? = nil
+    /// Reading the rating failed: whatever the instance holds stays.
+    var effortUnreadable = false
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
 }

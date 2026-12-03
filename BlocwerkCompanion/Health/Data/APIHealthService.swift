@@ -4,6 +4,8 @@ struct APIHealthService: HealthService {
     static let optInPath = "/api/v1/me/health"
 
     let client: APIClient
+    /// What this iPhone remembers belongs to one account of one instance.
+    let accountId: UUID
 
     static func timePath(_ id: UUID) -> String {
         "\(ActivityPaths.activity(id))/time"
@@ -13,7 +15,7 @@ struct APIHealthService: HealthService {
         "\(ActivityPaths.activities)/sync?since=\(since.formatted(.iso8601))"
     }
 
-    var partition: String { WallCaches.partition(for: client.baseURL) }
+    var partition: String { HealthMemory.partition(instance: client.baseURL, account: accountId) }
 
     func optIn() async throws -> HealthOptIn? {
         try await client.getOptional(Self.optInPath)

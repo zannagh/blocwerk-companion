@@ -6,6 +6,7 @@ struct HealthActivityCard: View {
     let reload: () async -> Void
 
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @Environment(\.healthSync) private var sync
     @State private var offer = HealthOffer.nothing
     @State private var isWorking = false
@@ -58,7 +59,7 @@ struct HealthActivityCard: View {
     }
 
     private var service: (any HealthService)? {
-        instances.client.map { APIHealthService(client: $0) }
+        APIHealthService.current(instances, auth)
     }
 
     private func refresh() async {

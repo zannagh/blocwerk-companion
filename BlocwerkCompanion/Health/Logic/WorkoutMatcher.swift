@@ -28,15 +28,15 @@ enum WorkoutMatcher {
     static func updates(
         activities: [HealthSyncActivity], workouts: [HealthWorkout], memory: HealthMemoryState, openSessionStart: Date?
     ) -> [(update: HealthTimeUpdate, span: WorkoutSpan)] {
-        let usable = workouts.filter { !memory.declined.contains($0.id) }
         return activities.compactMap { activity in
             guard !activity.durationIsManual, !activity.gymImport,
                   openSessionStart.map({ activity.lastEventAt < $0 }) ?? true
             else {
                 return nil
             }
-            let found = candidates(for: activity, in: usable)
-            guard found.count == 1, let span = found.first,
+            // Counted over all workouts: undoing one of two must not apply the other unasked.
+            let found = candidates(for: activity, in: workouts)
+            guard found.count == 1, let span = found.first, span.workoutIds.isDisjoint(with: memory.declined),
                   !isShared(span, besides: activity, among: activities),
                   changes(activity, to: span, memory: memory)
             else {
@@ -48,7 +48,16 @@ enum WorkoutMatcher {
 
     static func update(_ activity: HealthSyncActivity, _ span: WorkoutSpan) -> HealthTimeUpdate {
         HealthTimeUpdate(
-            activityId: activity.id, revision: activity.revision, start: span.start, end: span.end, effort: span.effort)
+            activityId: activity.id, revision: activity.revision, start: span.start, end: span.end,
+            effort: effort(for: activity, from: span))
+    }
+
+    /// Sending no rating removes a Health rating, so one that could not be read is sent as the instance has it.
+    private static func effort(for activity: HealthSyncActivity, from span: WorkoutSpan) -> Int? {
+        guard span.effortUnreadable else {
+            return span.effort
+        }
+        return activity.effortSource == "Health" ? activity.effort : nil
     }
 
     /// The activity's logged items, widened by an ended session's times.
@@ -75,7 +84,7 @@ enum WorkoutMatcher {
         guard sameTimes else {
             return true
         }
-        if activity.effortSource == "User" || activity.effort == span.effort {
+        if span.effortUnreadable || activity.effortSource == "User" || activity.effort == span.effort {
             return false
         }
         return activity.effort != nil || !span.workoutIds.isSubset(of: memory.sentEfforts)

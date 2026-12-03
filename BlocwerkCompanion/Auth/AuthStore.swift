@@ -23,6 +23,8 @@ final class AuthStore {
     @ObservationIgnored var automaticAppleSignIn = false
     @ObservationIgnored var automaticAttempts: Set<URL> = []
     @ObservationIgnored let session: URLSession
+    /// Forgotten whenever a key is, so the next person to sign in starts with Apple Health off.
+    @ObservationIgnored var healthMemory = HealthMemory()
     @ObservationIgnored var key: String?
     /// Debug screenshots: a fixed state, no Keychain, no network.
     @ObservationIgnored private var isStub = false
@@ -93,6 +95,7 @@ final class AuthStore {
         }
         try? credentials.delete(for: instance)
         WallCaches.clear(for: instance, discardingQueue: false)
+        healthMemory.forget(instance: instance)
         key = nil
         state = .signedOut
         notice = "This iPhone was signed out. Sign in again to continue."

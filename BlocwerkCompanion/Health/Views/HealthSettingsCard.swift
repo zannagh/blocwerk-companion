@@ -3,6 +3,7 @@ import SwiftUI
 /// Profile, App tab: the Apple Health switch. Nothing shows without Health or on an instance without the routes.
 struct HealthSettingsCard: View {
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @Environment(\.healthSync) private var sync
     @State private var status = HealthStatus.unavailable
     @State private var isWorking = false
@@ -13,9 +14,12 @@ struct HealthSettingsCard: View {
         Group {
             if status != .unavailable {
                 card
+            } else {
+                // An empty group never appears, so its task would never run.
+                Color.clear.frame(height: 0)
             }
         }
-        .task(id: instances.client?.baseURL) { await refresh() }
+        .task(id: service?.partition) { await refresh() }
         .confirmationDialog("Switch off Apple Health?", isPresented: $confirmsOff, titleVisibility: .visible) {
             Button("Switch off and delete", role: .destructive) { Task { await switchOff() } }
         } message: {
@@ -51,7 +55,7 @@ struct HealthSettingsCard: View {
     }
 
     private var service: (any HealthService)? {
-        instances.client.map { APIHealthService(client: $0) }
+        APIHealthService.current(instances, auth)
     }
 
     private func refresh() async {

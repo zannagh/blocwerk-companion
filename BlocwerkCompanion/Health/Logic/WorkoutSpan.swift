@@ -10,6 +10,7 @@ struct WorkoutSpan: Hashable, Identifiable, Sendable {
     var workoutIds: Set<UUID> { Set(workouts.map(\.id)) }
     /// The rating of the latest rated workout.
     var effort: Int? { workouts.reversed().compactMap(\.effort).first }
+    var effortUnreadable: Bool { workouts.contains(where: \.effortUnreadable) }
 
     /// What the instance accepts as one activity's times.
     var isPlausible: Bool {

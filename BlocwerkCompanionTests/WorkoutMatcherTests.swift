@@ -62,6 +62,24 @@ struct WorkoutMatcherTests {
         #expect(updates([HealthTestData.activity(from: 100, to: 40)], [workout], memory: memory).isEmpty)
     }
 
+    @Test func undoingOneOfTwoWorkouts_doesNotApplyTheOther() {
+        let activity = HealthTestData.activity(from: 300, to: 60)
+        let first = HealthTestData.workout(from: 300, to: 200)
+        let memory = HealthMemoryState(isOn: true, declined: [first.id])
+
+        #expect(updates([activity], [first, HealthTestData.workout(from: 150, to: 60)], memory: memory).isEmpty)
+    }
+
+    @Test func anUnreadableRating_leavesTheStoredOne() {
+        var workout = HealthTestData.workout(from: 100, to: 40)
+        workout.effortUnreadable = true
+        let stored = HealthTestData.activity(from: 100, to: 40, source: "Health", effort: 5, effortSource: "Health")
+        let moved = HealthTestData.activity(from: 90, to: 50, source: "Health", effort: 5, effortSource: "Health")
+
+        #expect(updates([stored], [workout]).isEmpty)
+        #expect(updates([moved], [workout]).map(\.effort) == [5])
+    }
+
     @Test func whatIsAlreadyStored_isNotSentAgain() {
         let workout = HealthTestData.workout(from: 100, to: 40, effort: 5)
         let stored = HealthTestData.activity(from: 100, to: 40, source: "Health", effort: 5, effortSource: "Health")
