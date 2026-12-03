@@ -12,8 +12,8 @@ extension EnvironmentValues {
     /// Opens a wall, or a boulder on it, on the Walls tab. Nil where there are no tabs.
     @Entry var openOnWalls: ((WallRequest) -> Void)?
 
-    /// Ends the live session and asks how it was; answers why that did not work. Nil where there are no tabs.
-    @Entry var endSession: (() async -> String?)?
+    /// Ends the live session with this id and asks how it was. Nil where there are no tabs.
+    @Entry var endSession: ((UUID) async -> SessionEndResult)?
 }
 
 /// Which tab asked to go back to its first page: tapping the bar item of the tab already shown. Each tab watches its own

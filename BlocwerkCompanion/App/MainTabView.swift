@@ -44,9 +44,8 @@ struct MainTabView: View {
             choose(.tab(.walls))
         }
         .environment(\.openSession) { Task { await openSession() } }
-        .environment(\.endSession) {
-            await bar.finish(with: SessionServices.service(for: instances))
-            return bar.endError
+        .environment(\.endSession) { id in
+            await bar.finish(shown: id, with: SessionServices.service(for: instances), refresh: refresh)
         }
         .environment(\.openOnWalls) { request in
             opened = nil
@@ -63,7 +62,7 @@ struct MainTabView: View {
                 selection = .walls
             }
         }
-        .task(id: RefreshKey(instance: instances.active, signedIn: auth.state.isSignedIn, tab: selection, phase: scenePhase)) {
+        .task(id: RefreshKey(instance: instances.active, signedIn: auth.state.isSignedIn, account: accountId, tab: selection, phase: scenePhase)) {
             await keepFresh()
         }
         .onChange(of: instances.active) { bar.reset() }
@@ -74,7 +73,7 @@ struct MainTabView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
-            Task { await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn) }
+            Task { await refresh() }
         }
     }
 
@@ -106,19 +105,30 @@ struct MainTabView: View {
     /// A session just started, or one another screen knows of: read first, so the page has it.
     private func openSession() async {
         if bar.session == nil {
-            await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+            await refresh()
         }
         if bar.session != nil {
             choose(.tab(.session))
         }
     }
 
+    private func refresh() async {
+        await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn, accountId: accountId)
+    }
+
+    private var accountId: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
+    }
+
     /// Reads now, and while a session is live on screen every minute, so one ended elsewhere goes away.
     private func keepFresh() async {
-        await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+        await refresh()
         while scenePhase == .active, (try? await Task.sleep(for: .seconds(60))) != nil {
             if bar.session != nil {
-                await bar.refresh(instances: instances, signedIn: auth.state.isSignedIn)
+                await refresh()
             }
         }
     }
@@ -127,6 +137,7 @@ struct MainTabView: View {
     private struct RefreshKey: Hashable {
         let instance: URL?
         let signedIn: Bool
+        let account: UUID?
         let tab: AppTab
         let phase: ScenePhase
     }

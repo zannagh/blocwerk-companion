@@ -38,7 +38,7 @@ final class TabBarState {
     }
 
     /// Asks the active instance; signed out, there is nothing to show.
-    func refresh(instances: InstanceStore, signedIn: Bool) async {
+    func refresh(instances: InstanceStore, signedIn: Bool, accountId: UUID? = nil) async {
         if let samples = DebugLaunch.tabSamples {
             homeWallId = samples.contains("home") ? DebugLaunch.sampleWallId : nil
             session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
@@ -49,7 +49,7 @@ final class TabBarState {
             reset()
             return
         }
-        restore(from: SessionStore(partition: WallCaches.partition(for: client.baseURL)))
+        restore(from: SessionStore(partition: WallCaches.partition(for: client.baseURL), accountId: accountId))
         let seen = changes
         async let profile = try? await APIProfileService(client: client).profile()
         async let live: ClimbingSession?? = try? await APIActivityService(client: client).activeSession()
@@ -74,9 +74,12 @@ final class TabBarState {
 
     /// Shows the session kept from an earlier run, until the instance answers.
     func restore(from store: SessionStore) {
-        guard self.store?.key != store.key else {
+        // The account not known for a moment: what is shown stays.
+        guard self.store?.key != store.key || (store.accountId != nil && self.store?.accountId != store.accountId) else {
             return
         }
+        // Reads begun for the instance or account before do not count.
+        changes += 1
         self.store = nil
         session = store.load()
         self.store = store
