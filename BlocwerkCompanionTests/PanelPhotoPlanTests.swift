@@ -91,13 +91,16 @@ struct PanelPhotoPlanTests {
         #expect(PanelGuesser.guess(plan: all, distances: missing)?.reason == .order)
     }
 
-    @Test func theGuessNeverReplacesAPhotoAndEndsWhenAllPanelsHaveOne() {
+    @Test func aRepeatedPanelIsNotPreselectedAndTheGuessEndsWhenAllHaveOne() {
         let distances: [PanelCell: Double] = [.centre: 0.1, Support.right: 0.5, Support.far: 0.9]
         let one = plan(three) { $0.answers = [Support.answer(.centre, sha: "a")] }
-        #expect(PanelGuesser.guess(plan: one, distances: distances) == PanelGuess(cell: Support.right, reason: .order))
+        // A second photo of the centre: named, but the reader must choose.
+        let again = PanelGuesser.guess(plan: one, distances: distances)
+        #expect(again == PanelGuess(cell: .centre, reason: .repeated) && again?.preselected == nil)
+        #expect(PanelGuesser.guess(plan: one, distances: [:]) == PanelGuess(cell: Support.right, reason: .order))
         let full = plan(three) { draft in
             draft.answers = [(PanelCell.centre, "a"), (Support.right, "b"), (Support.far, "c")].map { Support.answer($0, sha: $1) }
         }
-        #expect(PanelGuesser.guess(plan: full, distances: distances) == nil)
+        #expect(PanelGuesser.guess(plan: full, distances: [:]) == nil)
     }
 }

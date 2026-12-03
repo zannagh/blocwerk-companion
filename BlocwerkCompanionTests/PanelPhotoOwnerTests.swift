@@ -1,0 +1,65 @@
+import Foundation
+import Testing
+@testable import Blocwerk
+
+@MainActor
+struct PanelPhotoOwnerTests {
+    private typealias Support = PanelPhotoSupport
+    private let source = PanelWallSource(document: Support.wall([(0, 0, "a"), (1, 0, "b")]))
+
+    private func model(_ reader: PanelPhotoOwner) async -> PanelPhotosModel {
+        let model = PanelPhotosModel(wallId: Support.wallId)
+        await model.load(source, reader: reader)
+        return model
+    }
+
+    @Test func theKeyTellsReadersApartWithoutBeingStored() {
+        let first = PanelPhotoOwner(accountId: nil, key: "bwk_one")
+        #expect(first.keyTag.count == 16 && !first.keyTag.contains("one"))
+        #expect(first.access(for: PanelPhotoOwner(accountId: nil, key: "bwk_one")) == .mine)
+        #expect(first.access(for: PanelPhotoOwner(accountId: nil, key: "bwk_two")) == .unknown)
+        #expect(first.access(for: PanelPhotoOwner(accountId: UUID(), key: "bwk_two")) == .someoneElses)
+    }
+
+    @Test func theSameAccountKeepsItsPhotosAfterANewSignIn() {
+        let account = UUID()
+        let before = PanelPhotoOwner(accountId: account, keyTag: "a")
+        #expect(before.access(for: PanelPhotoOwner(accountId: account, keyTag: "b")) == .mine)
+        // Offline the new key alone does not say who it is.
+        #expect(before.access(for: PanelPhotoOwner(accountId: nil, keyTag: "b")) == .unknown)
+    }
+
+    @Test func offlineNobodyElseSeesOrDeletesThePhotos() async {
+        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        let mine = PanelPhotoOwner(accountId: nil, keyTag: "a")
+        await model(mine).add(Support.jpeg())
+        let stranger = PanelPhotoOwner(accountId: nil, keyTag: "b")
+        let other = await model(stranger)
+        await other.add(Support.jpeg())
+        other.deleteAll(reader: stranger)
+        #expect(other.access == .unknown && other.draft.isEmpty)
+        // Once the instance has named the other account, it may make room.
+        let named = PanelPhotoOwner(accountId: UUID(), keyTag: "b")
+        let known = await model(named)
+        #expect(known.access == .someoneElses && known.draft.isEmpty)
+        #expect(await model(mine).draft.photoCount == 1)
+        known.deleteAll(reader: named)
+        #expect(await model(mine).draft.isEmpty)
+    }
+
+    @Test func anotherReaderCannotSendThePhotos() async {
+        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        let model = await model(Support.reader)
+        model.matcher = FixedPanelMatcher()
+        model.readyDelay = .zero
+        await model.add(Support.jpeg())
+        await model.askNext(source)
+        model.confirm()
+        let stub = StubPanelUpdateService(cells: [.centre, Support.right])
+        await model.send(source, reader: PanelPhotoOwner(accountId: UUID(), keyTag: "b")) { _, store, _ in
+            PanelUpdateSender(service: stub, store: store)
+        }
+        #expect(model.failure == "These photos belong to another account.")
+        #expect(await stub.uploads.isEmpty)
+    }
+}

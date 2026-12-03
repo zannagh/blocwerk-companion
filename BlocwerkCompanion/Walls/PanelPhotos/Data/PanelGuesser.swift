@@ -8,11 +8,10 @@ enum PanelGuesser {
     /// `distances`: how different the new photo is from each panel's old photo. Only a full set is used: a missing
     /// old photo could be the right one.
     static func guess(plan: PanelPhotoPlan, distances: [PanelCell: Double]) -> PanelGuess? {
-        let open = plan.open
-        if let similar = mostSimilar(plan: plan, distances: distances), open.contains(similar) {
-            return PanelGuess(cell: similar, reason: .looks)
+        if let similar = mostSimilar(plan: plan, distances: distances) {
+            return PanelGuess(cell: similar, reason: plan.draft.answer(for: similar) == nil ? .looks : .repeated)
         }
-        return open.first.map { PanelGuess(cell: $0, reason: .order) }
+        return plan.open.first.map { PanelGuess(cell: $0, reason: .order) }
     }
 
     private static func mostSimilar(plan: PanelPhotoPlan, distances: [PanelCell: Double]) -> PanelCell? {

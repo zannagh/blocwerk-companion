@@ -30,7 +30,7 @@ struct UnsentWritesConfirmation: ViewModifier {
                 }
                 Button("Cancel", role: .cancel) { instance = nil }
             } message: {
-                Text("Your ascents, marks, comments or panel photos made on this iPhone that were not sent yet will be lost.")
+                Text("Ascents, marks and comments that were not sent yet, and all panel photos kept on this iPhone, will be lost.")
             }
     }
 
