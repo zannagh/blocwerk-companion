@@ -75,4 +75,12 @@ struct PanelQuestionTests {
         await model.askNext(source) { model.stopAsking() }
         #expect(model.asked == nil && model.guess == nil && model.selected == nil)
     }
+
+    @Test func theQuestionClosesWhenSomebodyElseSignsIn() async {
+        defer { clean() }
+        let model = await model(FixedPanelMatcher())
+        await model.askNext(source)
+        await model.load(source, reader: PanelPhotoOwner(accountId: UUID(), keyTag: "b"))
+        #expect(model.asked == nil && model.draft.isEmpty && model.access == .someoneElses)
+    }
 }
