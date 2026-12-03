@@ -6,6 +6,7 @@ extension AppTab {
     @ViewBuilder
     var screen: some View {
         switch self {
+        case .session: SessionTab()
         case .walls: WallsTab()
         case .activity: ActivityTab()
         case .tools: ToolsView()

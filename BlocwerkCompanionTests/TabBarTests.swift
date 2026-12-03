@@ -16,12 +16,12 @@ struct TabBarTests {
         #expect(bar.items == [.tab(.walls), .tab(.activity), .tab(.tools), .tab(.profile)])
     }
 
-    @Test func sessionTakesActivitysSlotAsOnTheWeb() {
+    @Test func sessionTakesTheFirstTabsPlace() {
         let bar = TabBarState()
         bar.apply(home: home, session: session(on: live))
-        #expect(bar.items == [.tab(.walls), .home(wallId: home), .session(wallId: live), .tab(.tools), .tab(.profile)])
-        #expect(bar.items.map(\.title) == ["Walls", "Home", "Session", "Tools", "Profile"])
-        #expect(bar.sessionWallId == live)
+        #expect(bar.items == [.tab(.session), .home(wallId: home), .tab(.activity), .tab(.tools), .tab(.profile)])
+        #expect(bar.items.map(\.title) == ["Session", "Home", "Activity", "Tools", "Profile"])
+        #expect(bar.session?.wallId == live)
     }
 
     @Test func aSessionThatEndsAndAHomeWallThatIsClearedLeaveTheBar() {
@@ -36,7 +36,7 @@ struct TabBarTests {
         bar.apply(home: home, session: session(on: live))
         bar.apply(home: UUID??.none, session: ClimbingSession??.none)
         #expect(bar.homeWallId == home)
-        #expect(bar.sessionWallId == live)
+        #expect(bar.session?.wallId == live)
     }
 
     @Test func resettingForAnotherAccountDropsBoth() {
@@ -47,10 +47,10 @@ struct TabBarTests {
     }
 
     @Test func onlyTheSessionItemIsLive() {
-        #expect(BarItem.session(wallId: live).isLive)
+        #expect(BarItem.tab(.session).isLive)
         #expect(!BarItem.home(wallId: home).isLive)
         #expect(!BarItem.tab(.walls).isLive)
-        #expect(Set([BarItem.tab(.walls), .home(wallId: home), .session(wallId: live)].map(\.id)).count == 3)
+        #expect(Set([BarItem.tab(.walls), .home(wallId: home), .tab(.session)].map(\.id)).count == 3)
     }
 
     @Test func aWallRequestOpensTheOverviewOrAPage() {

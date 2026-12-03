@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// The live session: how long and where, today's project, what was logged, and ending it.
+struct SessionPage: View {
+    let session: ClimbingSession
+    let service: (any ActivityService)?
+
+    @Environment(TabBarState.self) private var bar
+    @Environment(\.goToWalls) private var goToWalls
+    @State private var toast: String?
+    @State private var confirmsEnd = false
+
+    var body: some View {
+        BWPage {
+            BWPageTitle(title: "Session") {
+                if let goToWalls {
+                    Button("All walls", action: goToWalls)
+                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                }
+            }
+            SessionTimeCard(session: session)
+            SessionClosingNotice(closesAt: session.closesAt) { await bar.keep(with: service) }
+            if session.project != .unsupported {
+                SessionProjectCard(session: session, toast: $toast) { await bar.setProject(nil, with: service) }
+            }
+            if let notice = bar.sessionNotice {
+                BWNotice(text: notice, kind: .danger)
+            }
+            SessionLogCard(service: service)
+            if let error = bar.endError {
+                BWNotice(text: error, kind: .danger)
+            }
+            Button(bar.isEnding ? "Ending..." : "End session") { confirmsEnd = true }
+                .buttonStyle(BWDangerButtonStyle(fullWidth: true))
+                .disabled(bar.isEnding)
+                .confirmationDialog("End this session?", isPresented: $confirmsEnd, titleVisibility: .visible) {
+                    Button("End session", role: .destructive) {
+                        Task { await bar.finish(with: service) }
+                    }
+                }
+        }
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
+        .bwToast($toast)
+    }
+}

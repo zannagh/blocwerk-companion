@@ -15,7 +15,7 @@ struct BWTabBarItem: View {
                 Text(item.title)
                     .bwFont(.tabLabel)
             }
-            .foregroundStyle(isSelected || item.isLive ? Color.bwAccent : .bwTextSecondary)
+            .foregroundStyle(tint)
             .frame(maxWidth: .infinity, minHeight: 58)
             .overlay(alignment: .top) {
                 Capsule()
@@ -28,14 +28,20 @@ struct BWTabBarItem: View {
         }
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isSelected)
+        .accessibilityLabel(item.isLive ? "Session, active" : item.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// The live session's item is a filled red dot, as on the web; the others are outlined symbols.
+    private var tint: Color {
+        item.isLive ? .bwLabelSend : isSelected ? .bwAccent : .bwTextSecondary
+    }
+
+    /// The live session's item is a green dot that breathes, still with reduced motion; the others are outlined symbols.
     @ViewBuilder
     private var symbol: some View {
         if item.isLive {
-            Image(systemName: item.symbol).font(.system(size: 14))
+            Image(systemName: item.symbol).font(.system(size: 16))
+                .symbolEffect(.breathe, options: .repeat(.continuous), isActive: !reduceMotion)
         } else {
             Image(systemName: item.symbol)
                 .environment(\.symbolVariants, .none)

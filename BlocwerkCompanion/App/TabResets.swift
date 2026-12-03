@@ -5,9 +5,15 @@ extension EnvironmentValues {
     /// Opens My Walls (the brand in the top bar); nil where the bar is not part of the tabs.
     @Entry var goToWalls: (() -> Void)?
 
-    /// Opens a wall's boulder list on the Walls tab as the live session's (the Session item), from anywhere: Activity's
-    /// "Go to session" and the end of "Start session". Nil where there are no tabs.
-    @Entry var openSession: ((UUID) -> Void)?
+    /// Opens the session page, from anywhere: Activity's "Go to session" and the end of "Start session". Nil where there
+    /// are no tabs.
+    @Entry var openSession: (() -> Void)?
+
+    /// Opens a wall, or a boulder on it, on the Walls tab. Nil where there are no tabs.
+    @Entry var openOnWalls: ((WallRequest) -> Void)?
+
+    /// Ends the live session with this id and asks how it was. Nil where there are no tabs.
+    @Entry var endSession: ((UUID) async -> SessionEndResult)?
 }
 
 /// Which tab asked to go back to its first page: tapping the bar item of the tab already shown. Each tab watches its own

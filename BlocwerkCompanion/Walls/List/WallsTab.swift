@@ -60,7 +60,7 @@ struct WallsTab: View {
             }
         }
         .onChange(of: auth.state.isSignedIn) { path = [] }
-        // The bottom bar's Home and Session items open a wall here.
+        // The bottom bar's Home item and the session page open a wall here.
         .onChange(of: navigator.request) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
         .onAppear { openRequestedWall() }
@@ -76,16 +76,9 @@ struct WallsTab: View {
 
     /// The mark queue of the source's instance; a write it applied reloads its wall.
     private func markQueue(for source: any WallDataSource) -> MarkQueue {
-        let queue = MarkQueues.queue(for: source.cacheIdentity) { writer(for: source) }
+        let queue = MarkQueues.queue(for: source)
         queue.onApplied = { [live] mark in live.received(.resync, for: mark.wallId) }
         return queue
-    }
-
-    private func writer(for source: any WallDataSource) -> any MarkWriter {
-        guard let http = source as? HTTPWallDataSource else {
-            return UnsentMarkWriter()
-        }
-        return HTTPMarkWriter(client: http.client)
     }
 
     /// The reader's own rows since the last time, each time the app comes to the foreground.
@@ -110,7 +103,7 @@ struct WallsTab: View {
     /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).
     private func openRequestedWall() {
         if let request = navigator.request {
-            path = [request.route]
+            path = request.routes
             navigator.request = nil
         }
     }
