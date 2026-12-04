@@ -1,0 +1,26 @@
+import Foundation
+
+/// Writing workouts to Apple Health. Only ever changes what this app wrote.
+protocol HealthWorkoutStore: Sendable {
+    var isAvailable: Bool { get }
+    /// Whether workouts may be written. Without it the app's own workouts may be unreadable too.
+    var maySave: Bool { get }
+    var maySaveEffort: Bool { get }
+
+    /// Shows Apple's sheet the first time.
+    func requestSaveAccess() async throws
+    /// Whether Health shows any workout of another source, however old: the only proof that reading is allowed.
+    func showsOtherWorkouts() async throws -> Bool
+    /// Other sources' workouts of every kind touching `interval`.
+    func otherWorkouts(in interval: DateInterval) async throws -> [DateInterval]
+    /// This app's workouts touching `interval`; nil is all of them.
+    func ownWorkouts(in interval: DateInterval?) async throws -> [HealthOwnWorkout]
+    /// Adds a workout. Whether it replaces an earlier version is not relied on.
+    func save(_ draft: HealthWorkoutDraft) async throws
+    /// Sets, replaces or (nil) removes this app's rating of its own workout.
+    func setEffort(_ effort: Int?, of workout: HealthOwnWorkout) async throws
+    /// Deletes one workout and leaves its rating to the version that replaced it.
+    func delete(_ workout: HealthOwnWorkout) async throws
+    /// Deletes every version of a workout and its ratings.
+    func deleteAll(_ sync: HealthSyncID) async throws
+}
