@@ -1,7 +1,17 @@
-import Foundation
+import SwiftUI
 
 /// Debug launch arguments for the panel photos page.
 extension DebugLaunch {
+    /// `-bwPanelScroll 0.4`: the page opens scrolled this far down (0 to 1).
+    static var panelScrollAnchor: UnitPoint? {
+        #if DEBUG
+        let part = UserDefaults.standard.double(forKey: "bwPanelScroll")
+        return part > 0 ? UnitPoint(x: 0.5, y: part) : nil
+        #else
+        nil
+        #endif
+    }
+
     /// `-bwPanelSample question|list|clear`: starts the fixtures' wall with its own panel photos as new ones, one
     /// waiting for its question or all but the last answered. True when the question should open.
     @MainActor

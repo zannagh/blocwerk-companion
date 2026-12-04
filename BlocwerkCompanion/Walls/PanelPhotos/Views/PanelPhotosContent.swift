@@ -27,6 +27,7 @@ struct PanelPhotosContent: View {
                 BWLoadingText()
             }
         }
+        .defaultScrollAnchor(DebugLaunch.panelScrollAnchor)
         .bwTopBar()
         .task(id: auth.panelPhotoOwner) { await load() }
         .onChange(of: model.asked) { askedAgain() }
