@@ -22,6 +22,7 @@ struct VisionPanelImageMatcher: PanelImageMatching {
         let print = try await request.perform(on: try image(new, size))
         var found: [PanelCell: Double] = [:]
         for (cell, source) in old {
+            try Task.checkCancellation()
             found[cell] = try print.distance(to: try await request.perform(on: try image(source, size)))
         }
         return found
