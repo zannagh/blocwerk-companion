@@ -13,6 +13,8 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
     var since: Date?
     var list: [HealthSyncActivity] = []
     var openStart: Date?
+    /// Runs while the list is read, as if the climber did something during a run.
+    var whileListing: (@Sendable () -> Void)?
     var result = HealthSendResult.saved
     private(set) var sent: [HealthTimeUpdate] = []
     private(set) var cleared: [UUID] = []
@@ -35,6 +37,7 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
         if fails {
             throw APIError.status(503)
         }
+        whileListing?()
         return list.filter { $0.startedAt >= since }
     }
 

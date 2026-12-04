@@ -40,7 +40,7 @@ struct HealthSettingsCard: View {
                 }))
                 .tint(.bwAccent)
                 .disabled(isWorking)
-            Text("A climbing workout from your Watch sets the length of the matching activity; you can undo it there. Blocwerk reads climbing workouts and their effort on this iPhone and sends your instance only their start, end and effort.")
+            Text("A climbing workout from your Watch sets the length of the matching activity; you can undo it there. For this, Blocwerk reads climbing workouts and their effort on this iPhone and sends your instance only their start, end and effort.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if status == .on {

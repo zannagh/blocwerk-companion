@@ -14,9 +14,13 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     var failsSaving = false
     var failsEffort = false
     var failsDeleting = false
+    /// Only deleting this workout fails.
+    var failsDeletingSync: HealthSyncID?
     var readingRefused = false
     var others: [DateInterval] = []
     var own: [HealthOwnWorkout] = []
+    /// Ratings whose workout the climber deleted in Health: they are left behind.
+    var leftRatings: Set<HealthSyncID> = []
     private(set) var saves: [HealthWorkoutDraft] = []
     private(set) var efforts: [Int?] = []
     private(set) var accessRequests = 0
@@ -67,7 +71,16 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     }
 
     func deleteAll(_ sync: HealthSyncID) async throws {
-        try check(isLocked || failsDeleting)
+        try check(isLocked || failsDeleting || failsDeletingSync == sync)
+        own.removeAll { $0.sync == sync }
+        leftRatings.remove(sync)
+    }
+
+    /// The climber deletes a workout in Health; its rating stays.
+    func climberDeletes(_ sync: HealthSyncID) {
+        if own.contains(where: { $0.sync == sync && $0.effort != nil }) {
+            leftRatings.insert(sync)
+        }
         own.removeAll { $0.sync == sync }
     }
 

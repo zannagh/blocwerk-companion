@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 
 /// The settings: the switch, "no other workouts" and removing everything.
 extension HealthSaver {
@@ -16,13 +17,22 @@ extension HealthSaver {
         return try await seesOverlaps(state) ? .on : .seesNoOthers
     }
 
-    /// Shows Apple's sheet; sessions from today on are written.
+    /// Shows Apple's sheet; sessions from today on are written. Already on, the first day stays: the switch may have
+    /// shown off only because the status could not be read.
     func switchOn(_ service: any HealthService, calendar: Calendar = .current) async throws {
         try await store.requestSaveAccess()
-        try memory.update(service.partition) {
-            $0.isOn = true
-            $0.since = calendar.startOfDay(for: now())
+        let today = calendar.startOfDay(for: now())
+        try memory.update(service.partition) { state in
+            if !state.isOn || state.since == nil {
+                state.since = today
+            }
+            state.isOn = true
         }
+    }
+
+    /// Notes a session this iPhone ended, so it is the one that saves it.
+    nonisolated func noteEnded(_ session: HealthEndedSession, _ service: any HealthService) throws {
+        try memory.update(service.partition) { $0.note(session, now: now()) }
     }
 
     /// What was written stays in Health.
@@ -41,6 +51,10 @@ extension HealthSaver {
     }
 
     private func remove(_ service: any HealthService) async throws -> Int {
+        // Without it, this app's own workouts may not be readable: "0 removed" would not be true.
+        guard store.maySave else {
+            throw HKError(.errorAuthorizationDenied)
+        }
         let own = try await store.ownWorkouts(in: nil)
         try memory.update(service.partition) { state in
             for workout in own where workout.sync.instance == service.instanceKey {

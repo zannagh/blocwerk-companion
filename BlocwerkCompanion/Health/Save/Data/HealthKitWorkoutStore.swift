@@ -5,8 +5,6 @@ import HealthKit
 /// own objects only.
 struct HealthKitWorkoutStore: HealthWorkoutStore {
     private static let effortType = HKQuantityType(.workoutEffortScore)
-    /// On a rating: the workout it was related to.
-    private static let ratedKey = "BlocwerkWorkout"
 
     private let store = HKHealthStore()
 
@@ -31,20 +29,19 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
 
     func ownWorkouts(in interval: DateInterval?) async throws -> [HealthOwnWorkout] {
         let during = interval.map { HKQuery.predicateForSamples(withStart: $0.start, end: $0.end, options: []) }
-        let workouts = try await ownWorkoutObjects(during)
-        guard !workouts.isEmpty else {
-            return []
-        }
-        let efforts = try await ownEfforts(during)
-        return workouts.compactMap { workout in
+        var found: [HealthOwnWorkout] = []
+        for workout in try await ownWorkoutObjects(during) {
             guard let sync = Self.syncText(workout).flatMap(HealthSyncID.init) else {
-                return nil
+                continue
             }
-            let rating = efforts.last { $0.metadata?[Self.ratedKey] as? String == workout.uuid.uuidString }
-            return HealthOwnWorkout(
+            // Only a rating related to the workout counts: one the climber deleted, or never related, is none.
+            let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
+            let rating = try await ownEfforts(related).last
+            found.append(HealthOwnWorkout(
                 id: workout.uuid, sync: sync, version: Self.version(workout), start: workout.startDate, end: workout.endDate,
-                effort: rating.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) })
+                effort: rating.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) }))
         }
+        return found
     }
 
     func save(_ draft: HealthWorkoutDraft) async throws {
@@ -55,6 +52,7 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
             try await builder.beginCollection(at: draft.start)
             try await builder.addMetadata([
                 HKMetadataKeySyncIdentifier: draft.sync.text, HKMetadataKeySyncVersion: draft.version,
+                HKMetadataKeyIndoorWorkout: true, HKMetadataKeyTimeZone: draft.timeZone,
             ])
             try await builder.endCollection(at: draft.end)
         } catch {
@@ -138,13 +136,12 @@ private extension HealthKitWorkoutStore {
         let sample = HKQuantitySample(
             type: Self.effortType, quantity: HKQuantity(unit: .appleEffortScore(), doubleValue: Double(effort)),
             start: workout.start, end: workout.end,
-            metadata: [
-                HKMetadataKeySyncIdentifier: Self.effortText(workout.sync), HKMetadataKeySyncVersion: version,
-                Self.ratedKey: workout.id.uuidString,
-            ])
+            metadata: [HKMetadataKeySyncIdentifier: Self.effortText(workout.sync), HKMetadataKeySyncVersion: version])
         try await store.save(sample)
         do {
-            try await store.relateWorkoutEffortSample(sample, with: object, activity: nil)
+            guard try await store.relateWorkoutEffortSample(sample, with: object, activity: nil) else {
+                throw HKError(.errorNoData)
+            }
         } catch {
             try? await store.delete(sample)
             throw error

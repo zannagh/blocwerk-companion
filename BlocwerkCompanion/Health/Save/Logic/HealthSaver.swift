@@ -40,6 +40,8 @@ actor HealthSaver {
         return try await task.value
     }
 
+    /// Every step runs even when an earlier one failed, except writing: a record that could not be noted as deleted
+    /// would otherwise be written again.
     private func sync(_ service: any HealthService) async throws -> Date? {
         let state = try memory.read(service.partition)
         guard store.isAvailable, store.maySave, state.isOn, let since = state.since else {
@@ -47,16 +49,22 @@ actor HealthSaver {
         }
         var run = try await HealthSaveRun.load(service, store, since: since, state: state, now: now())
         var failure: (any Error)?
-        let steps = [tidy, forgetDeleted, removeGone, removeUnfit, write]
-        for step in steps {
+        for step in [tidy, forgetDeleted, removeGone, removeUnfit] {
             do {
                 try await step(&run)
             } catch {
                 failure = failure ?? error
             }
         }
+        if failure == nil {
+            do {
+                try await write(&run)
+            } catch {
+                failure = error
+            }
+        }
         if let failure {
-            throw failure
+            throw HealthSaveFailure(cause: failure, next: run.nextLook)
         }
         return run.nextLook
     }

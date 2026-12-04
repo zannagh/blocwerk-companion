@@ -23,8 +23,13 @@ extension ActivityViewModel {
     }
 
     func endSession() async {
+        let live = content?.session
         do {
             try await service.endSession()
+            if let live {
+                NotificationCenter.default.post(
+                    name: .climbingSessionEnded, object: HealthEndedSession(start: live.startedAt, end: .now))
+            }
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             await load()
         } catch {

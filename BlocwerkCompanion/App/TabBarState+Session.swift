@@ -24,6 +24,8 @@ extension TabBarState {
             if let done, done.canBeRated {
                 finished = done
             }
+            let ended = HealthEndedSession(start: live.startedAt, end: done?.session.endedAt ?? .now, activity: done?.activity?.id)
+            NotificationCenter.default.post(name: .climbingSessionEnded, object: ended)
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
         } catch is CancellationError {
             return
