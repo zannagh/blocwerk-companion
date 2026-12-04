@@ -30,7 +30,7 @@ final class PanelPhotosModel {
     /// How long a new question ignores taps meant for the one before.
     @ObservationIgnored var readyDelay = Duration.milliseconds(700)
     /// How long the question waits for the picture match.
-    @ObservationIgnored var matchLimit = Duration.seconds(4)
+    @ObservationIgnored var matchLimit = Duration.seconds(8)
     /// The earlier answer of a photo the reader asked to change.
     @ObservationIgnored private var earlier: [String: PanelCell] = [:]
     /// Counts the questions, so a late result never reaches another one.
@@ -168,43 +168,6 @@ final class PanelPhotosModel {
         if selected == nil {
             selected = found?.preselected
         }
-    }
-
-    /// How different the photo is from each old photo; nothing when that takes too long (a slow connection).
-    private func distances(
-        _ photo: String, plan: PanelPhotoPlan, source: (any WallDataSource)?
-    ) async -> [PanelCell: Double] {
-        guard let source, let store, plan.livePlaces.count > 1 else {
-            return [:]
-        }
-        let (results, result) = AsyncStream.makeStream(of: [PanelCell: Double].self)
-        let compare = Task {
-            let references = await references(plan, source: source)
-            result.yield(await matcher.distances(from: store.url(photo), to: references))
-        }
-        let limit = Task {
-            try? await Task.sleep(for: matchLimit)
-            result.yield([:])
-        }
-        defer {
-            compare.cancel()
-            limit.cancel()
-        }
-        var first = results.makeAsyncIterator()
-        return await first.next() ?? [:]
-    }
-
-    private func references(_ plan: PanelPhotoPlan, source: any WallDataSource) async -> [PanelCell: Data] {
-        var found: [PanelCell: Data] = [:]
-        for place in plan.livePlaces {
-            guard let sha = place.sha, let image = await WallImageCache.shared.image(
-                wallId: wallId, sha: sha, widths: WallPhotoWidths.card, source: source)
-            else {
-                continue
-            }
-            found[place.cell] = image.image.jpegData(compressionQuality: 0.9)
-        }
-        return found
     }
 
     func stopAsking() {

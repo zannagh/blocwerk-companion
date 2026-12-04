@@ -6,10 +6,36 @@ struct PanelPhotoRow: View {
     let place: PanelPlace
     let ask: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var asksToDelete = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: BWSpace.xl) {
+        rowLayout {
+            pictures
+            VStack(alignment: .leading, spacing: BWSpace.xs) {
+                Text(place.cell.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
+                Text(status).bwFont(.small).foregroundStyle(statusColor)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            menu
+        }
+        .confirmationDialog(
+            "Delete the new photo of the \(place.cell.nameInSentence)?", isPresented: $asksToDelete, titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) { model.removePhoto(place.cell) }
+        }
+    }
+
+    /// Large text goes below the pictures, where it has the whole width.
+    private var rowLayout: AnyLayout {
+        typeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: BWSpace.xl))
+    }
+
+    private var pictures: some View {
+        HStack(spacing: BWSpace.xl) {
             picture("Old") { PanelReferenceImage(wallId: model.wallId, place: place) }
             picture("New") {
                 if let answer {
@@ -19,17 +45,6 @@ struct PanelPhotoRow: View {
                         .strokeBorder(.bwBorder, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
             }
-            VStack(alignment: .leading, spacing: BWSpace.xs) {
-                Text(place.cell.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
-                Text(status).bwFont(.small).foregroundStyle(statusColor)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            menu
-        }
-        .confirmationDialog(
-            "Delete the new photo of the \(place.cell.nameInSentence)?", isPresented: $asksToDelete, titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) { model.removePhoto(place.cell) }
         }
     }
 
