@@ -75,7 +75,7 @@ struct PanelUpdateSenderTests {
         var (draft, sender) = try prepared(stub)
         draft.runId = id
         let unsent = draft
-        await #expect(throws: PanelUpdateError.otherUpdate) {
+        await #expect(throws: PanelUpdateError.alreadyUsed) {
             try await sender.send(unsent, progress: { _ in }, changed: { _ in })
         }
         #expect(await stub.started == nil)
@@ -97,7 +97,7 @@ struct PanelUpdateSenderTests {
         let other = [picks[0], PanelChoice(col: 1, row: 0, photoId: UUID())]
         let differs = StubPanelUpdateService(cells: cells, run: run(3, id: id, photos: photos, picks: other))
         let sent = own
-        await #expect(throws: PanelUpdateError.otherUpdate) {
+        await #expect(throws: PanelUpdateError.alreadyUsed) {
             try await PanelUpdateSender(service: differs, store: Support.store())
                 .send(sent, progress: { _ in }, changed: { _ in })
         }

@@ -8,4 +8,9 @@ extension AuthStore {
         }
         return nil
     }
+
+    /// Whose panel photos this iPhone may show; also known offline, by the key.
+    var panelPhotoOwner: PanelPhotoOwner {
+        PanelPhotoOwner(accountId: readerId, key: key)
+    }
 }

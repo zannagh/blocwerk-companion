@@ -75,6 +75,17 @@ struct PanelPhotosSendTests {
         #expect(!model.isSending && model.draft.sentAt != nil)
     }
 
+    @Test func anAnswerTheWallHasOvertakenIsNotSent() async {
+        defer { clean() }
+        let model = await prepared()
+        let changed = PanelWallSource(document: Support.wall([(0, 0, "z"), (1, 0, "b")]))
+        await model.send(changed, reader: Support.reader) { _, store, _ in
+            PanelUpdateSender(service: stub, store: store, pollDelay: .zero)
+        }
+        #expect(model.failure == "Centre panel: the wall changed since you answered. Check this panel again.")
+        #expect(await stub.uploads.isEmpty && model.draft.sentAt == nil)
+    }
+
     @Test func aPhotoAddedWhileSendingIsKept() async throws {
         defer { clean() }
         let model = await prepared()

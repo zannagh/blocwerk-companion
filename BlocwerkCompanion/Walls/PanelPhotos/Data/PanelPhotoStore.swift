@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The wall updates being prepared, one folder per wall with the photos and `draft.json`. Photos are the reader's only
@@ -24,15 +25,34 @@ struct PanelPhotoStore: Sendable {
         return try? JSONDecoder().decode(PanelPhotoDraft.self, from: data)
     }
 
+    /// There is a list of photos, but it cannot be read.
+    var isUnreadable: Bool {
+        FileManager.default.fileExists(atPath: url("draft.json").path(percentEncoded: false)) && load() == nil
+    }
+
+    private var names: [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+    }
+
+    /// Photos on disk; a damaged list hides none of them.
+    var photoCount: Int {
+        names.count { $0.hasSuffix(".jpg") }
+    }
+
     func save(_ draft: PanelPhotoDraft) throws {
         try prepareFolder()
         try JSONEncoder().encode(draft).write(to: url("draft.json"), options: .atomic)
     }
 
-    /// Stores a photo under a name of its own, which the instance also gets: it finds a photo again by its name.
+    /// A photo's name, made from its content. The instance gets it too and takes the same photo only once: a photo
+    /// deleted and added again is found there by its name.
+    static func name(for jpeg: Data) -> String {
+        "panel-" + SHA256.hash(data: jpeg).prefix(16).map { String(format: "%02x", $0) }.joined() + ".jpg"
+    }
+
     func add(_ jpeg: Data) throws -> String {
         try prepareFolder()
-        let name = "panel-\(UUID().uuidString.lowercased()).jpg"
+        let name = Self.name(for: jpeg)
         try jpeg.write(to: url(name), options: .atomic)
         return name
     }
@@ -52,7 +72,6 @@ struct PanelPhotoStore: Sendable {
     /// Deletes photos the draft does not name (left behind when the app ended between two writes).
     func sweep(keeping draft: PanelPhotoDraft) {
         let kept = Set(draft.answers.map(\.file) + draft.waiting + ["draft.json"])
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
         names.filter { !kept.contains($0) }.forEach(remove)
     }
 
@@ -73,7 +92,7 @@ extension PanelPhotoStore {
 
     /// How many photos wait on this iPhone for an instance's walls.
     static func photoCount(partition: String) -> Int {
-        walls(partition).reduce(0) { $0 + (PanelPhotoStore(folder: $1).load()?.photoCount ?? 0) }
+        walls(partition).reduce(0) { $0 + PanelPhotoStore(folder: $1).photoCount }
     }
 
     static func discardAll(partition: String) {
