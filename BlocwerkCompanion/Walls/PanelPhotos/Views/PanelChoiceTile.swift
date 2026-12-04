@@ -16,7 +16,7 @@ struct PanelChoiceTile: View {
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 PanelReferenceImage(wallId: wallId, place: place)
                     .aspectRatio(4 / 3, contentMode: .fit)
-                HStack(spacing: BWSpace.s) {
+                HStack(alignment: .firstTextBaseline, spacing: BWSpace.s) {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(isSelected ? Color.bwAccent : .bwTextSecondary)
                     Text(place.cell.name)
