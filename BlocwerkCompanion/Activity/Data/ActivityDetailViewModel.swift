@@ -39,6 +39,7 @@ final class ActivityDetailViewModel {
         do {
             state = .loaded(try await service.setDuration(id, minutes: min(max(minutes, 0), 1_440)))
             saved = true
+            NotificationCenter.default.post(name: .activityEdited, object: nil)
         } catch is CancellationError {
             return
         } catch {

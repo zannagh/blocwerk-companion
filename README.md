@@ -29,10 +29,27 @@ shows the Profile with a sample account, the sign-in screen or its match code st
 ## Apple Health
 
 Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.
-The app reads climbing workouts and their effort rating; nothing is written to Health. A clearly matching workout sets
+The app reads climbing workouts and their effort rating; see below for writing. A clearly matching workout sets
 the matching activity's length when the app opens or comes back, and after a session ends; the activity's page has Undo,
 and offers the workouts that were not applied by themselves. A typed length stays. Looked at: from 48 hours before
 switching on, at most 14 days back. A workout changed or deleted in Health does not remove times already applied.
+
+*Save to Health* is a second switch, also off by default and per account of an instance. It writes a climbing session the
+climber ended on this iPhone as an indoor climbing workout with its start, end, time zone and effort rating, and nothing
+else, when no workout of another source (of any kind) overlaps it:
+
+- Only the iPhone that ended a session writes it and keeps it in step; another iPhone or iPad on the account never does.
+
+- Written from 15 minutes after the end, when the app is open; only sessions from the day of switching on. Not written:
+  under 10 minutes, hangboard or pull-ups only, gym imports, sessions closed automatically.
+- A changed length or rating changes the workout for up to a year; a deleted activity, or a workout of another source
+  that appears later, removes it. One the climber deletes in Health is not written again, and a rating deleted there is
+  set again only when it changes in Blocwerk.
+- Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
+  written, unless the climber confirms that there are none.
+- The mark `blocwerk:<instance hash>:<activity id>` (sync identifier) keeps the app from reading its own workouts back and
+  from writing one twice. Only this app's own workouts are ever changed or deleted.
+- *Remove Blocwerk workouts from Health* deletes all of them. Signing out switches off and leaves them; a key that stops working does not switch off.
 
 The App Store profile must contain HealthKit; `scripts/archive.sh` records the entitlement for the export.
 

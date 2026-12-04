@@ -26,6 +26,7 @@ final class SessionEndModel {
         effortError = await run(service, "save the effort") { try await $0.setEffort(activityId, rating: value) }
         if effortError == nil {
             effort = ActivityEffort(rating: value)
+            NotificationCenter.default.post(name: .activityEdited, object: nil)
         }
     }
 
