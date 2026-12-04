@@ -8,7 +8,7 @@ enum PanelPhotoImage {
 
     @concurrent
     static func thumbnail(_ url: URL, longSide: Int) async -> UIImage? {
-        CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { small($0, longSide: longSide) }
+        CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { small($0, longSide: longSide) }.map { UIImage(cgImage: $0) }
     }
 
     /// A JPEG without location and other metadata. A very large photo is never decoded at its full size.
@@ -19,8 +19,9 @@ enum PanelPhotoImage {
         else {
             throw UploadPrepareError.notAnImage
         }
+        let photo = UIImage(cgImage: image)
         for quality in [0.9, 0.75, 0.6] {
-            if let jpeg = image.jpegData(compressionQuality: quality), Int64(jpeg.count) <= maxBytes {
+            if let jpeg = photo.jpegData(compressionQuality: quality), Int64(jpeg.count) <= maxBytes {
                 return jpeg
             }
         }
@@ -34,11 +35,11 @@ enum PanelPhotoImage {
     }
 
     /// Upright, and no larger than the photo is.
-    private static func small(_ source: CGImageSource, longSide: Int) -> UIImage? {
+    static func small(_ source: CGImageSource, longSide: Int) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: longSide,
         ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }

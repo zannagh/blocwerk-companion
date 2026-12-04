@@ -6,6 +6,7 @@ struct PanelQuestionView: View {
     let photo: String
     let retake: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsEmpty = false
     @State private var asksToDelete = false
 
@@ -58,7 +59,7 @@ struct PanelQuestionView: View {
     }
 
     private func grid(_ places: [PanelPlace], plan: PanelPhotoPlan) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: BWSpace.xl)], spacing: BWSpace.xl) {
+        LazyVGrid(columns: columns, spacing: BWSpace.xl) {
             ForEach(places) { place in
                 PanelChoiceTile(
                     wallId: model.wallId, place: place, guess: model.guess,
@@ -66,6 +67,11 @@ struct PanelQuestionView: View {
                 ) { model.choose(place.cell) }
             }
         }
+    }
+
+    private var columns: [GridItem] {
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 140), spacing: BWSpace.xl, alignment: .top)]
     }
 
     private func isOnEmptyPlace(_ plan: PanelPhotoPlan) -> Bool {
@@ -88,6 +94,7 @@ struct PanelQuestionView: View {
                 .disabled(model.selected == nil || !model.isReady)
             Button("Delete and take it again", systemImage: "arrow.counterclockwise") { asksToDelete = true }
                 .bwFont(.compactButton)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(.bwAccent)
                 .frame(minHeight: 44)
                 .disabled(!model.isReady)
