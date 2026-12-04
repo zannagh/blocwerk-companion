@@ -15,6 +15,10 @@ struct HealthSyncActivity: Codable, Hashable, Identifiable, Sendable {
     let gymImport: Bool
     var effort: Int? = nil
     var effortSource: String? = nil
+    var durationMinutes: Int? = nil
+    var boulderCount: Int? = nil
+    var hangboardCount: Int? = nil
+    var pullupCount: Int? = nil
 
     var usesHealth: Bool { timeSource == "Health" }
 }

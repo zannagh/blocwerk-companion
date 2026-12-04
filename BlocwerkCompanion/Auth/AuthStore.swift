@@ -95,7 +95,7 @@ final class AuthStore {
         }
         try? credentials.delete(for: instance)
         WallCaches.clear(for: instance, discardingQueue: false)
-        healthMemory.forget(instance: instance)
+        healthMemory.forget(instance: instance, keepsSaving: true)
         key = nil
         state = .signedOut
         notice = "This iPhone was signed out. Sign in again to continue."
