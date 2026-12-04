@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Blocwerk
 
 @MainActor
@@ -76,8 +77,8 @@ struct PanelPhotosModelTests {
         let dropped = try #require(model.asked)
         model.dropAsked()
         #expect(model.draft.isEmpty && !FileManager.default.fileExists(atPath: store.url(dropped).path(percentEncoded: false)))
-        for _ in 0..<2 {
-            await model.add(Support.jpeg())
+        for color in [UIColor.red, .green] {
+            await model.add(Support.jpeg(color))
             await model.askNext(source)
             model.choose(.centre)
             model.confirm()
@@ -142,7 +143,7 @@ struct PanelPhotosModelTests {
         let first = await model(source)
         await first.add(Support.jpeg())
         let store = try #require(first.store)
-        let stray = try store.add(Support.jpeg())
+        let stray = try store.add(Support.jpeg(.green))
         let second = await model(source)
         #expect(!FileManager.default.fileExists(atPath: store.url(stray).path(percentEncoded: false)))
         #expect(FileManager.default.fileExists(atPath: store.url(second.draft.waiting[0]).path(percentEncoded: false)))

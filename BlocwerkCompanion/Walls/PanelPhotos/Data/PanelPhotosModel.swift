@@ -123,7 +123,12 @@ final class PanelPhotosModel {
         addsRunning += 1
         defer { addsRunning -= 1 }
         do {
-            let name = try store.add(try await PanelPhotoImage.jpeg(data))
+            let jpeg = try await PanelPhotoImage.jpeg(data)
+            guard !draft.contains(PanelPhotoStore.name(for: jpeg)) else {
+                failure = "You already added this photo."
+                return
+            }
+            let name = try store.add(jpeg)
             change(whileSending: true) { $0.waiting.append(name) }
         } catch {
             failure = error as? UploadPrepareError == nil
