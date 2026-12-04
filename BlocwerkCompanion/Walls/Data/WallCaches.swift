@@ -18,7 +18,7 @@ enum WallCaches {
     }
 
     /// Forgets everything kept for `instance`: documents and photos, on disk and in memory, and the feed cursor.
-    /// An explicit sign-out also discards the mark writes not sent yet; a key that stopped working (a 401) keeps
+    /// An explicit sign-out also discards the mark writes and panel photos not sent yet; a key that stopped working (a 401) keeps
     /// them for the same account's next sign-in (each write is sent only by the account that made it).
     @MainActor
     static func clear(for instance: URL, discardingQueue: Bool) {
@@ -30,6 +30,7 @@ enum WallCaches {
         SessionStore(partition: partition).save(nil)
         if discardingQueue {
             MarkQueues.discard(partition)
+            PanelPhotosModels.discard(partition: partition)
         }
     }
 }
