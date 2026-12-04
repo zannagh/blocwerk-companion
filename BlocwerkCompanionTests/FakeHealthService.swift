@@ -4,6 +4,10 @@ import Foundation
 /// An instance with Health routes in memory; `supported = false` is a server without them.
 final class FakeHealthService: HealthService, @unchecked Sendable {
     let partition = "test"
+    let instanceKey = "here"
+    /// On the instance but not in the list.
+    var unlisted: Set<UUID> = []
+    var fails = false
     var supported = true
     var enabled = false
     var since: Date?
@@ -23,8 +27,15 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
         return HealthOptIn(enabled: enabled, since: since)
     }
 
+    func hasActivity(_ id: UUID) async throws -> Bool {
+        unlisted.contains(id) || list.contains { $0.id == id }
+    }
+
     func activities(since: Date) async throws -> [HealthSyncActivity] {
-        list.filter { $0.startedAt >= since }
+        if fails {
+            throw APIError.status(503)
+        }
+        return list.filter { $0.startedAt >= since }
     }
 
     func setTime(_ update: HealthTimeUpdate) async throws -> HealthSendResult {

@@ -5,12 +5,23 @@ struct HealthMemory: Sendable {
     var directory = URL.applicationSupportDirectory.appending(path: "health", directoryHint: .isDirectory)
 
     static func partition(instance: URL, account: UUID) -> String {
-        "\(WallCaches.partition(for: instance))-\(account.uuidString.lowercased())"
+        "\(prefix(instance: instance))\(account.uuidString.lowercased())"
     }
 
-    /// Removes what is remembered for every account of `instance`.
+    /// What the partitions of every account of `instance` start with.
+    static func prefix(instance: URL) -> String {
+        "\(WallCaches.partition(for: instance))-"
+    }
+
+    /// The "Save to Health" side of it.
+    var saved: HealthSaveMemory {
+        HealthSaveMemory(directory: directory.appending(path: "saved", directoryHint: .isDirectory))
+    }
+
+    /// Removes what is remembered for every account of `instance`, and switches off saving.
     func forget(instance: URL) {
-        let prefix = "\(WallCaches.partition(for: instance))-"
+        saved.switchOff(instance: instance)
+        let prefix = Self.prefix(instance: instance)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.lastPathComponent.hasPrefix(prefix) {
             try? FileManager.default.removeItem(at: file)

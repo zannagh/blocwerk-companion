@@ -1,7 +1,7 @@
 import Foundation
 import HealthKit
 
-/// Climbing workouts and their effort rating from HealthKit. Read only.
+/// Climbing workouts and their effort rating from HealthKit, without those Blocwerk wrote. Read only.
 struct HealthKitWorkoutSource: HealthWorkoutSource {
     private let store = HKHealthStore()
 
@@ -20,7 +20,8 @@ struct HealthKitWorkoutSource: HealthWorkoutSource {
         let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
         var found: [HealthWorkout] = []
         for workout in try await query.result(for: store)
-        where workout.sourceRevision.source.bundleIdentifier != Bundle.main.bundleIdentifier {
+        where workout.sourceRevision.source.bundleIdentifier != Bundle.main.bundleIdentifier
+            && !HealthSyncID.isMarked(workout.metadata?[HKMetadataKeySyncIdentifier] as? String) {
             var read = HealthWorkout(id: workout.uuid, start: workout.startDate, end: workout.endDate)
             do {
                 read.effort = try await effort(of: workout)

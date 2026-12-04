@@ -16,6 +16,7 @@ struct APIHealthService: HealthService {
     }
 
     var partition: String { HealthMemory.partition(instance: client.baseURL, account: accountId) }
+    var instanceKey: String { WallCaches.partition(for: client.baseURL) }
 
     func optIn() async throws -> HealthOptIn? {
         try await client.getOptional(Self.optInPath)
@@ -45,6 +46,11 @@ struct APIHealthService: HealthService {
 
     func clearTime(_ activityId: UUID) async throws {
         try await client.send(Self.timePath(activityId), method: "DELETE")
+    }
+
+    func hasActivity(_ id: UUID) async throws -> Bool {
+        let detail: ActivityDetail? = try await client.getOptional(ActivityPaths.activity(id))
+        return detail != nil
     }
 
     func openSessionStart() async throws -> Date? {
