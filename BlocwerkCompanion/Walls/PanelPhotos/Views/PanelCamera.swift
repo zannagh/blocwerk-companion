@@ -3,7 +3,7 @@ import UIKit
 
 /// The system camera for one photo. It shows its own "Retake" and "Use Photo".
 struct PanelCamera: UIViewControllerRepresentable {
-    let done: (Data?) -> Void
+    let done: (UIImage?) -> Void
 
     static var isAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)

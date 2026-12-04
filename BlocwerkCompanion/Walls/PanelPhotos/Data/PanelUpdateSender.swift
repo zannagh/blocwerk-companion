@@ -23,7 +23,7 @@ struct PanelUpdateSender: Sendable {
             run = try await service.run(draft.wallId, runId: run.id)
         } else {
             guard adopt(run, into: &draft) else {
-                throw PanelUpdateError.otherUpdate
+                throw PanelUpdateError.alreadyUsed
             }
         }
         run = try await waitForSort(run, wallId: draft.wallId)
@@ -32,7 +32,7 @@ struct PanelUpdateSender: Sendable {
             try await service.start(draft.wallId, runId: run.id, PanelStartRequest(choices: choices))
         } else if run.status >= PanelUpdateRun.failed || Set(choices) != Set(run.picks) {
             // Started before, but not with these answers.
-            throw run.error.map(PanelUpdateError.refused) ?? PanelUpdateError.otherUpdate
+            throw run.error.map(PanelUpdateError.refused) ?? PanelUpdateError.alreadyUsed
         }
     }
 

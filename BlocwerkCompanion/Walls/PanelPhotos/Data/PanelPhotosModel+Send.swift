@@ -23,7 +23,7 @@ extension PanelPhotosModel {
         defer { sentCount = nil }
         await reload(source)
         guard failure == nil, savedAt == nil, let plan else {
-            failure = PanelUpdateError.offline.errorDescription
+            failure = failure ?? PanelUpdateError.offline.errorDescription
             return
         }
         guard plan.blockers.isEmpty else {
