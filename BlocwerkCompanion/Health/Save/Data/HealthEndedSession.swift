@@ -17,6 +17,26 @@ struct HealthEndedSession: Codable, Equatable, Sendable {
     }
 }
 
+extension HealthEndedSession {
+    /// How far the server's clock may run behind this iPhone's.
+    static let clockSlack: TimeInterval = 30
+
+    /// The session `done` ended, if this call closed it. The server answers a repeated finish the same way, so an answer
+    /// for a session ended earlier, elsewhere, is not this iPhone's.
+    static func closed(by done: SessionFinish, askedAt: Date) -> HealthEndedSession? {
+        guard let endedAt = done.session.endedAt, endedAt >= askedAt.addingTimeInterval(-clockSlack) else {
+            return nil
+        }
+        return HealthEndedSession(start: done.session.startedAt, end: endedAt, activity: done.activity?.id)
+    }
+
+    /// Tells "Save to Health" that this iPhone closed a session.
+    @MainActor
+    func post() {
+        NotificationCenter.default.post(name: .climbingSessionEnded, object: self)
+    }
+}
+
 extension Notification.Name {
     /// Posted with a `HealthEndedSession` when this iPhone ended a session.
     static let climbingSessionEnded = Notification.Name("climbingSessionEnded")
