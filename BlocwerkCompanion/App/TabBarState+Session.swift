@@ -13,7 +13,8 @@ extension TabBarState {
         endError = nil
         defer { isEnding = false }
         do {
-            let done = try await end(live, with: service)
+            let (done, closed) = try await end(live, with: service)
+            closed?.post()
             guard resets == era else {
                 return
             }
@@ -24,8 +25,6 @@ extension TabBarState {
             if let done, done.canBeRated {
                 finished = done
             }
-            let ended = HealthEndedSession(start: live.startedAt, end: done?.session.endedAt ?? .now, activity: done?.activity?.id)
-            NotificationCenter.default.post(name: .climbingSessionEnded, object: ended)
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
         } catch is CancellationError {
             return
@@ -49,15 +48,21 @@ extension TabBarState {
         return endError.map(SessionEndResult.failed) ?? .ended
     }
 
-    /// An instance without `finish` (404) ends whichever session is open, so only while that is this one.
-    private func end(_ live: ClimbingSession, with service: any ActivityService) async throws -> SessionFinish? {
+    /// An instance without `finish` (404) ends whichever session is open, so only while that is this one. Also says
+    /// whether this call closed it, rather than finding it ended elsewhere.
+    private func end(
+        _ live: ClimbingSession, with service: any ActivityService
+    ) async throws -> (SessionFinish?, HealthEndedSession?) {
+        let asked = Date.now
         do {
-            return try await service.finishSession(live.id)
+            let done = try await service.finishSession(live.id)
+            return (done, HealthEndedSession.closed(by: done, askedAt: asked))
         } catch APIError.status(404) {
-            if try await service.activeSession()?.id == live.id {
-                try await service.endSession()
+            guard try await service.activeSession()?.id == live.id else {
+                return (nil, nil)
             }
-            return nil
+            try await service.endSession()
+            return (nil, HealthEndedSession(start: live.startedAt, end: .now))
         }
     }
 

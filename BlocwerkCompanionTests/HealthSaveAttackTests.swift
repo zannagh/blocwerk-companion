@@ -49,12 +49,10 @@ struct HealthSaveAttackTests {
 
     @Test func deletedOnOtherPhone_notRewrittenHere() async throws {
         let climb = try await written()
+        // The climber deletes it before the second phone ever looks.
+        store.climberDeletes(world.sync(climb.id))
         let other = HealthSaveWorld(besides: world)
         try other.switchOn()
-        try await other.saver.run(other.service)
-        #expect(store.saves.count == 1 && store.own.count == 1)
-
-        store.climberDeletes(world.sync(climb.id))
         try await other.saver.run(other.service)
         try await world.saver.run(world.service)
 

@@ -70,6 +70,17 @@ struct HealthSaveGapTests {
         #expect(try await world.saver.status(world.service) == .seesNoOthers)
     }
 
+    @Test func versionsOfASessionEndedElsewhere_areLeftAlone() async throws {
+        try world.switchOn()
+        let theirs = HealthSaveWorld.session(from: 300, to: 240)
+        world.service.list = [theirs]
+        store.own = [1, 2].map {
+            HealthOwnWorkout(id: UUID(), sync: world.sync(theirs.id), version: $0, start: theirs.start, end: theirs.end)
+        }
+        try await world.saver.run(world.service)
+        #expect(store.own.count == 2)
+    }
+
     @Test func theMemory_isKeptOutOfBackups() throws {
         try world.switchOn()
         let file = world.memory.directory.appending(path: "\(world.service.partition).json")
