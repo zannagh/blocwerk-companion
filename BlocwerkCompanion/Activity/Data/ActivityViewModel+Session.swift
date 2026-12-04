@@ -22,9 +22,15 @@ extension ActivityViewModel {
         }
     }
 
+    /// Ends whichever session is open. Only one a fresh read found open counts as closed here: the page's copy may be
+    /// of a session ended elsewhere meanwhile.
     func endSession() async {
         do {
+            let open = try await service.activeSession()
             try await service.endSession()
+            if let open {
+                HealthEndedSession(start: open.startedAt, end: .now).post()
+            }
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             await load()
         } catch {
