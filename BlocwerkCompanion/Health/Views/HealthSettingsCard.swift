@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Profile, App tab: the Apple Health switch. Nothing shows without Health or on an instance without the routes.
+/// Profile, App tab: the Apple Health switches. Nothing shows without Health or on an instance without the routes.
 struct HealthSettingsCard: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
@@ -40,7 +40,7 @@ struct HealthSettingsCard: View {
                 }))
                 .tint(.bwAccent)
                 .disabled(isWorking)
-            Text("A climbing workout from your Watch sets the length of the matching activity; you can undo it there. Blocwerk reads climbing workouts and their effort on this iPhone and sends your instance only their start, end and effort. Nothing is written to Health.")
+            Text("A climbing workout from your Watch sets the length of the matching activity; you can undo it there. For this, Blocwerk reads climbing workouts and their effort on this iPhone and sends your instance only their start, end and effort.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if status == .on {
@@ -51,6 +51,8 @@ struct HealthSettingsCard: View {
             if let error {
                 Text(error).bwFont(.small).foregroundStyle(.bwDangerText)
             }
+            Divider()
+            HealthSaveSection()
         }
     }
 

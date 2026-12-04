@@ -14,6 +14,7 @@ extension ActivityDetailViewModel {
         do {
             try await service.setEffort(id, rating: rating)
             show(effort: ActivityEffort(rating: rating), of: id)
+            NotificationCenter.default.post(name: .activityEdited, object: nil)
         } catch is CancellationError {
             return
         } catch APIError.status(404) {
