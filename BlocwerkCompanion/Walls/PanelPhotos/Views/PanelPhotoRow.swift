@@ -46,6 +46,8 @@ struct PanelPhotoRow: View {
                 }
             }
         }
+        // Never squeezed by the text beside them.
+        .fixedSize()
     }
 
     private var answer: PanelPhotoAnswer? { model.draft.answer(for: place.cell) }

@@ -28,7 +28,8 @@ struct VisionPanelImageMatcher: PanelImageMatching {
     }
 
     private func source(_ source: CGImageSource?) throws -> CGImageSource {
-        guard let source else {
+        // Data that is no picture still gives a source, without a size.
+        guard let source, Self.longSide(of: source) > 0 else {
             throw PanelMatchError.unreadable
         }
         return source
