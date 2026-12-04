@@ -5,6 +5,7 @@ struct WallAdminLinks: View {
     let wallId: UUID
 
     @Environment(\.wallAdmin) private var service
+    @Environment(\.wallDataSource) private var source
     @State private var model: WallAdminModel
 
     init(wallId: UUID) {
@@ -16,7 +17,12 @@ struct WallAdminLinks: View {
         BWCard(title: "Settings") {
             if model.isAdmin {
                 link("Wall Settings", symbol: "slider.horizontal.3", route: .wallSettings(wallId))
+                link("Panel photos", symbol: "rectangle.on.rectangle.angled", route: .panelPhotos(wallId))
                 link("iPhone scan", symbol: "camera.metering.matrix", route: .wallScan(wallId))
+            }
+            if !model.isAdmin, hasPanelPhotos {
+                // Offline the role is not known; what was prepared here can still be continued.
+                link("Panel photos", symbol: "rectangle.on.rectangle.angled", route: .panelPhotos(wallId))
             }
             link("Danger zone", symbol: "exclamationmark.triangle", route: .wallDangerZone(wallId))
             if let failure = model.failure {
@@ -24,6 +30,10 @@ struct WallAdminLinks: View {
             }
         }
         .task { await model.loadSettings(service) }
+    }
+
+    private var hasPanelPhotos: Bool {
+        source.map { PanelPhotoStore(partition: $0.cacheIdentity, wallId: wallId).load() != nil } ?? false
     }
 
     private func link(_ title: String, symbol: String, route: WallRoute) -> some View {

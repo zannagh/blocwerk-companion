@@ -6,6 +6,7 @@ enum PanelUpdateError: Error, Equatable, LocalizedError {
     case notAvailable
     case offline
     case otherUpdate
+    case alreadyUsed
     case wallChanged
     case stillSorting
 
@@ -16,6 +17,8 @@ enum PanelUpdateError: Error, Equatable, LocalizedError {
         case .offline: "The instance could not be reached. Your photos are kept here; try again when you are online."
         case .otherUpdate:
             "Another update of this wall is already open. Finish or discard it on the website, then send again."
+        case .alreadyUsed:
+            "The website already uses other photos for this update. Discard that update there, then send again."
         case .wallChanged: "The wall changed since you answered. Check the panels again."
         case .stillSorting: "The instance is still comparing the photos. Tap Send again in a moment."
         }
