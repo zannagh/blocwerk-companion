@@ -44,6 +44,21 @@ struct PanelQuestionTests {
         #expect(model.guess == PanelGuess(cell: .centre, reason: .order) && model.selected == .centre)
     }
 
+    @Test func aFailedComparisonIsLabelledAsTheOrderAndNeverAsAMatch() async {
+        defer { clean() }
+        let matcher = FixedPanelMatcher(found: [.centre: 0.9, Support.right: 0.2], error: .unreadable)
+        let model = await model(matcher)
+        await model.askNext(source)
+        #expect(model.guess?.reason == .order && model.guess?.reason.label == "Next in order")
+    }
+
+    @Test func anUnclearComparisonIsLabelledAsTheOrderToo() async {
+        defer { clean() }
+        let model = await model(FixedPanelMatcher(found: [.centre: 0.50, Support.right: 0.48]))
+        await model.askNext(source)
+        #expect(model.guess == PanelGuess(cell: .centre, reason: .order))
+    }
+
     @Test func aTapMeantForTheLastQuestionDoesNothing() async {
         defer { clean() }
         let model = await model(FixedPanelMatcher())
