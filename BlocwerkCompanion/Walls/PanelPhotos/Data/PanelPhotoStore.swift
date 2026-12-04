@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The wall updates being prepared, one folder per wall with the photos and `draft.json`. Photos are the reader's only
@@ -43,10 +44,15 @@ struct PanelPhotoStore: Sendable {
         try JSONEncoder().encode(draft).write(to: url("draft.json"), options: .atomic)
     }
 
-    /// Stores a photo under a name of its own, which the instance also gets: it finds a photo again by its name.
+    /// A photo's name, made from its content. The instance gets it too and takes the same photo only once: a photo
+    /// deleted and added again is found there by its name.
+    static func name(for jpeg: Data) -> String {
+        "panel-" + SHA256.hash(data: jpeg).prefix(16).map { String(format: "%02x", $0) }.joined() + ".jpg"
+    }
+
     func add(_ jpeg: Data) throws -> String {
         try prepareFolder()
-        let name = "panel-\(UUID().uuidString.lowercased()).jpg"
+        let name = Self.name(for: jpeg)
         try jpeg.write(to: url(name), options: .atomic)
         return name
     }

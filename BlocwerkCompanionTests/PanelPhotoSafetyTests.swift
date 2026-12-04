@@ -29,6 +29,21 @@ struct PanelPhotoSafetyTests {
         #expect(second.access == .mine && store.photoCount == 0)
     }
 
+    @Test func aPhotoIsAddedOnceAndKeepsItsNameWhenAddedAgain() async throws {
+        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        let model = await model()
+        await model.add(Support.jpeg())
+        let name = try #require(model.draft.waiting.first)
+        await model.add(Support.jpeg())
+        #expect(model.draft.waiting == [name] && model.failure == "You already added this photo.")
+        model.readyDelay = .zero
+        await model.askNext(source)
+        model.dropAsked()
+        await model.add(Support.jpeg())
+        #expect(model.draft.waiting == [name])
+        #expect(try #require(model.store).photoCount == 1)
+    }
+
     @Test func theNextChangeClearsAnOldError() async {
         defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
         let model = await model()

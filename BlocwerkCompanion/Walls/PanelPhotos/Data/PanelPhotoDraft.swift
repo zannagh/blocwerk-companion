@@ -20,6 +20,10 @@ struct PanelPhotoDraft: Codable, Hashable, Sendable {
         answers.count + waiting.count
     }
 
+    func contains(_ file: String) -> Bool {
+        waiting.contains(file) || answers.contains { $0.file == file }
+    }
+
     var isEmpty: Bool {
         photoCount == 0 && kept.isEmpty
     }
