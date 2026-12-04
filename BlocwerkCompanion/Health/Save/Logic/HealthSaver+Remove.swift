@@ -3,9 +3,10 @@ import Foundation
 /// Taking back what the app wrote. The record goes first: a workout missing afterwards must not look like one the
 /// climber deleted.
 extension HealthSaver {
-    /// Leaves one workout per activity: an edit may leave the earlier version behind.
+    /// Leaves one workout per activity this iPhone ended: an edit may leave the earlier version behind.
     func tidy(_ run: inout HealthSaveRun) async throws {
-        let versions = Dictionary(grouping: run.own.filter { $0.sync.instance == run.service.instanceKey }, by: \.sync)
+        let mine = Set(run.activities.map { run.syncID($0.id) })
+        let versions = Dictionary(grouping: run.own.filter { mine.contains($0.sync) }, by: \.sync)
         for (_, all) in versions where all.count > 1 {
             let newest = all.max { $0.version < $1.version }
             for old in all where old.id != newest?.id {
@@ -15,24 +16,29 @@ extension HealthSaver {
         }
     }
 
-    /// Written, and no longer in Health: the climber deleted it there.
+    /// Written, and no longer in Health: the climber deleted it there. All are noted before anything is cleaned up, so
+    /// a failed clean-up cannot leave one looking written.
     func forgetDeleted(_ run: inout HealthSaveRun) async throws {
         let current = run
         let missing = try memory.read(run.service.partition).records.filter { id, record in
             record.status == .saved && record.start >= current.from && current.workout(id) == nil
+        }.keys
+        guard !missing.isEmpty else {
+            return
         }
-        for id in missing.keys {
-            try memory.update(run.service.partition) { $0.records[id]?.status = .deletedByUser }
-            // The rating can outlive the workout.
-            try await store.deleteAll(run.syncID(id))
+        try memory.update(run.service.partition) { state in
+            for id in missing {
+                state.records[id]?.status = .deletedByUser
+            }
         }
+        // The rating can outlive the workout.
+        try await HealthSaveRun.each(Array(missing)) { try await store.deleteAll(current.syncID($0)) }
     }
 
     /// Activities that are no longer on the instance. Only ones this account wrote, and only once the instance says so.
     func removeGone(_ run: inout HealthSaveRun) async throws {
-        let listed = Set(run.activities.map(\.id))
         let records = try memory.read(run.service.partition).records
-        for (id, record) in records where record.start >= run.from && !listed.contains(id) && run.workout(id) != nil {
+        for (id, record) in records where record.start >= run.from && !run.listed.contains(id) && run.workout(id) != nil {
             if try await !run.service.hasActivity(id) {
                 try await remove(id, &run)
             }
@@ -58,13 +64,15 @@ extension HealthSaver {
         }
     }
 
-    private func remove(_ id: UUID, _ run: inout HealthSaveRun) async throws {
+    func remove(_ id: UUID, _ run: inout HealthSaveRun) async throws {
         guard let workout = run.workout(id) else {
             return
         }
         try memory.update(run.service.partition) { state in
             let version = max(workout.version, state.records[id]?.version ?? 0)
-            state.records[id] = HealthSaveRecord(status: .removed, version: version, start: workout.start)
+            // What the climber deleted stays deleted.
+            let status = state.records[id]?.status == .deletedByUser ? HealthSaveRecordStatus.deletedByUser : .removed
+            state.records[id] = HealthSaveRecord(status: status, version: version, start: workout.start)
         }
         // Also when deleting fails half way: this run must not note it as saved again.
         run.forget(id)

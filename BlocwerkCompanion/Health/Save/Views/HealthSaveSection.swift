@@ -17,7 +17,7 @@ struct HealthSaveSection: View {
                 get: { status.isOn },
                 set: { on in Task { await toggle(on) } }))
                 .tint(.bwAccent)
-            Text("Climbing sessions you end in Blocwerk are saved as workouts with their start, end and effort, but only when no other workout covers them. Starts with today's sessions.")
+            Text("Climbing sessions you end on this iPhone are saved as indoor workouts with their start, end and effort, but only when no other workout covers them. To check that, Blocwerk reads workouts of every kind on this iPhone; nothing about them leaves it. Starts with today's sessions.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             hint

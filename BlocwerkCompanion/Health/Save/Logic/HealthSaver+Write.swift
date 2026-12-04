@@ -30,9 +30,7 @@ extension HealthSaver {
         let span: DateInterval
         switch run.step(activity) {
         case .skip: return
-        case .wait(let due):
-            run.nextLook = [run.nextLook, due].compactMap(\.self).min()
-            return
+        case .wait: return
         case .write(let found): span = found
         }
         // Signing out or switching off while this runs stops it here.
@@ -40,11 +38,17 @@ extension HealthSaver {
         guard state.isOn else {
             return
         }
+        let deleted = state.records[activity.id]?.status == .deletedByUser
         if let workout = run.workout(activity.id) {
-            try await edit(workout, to: span, activity, state, &run)
+            // A copy of what the climber deleted, left by a cut-off removal: it goes again.
+            if deleted {
+                try await remove(activity.id, &run)
+            } else {
+                try await edit(workout, to: span, activity, state, &run)
+            }
             return
         }
-        guard span.start >= run.since, span.start >= run.from, state.records[activity.id]?.status != .deletedByUser,
+        guard span.start >= run.since, span.start >= run.from, !deleted,
               !HealthSavePlan.overlaps(span, run.others), !coveredByOwn(span, run)
         else {
             return
@@ -69,7 +73,7 @@ extension HealthSaver {
         }
         // Also takes in a workout whose writing was cut off before it was noted.
         try remember(workout, in: run)
-        try await rate(workout, activity)
+        try await rate(workout, activity, in: run)
     }
 
     /// Another session written by this app, for another instance or account, at the same time.
@@ -92,20 +96,36 @@ extension HealthSaver {
         for workout in old {
             try await store.delete(workout)
         }
-        try await rate(newest, activity)
+        try await rate(newest, activity, in: run)
     }
 
+    /// Notes a workout as saved, unless the climber deleted it. The rating noted stays only with its own version.
     private func remember(_ workout: HealthOwnWorkout, in run: HealthSaveRun) throws {
-        let record = HealthSaveRecord(status: .saved, version: workout.version, start: workout.start)
-        if try memory.read(run.service.partition).records[workout.sync.activity] != record {
-            try memory.update(run.service.partition) { $0.records[workout.sync.activity] = record }
+        let id = workout.sync.activity
+        let known = try memory.read(run.service.partition).records[id]
+        guard known?.status != .deletedByUser else {
+            return
+        }
+        let effort = known?.version == workout.version ? known?.effort : nil
+        let record = HealthSaveRecord(status: .saved, version: workout.version, start: workout.start, effort: effort)
+        if known != record {
+            try memory.update(run.service.partition) { $0.records[id] = record }
         }
     }
 
-    private func rate(_ workout: HealthOwnWorkout, _ activity: HealthSyncActivity) async throws {
+    /// Sets the climber's rating. One this iPhone set that is gone from the workout was deleted in Health: it comes back
+    /// only with another rating.
+    private func rate(_ workout: HealthOwnWorkout, _ activity: HealthSyncActivity, in run: HealthSaveRun) async throws {
         let effort = HealthSavePlan.effort(of: activity)
-        if store.maySaveEffort, workout.effort != effort {
+        let id = activity.id
+        guard store.maySaveEffort, let record = try memory.read(run.service.partition).records[id] else {
+            return
+        }
+        if workout.effort != effort, !(workout.effort == nil && record.effort == effort) {
             try await store.setEffort(effort, of: workout)
+        }
+        if record.effort != effort {
+            try memory.update(run.service.partition) { $0.records[id]?.effort = effort }
         }
     }
 }

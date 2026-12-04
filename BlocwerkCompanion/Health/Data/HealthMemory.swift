@@ -18,9 +18,12 @@ struct HealthMemory: Sendable {
         HealthSaveMemory(directory: directory.appending(path: "saved", directoryHint: .isDirectory))
     }
 
-    /// Removes what is remembered for every account of `instance`, and switches off saving.
-    func forget(instance: URL) {
-        saved.switchOff(instance: instance)
+    /// Removes what is remembered for every account of `instance`, and switches off saving unless `keepsSaving`: a key
+    /// that stopped working is no choice of the climber's, and signing in again to the same account carries on.
+    func forget(instance: URL, keepsSaving: Bool = false) {
+        if !keepsSaving {
+            saved.switchOff(instance: instance)
+        }
         let prefix = Self.prefix(instance: instance)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.lastPathComponent.hasPrefix(prefix) {

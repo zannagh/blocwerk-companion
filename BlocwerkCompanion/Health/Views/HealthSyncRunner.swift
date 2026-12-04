@@ -14,6 +14,11 @@ struct HealthSyncRunner: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onReceive(NotificationCenter.default.publisher(for: .climbingSessionEnded)) { note in
+                if let ended = note.object as? HealthEndedSession, let service = APIHealthService.current(instances, auth) {
+                    try? saver.noteEnded(ended, service)
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in sessionChanges += 1 }
             .onReceive(NotificationCenter.default.publisher(for: .activityEdited)) { _ in sessionChanges += 1 }
             .task(id: key) { await run() }
@@ -33,8 +38,19 @@ struct HealthSyncRunner: ViewModifier {
             NotificationCenter.default.post(name: .healthTimesChanged, object: nil)
         }
         // While the app stays open: once the wait for a Watch workout is over, look again.
-        while !Task.isCancelled, let due = try? await saver.run(service) {
+        while !Task.isCancelled, let due = await save(service) {
             try? await Task.sleep(for: .seconds(max(30, due.timeIntervalSinceNow + 1)))
+        }
+    }
+
+    /// When to look again: also after a run that failed part of the way, so a fresh session still gets its turn.
+    private func save(_ service: any HealthService) async -> Date? {
+        do {
+            return try await saver.run(service)
+        } catch let failure as HealthSaveFailure {
+            return failure.next
+        } catch {
+            return nil
         }
     }
 }
