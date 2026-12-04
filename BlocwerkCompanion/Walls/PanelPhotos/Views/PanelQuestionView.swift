@@ -84,7 +84,7 @@ struct PanelQuestionView: View {
                 BWNotice(text: failure, kind: .danger)
             }
             if let cell = model.selected, model.draft.answer(for: cell) != nil {
-                Text("This replaces the new photo you already have for the \(cell.nameInSentence).")
+                Text("The new photo you already have for the \(cell.nameInSentence) goes back to the photos to sort.")
                     .bwFont(.small)
                     .foregroundStyle(.bwWarningText)
                     .multilineTextAlignment(.center)

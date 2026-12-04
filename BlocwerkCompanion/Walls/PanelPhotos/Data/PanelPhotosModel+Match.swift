@@ -41,14 +41,29 @@ extension PanelPhotosModel {
     }
 
     private func references(_ plan: PanelPhotoPlan, source: any WallDataSource) async throws -> [PanelCell: Data] {
-        var found: [PanelCell: Data] = [:]
+        var found: [PanelCell: UIImage] = [:]
         for place in plan.livePlaces {
+            try Task.checkCancellation()
             guard let sha = place.sha, let image = await WallImageCache.shared.image(
                 wallId: wallId, sha: sha, widths: WallPhotoWidths.zoomed, source: source)
             else {
                 throw PanelMatchError.missingReferences
             }
-            found[place.cell] = image.image.jpegData(compressionQuality: 0.95)
+            found[place.cell] = image.image
+        }
+        return try await Self.jpegs(found)
+    }
+
+    /// Off the main thread: a large photo takes a moment to turn into a JPEG.
+    @concurrent
+    private nonisolated static func jpegs(_ images: [PanelCell: UIImage]) async throws -> [PanelCell: Data] {
+        var found: [PanelCell: Data] = [:]
+        for (cell, image) in images {
+            try Task.checkCancellation()
+            guard let data = image.jpegData(compressionQuality: 0.95) else {
+                throw PanelMatchError.missingReferences
+            }
+            found[cell] = data
         }
         return found
     }

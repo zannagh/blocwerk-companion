@@ -9,7 +9,10 @@ final class PanelPhotosModel {
     private(set) var wall: WallDocument?
     /// Set when the wall is shown as saved, because the instance could not be reached.
     private(set) var savedAt: Date?
-    var draft: PanelPhotoDraft
+    var draft: PanelPhotoDraft {
+        // An earlier answer only helps a photo waiting to be asked again. A deleted photo added later is new.
+        didSet { earlier = earlier.filter { draft.waiting.contains($0.key) } }
+    }
     private(set) var isLoading = true
     /// Photos that are not (known to be) the reader's are neither shown nor overwritten.
     private(set) var access = PanelPhotoAccess.mine
@@ -35,6 +38,8 @@ final class PanelPhotosModel {
     @ObservationIgnored private var earlier: [String: PanelCell] = [:]
     /// Counts the questions, so a late result never reaches another one.
     @ObservationIgnored private var question = 0
+    /// The comparison for the question on screen; the end of the question stops it.
+    @ObservationIgnored private var matching: Task<[PanelCell: Double], Never>?
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -104,13 +109,13 @@ final class PanelPhotosModel {
         store?.discard()
         draft = PanelPhotoDraft(wallId: wallId, owner: reader)
         access = .mine
-        asked = nil
+        stopAsking()
     }
 
     /// After a sign-out: nothing can be written any more, which also stops a running send.
     func forget() {
         store = nil
-        asked = nil
+        stopAsking()
         draft = PanelPhotoDraft(wallId: wallId)
     }
 
@@ -158,7 +163,7 @@ final class PanelPhotosModel {
         let found: PanelGuess? = if let cell = earlier[photo] {
             PanelGuess(cell: cell, reason: .earlier)
         } else {
-            PanelGuesser.guess(plan: plan, distances: await distances(photo, plan: plan, source: source))
+            PanelGuesser.guess(plan: plan, distances: await compare(photo, plan: plan, source: source))
         }
         await ready.value
         guard question == current else {
@@ -172,7 +177,23 @@ final class PanelPhotosModel {
 
     func stopAsking() {
         question += 1
+        matching?.cancel()
+        matching = nil
         asked = nil
+    }
+
+    /// Compares in a task that ends with the question, so answering quickly never leaves comparisons running.
+    private func compare(
+        _ photo: String, plan: PanelPhotoPlan, source: (any WallDataSource)?
+    ) async -> [PanelCell: Double] {
+        matching?.cancel()
+        let task = Task { await distances(photo, plan: plan, source: source) }
+        matching = task
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     // MARK: Answers
@@ -193,15 +214,14 @@ final class PanelPhotosModel {
             draft.answers.removeAll { $0.cell == cell }
             draft.kept.remove(cell)
             draft.answers.append(PanelPhotoAnswer(cell: cell, file: photo, basedOnSha: place.sha))
+            // The panel's other photo is kept: it may belong to another panel, as when two were swapped.
+            if let replaced {
+                draft.waiting.insert(replaced.file, at: 0)
+            }
         }
-        guard saved else {
-            return
+        if saved {
+            stopAsking()
         }
-        earlier[photo] = nil
-        if let replaced {
-            store?.remove(replaced.file)
-        }
-        asked = nil
     }
 
     /// Throws away the photo asked about, to take it again.
@@ -210,7 +230,7 @@ final class PanelPhotosModel {
             return
         }
         store?.remove(photo)
-        asked = nil
+        stopAsking()
     }
 
     /// Asks again which panel this photo is for.

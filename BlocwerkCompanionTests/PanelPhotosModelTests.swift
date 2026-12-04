@@ -67,7 +67,7 @@ struct PanelPhotosModelTests {
         #expect(FileManager.default.fileExists(atPath: store.url(second.draft.answers[0].file).path(percentEncoded: false)))
     }
 
-    @Test func retakingAndReplacingDeleteTheOldFiles() async throws {
+    @Test func retakingDeletesAPhotoAndReplacingPutsItBack() async throws {
         let source = PanelWallSource(document: two)
         defer { clean(source) }
         let model = await model(source)
@@ -83,8 +83,13 @@ struct PanelPhotosModelTests {
             model.choose(.centre)
             model.confirm()
         }
+        let replaced = try #require(model.draft.waiting.first)
+        #expect(model.draft.answers.count == 1 && model.draft.waiting.count == 1)
+        await model.askNext(source)
+        #expect(model.asked == replaced)
+        model.dropAsked()
         let files = try FileManager.default.contentsOfDirectory(atPath: store.folder.path(percentEncoded: false)).filter { $0.hasSuffix("jpg") }
-        #expect(model.draft.answers.count == 1 && files == [model.draft.answers[0].file])
+        #expect(model.draft.waiting.isEmpty && files == [model.draft.answers[0].file])
     }
 
     @Test func changingAPanelAsksAgainAndLeavesTheOtherOpen() async {
