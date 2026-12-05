@@ -30,7 +30,7 @@ struct SetterSubmitRow: View {
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }
-            Text("Saved on this iPhone first: it is sent when the instance can be reached.")
+            Text("Saved on this device first: it is sent when the instance can be reached.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
         }

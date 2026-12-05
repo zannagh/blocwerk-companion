@@ -41,7 +41,7 @@ enum PasswordSignInError: Error, Equatable {
         case .network:
             "Could not reach the instance. Check the address and your connection."
         case .keyNotStored:
-            "The key could not be stored on this iPhone."
+            "The key could not be stored on this device."
         case .unexpected:
             "The instance could not sign you in. Try again later."
         }

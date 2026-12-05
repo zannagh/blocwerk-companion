@@ -24,7 +24,7 @@ struct PanelSendCard: View {
                     .foregroundStyle(.bwTextSecondary)
             }
             if model.savedAt != nil {
-                BWNotice(text: "You are offline. Your photos and answers stay on this iPhone; send them later.", kind: .info)
+                BWNotice(text: "You are offline. Your photos and answers stay on this device; send them later.", kind: .info)
             }
             if let sent = model.sentCount {
                 ProgressView(value: Double(sent), total: Double(max(1, model.draft.answers.count))) {
@@ -44,7 +44,7 @@ struct PanelSendCard: View {
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
             if model.draft.photoCount > 0 {
-                Button("Delete all photos from this iPhone", systemImage: "trash", role: .destructive) { asksToDelete = true }
+                Button("Delete all photos from this device", systemImage: "trash", role: .destructive) { asksToDelete = true }
                     .bwFont(.compactButton)
                     .foregroundStyle(.bwDangerText)
                     .frame(minHeight: 44)

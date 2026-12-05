@@ -10,7 +10,7 @@ struct OfflineStorageCard: View {
 
     var body: some View {
         BWCard(title: "Offline storage") {
-            Text("Blocwerk keeps your walls on this iPhone, so they open fast and keep working on a weak signal at the gym or when Blocwerk itself is down. This is always on.")
+            Text("Blocwerk keeps your walls on this device, so they open fast and keep working on a weak signal at the gym or when Blocwerk itself is down. This is always on.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if model.isLoaded {
@@ -20,13 +20,13 @@ struct OfflineStorageCard: View {
             }
         }
         .task(id: instances.active) { await model.refresh(instance: instances.active) }
-        .confirmationDialog("Remove every wall saved on this iPhone?", isPresented: $confirmsClear, titleVisibility: .visible) {
+        .confirmationDialog("Remove every wall saved on this device?", isPresented: $confirmsClear, titleVisibility: .visible) {
             Button("Clear", role: .destructive) { Task { await model.clear(instance: instances.active) } }
         } message: {
             Text("Your walls download again the next time you open Blocwerk. Unsent ticks and comments are kept.")
         }
         .confirmationDialog(
-            "Remove \(removing?.name ?? "this wall") from this iPhone?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            "Remove \(removing?.name ?? "this wall") from this device?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             titleVisibility: .visible
         ) {
             Button("Remove", role: .destructive) {
@@ -43,10 +43,10 @@ struct OfflineStorageCard: View {
     private var content: some View {
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
             Text(OfflineStorageText.bytes(model.report.total)).bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
-            Text("used on this iPhone").bwFont(.small).foregroundStyle(.bwTextSecondary)
+            Text("used on this device").bwFont(.small).foregroundStyle(.bwTextSecondary)
         }
         if model.isLowOnSpace {
-            BWNotice(text: "This iPhone is nearly out of room. Saved walls may be removed by the system to make space.", kind: .warning)
+            BWNotice(text: "This device is nearly out of room. Saved walls may be removed by the system to make space.", kind: .warning)
         }
         ForEach(model.report.walls) { wall in
             OfflineWallRow(wall: wall) { removing = wall }

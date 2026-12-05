@@ -97,7 +97,7 @@ struct HTTPWallAdminService: WallAdminService {
             return
         case 401:
             await client.onUnauthorized()
-            throw WallAdminError.refused("This iPhone was signed out. Sign in again.")
+            throw WallAdminError.refused("This device was signed out. Sign in again.")
         case 404 where (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message == nil:
             throw WallAdminError.notAvailable
         default:

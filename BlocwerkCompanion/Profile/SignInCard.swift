@@ -21,7 +21,7 @@ struct SignInCard: View {
                     .bwFont(.sectionTitle)
                     .foregroundStyle(.bwTextHeading)
                     .accessibilityAddTraits(.isHeader)
-                Text("Link this iPhone to your Blocwerk account. You sign in on the web page that opens, then confirm the link.")
+                Text("Link this device to your Blocwerk account. You sign in on the web page that opens, then confirm the link.")
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
             }
@@ -35,7 +35,7 @@ struct SignInCard: View {
             VStack(spacing: BWSpace.l) {
                 buttons
             }
-            Text("Wall scans work without an account and stay on this iPhone until you share them.")
+            Text("Wall scans work without an account and stay on this device until you share them.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
                 .multilineTextAlignment(.center)
@@ -52,7 +52,7 @@ struct SignInCard: View {
 
     private var codeMessage: String {
         auth.state == .signingIn
-            ? "Check that the Blocwerk page shows this code. Only link this iPhone there if it matches."
+            ? "Check that the Blocwerk page shows this code. Only link this device there if it matches."
             : "The Blocwerk page will show the same code. Only continue there if it matches."
     }
 

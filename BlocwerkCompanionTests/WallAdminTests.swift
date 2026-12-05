@@ -146,6 +146,6 @@ struct WallAdminTests {
         let scan = WallScanSummary(
             scanId: UUID(), createdAt: Date(timeIntervalSince1970: 1_795_000_000), receivedAt: nil, stage: nil,
             deviceModel: nil, totalBytes: 5 * 1024 * 1024, synthetic: false)
-        #expect(scan.line.hasPrefix("Scan of ") && scan.line.hasSuffix(" · iPhone · 5 MB: Uploading"))
+        #expect(scan.line.hasPrefix("Scan of ") && scan.line.hasSuffix(" · device · 5 MB: Uploading"))
     }
 }

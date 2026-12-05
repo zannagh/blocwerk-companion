@@ -35,7 +35,7 @@ enum ScanUploadError: Error, Equatable, Sendable {
         case .busy(let status, _):
             "The instance is busy (\(status)). Trying again shortly."
         case .signedOut:
-            "This iPhone was signed out. Sign in again to go on with the upload."
+            "This device was signed out. Sign in again to go on with the upload."
         case .refused(_, let message, _):
             message
         case .package(let message):
@@ -43,7 +43,7 @@ enum ScanUploadError: Error, Equatable, Sendable {
         case .unexpectedAnswer:
             "The instance gave an answer this app does not understand."
         case .insecure:
-            "The secure connection to the instance failed: its certificate is not trusted. Check the date on this iPhone or ask the instance's admin."
+            "The secure connection to the instance failed: its certificate is not trusted. Check the date on this device or ask the instance's admin."
         }
     }
 

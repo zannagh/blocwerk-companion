@@ -8,7 +8,7 @@ struct ReadyPanel: View {
 
     var body: some View {
         VStack(spacing: BWSpace.xl) {
-            Text("Point the iPhone at the wall and record.")
+            Text("Point the camera at the wall and record.")
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .multilineTextAlignment(.center)

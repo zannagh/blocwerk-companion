@@ -29,7 +29,7 @@ struct HealthActivityCard: View {
                 }
             case .noWorkout:
                 title
-                Text("No climbing workout found for this activity. Check that your Watch has synced, and Health settings.")
+                Text("No climbing workout found for this activity. A workout from an Apple Watch can take a while to reach Health on this device; also check the Health settings.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }

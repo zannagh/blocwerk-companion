@@ -20,7 +20,7 @@ struct PanelPhotosContent: View {
             } else if model.access == .unreadable {
                 unreadable
             } else if model.access == .unknown {
-                BWNotice(text: "Photos of this wall are kept on this iPhone, but it is not known whose. Go online once.")
+                BWNotice(text: "Photos of this wall are kept on this device, but it is not known whose. Go online once.")
             } else if let plan = model.plan {
                 content(plan).disabled(model.isSending)
             } else if model.isLoading {
@@ -60,7 +60,7 @@ struct PanelPhotosContent: View {
 
     private var someoneElses: some View {
         BWCard(title: "Another account's photos") {
-            Text("Photos of this wall from another account are waiting on this iPhone. Deleting them cannot be undone.")
+            Text("Photos of this wall from another account are waiting on this device. Deleting them cannot be undone.")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
             Button("Delete them and start") { model.deleteAll(reader: auth.panelPhotoOwner) }

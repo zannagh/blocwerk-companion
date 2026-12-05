@@ -29,7 +29,7 @@ struct ScanUploadPackage: Sendable {
             let url = folder.appending(path: entry.name)
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
             guard size == entry.bytes else {
-                throw ScanUploadError.package("\(entry.name) is missing on this iPhone or has changed.")
+                throw ScanUploadError.package("\(entry.name) is missing on this device or has changed.")
             }
             files[entry.name] = ScanUploadFile(name: entry.name, bytes: Int64(entry.bytes), sha256: entry.sha256, url: url)
         }

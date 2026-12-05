@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings: "Lock with Face ID or passcode". One line says what it does.
+/// Settings: "Lock with Face ID, Touch ID or passcode". One line says what it does.
 struct FaceIDCard: View {
     @Environment(AppSettings.self) private var settings
     @Environment(InstanceStore.self) private var instances
@@ -9,14 +9,14 @@ struct FaceIDCard: View {
 
     var body: some View {
         BWCard(title: "Lock") {
-            Toggle("Lock with Face ID or passcode", isOn: Binding(
+            Toggle("Lock with Face ID, Touch ID or passcode", isOn: Binding(
                 get: { settings.usesFaceID },
                 set: { on in Task { await switchModel.setEnabled(on) } }))
                 .tint(.bwAccent)
                 .bwFont(.body)
                 .foregroundStyle(.bwText)
                 .disabled(switchModel.isWorking)
-            Text("Asks for Face ID or your passcode when Blocwerk opens and keeps this iPhone's key behind it.")
+            Text("Asks for Face ID, Touch ID or your passcode when Blocwerk opens and keeps this device's key behind it.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             FieldError(text: switchModel.message)

@@ -7,5 +7,5 @@ enum AppleLinkOffer {
     }
 
     static let title = "Link your Apple ID?"
-    static let message = "Then Sign in with Apple signs this iPhone in to your Blocwerk account, for example after Face ID changed. You can also do this later in Profile."
+    static let message = "Then Sign in with Apple signs this device in to your Blocwerk account, for example after Face ID or Touch ID changed. You can also do this later in Profile."
 }

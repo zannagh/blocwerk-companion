@@ -59,7 +59,7 @@ extension AuthStore {
                 return
             }
             state = .signedOut
-            notice = "The key could not be stored on this iPhone."
+            notice = "The key could not be stored on this device."
         }
     }
 

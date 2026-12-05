@@ -139,7 +139,7 @@ struct PasswordSignInTests {
 
         await model.submit(with: auth)
 
-        #expect(model.message == "The key could not be stored on this iPhone.")
+        #expect(model.message == "The key could not be stored on this device.")
         #expect(auth.state == .signedOut)
     }
 

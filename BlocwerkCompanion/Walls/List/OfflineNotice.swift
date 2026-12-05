@@ -7,7 +7,7 @@ struct OfflineNotice: View {
     var body: some View {
         HStack(spacing: BWSpace.m) {
             Image(systemName: "wifi.slash")
-            Text("Offline · showing what this iPhone saved \(RelativeTime.text(savedAt))")
+            Text("Offline · showing what this device saved \(RelativeTime.text(savedAt))")
         }
         .bwFont(.small)
         .foregroundStyle(.bwInfoText)

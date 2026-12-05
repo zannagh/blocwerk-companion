@@ -98,7 +98,7 @@ final class AuthStore {
         healthMemory.forget(instance: instance, keepsSaving: true)
         key = nil
         state = .signedOut
-        notice = "This iPhone was signed out. Sign in again to continue."
+        notice = "This device was signed out. Sign in again to continue."
         Task { await signInWithAppleIfNeeded() }
     }
 

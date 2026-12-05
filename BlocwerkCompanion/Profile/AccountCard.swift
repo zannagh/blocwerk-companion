@@ -25,8 +25,8 @@ struct AccountCard: View {
             }
             .accessibilityElement(children: .combine)
             SettingsValueRow(title: "Instance", value: instances.active?.host() ?? "")
-            SettingsValueRow(title: "Key", value: account?.keyName ?? "Stored on this iPhone")
-            Text("You can also revoke this iPhone's key under API keys on the web.")
+            SettingsValueRow(title: "Key", value: account?.keyName ?? "Stored on this device")
+            Text("You can also revoke this device's key under API keys on the web.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             Button("Sign out") { leaving = instances.active }
