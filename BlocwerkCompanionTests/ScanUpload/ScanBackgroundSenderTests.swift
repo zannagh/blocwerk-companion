@@ -156,12 +156,26 @@ struct ScanBackgroundSenderTests {
         #expect(try await send.value == ok)
     }
 
-    @Test func stoppingAllCancelsTheTasksOfThatInstance() async {
+    @Test func stoppingAllCancelsTheTasksOfThatInstanceOnly() async {
         let tasks = FakeScanTasks()
+        var elsewhere = key
+        elsewhere.origin = "https://other.test"
+        tasks.setRunning([ScanRunningTask(id: 1, key: key, allowsExpensive: false), ScanRunningTask(id: 2, key: elsewhere, allowsExpensive: false)])
 
         await ScanBackgroundSender(tasks: tasks).stopAll(origin: "https://x.test")
 
-        #expect(tasks.cancelledOrigins == ["https://x.test"])
+        #expect(tasks.runningKeys == [elsewhere])
+    }
+
+    @Test func stoppingAScanCancelsItsTasksAlsoThoseNoRunTookOver() async {
+        let tasks = FakeScanTasks()
+        var otherScan = key
+        otherScan.scanId = UUID()
+        tasks.setRunning([ScanRunningTask(id: 1, key: key, allowsExpensive: false), ScanRunningTask(id: 2, key: otherScan, allowsExpensive: false)])
+
+        await ScanBackgroundSender(tasks: tasks).stop(scanId: scanId)
+
+        #expect(tasks.runningKeys == [otherScan])
     }
 
     @Test func pausingOneOfTwoSendsOfAFileKeepsTheTaskForTheOther() async throws {

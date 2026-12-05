@@ -27,6 +27,23 @@ struct PackageStore: Sendable {
             .sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
     }
 
+    /// Keeps the scans out of the iPhone's iCloud backup (a scan is several GB; it lives on the instance once uploaded).
+    /// The flag on the folder covers everything in it. Made when missing, so it holds for the first recording too.
+    func excludeFromBackup() throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var folder = root
+        try folder.setResourceValues(values)
+    }
+
+    /// Finishes or undoes a change of panel photos the app did not get to finish (see `ScanPhotoAdder.repair`).
+    func repairPhotos() {
+        for package in (try? packages()) ?? [] where package.isComplete {
+            ScanPhotoAdder.repair(package.url)
+        }
+    }
+
     func delete(_ package: CapturePackage) throws {
         try FileManager.default.removeItem(at: package.url)
         sizes.remove(package.url)
@@ -42,7 +59,7 @@ struct PackageStore: Sendable {
         let byteCount = isComplete ? sizes.size(of: url) { size(of: url) } : size(of: url)
         return CapturePackage(
             url: url, byteCount: byteCount,
-            startedAt: manifest?.startedAt, frameCount: manifest?.frames.count,
+            scanId: manifest?.scanId, startedAt: manifest?.startedAt, frameCount: manifest?.frames.count,
             isComplete: isComplete, recovery: manifest?.recovery)
     }
 

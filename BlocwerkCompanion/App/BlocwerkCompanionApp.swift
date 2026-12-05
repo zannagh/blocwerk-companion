@@ -24,7 +24,10 @@ struct BlocwerkCompanionApp: App {
                 .environment(appLock)
                 // A scan the app ended while recording is finalised at launch, off the main
                 // actor; open recordings are never touched (`OpenPackages`).
-                .task { _ = await PackageRecovery().recoverAll() }
+                .task {
+                    await ScanStorageSetup.run()
+                    _ = await PackageRecovery().recoverAll()
+                }
         }
     }
 }

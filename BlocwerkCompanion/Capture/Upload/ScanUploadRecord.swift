@@ -14,6 +14,9 @@ struct ScanUploadRecord: Codable, Equatable, Identifiable, Sendable {
     var allowsCellular: Bool
     var startedAt: Date
     var status: ScanUploadStatus
+    /// The instance already received this scan, with the manifest as it was before (the photos changed since): it
+    /// can only go again as a new scan. Optional, so records saved before it are still read.
+    var serverHasOlderVersion: Bool?
 
     var id: UUID { scanId }
 }

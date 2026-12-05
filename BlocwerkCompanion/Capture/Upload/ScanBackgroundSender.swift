@@ -72,7 +72,12 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
     /// Stops the background tasks of an instance, or all: after a sign-out or a switch of instance their requests carry
     /// a key that is no longer the one signed in. The runs waiting for them are cancelled by the center.
     func stopAll(origin: String?) async {
-        await tasks.cancelAll(origin: origin)
+        await tasks.cancelAll { origin == nil || $0.origin == origin }
+    }
+
+    /// Stops the background tasks of one scan, also those left from before a relaunch that no run took over.
+    func stop(scanId: UUID) async {
+        await tasks.cancelAll { $0.scanId == scanId }
     }
 
     private func cancel(_ key: ScanTaskKey, token: UUID) {

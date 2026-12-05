@@ -3,6 +3,8 @@ import Foundation
 struct CapturePackage: Identifiable, Equatable, Sendable {
     var url: URL
     var byteCount: Int64
+    /// The manifest's scan id; nil when the manifest is missing or unreadable.
+    var scanId: UUID?
     var startedAt: Date?
     /// Nil when the manifest is missing or unreadable.
     var frameCount: Int?
