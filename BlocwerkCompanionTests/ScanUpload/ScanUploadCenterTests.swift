@@ -15,6 +15,7 @@ struct ScanUploadCenterTests {
         let network: FakeScanNetwork
         let store = MemoryScanUploadStore()
         let stopped = Recorder<String?>()
+        let stoppedScans = Recorder<UUID>()
         let client: APIClient
 
         init(network: ScanNetwork = .wifi, pause: Duration = .zero) throws {
@@ -30,12 +31,14 @@ struct ScanUploadCenterTests {
         func center(stopping: Gate? = nil) -> ScanUploadCenter {
             let sender = sender
             let stopped = stopped
+            let stoppedScans = stoppedScans
             let center = ScanUploadCenter(
                 store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
                 stopBackground: { origin in
                     _ = stopped.add(origin)
                     await stopping?.wait()
-                }
+                },
+                stopScan: { _ = stoppedScans.add($0) }
             ) { api, _ in
                 var uploader = ScanUploader(api: api, large: sender, small: sender)
                 uploader.sleep = { _ in }
@@ -270,22 +273,95 @@ struct ScanUploadCenterTests {
         #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
     }
 
-    @Test func receivedUploadsArePrunedAfterAMonth() async throws {
+    @Test func aReceivedUploadStaysWhileItsScanIsOnTheDeviceAndGoesWithIt() async throws {
         let rig = try Rig()
-        let old = ScanUploadRecord(
+        let received = ScanUploadRecord(
             scanId: UUID(), folderName: rig.folder.lastPathComponent, wallId: ScanUploadKit.wall, wallName: "Old",
             instance: "i", instanceHost: "x.test", allowsCellular: false, startedAt: .distantPast,
-            status: .received(at: .now.addingTimeInterval(-31 * 24 * 60 * 60)))
-        var recent = old
-        recent.scanId = UUID()
-        recent.status = .received(at: .now.addingTimeInterval(-24 * 60 * 60))
-        rig.store.save([old, recent])
+            status: .received(at: .now.addingTimeInterval(-90 * 24 * 60 * 60)))
+        rig.store.save([received])
         let center = rig.center()
 
         center.reconcile(client: nil)
+        #expect(center.records.map(\.scanId) == [received.scanId])
 
-        #expect(center.records.map(\.scanId) == [recent.scanId])
-        #expect(rig.store.load().map(\.scanId) == [recent.scanId])
+        try FileManager.default.removeItem(at: rig.folder)
+        center.reconcile(client: nil)
+        #expect(center.records.isEmpty)
+        #expect(await eventually { rig.stoppedScans.all == [received.scanId] })
+    }
+
+    @Test func photosAreCopiedInBeforeTheUploadStarts() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+        let photo = FileManager.default.temporaryDirectory.appending(path: "p-\(UUID().uuidString).jpg")
+        try Data([0xFF, 0xD8, 7]).write(to: photo)
+
+        try await center.prepareAndStart(
+            folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+            allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: PanelCell(col: 0, row: 0))], client: rig.client)
+
+        #expect(center.preparing.isEmpty)
+        #expect(center.record(rig.package.scanId) != nil)
+        // The upload reads the package with its photo (the fake instance here was made before it, so it does not ask).
+        let manifest = try CaptureManifest.decoder().decode(
+            CaptureManifest.self, from: Data(contentsOf: rig.folder.appending(path: "manifest.json")))
+        let name = try #require(manifest.panelPhotos?.first?.file)
+        #expect(manifest.panelPhotos == [ManifestPanelPhoto(file: name, col: 0, row: 0)])
+        #expect(try ScanUploadPackage.read(rig.folder).files[name]?.bytes == 3)
+    }
+
+    @Test func aScanDeletedWhileItsPhotosAreCopiedDoesNotStart() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+        try FileManager.default.removeItem(at: rig.folder)
+
+        await #expect(throws: (any Error).self) {
+            try await center.prepareAndStart(
+                folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+                allowsCellular: false, photos: [], client: rig.client)
+        }
+        #expect(center.record(rig.package.scanId) == nil)
+        #expect(!FileManager.default.fileExists(atPath: rig.folder.path(percentEncoded: false)))
+    }
+
+    @Test func aBeginRefusedForAScanTheServerHasAsBeforeOffersANewScan() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(409, #"{"message":"This scan was received already; a changed package needs a new scanId."}"#)
+        rig.server.markReceived()
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.serverHasOlderVersion == true })
+        #expect(center.record(rig.package.scanId)?.status == .stopped(message: "This scan was received already; a changed package needs a new scanId."))
+    }
+
+    @Test func aRefusalForAnotherReasonOffersNoNewScan() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(409, #"{"message":"This wall holds 3 scans waiting for processing."}"#)
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status == .stopped(message: "This wall holds 3 scans waiting for processing.") })
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(center.record(rig.package.scanId)?.serverHasOlderVersion == nil)
+    }
+
+    @Test func aStartWhileTheUploadRunsIsIgnored() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let center = rig.center()
+        rig.start(center)
+        #expect(await eventually { !rig.sender.requests.isEmpty })
+        let photo = FileManager.default.temporaryDirectory.appending(path: "p-\(UUID().uuidString).jpg")
+        try Data([1]).write(to: photo)
+
+        try await center.prepareAndStart(
+            folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+            allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: nil)], client: rig.client)
+
+        #expect(try ScanUploadPackage.read(rig.folder).files.keys.allSatisfy { !$0.hasPrefix("photos/") })
     }
 
     @Test func aReceivedScanIsNotStartedAgain() async throws {

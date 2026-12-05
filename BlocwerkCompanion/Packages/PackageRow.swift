@@ -2,6 +2,20 @@ import SwiftUI
 
 struct PackageRow: View {
     let package: CapturePackage
+    /// The scan was deleted from this iPhone in the upload sheet.
+    var onDeleted: () -> Void = {}
+
+    @Environment(ScanUploadCenter.self) private var uploads
+    @State private var showsUpload = false
+
+    private var upload: ScanUploadText? {
+        guard let scanId = package.scanId else {
+            return nil
+        }
+        return ScanUploadText.line(
+            record: uploads.record(scanId), progress: uploads.progress[scanId],
+            waitingForNetwork: uploads.waitingForNetwork.contains(scanId), isRunning: uploads.isRunning(scanId))
+    }
 
     private var summary: String {
         let size = package.byteCount.formatted(.byteCount(style: .file))
@@ -48,10 +62,23 @@ struct PackageRow: View {
                 if let recovered {
                     BWChip(text: recovered, kind: .info)
                 }
+                if let upload {
+                    BWChip(text: upload.text, kind: upload.kind)
+                }
             }
             Spacer(minLength: 0)
+            Button {
+                showsUpload = true
+            } label: {
+                Label("Upload", systemImage: "icloud.and.arrow.up")
+            }
+            .buttonStyle(.bwIcon)
+            .disabled(!package.isComplete)
             SharePackageButton(package: package.url)
                 .buttonStyle(.bwIcon)
+        }
+        .sheet(isPresented: $showsUpload) {
+            ScanUploadSheet(package: package, onDeleted: onDeleted)
         }
         .padding(.vertical, -BWSpace.xs)
         .bwCard(padding: 14)

@@ -39,6 +39,8 @@ struct CaptureManifest: Codable, Equatable, Sendable {
     /// Set when an interrupted recording was finalised later. Phone side only: the server
     /// ignores it.
     var recovery: RecoveryInfo?
+    /// Photos of panels added to the scan before its upload (`photos/` files, listed in `files`).
+    var panelPhotos: [ManifestPanelPhoto]?
 
     init(scanId: UUID, startedAt: Date, device: CaptureDevice) {
         self.scanId = scanId

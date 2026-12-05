@@ -9,7 +9,6 @@ final class FakeScanTasks: ScanTaskRunning {
         var running: [ScanRunningTask] = []
         var started: [ScanRunningTask] = []
         var cancelled: [Int] = []
-        var cancelledOrigins: [String?] = []
         var nextId = 100
         var holdLookup = false
         var held: [CheckedContinuation<Void, Never>] = []
@@ -20,7 +19,6 @@ final class FakeScanTasks: ScanTaskRunning {
 
     var started: [ScanRunningTask] { state.withLock { $0.started } }
     var cancelled: [Int] { state.withLock { $0.cancelled } }
-    var cancelledOrigins: [String?] { state.withLock { $0.cancelledOrigins } }
 
     func setRunning(_ tasks: [ScanRunningTask]) {
         state.withLock { $0.running = tasks }
@@ -49,10 +47,11 @@ final class FakeScanTasks: ScanTaskRunning {
         finished?(key, id, result)
     }
 
-    func cancelAll(origin: String?) async {
+    var runningKeys: [ScanTaskKey] { state.withLock { $0.running.map(\.key) } }
+
+    func cancelAll(where matches: @escaping @Sendable (ScanTaskKey) -> Bool) async {
         state.withLock { s in
-            s.cancelledOrigins.append(origin)
-            s.running.removeAll { origin == nil || $0.key.origin == origin }
+            s.running.removeAll { matches($0.key) }
         }
     }
 
