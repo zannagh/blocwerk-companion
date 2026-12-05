@@ -59,8 +59,12 @@ enum ScanUploadError: Error, Equatable, Sendable {
         }
     }
 
-    /// The error for a request that got no answer at all (a scan error passes through as it is).
-    static func transport(_ error: any Error) -> ScanUploadError {
-        (error as? ScanUploadError) ?? .offline
+    /// The error for a request that got no answer: a network error is `offline`; any other error (a key that cannot
+    /// be read, say) passes through as it is, so it is neither shown as "no connection" nor tried again.
+    static func transport(_ error: any Error) -> any Error {
+        if let error = error as? ScanUploadError {
+            return error
+        }
+        return error is URLError ? ScanUploadError.offline : error
     }
 }

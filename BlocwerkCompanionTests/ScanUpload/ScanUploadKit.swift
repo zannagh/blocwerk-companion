@@ -12,7 +12,8 @@ enum ScanUploadKit {
     ]
 
     /// Writes the package into a fresh folder; answers the folder.
-    static func package(large: Int = 4_000, small: Int = 300, raw: Bool = true, complete: Bool = true) throws -> URL {
+    /// `extraMaps` adds that many more depth maps (small files).
+    static func package(large: Int = 4_000, small: Int = 300, raw: Bool = true, complete: Bool = true, extraMaps: Int = 0) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "scan-\(UUID().uuidString)")
         var manifest = CaptureManifest(
             scanId: UUID(), startedAt: Date(timeIntervalSince1970: 1_800_000_000),
@@ -20,6 +21,9 @@ enum ScanUploadKit {
         for (index, name) in names.enumerated() {
             let size = name.hasPrefix("depth") || name.hasPrefix("confidence") ? small : large
             manifest.files.append(try write(name, size: size, seed: index, in: folder))
+        }
+        for index in 0..<extraMaps {
+            manifest.files.append(try write(String(format: "depth/e%06d.png", index), size: small, seed: 200 + index, in: folder))
         }
         if raw {
             manifest.rawFiles = [try write("raw/imu-gyro.csv", size: small, seed: 99, in: folder)]

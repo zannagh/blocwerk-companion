@@ -49,7 +49,7 @@ struct ScanUploadAPI: Sendable {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
-            throw ScanUploadError.offline
+            throw ScanUploadError.transport(error)
         }
         guard (200..<300).contains(http.statusCode) else {
             if http.statusCode == 401 {

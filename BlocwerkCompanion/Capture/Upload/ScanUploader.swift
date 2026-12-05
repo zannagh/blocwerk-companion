@@ -3,7 +3,8 @@ import Foundation
 /// Uploads one saved scan to one wall: begin with the manifest, send what the instance misses (large files two at a
 /// time, small ones eight at a time), begin again to confirm nothing is missing, commit. Calls that fail in a way that
 /// passes are tried again after growing waits; a refusal (403, 409, 413, 422 …) or a lost sign-in stops the upload with
-/// the instance's sentence. Running it again later goes on where it stopped: the begin answers what is still missing.
+/// the instance's sentence, and so does a file whose tries ran out (no connection for about a minute): the first file that
+/// fails stops the whole run. Running it again later goes on where it stopped: the begin answers what is still missing.
 struct ScanUploader: Sendable {
     let api: ScanUploadAPI
     /// Video pieces, the mesh and large streams; U4 puts these on a background session.
@@ -24,14 +25,14 @@ struct ScanUploader: Sendable {
         let tracker = ScanProgressTracker(report: report)
         var lastError = ScanUploadError.package("The instance still misses files after every file was sent.")
         for _ in 0..<maxRounds {
-            await tracker.set(.starting)
+            tracker.set(.starting)
             let state = try await attempt(tracker) { try await api.begin(manifest: package.manifest) }
             if state.isReceived {
-                await tracker.received(state)
+                tracker.received(state)
                 return state
             }
             let plan = try ScanUploadPlan(state: state, package: package)
-            await tracker.start(plan)
+            tracker.start(plan)
             if plan.isEmpty {
                 do {
                     return try await commit(package, tracker: tracker)
@@ -50,12 +51,12 @@ struct ScanUploader: Sendable {
     }
 
     private func commit(_ package: ScanUploadPackage, tracker: ScanProgressTracker) async throws -> ScanServerState {
-        await tracker.set(.committing)
+        tracker.set(.committing)
         let state = try await attempt(tracker) { try await api.commit(scanId: package.scanId) }
         guard state.isReceived else {
             throw ScanUploadError.unexpectedAnswer
         }
-        await tracker.received(state)
+        tracker.received(state)
         return state
     }
 
@@ -71,7 +72,7 @@ struct ScanUploader: Sendable {
                 guard let wait = retry.delay(after: tries, error: error) else {
                     throw error
                 }
-                await tracker.set(.waiting(error))
+                tracker.set(.waiting(error))
                 try await sleep(wait)
                 tries += 1
             }

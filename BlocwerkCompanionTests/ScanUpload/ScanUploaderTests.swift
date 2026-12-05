@@ -12,8 +12,11 @@ struct ScanUploaderTests {
         let waits = Recorder<Duration>()
         var uploader: ScanUploader
 
-        init(holding: Set<String> = [], received: Bool = false, pause: Duration = .zero, signOuts: Recorder<Bool>? = nil) throws {
-            package = try ScanUploadPackage.read(ScanUploadKit.package())
+        init(
+            holding: Set<String> = [], received: Bool = false, pause: Duration = .zero, signOuts: Recorder<Bool>? = nil,
+            extraMaps: Int = 0
+        ) throws {
+            package = try ScanUploadPackage.read(ScanUploadKit.package(extraMaps: extraMaps))
             server = FakeScanServer(package: package, holding: holding, received: received)
             sender = FakeScanFileSender(server: server, pause: pause)
             let client = ScanUploadKit.client(server.session, server.base) { _ = signOuts?.add(true) }
@@ -117,6 +120,7 @@ struct ScanUploaderTests {
     }
 
     @Test func aFileTooLargeStopsTheUploadWithoutACommit() async throws {
+        // Both lanes stopping is shown by aRefusedLargeFileStopsTheSmallLaneToo.
         let rig = try Rig()
         rig.sender.script("video/seg0-001.mov", .status(413, #"{"message":"video/seg0-001.mov is larger than the manifest's 4000 bytes."}"#))
 
@@ -150,15 +154,66 @@ struct ScanUploaderTests {
     }
 
     @Test func largeFilesGoTwoAtATimeAndSmallOnesEight() async throws {
-        var rig = try Rig(pause: .milliseconds(30))
-        let large = FakeScanFileSender(server: rig.server, pause: .milliseconds(30))
+        var rig = try Rig(pause: .milliseconds(50), extraMaps: 12)
+        let large = FakeScanFileSender(server: rig.server, pause: .milliseconds(50))
         rig.uploader = ScanUploader(api: rig.uploader.api, large: large, small: rig.sender)
 
         _ = try await rig.uploader.run(rig.package)
 
         #expect(large.mostAtOnce == 2)
         #expect(Set(large.sentNames) == ["video/seg0-000.mov", "video/seg0-001.mov", "mesh/arkit.ply"])
-        #expect(rig.sender.mostAtOnce == 5)
+        #expect(rig.sender.mostAtOnce == 8)
+        #expect(rig.sender.sentNames.count == 17)
         #expect(rig.sender.sentNames.allSatisfy { !$0.hasPrefix("video/") })
+    }
+
+    @Test func aRefusedLargeFileStopsTheSmallLaneToo() async throws {
+        var rig = try Rig(pause: .milliseconds(40), extraMaps: 40)
+        let large = FakeScanFileSender(server: rig.server)
+        large.script("video/seg0-000.mov", .status(413, #"{"message":"Too large."}"#))
+        large.script("video/seg0-001.mov", .status(413, #"{"message":"Too large."}"#))
+        rig.uploader = ScanUploader(api: rig.uploader.api, large: large, small: rig.sender)
+
+        await #expect(throws: ScanUploadError.refused(status: 413, message: "Too large.", problems: [])) {
+            _ = try await rig.uploader.run(rig.package)
+        }
+        #expect(rig.sender.sentNames.count < 20)
+    }
+
+    @Test func aFileWhoseTriesRunOutStopsTheUploadAsOffline() async throws {
+        let rig = try Rig()
+        rig.sender.script("mesh/arkit.ply", .noConnection, .noConnection, .noConnection, .noConnection, .noConnection, .noConnection)
+
+        await #expect(throws: ScanUploadError.offline) {
+            _ = try await rig.uploader.run(rig.package)
+        }
+        #expect(rig.recordedWaits == [.seconds(2), .seconds(4), .seconds(8), .seconds(16), .seconds(32)])
+        #expect(rig.server.commits == 0)
+    }
+
+    @Test func anInstanceThatNeverHoldsAFileEndsAfterTheLastRound() async throws {
+        let rig = try Rig()
+        rig.sender.script("depth/d000001.png", .status(200), .status(200), .status(200), .status(200))
+
+        await #expect(throws: ScanUploadError.package("The instance still misses files after every file was sent.")) {
+            _ = try await rig.uploader.run(rig.package)
+        }
+        #expect(rig.server.begins == 4)
+        #expect(rig.server.commits == 0)
+    }
+
+    @Test func cancellingStopsTheUpload() async throws {
+        let rig = try Rig(pause: .seconds(5))
+        let uploader = rig.uploader
+        let package = rig.package
+        let run = Task { try await uploader.run(package) }
+
+        try await Task.sleep(for: .milliseconds(200))
+        run.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await run.value
+        }
+        #expect(rig.server.commits == 0)
     }
 }

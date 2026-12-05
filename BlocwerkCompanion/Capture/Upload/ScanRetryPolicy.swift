@@ -1,8 +1,8 @@
 import Foundation
 
 /// How long to wait before trying a failed call again: growing waits (2, 4, 8 … up to 60 seconds), or what the
-/// instance asked for in `Retry-After`. After `maxAttempts` failures in a row a file is given up for this round; the
-/// next begin asks for it again.
+/// instance asked for in `Retry-After`. After `maxAttempts` failures in a row the call's error stops the upload; running
+/// it again later goes on from what the instance holds.
 struct ScanRetryPolicy: Sendable {
     var maxAttempts = 6
     var baseSeconds = 2.0
