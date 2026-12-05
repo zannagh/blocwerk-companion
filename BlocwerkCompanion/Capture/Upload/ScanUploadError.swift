@@ -15,6 +15,8 @@ enum ScanUploadError: Error, Equatable, Sendable {
     case package(String)
     /// The instance answered something that is not a scan state, or redirected to another origin.
     case unexpectedAnswer
+    /// The secure connection failed: the instance's certificate is not trusted (or the clock is wrong). Not tried again.
+    case insecure
 
     var isRetryable: Bool {
         switch self {
@@ -40,6 +42,8 @@ enum ScanUploadError: Error, Equatable, Sendable {
             message
         case .unexpectedAnswer:
             "The instance gave an answer this app does not understand."
+        case .insecure:
+            "The secure connection to the instance failed: its certificate is not trusted. Check the date on this iPhone or ask the instance's admin."
         }
     }
 
@@ -65,6 +69,15 @@ enum ScanUploadError: Error, Equatable, Sendable {
         if let error = error as? ScanUploadError {
             return error
         }
-        return error is URLError ? ScanUploadError.offline : error
+        guard let error = error as? URLError else {
+            return error
+        }
+        return Self.certificateErrors.contains(error.code) ? ScanUploadError.insecure : ScanUploadError.offline
     }
+
+    private static let certificateErrors: Set<URLError.Code> = [
+        .secureConnectionFailed, .serverCertificateHasBadDate, .serverCertificateUntrusted,
+        .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid, .clientCertificateRejected,
+        .clientCertificateRequired, .appTransportSecurityRequiresSecureConnection,
+    ]
 }

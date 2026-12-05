@@ -26,7 +26,7 @@ struct ScanUploader: Sendable {
         var lastError = ScanUploadError.package("The instance still misses files after every file was sent.")
         for _ in 0..<maxRounds {
             tracker.set(.starting)
-            let state = try await attempt(tracker) { try await api.begin(manifest: package.manifest) }
+            let state = try await attempt(tracker, "begin") { try await api.begin(manifest: package.manifest) }
             if state.isReceived {
                 tracker.received(state)
                 return state
@@ -52,7 +52,7 @@ struct ScanUploader: Sendable {
 
     private func commit(_ package: ScanUploadPackage, tracker: ScanProgressTracker) async throws -> ScanServerState {
         tracker.set(.committing)
-        let state = try await attempt(tracker) { try await api.commit(scanId: package.scanId) }
+        let state = try await attempt(tracker, "commit") { try await api.commit(scanId: package.scanId) }
         guard state.isReceived else {
             throw ScanUploadError.unexpectedAnswer
         }
@@ -60,11 +60,13 @@ struct ScanUploader: Sendable {
         return state
     }
 
-    /// Runs `operation`, waiting and trying again while it fails in a way that passes.
+    /// Runs `operation`, waiting and trying again while it fails in a way that passes. `label` names the call while it
+    /// waits, so the progress shows waiting only as long as some call does.
     func attempt<T: Sendable>(
-        _ tracker: ScanProgressTracker, _ operation: () async throws -> T
+        _ tracker: ScanProgressTracker, _ label: String, _ operation: () async throws -> T
     ) async throws -> T {
         var tries = 1
+        defer { tracker.recovered(label) }
         while true {
             do {
                 return try await operation()
@@ -72,7 +74,7 @@ struct ScanUploader: Sendable {
                 guard let wait = retry.delay(after: tries, error: error) else {
                     throw error
                 }
-                tracker.set(.waiting(error))
+                tracker.waiting(label, error)
                 try await sleep(wait)
                 tries += 1
             }

@@ -34,7 +34,7 @@ extension ScanUploader {
     private func sendFile(
         _ file: ScanUploadFile, sender: any ScanFileSending, scanId: UUID, tracker: ScanProgressTracker
     ) async throws {
-        try await attempt(tracker) {
+        try await attempt(tracker, file.name) {
             let request = try await api.fileRequest(scanId: scanId, file: file)
             let answer: ScanFileAnswer
             do {
@@ -48,7 +48,7 @@ extension ScanUploader {
             }
             if let error = answer.error {
                 tracker.failed(file.name)
-                if error == .signedOut {
+                if error == .signedOut, tracker.claimSignOut() {
                     await api.client.onUnauthorized()
                 }
                 throw error

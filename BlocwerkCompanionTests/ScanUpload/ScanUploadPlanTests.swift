@@ -66,8 +66,9 @@ struct ScanUploadPlanTests {
     @Test func waitsGrowUpToAMinuteAndOnlyForErrorsThatPass() {
         let policy = ScanRetryPolicy()
 
-        #expect((1...6).map { policy.delay(after: $0, error: .offline) } == [.seconds(2), .seconds(4), .seconds(8), .seconds(16), .seconds(32), nil])
-        #expect(ScanRetryPolicy(maxAttempts: 20).delay(after: 10, error: .offline) == .seconds(60))
+        #expect((1...6).map { policy.delay(after: $0, error: .offline) } == [.seconds(2), .seconds(4), .seconds(8), .seconds(16), .seconds(32), .seconds(60)])
+        #expect(policy.delay(after: 19, error: .offline) == .seconds(60))
+        #expect(policy.delay(after: 20, error: .offline) == nil)
         #expect(policy.delay(after: 1, error: .busy(status: 429, retryAfter: 120)) == .seconds(60))
         #expect(policy.delay(after: 1, error: .signedOut) == nil)
         #expect(policy.delay(after: 1, error: .refused(status: 403, message: "", problems: [])) == nil)
@@ -79,5 +80,36 @@ struct ScanUploadPlanTests {
         #expect(ScanUploadError.answer(status: 401, body: Data(), retryAfter: nil) == .signedOut)
         #expect(ScanUploadError.answer(status: 403, body: Data(), retryAfter: nil) == .refused(status: 403, message: "The instance refused the upload (403).", problems: []))
         #expect(!ScanUploadError.answer(status: 422, body: Data(#"{"message":"x"}"#.utf8), retryAfter: nil).isRetryable)
+    }
+
+    @Test func networkErrorsAreOfflineCertificateErrorsInsecureOthersPassThrough() {
+        #expect(ScanUploadError.transport(URLError(.networkConnectionLost)) as? ScanUploadError == .offline)
+        #expect(ScanUploadError.transport(URLError(.timedOut)) as? ScanUploadError == .offline)
+        #expect(ScanUploadError.transport(URLError(.serverCertificateHasBadDate)) as? ScanUploadError == .insecure)
+        #expect(ScanUploadError.transport(URLError(.secureConnectionFailed)) as? ScanUploadError == .insecure)
+        #expect(!ScanUploadError.insecure.isRetryable)
+        #expect(ScanUploadError.transport(CredentialStoreError(status: -25300)) as? ScanUploadError == nil)
+    }
+
+    @Test func oneCallWaitingDoesNotOutliveItsRetryNorHideAnother() {
+        let reports = Recorder<ScanUploadProgress>()
+        let tracker = ScanProgressTracker { _ = reports.add($0) }
+
+        tracker.waiting("video/a.mov", .offline)
+        tracker.waiting("depth/b.png", .busy(status: 503, retryAfter: nil))
+        tracker.recovered("depth/b.png")
+        let stillWaiting = reports.all.last?.phase
+        tracker.recovered("video/a.mov")
+
+        #expect(stillWaiting == .waiting(.offline))
+        #expect(reports.all.last?.phase == .starting)
+        #expect(reports.all.map(\.sequence) == [1, 2, 3, 4])
+    }
+
+    @Test func onlyTheFirstSignOutCounts() {
+        let tracker = ScanProgressTracker { _ in }
+
+        #expect(tracker.claimSignOut())
+        #expect(!tracker.claimSignOut())
     }
 }

@@ -7,6 +7,9 @@ struct ScanUploadProgress: Equatable, Sendable {
     var sentBytes: Int64
     var totalBytes: Int64
     var filesLeft: Int
+    /// Counts the reports of one run: reports come from several threads, so a newer one may arrive before an older
+    /// one; the higher number is the newer.
+    var sequence = 0
 
     var fraction: Double {
         totalBytes > 0 ? min(max(Double(sentBytes) / Double(totalBytes), 0), 1) : 0

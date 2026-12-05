@@ -180,15 +180,57 @@ struct ScanUploaderTests {
         #expect(rig.sender.sentNames.count < 20)
     }
 
-    @Test func aFileWhoseTriesRunOutStopsTheUploadAsOffline() async throws {
+    @Test func aFileWhoseTriesRunOutAfterAboutFifteenMinutesStopsTheUploadAsOffline() async throws {
         let rig = try Rig()
-        rig.sender.script("mesh/arkit.ply", .noConnection, .noConnection, .noConnection, .noConnection, .noConnection, .noConnection)
+        for _ in 0..<20 {
+            rig.sender.script("mesh/arkit.ply", .noConnection)
+        }
 
         await #expect(throws: ScanUploadError.offline) {
             _ = try await rig.uploader.run(rig.package)
         }
-        #expect(rig.recordedWaits == [.seconds(2), .seconds(4), .seconds(8), .seconds(16), .seconds(32)])
+        let waits = rig.recordedWaits
+        #expect(waits.count == 19)
+        #expect(Array(waits.prefix(6)) == [.seconds(2), .seconds(4), .seconds(8), .seconds(16), .seconds(32), .seconds(60)])
+        #expect(waits.reduce(.zero, +) == .seconds(902))
         #expect(rig.server.commits == 0)
+    }
+
+    @Test func aCertificateErrorIsNotTriedAgain() async throws {
+        let rig = try Rig()
+        rig.sender.script("mesh/arkit.ply", .error(URLError(.serverCertificateUntrusted)))
+
+        await #expect(throws: ScanUploadError.insecure) {
+            _ = try await rig.uploader.run(rig.package)
+        }
+        #expect(rig.recordedWaits.isEmpty)
+    }
+
+    @Test func afterARetryThatWorksTheProgressIsNoLongerWaiting() async throws {
+        let rig = try Rig()
+        rig.sender.script("mesh/arkit.ply", .noConnection)
+        let progress = Recorder<ScanUploadProgress>()
+
+        _ = try await rig.uploader.run(rig.package) { _ = progress.add($0) }
+
+        let phases = progress.all.sorted { $0.sequence < $1.sequence }.map(\.phase)
+        let waited = try #require(phases.firstIndex(of: .waiting(.offline)))
+        #expect(phases[(waited + 1)...].contains(.sending))
+        #expect(phases.last == .received)
+    }
+
+    @Test func severalFilesRefusedWithA401SignOutOnce() async throws {
+        let signOuts = Recorder<Bool>()
+        var rig = try Rig(signOuts: signOuts)
+        rig.uploader.largeLimit = 3
+        for name in ["mesh/arkit.ply", "video/seg0-000.mov", "video/seg0-001.mov"] {
+            rig.sender.script(name, .status(401))
+        }
+
+        await #expect(throws: ScanUploadError.signedOut) {
+            _ = try await rig.uploader.run(rig.package)
+        }
+        #expect(signOuts.all.count == 1)
     }
 
     @Test func anInstanceThatNeverHoldsAFileEndsAfterTheLastRound() async throws {

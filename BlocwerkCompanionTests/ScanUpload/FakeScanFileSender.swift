@@ -8,6 +8,7 @@ final class FakeScanFileSender: ScanFileSending {
     enum Scripted: Sendable {
         case status(Int, String = "{}", retryAfter: Int? = nil)
         case noConnection
+        case error(URLError)
     }
 
     private struct State {
@@ -50,6 +51,8 @@ final class FakeScanFileSender: ScanFileSending {
         switch scripted {
         case .noConnection:
             throw URLError(.notConnectedToInternet)
+        case .error(let error):
+            throw error
         case .status(let status, let body, let retryAfter):
             return ScanFileAnswer(status: status, body: Data(body.utf8), retryAfter: retryAfter)
         case nil:

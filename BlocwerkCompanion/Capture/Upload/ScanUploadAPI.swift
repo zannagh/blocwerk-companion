@@ -4,8 +4,10 @@ import Foundation
 /// file, commit and state. Every call is safe to repeat; a begin with the same manifest answers what is still missing,
 /// also for a scan already received.
 struct ScanUploadAPI: Sendable {
-    /// A phone on a slow connection: the instance lets a request take long and only drops it under 16 kB/s.
-    static let fileTimeout: TimeInterval = 30 * 60
+    /// How long a file request may go without sending or receiving a byte before it counts as stalled. Not a cap on
+    /// the whole request: a 1 GB piece on a slow uplink takes as long as it takes (the instance only drops a request
+    /// under 16 kB/s). The instance cannot resume a file part way, so a cut-off file starts again from its first byte.
+    static let idleTimeout: TimeInterval = 60
 
     let client: APIClient
     let wallId: UUID
@@ -31,7 +33,7 @@ struct ScanUploadAPI: Sendable {
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(file.sha256, forHTTPHeaderField: "X-Content-SHA256")
-        request.timeoutInterval = Self.fileTimeout
+        request.timeoutInterval = Self.idleTimeout
         return try await client.authorizer.authorize(request)
     }
 

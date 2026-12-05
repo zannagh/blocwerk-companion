@@ -8,9 +8,10 @@ struct ForegroundScanFileSender: ScanFileSending {
     init(allowsCellular: Bool) {
         let configuration = URLSessionConfiguration.default
         configuration.allowsCellularAccess = allowsCellular
+        configuration.allowsExpensiveNetworkAccess = allowsCellular
         configuration.waitsForConnectivity = false
         configuration.httpMaximumConnectionsPerHost = 8
-        configuration.timeoutIntervalForResource = ScanUploadAPI.fileTimeout
+        configuration.timeoutIntervalForRequest = ScanUploadAPI.idleTimeout
         session = URLSession(configuration: configuration)
     }
 
