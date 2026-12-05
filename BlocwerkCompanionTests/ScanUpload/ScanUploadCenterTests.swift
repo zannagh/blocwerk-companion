@@ -304,10 +304,11 @@ struct ScanUploadCenterTests {
         #expect(center.preparing.isEmpty)
         #expect(center.record(rig.package.scanId) != nil)
         // The upload reads the package with its photo (the fake instance here was made before it, so it does not ask).
-        #expect(try ScanUploadPackage.read(rig.folder).files["photos/p01.jpg"]?.bytes == 3)
         let manifest = try CaptureManifest.decoder().decode(
             CaptureManifest.self, from: Data(contentsOf: rig.folder.appending(path: "manifest.json")))
-        #expect(manifest.panelPhotos == [ManifestPanelPhoto(file: "photos/p01.jpg", col: 0, row: 0)])
+        let name = try #require(manifest.panelPhotos?.first?.file)
+        #expect(manifest.panelPhotos == [ManifestPanelPhoto(file: name, col: 0, row: 0)])
+        #expect(try ScanUploadPackage.read(rig.folder).files[name]?.bytes == 3)
     }
 
     @Test func aScanDeletedWhileItsPhotosAreCopiedDoesNotStart() async throws {
@@ -324,6 +325,30 @@ struct ScanUploadCenterTests {
         #expect(!FileManager.default.fileExists(atPath: rig.folder.path(percentEncoded: false)))
     }
 
+    @Test func aBeginRefusedForAScanTheServerHasAsBeforeOffersANewScan() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(409, #"{"message":"This scan was received already; a changed package needs a new scanId."}"#)
+        rig.server.markReceived()
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.serverHasOlderVersion == true })
+        #expect(center.record(rig.package.scanId)?.status == .stopped(message: "This scan was received already; a changed package needs a new scanId."))
+    }
+
+    @Test func aRefusalForAnotherReasonOffersNoNewScan() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(409, #"{"message":"This wall holds 3 scans waiting for processing."}"#)
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status == .stopped(message: "This wall holds 3 scans waiting for processing.") })
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(center.record(rig.package.scanId)?.serverHasOlderVersion == nil)
+    }
+
     @Test func aStartWhileTheUploadRunsIsIgnored() async throws {
         let rig = try Rig(pause: .seconds(2))
         let center = rig.center()
@@ -336,7 +361,7 @@ struct ScanUploadCenterTests {
             folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
             allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: nil)], client: rig.client)
 
-        #expect(try ScanUploadPackage.read(rig.folder).files["photos/p01.jpg"] == nil)
+        #expect(try ScanUploadPackage.read(rig.folder).files.keys.allSatisfy { !$0.hasPrefix("photos/") })
     }
 
     @Test func aReceivedScanIsNotStartedAgain() async throws {

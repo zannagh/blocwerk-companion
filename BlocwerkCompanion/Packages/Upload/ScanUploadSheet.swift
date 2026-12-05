@@ -3,7 +3,7 @@ import SwiftUI
 /// Uploads one saved scan: the setup (wall, panel photos, mobile data) before it starts, its progress after.
 struct ScanUploadSheet: View {
     let package: CapturePackage
-    /// The scan was deleted from this iPhone here.
+    /// The scan was deleted here, or became a new scan: the list reloads.
     var onDeleted: () -> Void = {}
 
     @Environment(ScanUploadCenter.self) private var center

@@ -37,6 +37,13 @@ struct PackageStore: Sendable {
         try folder.setResourceValues(values)
     }
 
+    /// Finishes or undoes a change of panel photos the app did not get to finish (see `ScanPhotoAdder.repair`).
+    func repairPhotos() {
+        for package in (try? packages()) ?? [] where package.isComplete {
+            ScanPhotoAdder.repair(package.url)
+        }
+    }
+
     func delete(_ package: CapturePackage) throws {
         try FileManager.default.removeItem(at: package.url)
         sizes.remove(package.url)

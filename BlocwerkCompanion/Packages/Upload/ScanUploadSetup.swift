@@ -9,6 +9,8 @@ struct ScanUploadSetup: View {
     let client: APIClient
     /// Set when starting over: the wall the scan already went to.
     var fixedWall: WallSummary?
+    /// Set when starting over: back to the upload as it was, without changing anything.
+    var onBack: (() -> Void)?
 
     @Environment(ScanUploadCenter.self) private var center
     @Environment(AuthStore.self) private var auth
@@ -51,6 +53,11 @@ struct ScanUploadSetup: View {
             Button(wall.map { "Upload to \($0.name)" } ?? "Choose a wall") { start() }
                 .buttonStyle(.bwPrimary)
                 .disabled(wall == nil || isStarting)
+            if let onBack {
+                Button("Back", action: onBack)
+                    .buttonStyle(.bwSecondary)
+                    .disabled(isStarting)
+            }
         }
         .task { await loadWalls() }
         .onChange(of: wallId) { loadPhotos() }

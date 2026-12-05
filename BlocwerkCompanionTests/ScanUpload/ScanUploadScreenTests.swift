@@ -44,6 +44,19 @@ struct ScanUploadScreenTests {
         #expect(try root.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
     }
 
+    @Test func theLaunchSetupExcludesTheBackupAndRepairsAnUnfinishedPhotoChange() async throws {
+        let folder = try ScanUploadKit.package()
+        let root = folder.deletingLastPathComponent()
+        let photos = folder.appending(path: "photos", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        try Data([1]).write(to: photos.appending(path: "abc123-p01.jpg"))
+
+        await ScanStorageSetup.run(store: PackageStore(root: root))
+
+        #expect(try root.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+        #expect(!FileManager.default.fileExists(atPath: photos.path(percentEncoded: false)))
+    }
+
     @Test func aSavedScanKnowsItsScanId() throws {
         let folder = try ScanUploadKit.package()
         let package = try ScanUploadPackage.read(folder)

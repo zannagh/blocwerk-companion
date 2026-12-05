@@ -49,15 +49,6 @@ final class ScanUploadCenter {
         records = store.load()
     }
 
-    /// Large files on the background session, small ones on a session of their own, both following the switch. One
-    /// foreground session per setting, made once, so runs do not leave sessions behind.
-    nonisolated static func liveUploader(api: ScanUploadAPI, allowsCellular: Bool) -> ScanUploader {
-        ScanUploader(api: api, large: ScanBackgroundSender.shared, small: allowsCellular ? anyNetwork : wifiOnly)
-    }
-
-    private nonisolated static let wifiOnly = ForegroundScanFileSender(allowsCellular: false)
-    private nonisolated static let anyNetwork = ForegroundScanFileSender(allowsCellular: true)
-
     func record(_ scanId: UUID) -> ScanUploadRecord? {
         records.first { $0.scanId == scanId }
     }
@@ -252,6 +243,7 @@ extension ScanUploadCenter {
                 try? await Task.sleep(for: offlinePause)
             } catch let error as ScanUploadError {
                 settle(scanId, .stopped(message: error.message))
+                await checkOlderVersion(after: error, api: api, scanId: scanId)
                 return
             } catch {
                 settle(scanId, .stopped(message: error.localizedDescription))
@@ -284,6 +276,18 @@ extension ScanUploadCenter {
                 self.progress[scanId] = current
             }
         }
+    }
+
+    /// A 409 at the begin may mean the instance received this scan already with its earlier manifest: then it can
+    /// only go again as a new scan, which the sheet offers.
+    private func checkOlderVersion(after error: ScanUploadError, api: ScanUploadAPI, scanId: UUID) async {
+        guard case .refused(409, _, _) = error, (try? await api.state(scanId: scanId))?.isReceived == true,
+              let index = records.firstIndex(where: { $0.scanId == scanId })
+        else {
+            return
+        }
+        records[index].serverHasOlderVersion = true
+        persist()
     }
 
     private func settle(_ scanId: UUID, _ status: ScanUploadStatus) {

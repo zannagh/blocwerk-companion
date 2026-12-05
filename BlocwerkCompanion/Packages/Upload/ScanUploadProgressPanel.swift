@@ -11,6 +11,8 @@ struct ScanUploadProgressPanel: View {
     @Environment(InstanceStore.self) private var instances
     @State private var asksToDelete = false
     @State private var startsOver = false
+    @State private var asksToStartOver = false
+    @State private var asksForNewScan = false
     @State private var failure: String?
 
     private var progress: ScanUploadProgress? { center.progress[record.scanId] }
@@ -31,7 +33,8 @@ struct ScanUploadProgressPanel: View {
             if startsOver, let client {
                 ScanUploadSetup(
                     package: package, scanId: record.scanId, client: client,
-                    fixedWall: WallSummary(id: record.wallId, name: record.wallName, photoSha: nil, boulderCount: nil))
+                    fixedWall: WallSummary(id: record.wallId, name: record.wallName, photoSha: nil, boulderCount: nil),
+                    onBack: { startsOver = false })
             } else {
                 panel
             }
@@ -75,6 +78,16 @@ struct ScanUploadProgressPanel: View {
         } message: {
             Text("The server has received it and keeps its copy.")
         }
+        .confirmationDialog("Start this upload over?", isPresented: $asksToStartOver, titleVisibility: .visible) {
+            Button("Start over") { startsOver = true }
+        } message: {
+            Text("You choose the photos and mobile data again; the scan goes to \(record.wallName) again. What the server already has is not sent twice.")
+        }
+        .confirmationDialog("Upload as a new scan?", isPresented: $asksForNewScan, titleVisibility: .visible) {
+            Button("Upload as a new scan") { uploadAsNewScan() }
+        } message: {
+            Text("The server keeps the scan it already has. This one goes as a separate scan, with its photos as they are now.")
+        }
     }
 
     @ViewBuilder
@@ -90,13 +103,28 @@ struct ScanUploadProgressPanel: View {
             } else {
                 BWNotice(text: "Switch to \(record.instanceHost) and sign in to go on.", kind: .info)
             }
-            if client != nil {
-                Button("Start over") { startsOver = true }
+            if record.serverHasOlderVersion == true {
+                BWNotice(text: "The server already has this scan as it was before its photos changed.", kind: .info)
+                Button("Upload as a new scan") { asksForNewScan = true }
+                    .buttonStyle(.bwSecondary)
+            } else if client != nil {
+                Button("Start over") { asksToStartOver = true }
                     .buttonStyle(.bwSecondary)
             }
         case .received:
             Button("Delete from this device", role: .destructive) { asksToDelete = true }
                 .buttonStyle(.bwDanger)
+        }
+    }
+
+    /// Gives the scan a new id and takes the old upload off the list; the sheet closes and the scan can be uploaded again.
+    private func uploadAsNewScan() {
+        do {
+            try ScanPackageIdentity.renew(package.url)
+            center.forget(record.scanId)
+            onDeleted()
+        } catch {
+            failure = "The scan could not be made a new one: \(error.localizedDescription)"
         }
     }
 

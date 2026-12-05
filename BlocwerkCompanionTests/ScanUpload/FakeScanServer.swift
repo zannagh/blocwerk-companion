@@ -46,6 +46,11 @@ final class FakeScanServer: Sendable {
         _ = box.state.withLock { $0.held.insert(name) }
     }
 
+    /// The instance has received the scan (as if with another manifest, when a begin is refused).
+    func markReceived() {
+        box.state.withLock { $0.received = true }
+    }
+
     func answerBegin(_ status: Int, _ body: String) {
         box.state.withLock { $0.beginAnswers.append((status, Data(body.utf8))) }
     }

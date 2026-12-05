@@ -25,8 +25,7 @@ struct BlocwerkCompanionApp: App {
                 // A scan the app ended while recording is finalised at launch, off the main
                 // actor; open recordings are never touched (`OpenPackages`).
                 .task {
-                    // Scans are several GB each: never in the iCloud backup (they live on the instance once uploaded).
-                    try? PackageStore().excludeFromBackup()
+                    await ScanStorageSetup.run()
                     _ = await PackageRecovery().recoverAll()
                 }
         }

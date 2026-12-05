@@ -5,11 +5,19 @@ import Foundation
 /// `files` with size and hash, and names each one's panel in `panelPhotos`. Photos added before are replaced, so it can
 /// run again with another choice. Only before the upload's first begin: the instance keeps the manifest as it was sent.
 ///
-/// All or nothing: the new photos are written to `photos.new` first; only when every one of them is there are the
-/// folders swapped and the manifest written. A failure on the way leaves the scan as it was.
+/// Safe at every step: each choice gets file names of its own (`photos/<round>-p01.jpg`), written next to the photos of
+/// the choice before. The atomic write of the manifest is the one moment the choice changes, so before it the old
+/// manifest still lists old photos that are there, and after it the new one lists new ones that are there. Photos no
+/// manifest lists any more are swept afterwards, and by `repair` at launch if the app ended first.
 enum ScanPhotoAdder {
     /// The instance takes at most this many photos with a scan.
     static let maxPhotos = 20
+
+    /// Where `set` stops early, for the tests of an interrupted change.
+    enum Stop: Error {
+        case afterPhotos
+        case afterManifest
+    }
 
     /// Whether `set(photos, in:)` changes anything: photos to add, or photos the manifest still lists.
     static func needsSet(_ photos: [ScanPhotoSource], in folder: URL) -> Bool {
@@ -20,53 +28,71 @@ enum ScanPhotoAdder {
 
     /// Answers how many photos the scan holds now.
     @discardableResult
-    static func set(_ photos: [ScanPhotoSource], in folder: URL) throws -> Int {
+    static func set(
+        _ photos: [ScanPhotoSource], in folder: URL, maxBytes: Int = ScanPhotoSizing.maxBytes, stop: Stop? = nil
+    ) throws -> Int {
         var manifest = try read(folder)
         guard manifest.isComplete else {
             throw ScanUploadError.package("This recording was never finished, so photos cannot be added.")
         }
-        let files = FileManager.default
-        let fresh = folder.appending(path: "photos.new", directoryHint: .isDirectory)
-        let current = folder.appending(path: "photos", directoryHint: .isDirectory)
-        let old = folder.appending(path: "photos.old", directoryHint: .isDirectory)
-        try? files.removeItem(at: fresh)
-        try? files.removeItem(at: old)
-        defer { try? files.removeItem(at: fresh) }
-        let (listed, entries) = try copy(photos.prefix(maxPhotos), to: fresh)
+        repair(folder)
+        let round = String(UUID().uuidString.lowercased().prefix(6))
+        let (listed, entries) = try copy(photos.prefix(maxPhotos), round: round, into: folder, maxBytes: maxBytes)
+        if stop == .afterPhotos {
+            throw Stop.afterPhotos
+        }
         manifest.files.removeAll { $0.name.hasPrefix("photos/") }
         manifest.files += listed
         manifest.panelPhotos = entries.isEmpty ? nil : entries
-        let encoded = try CaptureManifest.encoder().encode(manifest)
-        if files.fileExists(atPath: current.path(percentEncoded: false)) {
-            try files.moveItem(at: current, to: old)
+        try CaptureManifest.encoder().encode(manifest).write(to: folder.appending(path: CaptureManifest.fileName), options: .atomic)
+        if stop == .afterManifest {
+            throw Stop.afterManifest
         }
-        if !entries.isEmpty {
-            try files.moveItem(at: fresh, to: current)
-        }
-        try encoded.write(to: folder.appending(path: CaptureManifest.fileName), options: .atomic)
-        try? files.removeItem(at: old)
+        repair(folder)
         return entries.count
     }
 
-    /// Copies the photos as `p01.jpg` … into `folder`; answers their file entries and panels.
+    /// Deletes photos the manifest does not list (a change the app did not finish), and the side folders of an older
+    /// version of this code. Never touches a listed file.
+    static func repair(_ folder: URL) {
+        let files = FileManager.default
+        for side in ["photos.new", "photos.old"] {
+            try? files.removeItem(at: folder.appending(path: side, directoryHint: .isDirectory))
+        }
+        guard let manifest = try? read(folder) else {
+            return
+        }
+        let listed = Set(manifest.files.map(\.name))
+        let photos = folder.appending(path: "photos", directoryHint: .isDirectory)
+        let names = (try? files.contentsOfDirectory(atPath: photos.path(percentEncoded: false))) ?? []
+        for name in names where !listed.contains("photos/\(name)") {
+            try? files.removeItem(at: photos.appending(path: name))
+        }
+        if listed.allSatisfy({ !$0.hasPrefix("photos/") }) {
+            try? files.removeItem(at: photos)
+        }
+    }
+
+    /// Copies the photos as `<round>-p01.jpg` … into the scan's `photos/`; answers their file entries and panels.
     private static func copy(
-        _ photos: ArraySlice<ScanPhotoSource>, to folder: URL
+        _ photos: ArraySlice<ScanPhotoSource>, round: String, into folder: URL, maxBytes: Int
     ) throws -> ([PackageFile], [ManifestPanelPhoto]) {
         var listed: [PackageFile] = []
         var entries: [ManifestPanelPhoto] = []
         var usedCells = Set<PanelCell>()
+        let photosFolder = folder.appending(path: "photos", directoryHint: .isDirectory)
         for (index, photo) in photos.enumerated() {
-            let file = String(format: "p%02d.jpg", index + 1)
-            let data = try Data(contentsOf: photo.url)
-            if index == 0 {
+            let name = String(format: "photos/\(round)-p%02d.jpg", index + 1)
+            let data = try ScanPhotoSizing.fit(Data(contentsOf: photo.url), maxBytes: maxBytes)
+            if index == 0, !FileManager.default.fileExists(atPath: photosFolder.path(percentEncoded: false)) {
                 // Not intermediate: a scan deleted meanwhile is not made again.
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                try FileManager.default.createDirectory(at: photosFolder, withIntermediateDirectories: false)
             }
-            try data.write(to: folder.appending(path: file))
-            listed.append(PackageFile(name: "photos/\(file)", bytes: data.count, sha256: hex(SHA256.hash(data: data))))
+            try data.write(to: folder.appending(path: name), options: .atomic)
+            listed.append(PackageFile(name: name, bytes: data.count, sha256: hex(SHA256.hash(data: data))))
             // The instance takes one photo per panel; a second one for a panel goes without one.
             let cell = photo.cell.flatMap { usedCells.insert($0).inserted ? $0 : nil }
-            entries.append(ManifestPanelPhoto(file: "photos/\(file)", col: cell?.col, row: cell?.row))
+            entries.append(ManifestPanelPhoto(file: name, col: cell?.col, row: cell?.row))
         }
         return (listed, entries)
     }
