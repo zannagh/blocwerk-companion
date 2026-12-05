@@ -1,0 +1,66 @@
+import Foundation
+
+/// Why a scan upload stopped or paused. `isRetryable` errors are tried again by themselves after a wait; the others
+/// stop the upload and show the instance's sentence.
+enum ScanUploadError: Error, Equatable, Sendable {
+    /// No connection, a dropped one or a time-out.
+    case offline
+    /// 408, 429 or 5xx: the instance was busy or failed; `retryAfter` in seconds when it said.
+    case busy(status: Int, retryAfter: Int?)
+    /// 401: the key no longer works. Sign in again, then the upload goes on from the same file.
+    case signedOut
+    /// 403, 404, 409, 413, 422 and other refusals, with the instance's sentence.
+    case refused(status: Int, message: String, problems: [String])
+    /// The package on this iPhone cannot be sent as it is (no readable manifest, a file missing).
+    case package(String)
+    /// The instance answered something that is not a scan state, or redirected to another origin.
+    case unexpectedAnswer
+
+    var isRetryable: Bool {
+        switch self {
+        case .offline, .busy:
+            true
+        default:
+            false
+        }
+    }
+
+    /// One sentence for the screen.
+    var message: String {
+        switch self {
+        case .offline:
+            "No connection to the instance. The upload goes on when there is one."
+        case .busy(let status, _):
+            "The instance is busy (\(status)). Trying again shortly."
+        case .signedOut:
+            "This iPhone was signed out. Sign in again to go on with the upload."
+        case .refused(_, let message, _):
+            message
+        case .package(let message):
+            message
+        case .unexpectedAnswer:
+            "The instance gave an answer this app does not understand."
+        }
+    }
+
+    /// The error for an answer that is not a 2xx.
+    static func answer(status: Int, body: Data, retryAfter: Int?) -> ScanUploadError {
+        switch status {
+        case 401:
+            return .signedOut
+        case 408, 429, 500...599:
+            return .busy(status: status, retryAfter: retryAfter)
+        default:
+            let refusal = ScanRefusal.read(body)
+            let message = refusal?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return .refused(
+                status: status, message: message?.isEmpty == false ? message! : "The instance refused the upload (\(status)).",
+                problems: refusal?.problems ?? [])
+        }
+    }
+
+    /// The error for a request that got no answer at all (a scan error passes through as it is).
+    static func transport(_ error: any Error) -> ScanUploadError {
+        (error as? ScanUploadError) ?? .offline
+    }
+}
