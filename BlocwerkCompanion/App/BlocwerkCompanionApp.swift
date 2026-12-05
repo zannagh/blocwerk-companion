@@ -8,6 +8,7 @@ struct BlocwerkCompanionApp: App {
     @State private var capture = CaptureController()
     @State private var joinWall = JoinWallModel()
     @State private var uploads = UploadCenter(seed: DebugLaunch.uploadSamples)
+    @State private var scanUploads = ScanUploadCenter()
     @State private var appLock = DebugLaunch.makeAppLock()
 
     var body: some Scene {
@@ -19,6 +20,7 @@ struct BlocwerkCompanionApp: App {
                 .environment(capture)
                 .environment(joinWall)
                 .environment(uploads)
+                .environment(scanUploads)
                 .environment(appLock)
                 // A scan the app ended while recording is finalised at launch, off the main
                 // actor; open recordings are never touched (`OpenPackages`).

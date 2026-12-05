@@ -1,0 +1,19 @@
+import Foundation
+
+/// One scan being uploaded (or uploaded) from this iPhone to a wall. The instance's begin answer is the record of what
+/// arrived; this only remembers what to resume and where.
+struct ScanUploadRecord: Codable, Equatable, Identifiable, Sendable {
+    var scanId: UUID
+    /// The scan's folder under `Documents/Scans`.
+    var folderName: String
+    var wallId: UUID
+    var wallName: String
+    /// The instance, as `WallCaches.partition(for:)` names it, and its host for the screen.
+    var instance: String
+    var instanceHost: String
+    var allowsCellular: Bool
+    var startedAt: Date
+    var status: ScanUploadStatus
+
+    var id: UUID { scanId }
+}

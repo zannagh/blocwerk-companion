@@ -11,6 +11,8 @@ struct ScanUploadAPI: Sendable {
 
     let client: APIClient
     let wallId: UUID
+    /// Off: files go over Wi-Fi (or a wired network) only, never over mobile data or a personal hotspot.
+    var allowsCellular = true
 
     func begin(manifest: Data) async throws -> ScanServerState {
         try await call(scansPath, method: "POST", body: manifest)
@@ -34,6 +36,8 @@ struct ScanUploadAPI: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(file.sha256, forHTTPHeaderField: "X-Content-SHA256")
         request.timeoutInterval = Self.idleTimeout
+        request.allowsCellularAccess = allowsCellular
+        request.allowsExpensiveNetworkAccess = allowsCellular
         return try await client.authorizer.authorize(request)
     }
 

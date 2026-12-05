@@ -1,0 +1,303 @@
+import Foundation
+import Testing
+@testable import Blocwerk
+
+/// The center that runs scan uploads: the Wi-Fi rule, pause and resume, refusals kept on the record, and going on
+/// after a relaunch with the client of the upload's instance.
+@MainActor
+struct ScanUploadCenterTests {
+    @MainActor
+    private struct Rig {
+        let folder: URL
+        let package: ScanUploadPackage
+        let server: FakeScanServer
+        let sender: FakeScanFileSender
+        let network: FakeScanNetwork
+        let store = MemoryScanUploadStore()
+        let stopped = Recorder<String?>()
+        let client: APIClient
+
+        init(network: ScanNetwork = .wifi, pause: Duration = .zero) throws {
+            folder = try ScanUploadKit.package()
+            package = try ScanUploadPackage.read(folder)
+            server = FakeScanServer(package: package)
+            sender = FakeScanFileSender(server: server, pause: pause)
+            self.network = FakeScanNetwork(network)
+            client = ScanUploadKit.client(server.session, server.base)
+        }
+
+        /// `stopping`, when given, holds every stop of background tasks until it is opened.
+        func center(stopping: Gate? = nil) -> ScanUploadCenter {
+            let sender = sender
+            let stopped = stopped
+            let center = ScanUploadCenter(
+                store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
+                stopBackground: { origin in
+                    _ = stopped.add(origin)
+                    await stopping?.wait()
+                }
+            ) { api, _ in
+                var uploader = ScanUploader(api: api, large: sender, small: sender)
+                uploader.sleep = { _ in }
+                return uploader
+            }
+            center.offlinePause = .zero
+            return center
+        }
+
+        func start(_ center: ScanUploadCenter, cellular: Bool = false) {
+            center.start(
+                folder: folder, scanId: package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+                allowsCellular: cellular, client: client)
+        }
+    }
+
+    @Test func anUploadRunsToReceivedAndIsKept() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        #expect(center.progress[rig.package.scanId]?.fraction == 1)
+        #expect(rig.store.load().first?.status.isReceived == true)
+        #expect(rig.store.load().first?.wallName == "The Attic")
+    }
+
+    @Test func withMobileDataOffItWaitsForWiFi() async throws {
+        let rig = try Rig(network: .cellular)
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.waitingForNetwork.contains(rig.package.scanId) })
+        #expect(rig.server.begins == 0)
+        rig.network.set(.wifi)
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        #expect(center.waitingForNetwork.isEmpty)
+    }
+
+    @Test func withMobileDataOnItSendsOverMobileData() async throws {
+        let rig = try Rig(network: .cellular)
+        let center = rig.center()
+
+        rig.start(center, cellular: true)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        let request = try #require(rig.sender.requests.first)
+        #expect(request.allowsCellularAccess)
+    }
+
+    @Test func withMobileDataOffEveryFileRequestStaysOffIt() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        #expect(rig.sender.requests.allSatisfy { !$0.allowsCellularAccess && !$0.allowsExpensiveNetworkAccess })
+    }
+
+    @Test func noNetworkAtAllWaitsToo() async throws {
+        let rig = try Rig(network: .none)
+        let center = rig.center()
+
+        rig.start(center, cellular: true)
+
+        #expect(await eventually { center.waitingForNetwork.contains(rig.package.scanId) })
+        rig.network.set(.cellular)
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+    }
+
+    @Test func aRefusalStopsTheUploadWithTheInstancesSentence() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(403, #"{"message":"Only the wall's owner, admins and moderators may upload scans."}"#)
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually {
+            center.record(rig.package.scanId)?.status == .stopped(message: "Only the wall's owner, admins and moderators may upload scans.")
+        })
+        #expect(!center.isRunning(rig.package.scanId))
+    }
+
+    @Test func losingTheConnectionWaitsAndGoesOn() async throws {
+        let rig = try Rig()
+        // More failures than one run tries: the run ends as offline and the center runs it again.
+        for _ in 0..<25 {
+            rig.sender.script("mesh/arkit.ply", .noConnection)
+        }
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        #expect(rig.server.begins >= 3)
+    }
+
+    @Test func aPausedUploadStopsAndGoesOnWhereItStood() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let center = rig.center()
+        rig.start(center)
+        #expect(await eventually { !rig.sender.requests.isEmpty })
+
+        center.pause(rig.package.scanId)
+
+        #expect(center.record(rig.package.scanId)?.status == .stopped(message: "Paused."))
+        #expect(!center.isRunning(rig.package.scanId))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(rig.server.commits == 0)
+
+        center.resume(rig.package.scanId, client: rig.client)
+
+        #expect(await eventually(15) { center.record(rig.package.scanId)?.status.isReceived == true })
+        #expect(rig.server.commits == 1)
+    }
+
+    @Test func aResumedUploadRunsToReceived() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(409, #"{"message":"Another upload of yours is open."}"#)
+        let center = rig.center()
+        rig.start(center)
+        #expect(await eventually { center.record(rig.package.scanId)?.status == .stopped(message: "Another upload of yours is open.") })
+
+        center.resume(rig.package.scanId, client: rig.client)
+
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+    }
+
+    @Test func afterARelaunchItGoesOnOnlyWithItsInstancesClient() async throws {
+        let rig = try Rig()
+        let first = rig.center()
+        rig.start(first, cellular: false)
+        first.pause(rig.package.scanId)
+        var records = rig.store.load()
+        records[0].status = .uploading
+        rig.store.save(records)
+
+        let relaunched = rig.center()
+        relaunched.reconcile(client: nil)
+        #expect(!relaunched.isRunning(rig.package.scanId))
+        relaunched.reconcile(client: ScanUploadKit.client(rig.server.session, URL(string: "https://other.test")!))
+        #expect(!relaunched.isRunning(rig.package.scanId))
+        relaunched.reconcile(client: rig.client)
+
+        #expect(await eventually { relaunched.record(rig.package.scanId)?.status.isReceived == true })
+    }
+
+    @Test func anUploadWhoseScanWasDeletedIsDropped() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+        rig.start(center)
+        center.pause(rig.package.scanId)
+        try FileManager.default.removeItem(at: rig.folder)
+
+        center.reconcile(client: rig.client)
+
+        #expect(center.records.isEmpty)
+        #expect(rig.store.load().isEmpty)
+    }
+
+    @Test func aChangedClientStopsEveryRunAndBackgroundTaskThenGoesOnWithTheNewOne() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let center = rig.center()
+        rig.start(center)
+        #expect(await eventually { !rig.sender.requests.isEmpty })
+
+        await center.clientChanged(nil)
+
+        #expect(!center.isRunning(rig.package.scanId))
+        #expect(rig.stopped.all == [nil])
+        #expect(center.record(rig.package.scanId)?.status == .uploading)
+        await center.clientChanged(rig.client)
+        #expect(center.isRunning(rig.package.scanId))
+    }
+
+    @Test func afterAChangedClientNothingStartsUntilTheOldTasksHaveStopped() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let gate = Gate()
+        let center = rig.center(stopping: gate)
+        rig.start(center)
+        #expect(await eventually { !rig.sender.requests.isEmpty })
+
+        let switching = Task { await center.clientChanged(rig.client) }
+        #expect(await eventually { rig.stopped.all.count == 1 })
+        center.reconcile(client: rig.client)
+        let startedDuringTheStop = center.isRunning(rig.package.scanId)
+        gate.open()
+        await switching.value
+
+        #expect(!startedDuringTheStop)
+        #expect(center.isRunning(rig.package.scanId))
+    }
+
+    @Test func twoQuickChangesGoOnOnlyWithTheNewestClient() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let other = ScanUploadKit.client(rig.server.session, URL(string: "https://other.test")!)
+        for (first, newest, runs) in [(rig.client, other, false), (other, rig.client, true)] {
+            let gate = Gate()
+            let center = rig.center(stopping: gate)
+            rig.start(center)
+            #expect(await eventually { center.isRunning(rig.package.scanId) })
+
+            let toFirst = Task { await center.clientChanged(first) }
+            #expect(await eventually { rig.stopped.all.count % 2 == 1 })
+            let toNewest = Task { await center.clientChanged(newest) }
+            #expect(await eventually { rig.stopped.all.count % 2 == 0 })
+            gate.open()
+            await toFirst.value
+            await toNewest.value
+
+            // With the older call ending the switch, the first pass would run under the stale client.
+            #expect(center.isRunning(rig.package.scanId) == runs)
+            center.forget(rig.package.scanId)
+        }
+    }
+
+    @Test func aLaunchSignedOutStopsLeftoverTasksASignedInOneKeepsThem() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+
+        await center.start(client: nil)
+        #expect(rig.stopped.all == [nil])
+
+        rig.start(center)
+        center.pause(rig.package.scanId)
+        center.resume(rig.package.scanId, client: rig.client)
+        await center.start(client: rig.client)
+        #expect(rig.stopped.all == [nil])
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+    }
+
+    @Test func receivedUploadsArePrunedAfterAMonth() async throws {
+        let rig = try Rig()
+        let old = ScanUploadRecord(
+            scanId: UUID(), folderName: rig.folder.lastPathComponent, wallId: ScanUploadKit.wall, wallName: "Old",
+            instance: "i", instanceHost: "x.test", allowsCellular: false, startedAt: .distantPast,
+            status: .received(at: .now.addingTimeInterval(-31 * 24 * 60 * 60)))
+        var recent = old
+        recent.scanId = UUID()
+        recent.status = .received(at: .now.addingTimeInterval(-24 * 60 * 60))
+        rig.store.save([old, recent])
+        let center = rig.center()
+
+        center.reconcile(client: nil)
+
+        #expect(center.records.map(\.scanId) == [recent.scanId])
+        #expect(rig.store.load().map(\.scanId) == [recent.scanId])
+    }
+
+    @Test func aReceivedScanIsNotStartedAgain() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+        rig.start(center)
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        let begins = rig.server.begins
+
+        rig.start(center)
+
+        #expect(!center.isRunning(rig.package.scanId))
+        #expect(rig.server.begins == begins)
+    }
+}
