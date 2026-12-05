@@ -1,18 +1,22 @@
 import Foundation
 
 extension ScanUploader {
-    /// Sends a round's files, both lanes side by side. The first file that cannot be sent stops the others: the error
-    /// leaves the group's body at once, which cancels the other lane (`waitForAll` would let it drain first).
+    /// Sends a round's files, the lanes side by side: large files, packs of small files (when the instance takes
+    /// them), and small files on their own. The first file that cannot be sent stops the others: the error leaves the
+    /// group's body at once, which cancels the other lanes (`waitForAll` would let them drain first).
     func send(_ plan: ScanUploadPlan, scanId: UUID, tracker: ScanProgressTracker) async throws {
+        let packs = ScanPackPlanner.packs(plan.small, maxBytes: plan.maxPackBytes.map { min($0, packBytes) })
+        let alone = plan.small.filter { file in !packs.contains { $0.contains(file) } }
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask { try await lane(plan.large, limit: largeLimit, sender: large, scanId: scanId, tracker: tracker) }
-            group.addTask { try await lane(plan.small, limit: smallLimit, sender: small, scanId: scanId, tracker: tracker) }
+            group.addTask { try await packLane(packs, scanId: scanId, tracker: tracker) }
+            group.addTask { try await lane(alone, limit: smallLimit, sender: small, scanId: scanId, tracker: tracker) }
             while try await group.next() != nil {}
         }
     }
 
     /// At most `limit` files of one lane at a time.
-    private func lane(
+    func lane(
         _ files: [ScanUploadFile], limit: Int, sender: any ScanFileSending, scanId: UUID, tracker: ScanProgressTracker
     ) async throws {
         try await withThrowingTaskGroup(of: Void.self) { group in
@@ -31,7 +35,7 @@ extension ScanUploader {
         }
     }
 
-    private func sendFile(
+    func sendFile(
         _ file: ScanUploadFile, sender: any ScanFileSending, scanId: UUID, tracker: ScanProgressTracker
     ) async throws {
         if file.bytes > chunkBytes {

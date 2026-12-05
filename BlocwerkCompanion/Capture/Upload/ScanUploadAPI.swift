@@ -60,6 +60,18 @@ struct ScanUploadAPI: Sendable {
         return request
     }
 
+    /// The `PUT` of a pack of small files, complete when made like `fileRequest`.
+    func packRequest(scanId: UUID) async throws -> URLRequest {
+        var request = URLRequest(url: APIClient.url(for: "\(scansPath)/\(scanId.uuidString.lowercased())/packs", on: client.baseURL))
+        request.httpMethod = "PUT"
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = Self.idleTimeout
+        request.allowsCellularAccess = allowsCellular
+        request.allowsExpensiveNetworkAccess = allowsCellular
+        return try await client.authorizer.authorize(request)
+    }
+
     private func filePath(_ scanId: UUID, _ name: String) -> String {
         "\(scansPath)/\(scanId.uuidString.lowercased())/files/\(name)"
     }

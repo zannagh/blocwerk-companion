@@ -8,6 +8,8 @@ struct ScanUploadPlan: Equatable, Sendable {
     /// What the instance already holds.
     var receivedBytes: Int64
     var totalBytes: Int64
+    /// Set when the instance takes packs of small files: how large one may be.
+    var maxPackBytes: Int64?
 
     var isEmpty: Bool {
         large.isEmpty && small.isEmpty
@@ -37,5 +39,6 @@ struct ScanUploadPlan: Equatable, Sendable {
         self.small = small
         receivedBytes = state.receivedBytes
         totalBytes = state.totalBytes
+        maxPackBytes = state.maxPackBytes
     }
 }
