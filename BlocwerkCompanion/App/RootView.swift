@@ -46,7 +46,7 @@ struct RootView: View {
         // carry the old key), and those of the new instance go on with the new key.
         .onChange(of: clientIdentity) {
             if hasStarted {
-                scanUploads.clientChanged(instances.client)
+                Task { await scanUploads.clientChanged(instances.client) }
             }
         }
         // Unlocked after the app came back locked: scan uploads go on now, not only at the next return.
@@ -72,7 +72,7 @@ struct RootView: View {
             // A background upload that ended while the app was away, or was cut short, is settled now.
             if DebugLaunch.uploadSamples.isEmpty {
                 await uploads.reconcile()
-                scanUploads.reconcile(client: instances.client)
+                await scanUploads.start(client: instances.client)
             }
         }
     }

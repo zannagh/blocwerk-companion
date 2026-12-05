@@ -26,12 +26,16 @@ struct ScanUploadCenterTests {
             client = ScanUploadKit.client(server.session, server.base)
         }
 
-        func center() -> ScanUploadCenter {
+        /// `stopping`, when given, holds every stop of background tasks until it is opened.
+        func center(stopping: Gate? = nil) -> ScanUploadCenter {
             let sender = sender
             let stopped = stopped
             let center = ScanUploadCenter(
                 store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
-                stopBackground: { _ = stopped.add($0) }
+                stopBackground: { origin in
+                    _ = stopped.add(origin)
+                    await stopping?.wait()
+                }
             ) { api, _ in
                 var uploader = ScanUploader(api: api, large: sender, small: sender)
                 uploader.sleep = { _ in }
@@ -201,13 +205,46 @@ struct ScanUploadCenterTests {
         rig.start(center)
         #expect(await eventually { !rig.sender.requests.isEmpty })
 
-        center.clientChanged(nil)
+        await center.clientChanged(nil)
 
         #expect(!center.isRunning(rig.package.scanId))
         #expect(rig.stopped.all == [nil])
         #expect(center.record(rig.package.scanId)?.status == .uploading)
-        center.clientChanged(rig.client)
+        await center.clientChanged(rig.client)
         #expect(center.isRunning(rig.package.scanId))
+    }
+
+    @Test func afterAChangedClientNothingStartsUntilTheOldTasksHaveStopped() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let gate = Gate()
+        let center = rig.center(stopping: gate)
+        rig.start(center)
+        #expect(await eventually { !rig.sender.requests.isEmpty })
+
+        let switching = Task { await center.clientChanged(rig.client) }
+        #expect(await eventually { rig.stopped.all.count == 1 })
+        center.reconcile(client: rig.client)
+        let startedDuringTheStop = center.isRunning(rig.package.scanId)
+        gate.open()
+        await switching.value
+
+        #expect(!startedDuringTheStop)
+        #expect(center.isRunning(rig.package.scanId))
+    }
+
+    @Test func aLaunchSignedOutStopsLeftoverTasksASignedInOneKeepsThem() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+
+        await center.start(client: nil)
+        #expect(rig.stopped.all == [nil])
+
+        rig.start(center)
+        center.pause(rig.package.scanId)
+        center.resume(rig.package.scanId, client: rig.client)
+        await center.start(client: rig.client)
+        #expect(rig.stopped.all == [nil])
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
     }
 
     @Test func receivedUploadsArePrunedAfterAMonth() async throws {

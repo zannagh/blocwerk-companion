@@ -156,10 +156,10 @@ struct ScanBackgroundSenderTests {
         #expect(try await send.value == ok)
     }
 
-    @Test func stoppingAllCancelsTheTasksOfThatInstance() {
+    @Test func stoppingAllCancelsTheTasksOfThatInstance() async {
         let tasks = FakeScanTasks()
 
-        ScanBackgroundSender(tasks: tasks).stopAll(origin: "https://x.test")
+        await ScanBackgroundSender(tasks: tasks).stopAll(origin: "https://x.test")
 
         #expect(tasks.cancelledOrigins == ["https://x.test"])
     }

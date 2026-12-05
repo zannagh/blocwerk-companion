@@ -17,7 +17,10 @@ final class ScanUploadCenter {
     @ObservationIgnored let makeUploader: @Sendable (ScanUploadAPI, Bool) -> ScanUploader
     @ObservationIgnored let scansRoot: URL
     /// Stops the background tasks of an instance (`https://host[:port]`), or all of them.
-    @ObservationIgnored let stopBackground: @Sendable (String?) -> Void
+    @ObservationIgnored let stopBackground: @Sendable (String?) async -> Void
+    /// Set while a change of client stops the old runs and tasks: nothing starts until that is done, so no new task
+    /// can be caught by the stop.
+    @ObservationIgnored private(set) var isSwitching = false
     /// Received uploads are kept on the list this long, then pruned (the scan itself stays until it is deleted).
     @ObservationIgnored var keepsReceived: TimeInterval = 30 * 24 * 60 * 60
     /// How long a run waits after it lost the connection with a network still there, before it tries again.
@@ -28,7 +31,7 @@ final class ScanUploadCenter {
     init(
         store: any ScanUploadStore = FileScanUploadStore(), network: any ScanNetworkWatching = ScanNetworkWatcher(),
         scansRoot: URL = PackageStore.defaultRoot,
-        stopBackground: @escaping @Sendable (String?) -> Void = { ScanBackgroundSender.shared.stopAll(origin: $0) },
+        stopBackground: @escaping @Sendable (String?) async -> Void = { await ScanBackgroundSender.shared.stopAll(origin: $0) },
         makeUploader: @escaping @Sendable (ScanUploadAPI, Bool) -> ScanUploader = ScanUploadCenter.liveUploader
     ) {
         self.store = store
@@ -122,7 +125,7 @@ final class ScanUploadCenter {
         let gone = records.filter { !FileManager.default.fileExists(atPath: folder(of: $0).path(percentEncoded: false)) }
         gone.forEach { forget($0.scanId) }
         pruneReceived()
-        guard let client else {
+        guard let client, !isSwitching else {
             return
         }
         let instance = WallCaches.partition(for: client.baseURL)
@@ -134,12 +137,24 @@ final class ScanUploadCenter {
     /// The signed-in client changed (sign-out, another key, another instance): every run stops and every background
     /// task with it, since their requests carry the old key. Uploads of the new client's instance go on with it; the
     /// others wait until their instance is active again.
-    func clientChanged(_ client: APIClient?) {
+    func clientChanged(_ client: APIClient?) async {
+        isSwitching = true
         for scanId in Array(runs.keys) {
             cancelRun(scanId)
         }
-        stopBackground(nil)
+        await stopBackground(nil)
+        isSwitching = false
         reconcile(client: client)
+    }
+
+    /// At launch. Signed out, background tasks left from before carry a key that is no longer signed in: they stop.
+    /// Signed in, running tasks are kept and taken over by the uploads that go on.
+    func start(client: APIClient?) async {
+        guard client == nil else {
+            reconcile(client: client)
+            return
+        }
+        await clientChanged(nil)
     }
 
     private func pruneReceived() {

@@ -54,11 +54,9 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
         return task.taskIdentifier
     }
 
-    func cancelAll(origin: String?) {
-        session.getAllTasks { tasks in
-            for task in tasks where origin == nil || ScanTaskKey(task.taskDescription)?.origin == origin {
-                task.cancel()
-            }
+    func cancelAll(origin: String?) async {
+        for task in await session.allTasks where origin == nil || ScanTaskKey(task.taskDescription)?.origin == origin {
+            task.cancel()
         }
     }
 

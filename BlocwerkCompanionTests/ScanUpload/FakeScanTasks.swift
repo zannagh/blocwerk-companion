@@ -49,7 +49,7 @@ final class FakeScanTasks: ScanTaskRunning {
         finished?(key, id, result)
     }
 
-    func cancelAll(origin: String?) {
+    func cancelAll(origin: String?) async {
         state.withLock { s in
             s.cancelledOrigins.append(origin)
             s.running.removeAll { origin == nil || $0.key.origin == origin }
