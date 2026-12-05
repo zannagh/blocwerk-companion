@@ -1,0 +1,129 @@
+import Foundation
+import Testing
+@testable import Blocwerk
+
+/// The background sender's bookkeeping, on a session the test drives: start or adopt a file's task, answers that come
+/// early, and pauses that stop exactly the task they should.
+@MainActor
+struct ScanBackgroundSenderTests {
+    private let scanId = UUID()
+    private let file = ScanUploadFile(name: "video/seg0-000.mov", bytes: 10, sha256: "", url: URL(filePath: "/tmp/x.mov"))
+    private let ok = ScanFileAnswer(status: 200, body: Data(), retryAfter: nil)
+
+    private var key: ScanTaskKey { ScanTaskKey(scanId: scanId, name: file.name) }
+
+    private func request(cellular: Bool = false) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://x.test/api/walls/w/scans/\(scanId.uuidString.lowercased())/files/\(file.name)")!)
+        request.allowsExpensiveNetworkAccess = cellular
+        return request
+    }
+
+    private func sending(_ sender: ScanBackgroundSender, cellular: Bool = false) -> Task<ScanFileAnswer, any Error> {
+        let request = request(cellular: cellular)
+        let file = file
+        return Task { try await sender.send(request, file: file) { _ in } }
+    }
+
+    @Test func aSendStartsATaskAndGetsItsAnswer() async throws {
+        let tasks = FakeScanTasks()
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+
+        #expect(await eventually { tasks.started.count == 1 })
+        tasks.end(key, .success(ok))
+
+        #expect(try await send.value == ok)
+        #expect(tasks.started.first?.key == key)
+    }
+
+    @Test func aTaskStillRunningWithTheSameRuleIsWaitedForNotSentAgain() async throws {
+        let tasks = FakeScanTasks()
+        tasks.setRunning([ScanRunningTask(id: 7, key: key, allowsExpensive: false)])
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+
+        try await Task.sleep(for: .milliseconds(100))
+        tasks.end(key, .success(ok))
+
+        #expect(try await send.value == ok)
+        #expect(tasks.started.isEmpty)
+    }
+
+    @Test func aRunningTaskWithAnotherMobileDataRuleIsStoppedAndSentAnew() async throws {
+        let tasks = FakeScanTasks()
+        tasks.setRunning([ScanRunningTask(id: 7, key: key, allowsExpensive: true)])
+        let send = sending(ScanBackgroundSender(tasks: tasks), cellular: false)
+
+        #expect(await eventually { tasks.started.count == 1 })
+        #expect(tasks.cancelled == [7])
+        #expect(tasks.started.first?.allowsExpensive == false)
+        tasks.end(key, .success(ok))
+        #expect(try await send.value == ok)
+    }
+
+    @Test func anEndBeforeTheLookupReturnsStillReachesTheSend() async throws {
+        let tasks = FakeScanTasks()
+        tasks.holdLookups()
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+        #expect(await eventually { tasks.lookupsWaiting == 1 })
+
+        tasks.end(key, .success(ok))
+        tasks.releaseLookups()
+
+        #expect(try await send.value == ok)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(tasks.started.isEmpty)
+    }
+
+    @Test func aPauseStopsTheTaskTheSendStarted() async throws {
+        let tasks = FakeScanTasks()
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+        #expect(await eventually { tasks.started.count == 1 })
+
+        send.cancel()
+
+        await #expect(throws: CancellationError.self) { _ = try await send.value }
+        #expect(tasks.cancelled == tasks.started.map(\.id))
+    }
+
+    @Test func aPauseStopsAnAdoptedTaskToo() async throws {
+        let tasks = FakeScanTasks()
+        tasks.setRunning([ScanRunningTask(id: 7, key: key, allowsExpensive: false)])
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+        try await Task.sleep(for: .milliseconds(100))
+
+        send.cancel()
+
+        await #expect(throws: CancellationError.self) { _ = try await send.value }
+        #expect(tasks.cancelled == [7])
+    }
+
+    @Test func aPauseDuringTheLookupStartsNothing() async throws {
+        let tasks = FakeScanTasks()
+        tasks.holdLookups()
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+        #expect(await eventually { tasks.lookupsWaiting == 1 })
+
+        send.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await send.value }
+        tasks.releaseLookups()
+
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(tasks.started.isEmpty)
+    }
+
+    @Test func pausingOneOfTwoSendsOfAFileKeepsTheTaskForTheOther() async throws {
+        let tasks = FakeScanTasks()
+        let sender = ScanBackgroundSender(tasks: tasks)
+        let first = sending(sender)
+        #expect(await eventually { tasks.started.count == 1 })
+        let second = sending(sender)
+        try await Task.sleep(for: .milliseconds(100))
+
+        first.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await first.value }
+        tasks.end(key, .success(ok))
+
+        #expect(try await second.value == ok)
+        #expect(tasks.cancelled.isEmpty)
+        #expect(tasks.started.count == 1)
+    }
+}

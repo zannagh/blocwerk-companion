@@ -1,0 +1,97 @@
+import Foundation
+import Synchronization
+
+/// Sends the large files of a scan (video pieces, the mesh) through a background session (`URLSessionScanTasks`): the
+/// system goes on sending while the app is suspended and relaunches it when they end. The request is kept as it was
+/// made, its key already in the header, so nothing has to read the key later (with the Face ID lock on it could not).
+///
+/// A file whose task is still running from before a relaunch, or from a paused run, is not sent again: the send waits
+/// for that task, if it follows the same mobile data rule; one with another rule is stopped and sent anew. A task that
+/// ended while nobody waited needs no record: the next begin asks the instance what it holds.
+final class ScanBackgroundSender: ScanFileSending, Sendable {
+    static let shared = ScanBackgroundSender(tasks: URLSessionScanTasks.shared)
+
+    private let tasks: any ScanTaskRunning
+    private let book = Mutex(ScanTaskBook())
+
+    init(tasks: any ScanTaskRunning) {
+        self.tasks = tasks
+        tasks.setHandlers(
+            progress: { [weak self] key, sent in self?.progress(key, sent) },
+            finished: { [weak self] key, _, result in self?.finish(key, result) })
+    }
+
+    func send(
+        _ request: URLRequest, file: ScanUploadFile, progress: @escaping @Sendable (Int64) -> Void
+    ) async throws -> ScanFileAnswer {
+        guard let scanId = request.url.flatMap(Self.scanId(in:)) else {
+            throw ScanUploadError.unexpectedAnswer
+        }
+        let key = ScanTaskKey(scanId: scanId, name: file.name)
+        let token = UUID()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { waiter in
+                book.withLock { $0.wait(key, token: token, waiter, progress: progress) }
+                Task { await self.startOrAdopt(key, token: token, request: request, file: file.url) }
+            }
+        } onCancel: {
+            cancel(key, token: token)
+        }
+    }
+
+    /// Waits for a running task of the same file and rule, or starts one. Runs after the waiter is registered.
+    private func startOrAdopt(_ key: ScanTaskKey, token: UUID, request: URLRequest, file: URL) async {
+        let same = await tasks.running().filter { $0.key == key }
+        let rule = request.allowsExpensiveNetworkAccess
+        if let running = same.first(where: { $0.allowsExpensive == rule }) {
+            // Adopted: a pause of this send stops it, as if this send had started it.
+            book.withLock { book in
+                if book.isWaiting(key, token: token) {
+                    book.own(running.id, token: token)
+                }
+            }
+            return
+        }
+        same.forEach { tasks.cancel(taskId: $0.id) }
+        guard book.withLock({ $0.isWaiting(key, token: token) }) else {
+            return
+        }
+        let taskId = tasks.start(request, file: file, key: key)
+        let stillWaiting = book.withLock { book in
+            guard book.isWaiting(key, token: token) else {
+                return false
+            }
+            book.own(taskId, token: token)
+            return true
+        }
+        if !stillWaiting {
+            // The send was cancelled while its task was being made.
+            tasks.cancel(taskId: taskId)
+        }
+    }
+
+    private func cancel(_ key: ScanTaskKey, token: UUID) {
+        let (resume, stop) = book.withLock { $0.cancel(key, token: token) }
+        if let stop {
+            tasks.cancel(taskId: stop)
+        }
+        resume?()
+    }
+
+    private func progress(_ key: ScanTaskKey, _ sent: Int64) {
+        book.withLock { $0.progressHandlers(key) }.forEach { $0(sent) }
+    }
+
+    private func finish(_ key: ScanTaskKey, _ result: Result<ScanFileAnswer, any Error>) {
+        book.withLock { $0.finish(key, with: result) }.forEach { $0() }
+    }
+
+    /// The scan id in `…/scans/{scanId}/files/…`.
+    static func scanId(in url: URL) -> UUID? {
+        let parts = url.pathComponents
+        guard let index = parts.firstIndex(of: "scans"), parts.indices.contains(index + 1) else {
+            return nil
+        }
+        return UUID(uuidString: parts[index + 1])
+    }
+}

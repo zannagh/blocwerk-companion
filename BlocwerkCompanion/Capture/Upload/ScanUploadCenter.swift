@@ -1,0 +1,220 @@
+import Foundation
+import Observation
+
+/// Every scan upload of this iPhone: starts, pauses and resumes them, keeps them across launches, and shows their
+/// progress. An upload waits for Wi-Fi unless its mobile data switch is on. It only runs with a client of its instance,
+/// which exists once the app is open and unlocked: every file request is made then, its key already in it.
+@MainActor
+@Observable
+final class ScanUploadCenter {
+    private(set) var records: [ScanUploadRecord]
+    private(set) var progress: [UUID: ScanUploadProgress] = [:]
+    /// Uploads waiting for a network they may use (Wi-Fi, or any with mobile data allowed).
+    private(set) var waitingForNetwork: Set<UUID> = []
+
+    @ObservationIgnored let store: any ScanUploadStore
+    @ObservationIgnored let network: any ScanNetworkWatching
+    @ObservationIgnored let makeUploader: @Sendable (ScanUploadAPI, Bool) -> ScanUploader
+    @ObservationIgnored let scansRoot: URL
+    /// How long a run waits after it lost the connection with a network still there, before it tries again.
+    @ObservationIgnored var offlinePause = Duration.seconds(30)
+    /// The running uploads; the token tells a run that ended from a newer one started meanwhile.
+    @ObservationIgnored var runs: [UUID: (token: UUID, task: Task<Void, Never>)] = [:]
+
+    init(
+        store: any ScanUploadStore = FileScanUploadStore(), network: any ScanNetworkWatching = ScanNetworkWatcher(),
+        scansRoot: URL = PackageStore.defaultRoot,
+        makeUploader: @escaping @Sendable (ScanUploadAPI, Bool) -> ScanUploader = ScanUploadCenter.liveUploader
+    ) {
+        self.store = store
+        self.network = network
+        self.scansRoot = scansRoot
+        self.makeUploader = makeUploader
+        records = store.load()
+    }
+
+    /// Large files on the background session, small ones on a session of their own, both following the switch. One
+    /// foreground session per setting, made once, so runs do not leave sessions behind.
+    nonisolated static func liveUploader(api: ScanUploadAPI, allowsCellular: Bool) -> ScanUploader {
+        ScanUploader(api: api, large: ScanBackgroundSender.shared, small: allowsCellular ? anyNetwork : wifiOnly)
+    }
+
+    private nonisolated static let wifiOnly = ForegroundScanFileSender(allowsCellular: false)
+    private nonisolated static let anyNetwork = ForegroundScanFileSender(allowsCellular: true)
+
+    func record(_ scanId: UUID) -> ScanUploadRecord? {
+        records.first { $0.scanId == scanId }
+    }
+
+    func isRunning(_ scanId: UUID) -> Bool {
+        runs[scanId] != nil
+    }
+
+    /// Starts uploading the scan in `folder` to a wall, or goes on with it.
+    func start(folder: URL, scanId: UUID, wallId: UUID, wallName: String, allowsCellular: Bool, client: APIClient) {
+        guard record(scanId)?.status.isReceived != true else {
+            return
+        }
+        cancelRun(scanId)
+        let record = ScanUploadRecord(
+            scanId: scanId, folderName: folder.lastPathComponent, wallId: wallId, wallName: wallName,
+            instance: WallCaches.partition(for: client.baseURL), instanceHost: client.baseURL.host() ?? "",
+            allowsCellular: allowsCellular, startedAt: .now, status: .uploading)
+        records.removeAll { $0.scanId == scanId }
+        records.insert(record, at: 0)
+        persist()
+        launch(record, client: client)
+    }
+
+    /// Goes on with a stopped upload from where the instance stands.
+    func resume(_ scanId: UUID, client: APIClient) {
+        guard let index = records.firstIndex(where: { $0.scanId == scanId }), !records[index].status.isReceived,
+              records[index].instance == WallCaches.partition(for: client.baseURL)
+        else {
+            return
+        }
+        cancelRun(scanId)
+        records[index].status = .uploading
+        persist()
+        launch(records[index], client: client)
+    }
+
+    func pause(_ scanId: UUID) {
+        guard let index = records.firstIndex(where: { $0.scanId == scanId }), records[index].status == .uploading else {
+            return
+        }
+        cancelRun(scanId)
+        records[index].status = .stopped(message: "Paused.")
+        persist()
+    }
+
+    /// Switches mobile data for one upload; a running one starts again with the new rule.
+    func setAllowsCellular(_ on: Bool, for scanId: UUID, client: APIClient?) {
+        guard let index = records.firstIndex(where: { $0.scanId == scanId }) else {
+            return
+        }
+        records[index].allowsCellular = on
+        persist()
+        if isRunning(scanId), let client {
+            cancelRun(scanId)
+            launch(records[index], client: client)
+        }
+    }
+
+    /// Takes the upload off the list (its scan was deleted, or the reader is done with it).
+    func forget(_ scanId: UUID) {
+        cancelRun(scanId)
+        records.removeAll { $0.scanId == scanId }
+        progress[scanId] = nil
+        persist()
+    }
+
+    /// At launch and whenever the app comes back: uploads whose scan is gone are dropped; uploads of `client`'s
+    /// instance that should be running and are not (the app was ended meanwhile) go on. Without a client (signed out,
+    /// still locked) nothing runs; the others wait for their instance.
+    func reconcile(client: APIClient?) {
+        let gone = records.filter { !FileManager.default.fileExists(atPath: folder(of: $0).path(percentEncoded: false)) }
+        gone.forEach { forget($0.scanId) }
+        guard let client else {
+            return
+        }
+        let instance = WallCaches.partition(for: client.baseURL)
+        for record in records where record.status == .uploading && record.instance == instance && !isRunning(record.scanId) {
+            launch(record, client: client)
+        }
+    }
+
+    func folder(of record: ScanUploadRecord) -> URL {
+        scansRoot.appending(path: record.folderName, directoryHint: .isDirectory)
+    }
+
+    func persist() {
+        store.save(records)
+    }
+
+    func cancelRun(_ scanId: UUID) {
+        runs.removeValue(forKey: scanId)?.task.cancel()
+        waitingForNetwork.remove(scanId)
+    }
+}
+
+
+extension ScanUploadCenter {
+    func launch(_ record: ScanUploadRecord, client: APIClient) {
+        let scanId = record.scanId
+        let token = UUID()
+        let task = Task { [weak self] in
+            await self?.drive(record, client: client)
+            if self?.runs[scanId]?.token == token {
+                self?.runs[scanId] = nil
+            }
+        }
+        runs[scanId] = (token, task)
+    }
+
+    /// Waits for a network the upload may use, runs it, and settles the record with how it ended. Losing the connection
+    /// is not an end: it waits and runs again.
+    private func drive(_ record: ScanUploadRecord, client: APIClient) async {
+        let scanId = record.scanId
+        var api = ScanUploadAPI(client: client, wallId: record.wallId)
+        api.allowsCellular = record.allowsCellular
+        let uploader = makeUploader(api, record.allowsCellular)
+        while !Task.isCancelled {
+            guard await waitForNetwork(scanId, allowsCellular: record.allowsCellular) else {
+                return
+            }
+            do {
+                let package = try ScanUploadPackage.read(folder(of: record))
+                let state = try await uploader.run(package, report: reporter(for: scanId))
+                progress[scanId] = ScanUploadProgress(phase: .received, sentBytes: state.totalBytes, totalBytes: state.totalBytes, filesLeft: 0)
+                settle(scanId, .received(at: .now))
+                return
+            } catch is CancellationError {
+                return
+            } catch let error as ScanUploadError where error.isRetryable {
+                // No connection, or a busy instance, for longer than one run tries: wait, then run again.
+                try? await Task.sleep(for: offlinePause)
+            } catch let error as ScanUploadError {
+                settle(scanId, .stopped(message: error.message))
+                return
+            } catch {
+                settle(scanId, .stopped(message: error.localizedDescription))
+                return
+            }
+        }
+    }
+
+    /// Returns once the network allows sending; false when the run was cancelled meanwhile.
+    private func waitForNetwork(_ scanId: UUID, allowsCellular: Bool) async -> Bool {
+        for await current in network.updates() {
+            if current.allows(cellular: allowsCellular) {
+                waitingForNetwork.remove(scanId)
+                return !Task.isCancelled
+            }
+            waitingForNetwork.insert(scanId)
+        }
+        return false
+    }
+
+    private func reporter(for scanId: UUID) -> @Sendable (ScanUploadProgress) -> Void {
+        let latest = LatestProgress()
+        return { [weak self] progress in
+            latest.set(progress)
+            Task { @MainActor [weak self] in
+                // An upload taken off the list, or settled as received, keeps no late report.
+                guard let self, let current = latest.current, let record = self.record(scanId), !record.status.isReceived else {
+                    return
+                }
+                self.progress[scanId] = current
+            }
+        }
+    }
+
+    private func settle(_ scanId: UUID, _ status: ScanUploadStatus) {
+        guard let index = records.firstIndex(where: { $0.scanId == scanId }) else {
+            return
+        }
+        records[index].status = status
+        persist()
+    }
+}
