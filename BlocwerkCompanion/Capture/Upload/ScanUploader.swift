@@ -14,6 +14,11 @@ struct ScanUploader: Sendable {
     var retry = ScanRetryPolicy()
     var largeLimit = 2
     var smallLimit = 8
+    /// Files larger than this go up in chunks of this size, each its own request, so a slow line never meets a proxy's
+    /// time limit and a broken file goes on from what arrived (the instance takes up to 32 MiB a chunk).
+    var chunkBytes: Int64 = 16 * 1024 * 1024
+    /// Where chunk files are cut out to.
+    var chunkRoot = ScanChunkFiles.root
     /// Begins in a row that still find files missing after every file was sent, before giving up.
     var maxRounds = 4
     var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }

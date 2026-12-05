@@ -38,6 +38,39 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
         }
     }
 
+    /// Takes over every running task of the file (a chunk `file@<start>`, or the whole file from an older version of the
+    /// app) and waits for their ends. Their answers do not matter: the instance's byte count, asked next, does.
+    func finishRunning(scanId: UUID, file: String) async throws {
+        let running = await tasks.running().filter { task in
+            task.key.scanId == scanId && (task.key.name == file || task.key.name.hasPrefix("\(file)@"))
+        }
+        for task in running {
+            try await adopt(task)
+        }
+    }
+
+    private func adopt(_ task: ScanRunningTask) async throws {
+        let token = UUID()
+        let key = task.key
+        _ = try? await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (waiter: ScanTaskBook.Waiter) in
+                book.withLock { book in
+                    book.wait(key, token: token, waiter) { _ in }
+                    book.own(task.id, token: token)
+                }
+                // It may have ended between the lookup and here: then nobody would report its end.
+                Task {
+                    if await !self.tasks.running().contains(where: { $0.id == task.id }) {
+                        self.finish(key, taskId: task.id, .failure(URLError(.unknown)))
+                    }
+                }
+            }
+        } onCancel: {
+            cancel(key, token: token)
+        }
+        try Task.checkCancellation()
+    }
+
     /// Waits for a running task of the same file and rule, or starts one. Runs after the waiter is registered.
     private func startOrAdopt(_ key: ScanTaskKey, token: UUID, request: URLRequest, file: URL) async {
         let same = await tasks.running().filter { $0.key == key }

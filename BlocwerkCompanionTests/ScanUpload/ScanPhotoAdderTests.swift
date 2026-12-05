@@ -195,3 +195,25 @@ struct ScanPhotoAdderTests {
         #expect(sources.map(\.cell) == [PanelCell(col: -1, row: 0), PanelCell(col: 1, row: 0), nil])
     }
 }
+
+/// The repair at launch and a reader's change of photos never run into each other.
+struct ScanPhotoAdderLockTests {
+    @Test func aRepairDuringAChangeLeavesEveryListedPhoto() async throws {
+        let folder = try ScanUploadKit.package()
+        let photos = try (0..<20).map { index -> ScanPhotoSource in
+            let url = FileManager.default.temporaryDirectory.appending(path: "big-\(UUID().uuidString).jpg")
+            try Data(repeating: UInt8(index), count: 2_000_000).write(to: url)
+            return ScanPhotoSource(url: url, cell: nil)
+        }
+
+        async let change: Int = Task.detached { try ScanPhotoAdder.set(photos, in: folder) }.value
+        for _ in 0..<50 {
+            ScanPhotoAdder.repair(folder)
+            await Task.yield()
+        }
+        #expect(try await change == 20)
+
+        let package = try ScanUploadPackage.read(folder)
+        #expect(package.files.keys.filter { $0.hasPrefix("photos/") }.count == 20)
+    }
+}

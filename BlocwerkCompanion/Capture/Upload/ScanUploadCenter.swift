@@ -49,14 +49,6 @@ final class ScanUploadCenter {
         records = store.load()
     }
 
-    func record(_ scanId: UUID) -> ScanUploadRecord? {
-        records.first { $0.scanId == scanId }
-    }
-
-    func isRunning(_ scanId: UUID) -> Bool {
-        runs[scanId] != nil
-    }
-
     /// Starts uploading the scan in `folder` to a wall, or goes on with it.
     func start(folder: URL, scanId: UUID, wallId: UUID, wallName: String, allowsCellular: Bool, client: APIClient) {
         guard record(scanId)?.status.isReceived != true else {
@@ -113,6 +105,7 @@ final class ScanUploadCenter {
         cancelRun(scanId)
         let stopScan = stopScan
         Task { await stopScan(scanId) }
+        ScanChunkFiles.removeAll(scanId: scanId)
         records.removeAll { $0.scanId == scanId }
         progress[scanId] = nil
         persist()
@@ -178,6 +171,8 @@ final class ScanUploadCenter {
         }
         preparing.insert(scanId)
         defer { preparing.remove(scanId) }
+        // A background task of the run before (an old photo or piece) must not go on sending beside the new choice.
+        await stopScan(scanId)
         try await Self.preparePhotos(photos, in: folder)
         guard FileManager.default.fileExists(atPath: folder.appending(path: CaptureManifest.fileName).path(percentEncoded: false)) else {
             throw ScanUploadError.package("This scan is no longer on this device.")
@@ -192,14 +187,6 @@ final class ScanUploadCenter {
         }
     }
 
-    func folder(of record: ScanUploadRecord) -> URL {
-        scansRoot.appending(path: record.folderName, directoryHint: .isDirectory)
-    }
-
-    func persist() {
-        store.save(records)
-    }
-
     func cancelRun(_ scanId: UUID) {
         runs.removeValue(forKey: scanId)?.task.cancel()
         waitingForNetwork.remove(scanId)
@@ -212,9 +199,16 @@ extension ScanUploadCenter {
         let scanId = record.scanId
         let token = UUID()
         let task = Task { [weak self] in
+            // Time to start the next chunk's task as the app goes to the background; the system sends it from there.
+            let activity = BackgroundActivity(name: "scan-upload") {}
             await self?.drive(record, client: client)
+            activity.end()
             if self?.runs[scanId]?.token == token {
                 self?.runs[scanId] = nil
+            }
+            // Taken off the list while its last chunk was being cut out: nothing of it is left behind.
+            if self?.record(scanId) == nil {
+                ScanChunkFiles.removeAll(scanId: scanId)
             }
         }
         runs[scanId] = (token, task)
@@ -236,6 +230,7 @@ extension ScanUploadCenter {
                 let state = try await uploader.run(package, report: reporter(for: scanId))
                 progress[scanId] = ScanUploadProgress(phase: .received, sentBytes: state.totalBytes, totalBytes: state.totalBytes, filesLeft: 0)
                 settle(scanId, .received(at: .now))
+                ScanChunkFiles.removeAll(scanId: scanId)
                 return
             } catch is CancellationError {
                 return

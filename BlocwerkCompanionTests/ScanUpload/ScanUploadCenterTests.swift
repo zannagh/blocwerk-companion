@@ -328,6 +328,17 @@ struct ScanUploadCenterTests {
         #expect(ScanPhotoAdder.listedCount(in: rig.folder) == 1)
     }
 
+    @Test func aNewStartStopsTheBackgroundTasksOfTheRunBefore() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+
+        try await center.prepareAndStart(
+            folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+            allowsCellular: false, photos: [], client: rig.client)
+
+        #expect(rig.stoppedScans.all.first == rig.package.scanId)
+    }
+
     @Test func aScanDeletedWhileItsPhotosAreCopiedDoesNotStart() async throws {
         let rig = try Rig()
         let center = rig.center()

@@ -45,7 +45,26 @@ struct ScanUploadAPI: Sendable {
         "api/walls/\(wallId.uuidString.lowercased())/scans"
     }
 
-    private func call(_ path: String, method: String, body: Data?) async throws -> ScanServerState {
+    /// How much of one file the instance holds: where a chunked upload goes on.
+    func fileProgress(scanId: UUID, name: String) async throws -> ScanFileProgress {
+        try await call(filePath(scanId, name), method: "GET", body: nil)
+    }
+
+    /// The `PUT` of one chunk (`start` up to, not including, `end`) of a large file, complete when made like
+    /// `fileRequest`. The chunk's own hash goes along; the whole file's is checked by the instance with the last chunk.
+    func chunkRequest(scanId: UUID, file: ScanUploadFile, start: Int64, end: Int64, chunkSha256: String) async throws -> URLRequest {
+        var request = try await fileRequest(scanId: scanId, file: file)
+        request.setValue(nil, forHTTPHeaderField: "X-Content-SHA256")
+        request.setValue("bytes \(start)-\(end - 1)/\(file.bytes)", forHTTPHeaderField: "Content-Range")
+        request.setValue(chunkSha256, forHTTPHeaderField: "X-Chunk-SHA256")
+        return request
+    }
+
+    private func filePath(_ scanId: UUID, _ name: String) -> String {
+        "\(scansPath)/\(scanId.uuidString.lowercased())/files/\(name)"
+    }
+
+    private func call<Answer: Decodable>(_ path: String, method: String, body: Data?) async throws -> Answer {
         let data: Data
         let http: HTTPURLResponse
         do {
@@ -65,9 +84,9 @@ struct ScanUploadAPI: Sendable {
                 status: http.statusCode, body: data,
                 retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) })
         }
-        guard let state = try? JSONDecoder().decode(ScanServerState.self, from: data) else {
+        guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else {
             throw ScanUploadError.unexpectedAnswer
         }
-        return state
+        return answer
     }
 }

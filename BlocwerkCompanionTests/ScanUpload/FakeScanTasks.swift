@@ -28,9 +28,10 @@ final class FakeScanTasks: ScanTaskRunning {
         state.withLock { $0.holdLookup = true }
     }
 
-    func releaseLookups() {
+    /// Lets the held lookups go; `keepHolding` holds the ones that come next too.
+    func releaseLookups(keepHolding: Bool = false) {
         let held = state.withLock { s in
-            s.holdLookup = false
+            s.holdLookup = keepHolding
             defer { s.held = [] }
             return s.held
         }
