@@ -45,7 +45,8 @@ extension ScanUploader {
     ) async throws -> Set<String> {
         let pack = try ScanPackFiles.write(files, scanId: scanId, root: chunkRoot)
         defer { ScanPackFiles.remove(pack) }
-        let body = ScanUploadFile(name: "pack@\(files[0].name)", bytes: pack.bytes, sha256: "", url: pack.url)
+        // Named by its files: after a relaunch, a still-running task of the very same pack is waited for, not sent twice.
+        let body = ScanUploadFile(name: "pack@\(ScanPackFiles.id(files))", bytes: pack.bytes, sha256: "", url: pack.url)
         let answer = try await attempt(tracker, shownAs) {
             let request = try await api.packRequest(scanId: scanId)
             return try await sendOnce(request, body: body, sender: large, tracker: tracker, shownAs: shownAs, from: 0)

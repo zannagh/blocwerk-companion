@@ -6,7 +6,8 @@ extension ScanUploader {
     /// group's body at once, which cancels the other lanes (`waitForAll` would let them drain first).
     func send(_ plan: ScanUploadPlan, scanId: UUID, tracker: ScanProgressTracker) async throws {
         let packs = ScanPackPlanner.packs(plan.small, maxBytes: plan.maxPackBytes.map { min($0, packBytes) })
-        let alone = plan.small.filter { file in !packs.contains { $0.contains(file) } }
+        let packed = Set(packs.joined().map(\.name))
+        let alone = plan.small.filter { !packed.contains($0.name) }
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask { try await lane(plan.large, limit: largeLimit, sender: large, scanId: scanId, tracker: tracker) }
             group.addTask { try await packLane(packs, scanId: scanId, tracker: tracker) }

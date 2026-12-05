@@ -108,6 +108,22 @@ struct ScanPackUploadTests {
         #expect(ScanPackPlanner.packs(small, maxBytes: 1_000).map(\.count) == [2, 2])
     }
 
+    @Test func aPackIsNamedByItsFilesAndAPackThatCannotBeWrittenLeavesNoFile() throws {
+        let package = try ScanUploadPackage.read(ScanUploadKit.package())
+        let files = package.files.values.filter { !$0.isLarge }.sorted { $0.name < $1.name }
+        let root = FileManager.default.temporaryDirectory.appending(path: "packs-\(UUID().uuidString)")
+        var broken = files
+        broken[1].url = URL(filePath: "/nowhere/\(UUID().uuidString)")
+
+        #expect(ScanPackFiles.id(files) == ScanPackFiles.id(files))
+        #expect(ScanPackFiles.id(files) != ScanPackFiles.id(Array(files.dropFirst())))
+        #expect(throws: (any Error).self) {
+            _ = try ScanPackFiles.write(broken, scanId: package.scanId, root: root)
+        }
+        let left = (try? FileManager.default.subpathsOfDirectory(atPath: root.path(percentEncoded: false))) ?? []
+        #expect(left.allSatisfy { !$0.hasSuffix(".pack") })
+    }
+
     @Test func noPackFileIsLeftBehind() async throws {
         let rig = try Rig()
 

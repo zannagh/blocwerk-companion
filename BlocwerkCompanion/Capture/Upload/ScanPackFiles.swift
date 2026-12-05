@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Writes a pack as the instance reads it: 8 bytes (big-endian) with the index's length, the JSON index
@@ -11,6 +12,11 @@ enum ScanPackFiles {
         var sha256: String
     }
 
+    /// A short id of the pack's files (their names, in order), the same for the same pack every time.
+    static func id(_ files: [ScanUploadFile]) -> String {
+        SHA256.hash(data: Data(files.map(\.name).joined(separator: "\n").utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
     static func write(_ files: [ScanUploadFile], scanId: UUID, root: URL = ScanChunkFiles.root) throws -> ScanPackFile {
         var offset: Int64 = 0
         let index = files.map { file in
@@ -22,8 +28,19 @@ enum ScanPackFiles {
         head.withUnsafeMutableBytes { $0.storeBytes(of: UInt64(json.count).bigEndian, as: UInt64.self) }
         let folder = root.appending(path: scanId.uuidString.lowercased(), directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        ScanChunkFiles.excludeFromBackup(root)
         let url = folder.appending(path: "pack-\(UUID().uuidString.lowercased()).pack")
         FileManager.default.createFile(atPath: url.path(percentEncoded: false), contents: head + json)
+        do {
+            try append(files, to: url)
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            throw error
+        }
+        return ScanPackFile(url: url, bytes: Int64(8 + json.count) + offset, names: files.map(\.name))
+    }
+
+    private static func append(_ files: [ScanUploadFile], to url: URL) throws {
         let out = try FileHandle(forWritingTo: url)
         defer { try? out.close() }
         try out.seekToEnd()
@@ -34,7 +51,6 @@ enum ScanPackFiles {
             }
             try out.write(contentsOf: data)
         }
-        return ScanPackFile(url: url, bytes: Int64(8 + json.count) + offset, names: files.map(\.name))
     }
 
     static func remove(_ pack: ScanPackFile) {
