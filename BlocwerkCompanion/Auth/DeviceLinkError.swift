@@ -15,9 +15,9 @@ enum DeviceLinkError: Error, Equatable {
         case .cancelled:
             nil
         case .stateMismatch, .malformedCallback:
-            "The instance answered with a link this iPhone did not ask for. Try again."
+            "The instance answered with a link this device did not ask for. Try again."
         case .refused:
-            "The instance refused to link this iPhone."
+            "The instance refused to link this device."
         case .exchangeFailed:
             "The sign-in link expired or was already used. Try again."
         case .network:

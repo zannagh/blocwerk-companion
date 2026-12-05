@@ -43,7 +43,7 @@ extension HTTPBoulderActionService {
         switch status {
         case 401:
             await client.onUnauthorized()
-            throw BoulderActionError.refused("This iPhone was signed out. Sign in again.")
+            throw BoulderActionError.refused("This device was signed out. Sign in again.")
         case 404 where message == nil:
             throw BoulderActionError.notAvailable
         case 409 where conflictMeansChanged:

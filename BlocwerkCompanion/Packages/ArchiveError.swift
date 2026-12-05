@@ -14,6 +14,6 @@ enum ArchiveError: LocalizedError {
     }
 
     /// Copying over a cable needs no second copy on the iPhone and no size limit.
-    static let usbCopy = "Copy it to a Mac with a cable instead: Finder, this iPhone, Files, Blocwerk, Scans."
+    static let usbCopy = "Copy it to a Mac with a cable instead: Finder, your device, Files, Blocwerk, Scans."
 
 }

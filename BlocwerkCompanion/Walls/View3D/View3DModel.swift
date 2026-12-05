@@ -49,7 +49,7 @@ final class View3DModel {
         case APIError.status(let code):
             "The instance refused the 3D view (\(code))."
         case APIError.unauthorized:
-            "This iPhone was signed out. Sign in again."
+            "This device was signed out. Sign in again."
         case APIError.rateLimited:
             "Too many requests. Try again in a moment."
         default:

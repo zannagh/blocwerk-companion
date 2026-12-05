@@ -28,11 +28,11 @@ struct FaceIDTests {
 
     @Test func aRefusedCheckKeepsTheLockAndSaysWhy() async {
         let faceID = FakeBiometricAuthenticator()
-        faceID.result = .failure("Face ID did not recognise you. Try again.")
+        faceID.result = .failure("You were not recognised. Try again.")
         let lock = AppLock(armed: true, authenticator: faceID)
         await lock.unlock()
         #expect(lock.isLocked)
-        #expect(lock.failure == "Face ID did not recognise you. Try again.")
+        #expect(lock.failure == "You were not recognised. Try again.")
     }
 
     @Test func anUnarmedLockNeverLocks() {
@@ -100,22 +100,22 @@ struct FaceIDTests {
 
     @Test func faceIDThatIsNotSetUpStaysOffWithItsReason() async throws {
         let faceID = FakeBiometricAuthenticator()
-        faceID.available = .unavailable("Face ID is not set up on this iPhone. Set it up in Settings > Face ID & Passcode.")
+        faceID.available = .unavailable("Face ID or Touch ID is not set up on this device. Set it up in Settings.")
         let (model, settings, lock, credentials) = try makeSwitch(faceID: faceID)
         await model.setEnabled(true)
         #expect(!settings.usesFaceID && !lock.isArmed)
-        #expect(model.message == "Face ID is not set up on this iPhone. Set it up in Settings > Face ID & Passcode.")
+        #expect(model.message == "Face ID or Touch ID is not set up on this device. Set it up in Settings.")
         #expect(credentials.saves == 0)
         #expect(faceID.reasons.isEmpty)
     }
 
     @Test func aRefusedCheckKeepsFaceIDOff() async throws {
         let faceID = FakeBiometricAuthenticator()
-        faceID.result = .failure("Face ID was cancelled.")
+        faceID.result = .failure("The check was cancelled.")
         let (model, settings, _, _) = try makeSwitch(faceID: faceID)
         await model.setEnabled(true)
         #expect(!settings.usesFaceID)
-        #expect(model.message == "Face ID was cancelled.")
+        #expect(model.message == "The check was cancelled.")
     }
 
     @Test func keysThatCannotMoveLeaveFaceIDOff() async throws {
@@ -219,12 +219,12 @@ struct FaceIDTests {
         func message(_ code: LAError.Code) -> String {
             SystemBiometricAuthenticator.message(for: NSError(domain: LAError.errorDomain, code: code.rawValue))
         }
-        #expect(message(.biometryNotEnrolled) == "Face ID is not set up on this iPhone. Set it up in Settings > Face ID & Passcode.")
-        #expect(message(.biometryLockout) == "Face ID is locked. Unlock the iPhone with its passcode first.")
-        #expect(message(.userCancel) == "Face ID was cancelled.")
-        #expect(message(.authenticationFailed) == "Face ID did not recognise you. Try again.")
-        #expect(message(.passcodeNotSet) == "Set a passcode on this iPhone first: the lock needs one.")
-        #expect(message(.biometryNotAvailable) == "Face ID and the passcode are not available on this iPhone.")
+        #expect(message(.biometryNotEnrolled) == "Face ID or Touch ID is not set up on this device. Set it up in Settings.")
+        #expect(message(.biometryLockout) == "Face ID or Touch ID is locked. Unlock the device with its passcode first.")
+        #expect(message(.userCancel) == "The check was cancelled.")
+        #expect(message(.authenticationFailed) == "You were not recognised. Try again.")
+        #expect(message(.passcodeNotSet) == "Set a passcode on this device first: the lock needs one.")
+        #expect(message(.biometryNotAvailable) == "Face ID, Touch ID and the passcode are not available on this device.")
     }
 
     @Test func theContextIsKeptAndClearedForTheKeychain() {

@@ -17,6 +17,6 @@ struct WallScanSummary: Codable, Hashable, Sendable, Identifiable {
     var line: String {
         let when = createdAt.formatted(.dateTime.day().month(.abbreviated).year().hour().minute()
             .locale(Locale(identifier: "en_GB")))
-        return "Scan of \(when) · \(deviceModel ?? "iPhone") · \(totalBytes / (1024 * 1024)) MB: \(stage ?? "Uploading")"
+        return "Scan of \(when) · \(deviceModel ?? "device") · \(totalBytes / (1024 * 1024)) MB: \(stage ?? "Uploading")"
     }
 }
