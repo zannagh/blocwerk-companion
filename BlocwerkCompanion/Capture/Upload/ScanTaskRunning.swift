@@ -11,7 +11,7 @@ protocol ScanTaskRunning: AnyObject, Sendable {
     /// Starts sending `file`; answers the task's id.
     func start(_ request: URLRequest, file: URL, key: ScanTaskKey) -> Int
     func cancel(taskId: Int)
-    /// Stops every task of an instance (`https://host[:port]`), or every task: its requests carry a key that is no
-    /// longer the one signed in. Returns once every such task has been told to stop.
-    func cancelAll(origin: String?) async
+    /// Stops every task whose file `matches`: those of an instance whose key is no longer signed in, or of a scan
+    /// that was deleted. Returns once every such task has been told to stop.
+    func cancelAll(where matches: @escaping @Sendable (ScanTaskKey) -> Bool) async
 }

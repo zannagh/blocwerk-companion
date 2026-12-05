@@ -24,8 +24,10 @@ final class ScanUploadCenter {
     /// Counts the changes of client; only the newest one ends the switch, with the newest client.
     @ObservationIgnored private var switchGeneration = 0
     @ObservationIgnored private var newestClient: APIClient?
-    /// Received uploads are kept on the list this long, then pruned (the scan itself stays until it is deleted).
-    @ObservationIgnored var keepsReceived: TimeInterval = 30 * 24 * 60 * 60
+    /// Stops the background tasks of one scan (it was deleted or its upload forgotten).
+    @ObservationIgnored let stopScan: @Sendable (UUID) async -> Void
+    /// Scans whose panel photos are being copied in before their upload starts: nothing else starts or deletes them.
+    private(set) var preparing: Set<UUID> = []
     /// How long a run waits after it lost the connection with a network still there, before it tries again.
     @ObservationIgnored var offlinePause = Duration.seconds(30)
     /// The running uploads; the token tells a run that ended from a newer one started meanwhile.
@@ -35,12 +37,14 @@ final class ScanUploadCenter {
         store: any ScanUploadStore = FileScanUploadStore(), network: any ScanNetworkWatching = ScanNetworkWatcher(),
         scansRoot: URL = PackageStore.defaultRoot,
         stopBackground: @escaping @Sendable (String?) async -> Void = { await ScanBackgroundSender.shared.stopAll(origin: $0) },
+        stopScan: @escaping @Sendable (UUID) async -> Void = { await ScanBackgroundSender.shared.stop(scanId: $0) },
         makeUploader: @escaping @Sendable (ScanUploadAPI, Bool) -> ScanUploader = ScanUploadCenter.liveUploader
     ) {
         self.store = store
         self.network = network
         self.scansRoot = scansRoot
         self.stopBackground = stopBackground
+        self.stopScan = stopScan
         self.makeUploader = makeUploader
         records = store.load()
     }
@@ -116,6 +120,8 @@ final class ScanUploadCenter {
     /// Takes the upload off the list (its scan was deleted, or the reader is done with it).
     func forget(_ scanId: UUID) {
         cancelRun(scanId)
+        let stopScan = stopScan
+        Task { await stopScan(scanId) }
         records.removeAll { $0.scanId == scanId }
         progress[scanId] = nil
         persist()
@@ -126,8 +132,9 @@ final class ScanUploadCenter {
     /// still locked) nothing runs; the others wait for their instance.
     func reconcile(client: APIClient?) {
         let gone = records.filter { !FileManager.default.fileExists(atPath: folder(of: $0).path(percentEncoded: false)) }
+        // A received upload stays on the list as long as its scan is on the device (so it is never offered again); it
+        // goes with the scan.
         gone.forEach { forget($0.scanId) }
-        pruneReceived()
         guard let client, !isSwitching else {
             return
         }
@@ -168,17 +175,28 @@ final class ScanUploadCenter {
         await clientChanged(nil)
     }
 
-    private func pruneReceived() {
-        let cutoff = Date.now.addingTimeInterval(-keepsReceived)
-        let before = records.count
-        records.removeAll { record in
-            if case .received(let at) = record.status {
-                return at < cutoff
-            }
-            return false
+    /// Puts the chosen panel photos into the scan (off the main actor), then starts its upload. While the photos are
+    /// copied the scan is preparing: a second start is ignored and the list does not delete it.
+    func prepareAndStart(
+        folder: URL, scanId: UUID, wallId: UUID, wallName: String, allowsCellular: Bool, photos: [ScanPhotoSource],
+        client: APIClient
+    ) async throws {
+        guard !preparing.contains(scanId), record(scanId).map({ $0.status != .uploading && !$0.status.isReceived }) ?? true else {
+            return
         }
-        if records.count != before {
-            persist()
+        preparing.insert(scanId)
+        defer { preparing.remove(scanId) }
+        try await Self.preparePhotos(photos, in: folder)
+        guard FileManager.default.fileExists(atPath: folder.appending(path: CaptureManifest.fileName).path(percentEncoded: false)) else {
+            throw ScanUploadError.package("This scan is no longer on this device.")
+        }
+        start(folder: folder, scanId: scanId, wallId: wallId, wallName: wallName, allowsCellular: allowsCellular, client: client)
+    }
+
+    @concurrent
+    private nonisolated static func preparePhotos(_ photos: [ScanPhotoSource], in folder: URL) async throws {
+        if ScanPhotoAdder.needsSet(photos, in: folder) {
+            try ScanPhotoAdder.set(photos, in: folder)
         }
     }
 

@@ -6,6 +6,8 @@ struct PackageListView: View {
     @State private var isLoading = true
     @State private var isRecovering = false
 
+    @Environment(ScanUploadCenter.self) private var uploads
+
     private let store = PackageStore()
 
     var body: some View {
@@ -22,7 +24,7 @@ struct PackageListView: View {
             }
             .bwListRow()
             ForEach(packages) { package in
-                PackageRow(package: package)
+                PackageRow(package: package) { Task { await reload() } }
                     .bwListRow()
             }
             .onDelete(perform: delete)
@@ -74,7 +76,17 @@ struct PackageListView: View {
     private func delete(_ offsets: IndexSet) {
         do {
             for index in offsets {
+                // Photos are being copied into it for its upload: deleting now would leave half a package.
+                if let scanId = packages[index].scanId, uploads.preparing.contains(scanId) {
+                    errorMessage = "This scan is being prepared for its upload. Try again in a moment."
+                    Task { await reload() }
+                    return
+                }
                 try store.delete(packages[index])
+                // Its upload goes too: there is nothing left to send.
+                if let scanId = packages[index].scanId {
+                    uploads.forget(scanId)
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
