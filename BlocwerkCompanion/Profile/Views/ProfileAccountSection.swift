@@ -13,7 +13,7 @@ struct ProfileAccountSection: View {
                 Text("Keys for the public REST API and for wall sensors that upload readings.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
-                WebLinkRow(title: "API keys", hint: "Manage keys, including this iPhone's", path: "/settings/api-keys")
+                WebLinkRow(title: "API keys", hint: "Manage keys, including this device's", path: "/settings/api-keys")
             }
             BWCard(title: "Delete account") {
                 Text("Erases your name, e-mail, photo, logins and training history for good. The boulders you set and the comments you wrote stay on their walls, credited to Ghost.")

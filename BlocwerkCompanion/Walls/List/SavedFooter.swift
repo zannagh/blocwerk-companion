@@ -32,9 +32,9 @@ struct SavedFooter: View {
 
     private var text: String {
         switch count {
-        case 0: "Nothing saved on this iPhone"
-        case 1: "1 wall saved on this iPhone"
-        default: "\(count) walls saved on this iPhone"
+        case 0: "Nothing saved on this device"
+        case 1: "1 wall saved on this device"
+        default: "\(count) walls saved on this device"
         }
     }
 }

@@ -31,7 +31,7 @@ struct DeveloperSection: View {
     }
 
     private var folderText: String {
-        let purpose = "A scene and camera path that run the capture screen without a LiDAR iPhone and write a synthetic package."
+        let purpose = "A scene and camera path that run the capture screen without a LiDAR scanner and write a synthetic package."
         guard let folder = MockSceneChoice.modelFolder else {
             return purpose + " A wall model needs -mockModelPath <folder> or BLOCWERK_MOCK_MODEL."
         }

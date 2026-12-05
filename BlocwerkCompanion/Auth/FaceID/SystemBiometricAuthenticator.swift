@@ -31,17 +31,17 @@ final class SystemBiometricAuthenticator: BiometricAuthenticating {
     static func message(for error: NSError?) -> String {
         switch LAError.Code(rawValue: error?.code ?? 0) {
         case .biometryNotEnrolled:
-            "Face ID is not set up on this iPhone. Set it up in Settings > Face ID & Passcode."
+            "Face ID or Touch ID is not set up on this device. Set it up in Settings."
         case .biometryLockout:
-            "Face ID is locked. Unlock the iPhone with its passcode first."
+            "Face ID or Touch ID is locked. Unlock the device with its passcode first."
         case .userCancel, .appCancel, .systemCancel:
-            "Face ID was cancelled."
+            "The check was cancelled."
         case .authenticationFailed:
-            "Face ID did not recognise you. Try again."
+            "You were not recognised. Try again."
         case .passcodeNotSet:
-            "Set a passcode on this iPhone first: the lock needs one."
+            "Set a passcode on this device first: the lock needs one."
         default:
-            "Face ID and the passcode are not available on this iPhone."
+            "Face ID, Touch ID and the passcode are not available on this device."
         }
     }
 }

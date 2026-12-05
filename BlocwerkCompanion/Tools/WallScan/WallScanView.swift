@@ -9,7 +9,7 @@ struct WallScanView: View {
         BWPage {
             BWBackTitle(title: "Wall scan")
             BWCard(title: "Record a scan") {
-                Text("Walk along the wall with the LiDAR scanner. The recording is saved on this iPhone.")
+                Text("Walk along the wall with the LiDAR scanner. The recording is saved on this device.")
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
                 if DeviceSupport.isSupported {
@@ -24,7 +24,7 @@ struct WallScanView: View {
                     .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 } else {
                     BWNotice(
-                        text: "Wall capture uses the LiDAR scanner, which Pro iPhone models have.",
+                        text: "Wall capture uses the LiDAR scanner, which Pro iPhone and iPad models have.",
                         kind: .warning)
                 }
             }

@@ -13,8 +13,8 @@ struct AppleIDCard: View {
         let linked = profile.appleLinked == true
         BWCard(title: "Apple ID") {
             Text(linked
-                ? "Your Apple ID is linked: Sign in with Apple signs this iPhone in to your account."
-                : "Link your Apple ID to sign in with Apple, for example after Face ID changed.")
+                ? "Your Apple ID is linked: Sign in with Apple signs this device in to your account."
+                : "Link your Apple ID to sign in with Apple, for example after Face ID or Touch ID changed.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if linked {

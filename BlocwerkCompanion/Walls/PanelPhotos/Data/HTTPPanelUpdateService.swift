@@ -54,7 +54,7 @@ struct HTTPPanelUpdateService: PanelUpdateService {
             return data
         case 401:
             await client.onUnauthorized()
-            throw PanelUpdateError.refused("This iPhone was signed out. Sign in again.")
+            throw PanelUpdateError.refused("This device was signed out. Sign in again.")
         case 403:
             throw PanelUpdateError.refused(message ?? "Only the wall's admins can send panel photos.")
         case 404, 405:

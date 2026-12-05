@@ -19,10 +19,10 @@ enum ThermalPolicy: Equatable, Sendable {
     var warning: String? {
         switch self {
         case .normal: nil
-        case .hot: "iPhone is hot: recording goes on, the coloured overlay is hidden. Keep it out of the sun."
-        case .stop: "iPhone is hot: let it cool down before recording."
+        case .hot: "The device is hot: recording goes on, the coloured overlay is hidden. Keep it out of the sun."
+        case .stop: "The device is hot: let it cool down before recording."
         }
     }
 
-    static let stopMessage = "Recording paused: the iPhone got too hot. Finish, or resume once it has cooled down."
+    static let stopMessage = "Recording paused: the device got too hot. Finish, or resume once it has cooled down."
 }

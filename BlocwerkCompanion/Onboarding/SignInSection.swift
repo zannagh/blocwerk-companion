@@ -9,7 +9,7 @@ struct SignInSection: View {
             if case .signedIn(let account) = auth.state {
                 SettingsValueRow(title: "Signed in as", value: account?.displayName ?? "…")
             } else {
-                Text("Sign in from the Profile tab after choosing your instance. Wall scans work without an account and stay on this iPhone until you share them.")
+                Text("Sign in from the Profile tab after choosing your instance. Wall scans work without an account and stay on this device until you share them.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }

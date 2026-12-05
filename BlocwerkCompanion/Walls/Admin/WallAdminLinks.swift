@@ -18,7 +18,7 @@ struct WallAdminLinks: View {
             if model.isAdmin {
                 link("Wall Settings", symbol: "slider.horizontal.3", route: .wallSettings(wallId))
                 link("Panel photos", symbol: "rectangle.on.rectangle.angled", route: .panelPhotos(wallId))
-                link("iPhone scan", symbol: "camera.metering.matrix", route: .wallScan(wallId))
+                link("3D scan", symbol: "camera.metering.matrix", route: .wallScan(wallId))
             }
             if !model.isAdmin, hasPanelPhotos {
                 // Offline the role is not known; what was prepared here can still be continued.

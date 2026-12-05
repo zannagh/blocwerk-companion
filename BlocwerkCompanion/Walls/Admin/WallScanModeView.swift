@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "iPhone scan", as the web's setting: let this app upload scans of the wall, and the scans the wall received.
+/// "3D scan", as the web's setting: let this app upload scans of the wall, and the scans the wall received.
 /// Once a scan was applied the wall stays on scans (the web's locked message says how to go back).
 struct WallScanModeView: View {
     @Environment(\.wallAdmin) private var service
@@ -12,7 +12,7 @@ struct WallScanModeView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "iPhone scan")
+            BWBackTitle(title: "3D scan")
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }
@@ -31,9 +31,9 @@ struct WallScanModeView: View {
     private func content(_ scans: WallScanSettings) -> some View {
         BWCard {
             WallToggleRow(
-                title: "iPhone scan: update this wall with the Blocwerk Companion app",
+                title: "3D scan: update this wall with the Blocwerk Companion app",
                 hint: scans.canSwitchToPanels
-                    ? "Lets admins and moderators upload scans of this wall from the iPhone app. Nothing changes for "
+                    ? "Lets admins and moderators upload scans of this wall from the Blocwerk Companion app. Nothing changes for "
                         + "climbers, and you can switch it off again until a scan has been applied."
                     : WallScanSettings.lockedMessage,
                 isOn: scans.mode == .scan

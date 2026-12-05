@@ -8,6 +8,6 @@ final class RefusingBiometricAuthenticator: BiometricAuthenticating {
     }
 
     func authenticate(reason: String) async -> BiometricResult {
-        .failure("Face ID did not recognise you. Try again.")
+        .failure("You were not recognised. Try again.")
     }
 }

@@ -30,7 +30,7 @@ extension AuthStore {
         } catch let error as AppleSignInError {
             finishWithoutKey(error.message, on: instance)
         } catch {
-            finishWithoutKey("The key could not be stored on this iPhone.", on: instance)
+            finishWithoutKey("The key could not be stored on this device.", on: instance)
         }
     }
 

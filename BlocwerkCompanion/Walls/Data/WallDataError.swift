@@ -12,7 +12,7 @@ enum WallDataError: Error, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unauthorized:
-            "This iPhone was signed out. Sign in again to see your walls."
+            "This device was signed out. Sign in again to see your walls."
         case .notFound:
             "This wall is not available."
         case .http(403):

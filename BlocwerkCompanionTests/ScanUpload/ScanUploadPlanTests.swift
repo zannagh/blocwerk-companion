@@ -32,7 +32,7 @@ struct ScanUploadPlanTests {
         let folder = try ScanUploadKit.package()
         try Data([1, 2, 3]).write(to: folder.appending(path: "depth/d000001.png"))
 
-        #expect(throws: ScanUploadError.package("depth/d000001.png is missing on this iPhone or has changed.")) {
+        #expect(throws: ScanUploadError.package("depth/d000001.png is missing on this device or has changed.")) {
             _ = try ScanUploadPackage.read(folder)
         }
     }

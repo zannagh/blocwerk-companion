@@ -137,7 +137,7 @@ final class PanelPhotosModel {
             change(whileSending: true) { $0.waiting.append(name) }
         } catch {
             failure = error as? UploadPrepareError == nil
-                ? "The photo could not be saved on this iPhone." : "That photo could not be used. Try another one."
+                ? "The photo could not be saved on this device." : "That photo could not be used. Try another one."
         }
     }
 
@@ -262,14 +262,14 @@ final class PanelPhotosModel {
             }
             return true
         } catch {
-            failure = "This could not be saved on this iPhone."
+            failure = "This could not be saved on this device."
             return false
         }
     }
 
     func keep(_ changed: PanelPhotoDraft) throws {
         guard let store else {
-            throw PanelUpdateError.refused("This iPhone was signed out.")
+            throw PanelUpdateError.refused("This device was signed out.")
         }
         try store.save(changed)
         draft = changed
