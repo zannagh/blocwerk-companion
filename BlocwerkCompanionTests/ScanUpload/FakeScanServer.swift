@@ -1,0 +1,99 @@
+import Foundation
+import Synchronization
+@testable import Blocwerk
+
+/// The instance's scan routes in memory, behind `StubURLProtocol`: a begin answers the files it does not hold, a commit
+/// with files missing is 409 with them. Canned answers for the begin or the commit go first.
+final class FakeScanServer: Sendable {
+    private struct State {
+        var all: [String: Int64] = [:]
+        var held: Set<String> = []
+        var received = false
+        var begins = 0
+        var commits = 0
+        var beginAnswers: [(Int, Data)] = []
+        var commitAnswers: [(Int, Data, String?)] = []
+    }
+
+    private final class Box: Sendable {
+        let state = Mutex(State())
+    }
+
+    private let box: Box
+    let session: URLSession
+    let base: URL
+
+    init(package: ScanUploadPackage, holding: Set<String> = [], received: Bool = false) {
+        let box = Box()
+        box.state.withLock {
+            $0.all = package.files.mapValues(\.bytes)
+            $0.held = holding
+            $0.received = received
+        }
+        let scanId = package.scanId
+        self.box = box
+        (session, base) = StubURLProtocol.session { request in
+            Self.answer(request, scanId: scanId, box: box)
+        }
+    }
+
+    var begins: Int { box.state.withLock { $0.begins } }
+    var commits: Int { box.state.withLock { $0.commits } }
+    var held: Set<String> { box.state.withLock { $0.held } }
+
+    /// What the file sender calls when a file arrives.
+    func store(_ name: String) {
+        _ = box.state.withLock { $0.held.insert(name) }
+    }
+
+    func answerBegin(_ status: Int, _ body: String) {
+        box.state.withLock { $0.beginAnswers.append((status, Data(body.utf8))) }
+    }
+
+    /// The next commit answers this; `losing` drops a held file as it does (a file gone since the begin).
+    func answerCommit(_ status: Int, _ body: String, losing: String? = nil) {
+        box.state.withLock { $0.commitAnswers.append((status, Data(body.utf8), losing)) }
+    }
+
+    private static func answer(_ request: URLRequest, scanId: UUID, box: Box) -> (Int, Data) {
+        let path = request.url?.path() ?? ""
+        return box.state.withLock { s in
+            if path.hasSuffix("/commit") {
+                s.commits += 1
+                if !s.commitAnswers.isEmpty {
+                    let (status, body, losing) = s.commitAnswers.removeFirst()
+                    if let losing {
+                        s.held.remove(losing)
+                    }
+                    return (status, body)
+                }
+                let missing = s.all.keys.filter { !s.held.contains($0) }.sorted()
+                guard missing.isEmpty else {
+                    return (409, Self.json(["message": "Files are missing.", "problems": missing]))
+                }
+                s.received = true
+            } else if request.httpMethod == "POST" {
+                s.begins += 1
+                if !s.beginAnswers.isEmpty {
+                    return s.beginAnswers.removeFirst()
+                }
+            }
+            return (200, Self.stateJSON(s, scanId: scanId))
+        }
+    }
+
+    private static func stateJSON(_ s: State, scanId: UUID) -> Data {
+        let missing = s.received ? [] : s.all.keys.filter { !s.held.contains($0) }.sorted()
+        let total = s.all.values.reduce(0, +)
+        let held = s.received ? total : s.held.reduce(0) { $0 + (s.all[$1] ?? 0) }
+        return json([
+            "scanId": scanId.uuidString, "wallId": ScanUploadKit.wall.uuidString,
+            "status": s.received ? "received" : "uploading", "stage": NSNull(), "missing": missing,
+            "totalFiles": s.all.count, "totalBytes": total, "receivedBytes": held,
+        ])
+    }
+
+    static func json(_ object: [String: Any]) -> Data {
+        (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+    }
+}
