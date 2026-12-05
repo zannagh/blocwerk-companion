@@ -232,6 +232,29 @@ struct ScanUploadCenterTests {
         #expect(center.isRunning(rig.package.scanId))
     }
 
+    @Test func twoQuickChangesGoOnOnlyWithTheNewestClient() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let other = ScanUploadKit.client(rig.server.session, URL(string: "https://other.test")!)
+        for (first, newest, runs) in [(rig.client, other, false), (other, rig.client, true)] {
+            let gate = Gate()
+            let center = rig.center(stopping: gate)
+            rig.start(center)
+            #expect(await eventually { center.isRunning(rig.package.scanId) })
+
+            let toFirst = Task { await center.clientChanged(first) }
+            #expect(await eventually { rig.stopped.all.count % 2 == 1 })
+            let toNewest = Task { await center.clientChanged(newest) }
+            #expect(await eventually { rig.stopped.all.count % 2 == 0 })
+            gate.open()
+            await toFirst.value
+            await toNewest.value
+
+            // With the older call ending the switch, the first pass would run under the stale client.
+            #expect(center.isRunning(rig.package.scanId) == runs)
+            center.forget(rig.package.scanId)
+        }
+    }
+
     @Test func aLaunchSignedOutStopsLeftoverTasksASignedInOneKeepsThem() async throws {
         let rig = try Rig()
         let center = rig.center()

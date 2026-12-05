@@ -21,6 +21,9 @@ final class ScanUploadCenter {
     /// Set while a change of client stops the old runs and tasks: nothing starts until that is done, so no new task
     /// can be caught by the stop.
     @ObservationIgnored private(set) var isSwitching = false
+    /// Counts the changes of client; only the newest one ends the switch, with the newest client.
+    @ObservationIgnored private var switchGeneration = 0
+    @ObservationIgnored private var newestClient: APIClient?
     /// Received uploads are kept on the list this long, then pruned (the scan itself stays until it is deleted).
     @ObservationIgnored var keepsReceived: TimeInterval = 30 * 24 * 60 * 60
     /// How long a run waits after it lost the connection with a network still there, before it tries again.
@@ -137,14 +140,22 @@ final class ScanUploadCenter {
     /// The signed-in client changed (sign-out, another key, another instance): every run stops and every background
     /// task with it, since their requests carry the old key. Uploads of the new client's instance go on with it; the
     /// others wait until their instance is active again.
+    /// Two quick changes (A to B, then B to C while B's stop still runs): only C's call ends the switch, and it goes on
+    /// with C, never with B.
     func clientChanged(_ client: APIClient?) async {
+        switchGeneration += 1
+        let generation = switchGeneration
+        newestClient = client
         isSwitching = true
         for scanId in Array(runs.keys) {
             cancelRun(scanId)
         }
         await stopBackground(nil)
+        guard generation == switchGeneration else {
+            return
+        }
         isSwitching = false
-        reconcile(client: client)
+        reconcile(client: newestClient)
     }
 
     /// At launch. Signed out, background tasks left from before carry a key that is no longer signed in: they stop.
