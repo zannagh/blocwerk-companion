@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(UploadCenter.self) private var uploads
+    @Environment(ScanUploadCenter.self) private var scanUploads
     @Environment(AppLock.self) private var appLock
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasStarted = false
@@ -34,9 +35,26 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             appLock.scenePhaseChanged(phase)
+            // A scan upload the system stopped while the app was away goes on (and commits) once it is open again.
+            if phase == .active, hasStarted, !appLock.isLocked {
+                scanUploads.reconcile(client: instances.client)
+            }
         }
         // Nothing of the app shows while it is locked, nor in the app switcher once the lock is on: the lock lives in a
         // window above every sheet and cover.
+        // Signed out, another key or another instance: scan uploads stop, with their background tasks (whose requests
+        // carry the old key), and those of the new instance go on with the new key.
+        .onChange(of: clientIdentity) {
+            if hasStarted {
+                Task { await scanUploads.clientChanged(instances.client) }
+            }
+        }
+        // Unlocked after the app came back locked: scan uploads go on now, not only at the next return.
+        .onChange(of: appLock.isLocked) { _, locked in
+            if !locked, hasStarted {
+                scanUploads.reconcile(client: instances.client)
+            }
+        }
         .onChange(of: appLock.showsCover, initial: true) {
             refreshLockWindow()
         }
@@ -54,8 +72,17 @@ struct RootView: View {
             // A background upload that ended while the app was away, or was cut short, is settled now.
             if DebugLaunch.uploadSamples.isEmpty {
                 await uploads.reconcile()
+                await scanUploads.start(client: instances.client)
             }
         }
+    }
+
+    /// The active instance and the key signed in there.
+    private var clientIdentity: String {
+        guard auth.state.isSignedIn, let client = instances.client else {
+            return ""
+        }
+        return "\(client.baseURL.absoluteString) \(auth.panelPhotoOwner.keyTag)"
     }
 
     private func refreshLockWindow() {
