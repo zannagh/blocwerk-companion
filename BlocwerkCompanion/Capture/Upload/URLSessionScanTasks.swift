@@ -13,7 +13,6 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
         var progress: (@Sendable (ScanTaskKey, Int64) -> Void)?
         var finished: (@Sendable (ScanTaskKey, Int, Result<ScanFileAnswer, any Error>) -> Void)?
         var bodies: [Int: Data] = [:]
-        var systemCompletion: SystemCompletion?
     }
 
     private let state = Mutex(State())
@@ -26,11 +25,6 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
         configuration.isDiscretionary = false
         configuration.waitsForConnectivity = true
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-    }
-
-    /// The system woke the app for this session: `completion` runs once its events are delivered.
-    func keepForSystem(_ completion: SystemCompletion) {
-        state.withLock { $0.systemCompletion = completion }
     }
 
     func setHandlers(
@@ -58,6 +52,14 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
         task.taskDescription = key.text
         task.resume()
         return task.taskIdentifier
+    }
+
+    func cancelAll(origin: String?) {
+        session.getAllTasks { tasks in
+            for task in tasks where origin == nil || ScanTaskKey(task.taskDescription)?.origin == origin {
+                task.cancel()
+            }
+        }
     }
 
     func cancel(taskId: Int) {
@@ -99,13 +101,7 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        let completion = state.withLock { state -> SystemCompletion? in
-            defer { state.systemCompletion = nil }
-            return state.systemCompletion
-        }
-        if let completion {
-            DispatchQueue.main.async { completion.call() }
-        }
+        BackgroundCompletions.finish(Self.identifier)
     }
 
     /// The answer, or the error of a task without one. An answer from another origin than the request is no answer.

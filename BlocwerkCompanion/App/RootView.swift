@@ -42,6 +42,13 @@ struct RootView: View {
         }
         // Nothing of the app shows while it is locked, nor in the app switcher once the lock is on: the lock lives in a
         // window above every sheet and cover.
+        // Signed out, another key or another instance: scan uploads stop, with their background tasks (whose requests
+        // carry the old key), and those of the new instance go on with the new key.
+        .onChange(of: clientIdentity) {
+            if hasStarted {
+                scanUploads.clientChanged(instances.client)
+            }
+        }
         // Unlocked after the app came back locked: scan uploads go on now, not only at the next return.
         .onChange(of: appLock.isLocked) { _, locked in
             if !locked, hasStarted {
@@ -68,6 +75,14 @@ struct RootView: View {
                 scanUploads.reconcile(client: instances.client)
             }
         }
+    }
+
+    /// The active instance and the key signed in there.
+    private var clientIdentity: String {
+        guard auth.state.isSignedIn, let client = instances.client else {
+            return ""
+        }
+        return "\(client.baseURL.absoluteString) \(auth.panelPhotoOwner.keyTag)"
     }
 
     private func refreshLockWindow() {

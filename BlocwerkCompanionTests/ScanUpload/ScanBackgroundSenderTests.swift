@@ -7,13 +7,14 @@ import Testing
 @MainActor
 struct ScanBackgroundSenderTests {
     private let scanId = UUID()
+    private let wallId = UUID()
     private let file = ScanUploadFile(name: "video/seg0-000.mov", bytes: 10, sha256: "", url: URL(filePath: "/tmp/x.mov"))
     private let ok = ScanFileAnswer(status: 200, body: Data(), retryAfter: nil)
 
-    private var key: ScanTaskKey { ScanTaskKey(scanId: scanId, name: file.name) }
+    private var key: ScanTaskKey { ScanTaskKey(origin: "https://x.test", wallId: wallId, scanId: scanId, name: file.name) }
 
     private func request(cellular: Bool = false) -> URLRequest {
-        var request = URLRequest(url: URL(string: "https://x.test/api/walls/w/scans/\(scanId.uuidString.lowercased())/files/\(file.name)")!)
+        var request = URLRequest(url: URL(string: "https://x.test/api/walls/\(wallId.uuidString.lowercased())/scans/\(scanId.uuidString.lowercased())/files/\(file.name)")!)
         request.allowsExpensiveNetworkAccess = cellular
         return request
     }
@@ -108,6 +109,59 @@ struct ScanBackgroundSenderTests {
 
         try await Task.sleep(for: .milliseconds(50))
         #expect(tasks.started.isEmpty)
+    }
+
+    @Test func theEndOfATaskCancelledByAPauseDoesNotReachTheNewSend() async throws {
+        let tasks = FakeScanTasks()
+        let sender = ScanBackgroundSender(tasks: tasks)
+        let paused = sending(sender)
+        #expect(await eventually { tasks.started.count == 1 })
+        paused.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await paused.value }
+        let resumed = sending(sender)
+        #expect(await eventually { tasks.started.count == 2 })
+        let (old, new) = (tasks.started[0].id, tasks.started[1].id)
+
+        tasks.end(key, taskId: old, .failure(URLError(.cancelled)))
+        try await Task.sleep(for: .milliseconds(100))
+        tasks.end(key, taskId: new, .success(ok))
+
+        #expect(try await resumed.value == ok)
+        #expect(!tasks.cancelled.contains(new))
+    }
+
+    @Test func theEndOfAnOldTaskWithAnotherRuleDoesNotReachTheNewSend() async throws {
+        let tasks = FakeScanTasks()
+        tasks.setRunning([ScanRunningTask(id: 7, key: key, allowsExpensive: true)])
+        let send = sending(ScanBackgroundSender(tasks: tasks), cellular: false)
+        #expect(await eventually { tasks.started.count == 1 })
+
+        tasks.end(key, taskId: 7, .success(ScanFileAnswer(status: 503, body: Data(), retryAfter: nil)))
+        try await Task.sleep(for: .milliseconds(100))
+        tasks.end(key, taskId: tasks.started[0].id, .success(ok))
+
+        #expect(try await send.value == ok)
+    }
+
+    @Test func aTaskOfAnotherWallIsNotTakenOver() async throws {
+        let tasks = FakeScanTasks()
+        var elsewhere = key
+        elsewhere.wallId = UUID()
+        tasks.setRunning([ScanRunningTask(id: 7, key: elsewhere, allowsExpensive: false)])
+        let send = sending(ScanBackgroundSender(tasks: tasks))
+
+        #expect(await eventually { tasks.started.count == 1 })
+        #expect(tasks.cancelled.isEmpty)
+        tasks.end(key, .success(ok))
+        #expect(try await send.value == ok)
+    }
+
+    @Test func stoppingAllCancelsTheTasksOfThatInstance() {
+        let tasks = FakeScanTasks()
+
+        ScanBackgroundSender(tasks: tasks).stopAll(origin: "https://x.test")
+
+        #expect(tasks.cancelledOrigins == ["https://x.test"])
     }
 
     @Test func pausingOneOfTwoSendsOfAFileKeepsTheTaskForTheOther() async throws {

@@ -12,8 +12,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             BackgroundUploadTransport.shared.keepForSystem(SystemCompletion(completionHandler))
         case URLSessionScanTasks.identifier:
             // A scan file ended while the app was away. Nothing to record: the next begin asks the instance what it
-            // holds, and the commit follows when the app is open again.
-            URLSessionScanTasks.shared.keepForSystem(SystemCompletion(completionHandler))
+            // holds, and the commit follows when the app is open again. The handler is stored before the session is
+            // made, which may deliver its events at once.
+            BackgroundCompletions.store(SystemCompletion(completionHandler), for: identifier)
+            _ = URLSessionScanTasks.shared
         default:
             completionHandler()
         }

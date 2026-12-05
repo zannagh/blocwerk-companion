@@ -9,6 +9,7 @@ final class FakeScanTasks: ScanTaskRunning {
         var running: [ScanRunningTask] = []
         var started: [ScanRunningTask] = []
         var cancelled: [Int] = []
+        var cancelledOrigins: [String?] = []
         var nextId = 100
         var holdLookup = false
         var held: [CheckedContinuation<Void, Never>] = []
@@ -19,6 +20,7 @@ final class FakeScanTasks: ScanTaskRunning {
 
     var started: [ScanRunningTask] { state.withLock { $0.started } }
     var cancelled: [Int] { state.withLock { $0.cancelled } }
+    var cancelledOrigins: [String?] { state.withLock { $0.cancelledOrigins } }
 
     func setRunning(_ tasks: [ScanRunningTask]) {
         state.withLock { $0.running = tasks }
@@ -39,11 +41,19 @@ final class FakeScanTasks: ScanTaskRunning {
 
     var lookupsWaiting: Int { state.withLock { $0.held.count } }
 
-    func end(_ key: ScanTaskKey, _ result: Result<ScanFileAnswer, any Error>) {
+    /// Ends the file's task: the given one, else the one running for the file.
+    func end(_ key: ScanTaskKey, taskId: Int? = nil, _ result: Result<ScanFileAnswer, any Error>) {
         let (finished, id) = state.withLock { s in
-            (s.finished, s.running.first { $0.key == key }?.id ?? -1)
+            (s.finished, taskId ?? s.running.first { $0.key == key }?.id ?? -1)
         }
         finished?(key, id, result)
+    }
+
+    func cancelAll(origin: String?) {
+        state.withLock { s in
+            s.cancelledOrigins.append(origin)
+            s.running.removeAll { origin == nil || $0.key.origin == origin }
+        }
     }
 
     func setHandlers(

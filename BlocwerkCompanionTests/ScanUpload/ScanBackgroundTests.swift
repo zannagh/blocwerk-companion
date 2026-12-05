@@ -4,21 +4,35 @@ import Testing
 
 /// The pieces of the background sender that run without the system: task names, waiters, answers, the network rule.
 struct ScanBackgroundTests {
-    @Test func aTaskNameCarriesItsScanAndFile() throws {
-        let scanId = UUID()
-        let key = ScanTaskKey(scanId: scanId, name: "video/seg0-000.mov")
+    @Test func aTaskNameCarriesItsInstanceWallScanAndFile() throws {
+        let key = ScanTaskKey(origin: "https://x.test:8443", wallId: UUID(), scanId: UUID(), name: "video/seg0-000.mov")
 
         #expect(ScanTaskKey(key.text) == key)
-        #expect(ScanTaskKey("not-a-scan/video/x.mov") == nil)
+        #expect(ScanTaskKey("https://x.test not-a-wall \(UUID().uuidString) video/x.mov") == nil)
         #expect(ScanTaskKey(nil) == nil)
     }
 
-    @Test func theScanIdIsReadFromAFileURL() {
+    @Test func aFileRequestNamesItsTask() {
+        let wallId = UUID()
         let scanId = UUID()
-        let url = URL(string: "https://x.test/api/walls/\(UUID().uuidString)/scans/\(scanId.uuidString.lowercased())/files/video/a.mov")!
+        let url = URL(string: "https://X.test/api/walls/\(wallId.uuidString.lowercased())/scans/\(scanId.uuidString.lowercased())/files/video/a.mov")!
 
-        #expect(ScanBackgroundSender.scanId(in: url) == scanId)
-        #expect(ScanBackgroundSender.scanId(in: URL(string: "https://x.test/api/walls")!) == nil)
+        #expect(ScanTaskKey(request: url, name: "video/a.mov") == ScanTaskKey(origin: "https://x.test", wallId: wallId, scanId: scanId, name: "video/a.mov"))
+        #expect(ScanTaskKey(request: URL(string: "https://x.test/api/walls")!, name: "x") == nil)
+    }
+
+    @Test func aWakeHandlerIsCalledOnceAndASecondWakeCallsTheFirst() async {
+        let calls = Recorder<String>()
+        let id = "test.\(UUID().uuidString)"
+
+        BackgroundCompletions.store(SystemCompletion { _ = calls.add("first") }, for: id)
+        BackgroundCompletions.store(SystemCompletion { _ = calls.add("second") }, for: id)
+        let finished = BackgroundCompletions.finish(id)
+        let again = BackgroundCompletions.finish(id)
+
+        #expect(finished && !again)
+        #expect(await eventually { calls.all.count == 2 })
+        #expect(calls.all == ["first", "second"])
     }
 
     @Test func anAnswerFromAnotherOriginIsNoAnswer() throws {

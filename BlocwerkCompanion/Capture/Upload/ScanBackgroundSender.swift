@@ -18,16 +18,15 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
         self.tasks = tasks
         tasks.setHandlers(
             progress: { [weak self] key, sent in self?.progress(key, sent) },
-            finished: { [weak self] key, _, result in self?.finish(key, result) })
+            finished: { [weak self] key, taskId, result in self?.finish(key, taskId: taskId, result) })
     }
 
     func send(
         _ request: URLRequest, file: ScanUploadFile, progress: @escaping @Sendable (Int64) -> Void
     ) async throws -> ScanFileAnswer {
-        guard let scanId = request.url.flatMap(Self.scanId(in:)) else {
+        guard let key = request.url.flatMap({ ScanTaskKey(request: $0, name: file.name) }) else {
             throw ScanUploadError.unexpectedAnswer
         }
-        let key = ScanTaskKey(scanId: scanId, name: file.name)
         let token = UUID()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { waiter in
@@ -70,6 +69,12 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
         }
     }
 
+    /// Stops the background tasks of an instance, or all: after a sign-out or a switch of instance their requests carry
+    /// a key that is no longer the one signed in. The runs waiting for them are cancelled by the center.
+    func stopAll(origin: String?) {
+        tasks.cancelAll(origin: origin)
+    }
+
     private func cancel(_ key: ScanTaskKey, token: UUID) {
         let (resume, stop) = book.withLock { $0.cancel(key, token: token) }
         if let stop {
@@ -82,16 +87,7 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
         book.withLock { $0.progressHandlers(key) }.forEach { $0(sent) }
     }
 
-    private func finish(_ key: ScanTaskKey, _ result: Result<ScanFileAnswer, any Error>) {
-        book.withLock { $0.finish(key, with: result) }.forEach { $0() }
-    }
-
-    /// The scan id in `…/scans/{scanId}/files/…`.
-    static func scanId(in url: URL) -> UUID? {
-        let parts = url.pathComponents
-        guard let index = parts.firstIndex(of: "scans"), parts.indices.contains(index + 1) else {
-            return nil
-        }
-        return UUID(uuidString: parts[index + 1])
+    private func finish(_ key: ScanTaskKey, taskId: Int, _ result: Result<ScanFileAnswer, any Error>) {
+        book.withLock { $0.finish(key, taskId: taskId, with: result) }.forEach { $0() }
     }
 }

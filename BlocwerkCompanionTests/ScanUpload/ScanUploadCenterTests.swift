@@ -14,6 +14,7 @@ struct ScanUploadCenterTests {
         let sender: FakeScanFileSender
         let network: FakeScanNetwork
         let store = MemoryScanUploadStore()
+        let stopped = Recorder<String?>()
         let client: APIClient
 
         init(network: ScanNetwork = .wifi, pause: Duration = .zero) throws {
@@ -27,8 +28,10 @@ struct ScanUploadCenterTests {
 
         func center() -> ScanUploadCenter {
             let sender = sender
+            let stopped = stopped
             let center = ScanUploadCenter(
-                store: store, network: network, scansRoot: folder.deletingLastPathComponent()
+                store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
+                stopBackground: { _ = stopped.add($0) }
             ) { api, _ in
                 var uploader = ScanUploader(api: api, large: sender, small: sender)
                 uploader.sleep = { _ in }
@@ -190,6 +193,39 @@ struct ScanUploadCenterTests {
 
         #expect(center.records.isEmpty)
         #expect(rig.store.load().isEmpty)
+    }
+
+    @Test func aChangedClientStopsEveryRunAndBackgroundTaskThenGoesOnWithTheNewOne() async throws {
+        let rig = try Rig(pause: .seconds(2))
+        let center = rig.center()
+        rig.start(center)
+        #expect(await eventually { !rig.sender.requests.isEmpty })
+
+        center.clientChanged(nil)
+
+        #expect(!center.isRunning(rig.package.scanId))
+        #expect(rig.stopped.all == [nil])
+        #expect(center.record(rig.package.scanId)?.status == .uploading)
+        center.clientChanged(rig.client)
+        #expect(center.isRunning(rig.package.scanId))
+    }
+
+    @Test func receivedUploadsArePrunedAfterAMonth() async throws {
+        let rig = try Rig()
+        let old = ScanUploadRecord(
+            scanId: UUID(), folderName: rig.folder.lastPathComponent, wallId: ScanUploadKit.wall, wallName: "Old",
+            instance: "i", instanceHost: "x.test", allowsCellular: false, startedAt: .distantPast,
+            status: .received(at: .now.addingTimeInterval(-31 * 24 * 60 * 60)))
+        var recent = old
+        recent.scanId = UUID()
+        recent.status = .received(at: .now.addingTimeInterval(-24 * 60 * 60))
+        rig.store.save([old, recent])
+        let center = rig.center()
+
+        center.reconcile(client: nil)
+
+        #expect(center.records.map(\.scanId) == [recent.scanId])
+        #expect(rig.store.load().map(\.scanId) == [recent.scanId])
     }
 
     @Test func aReceivedScanIsNotStartedAgain() async throws {
