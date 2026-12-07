@@ -56,7 +56,8 @@ struct FixtureWallDataSource: DocumentWallDataSource {
 
     /// The fixture file of a route: `bwfx-cache-summary.json`, `bwfx-docs-{w}.json`, `bwfx-{kind}-{sha}.json`,
     /// `bwfx-mine-{w}.json` (captured from the cookie route `/api/me/walls/{w}/mine`, the same handler as the
-    /// device key's `/api/v1/me/walls/{w}/mine`) or `bwfx-a-{sha}-{width}.jpg`.
+    /// device key's `/api/v1/me/walls/{w}/mine`), `bwfx-a-{sha}-{width}.jpg`, `bwfx-scan-view-{w}.json` or
+    /// `bwfx-file-{sha}` (a scan file's original bytes).
     static func fileName(for path: String) -> String? {
         let parts = path.split(separator: "/").map(String.init)
         switch parts.count {
@@ -70,6 +71,10 @@ struct FixtureWallDataSource: DocumentWallDataSource {
             return "bwfx-\(parts[4])-\(parts[5]).json"
         case 6 where parts[3] == "a":
             return "bwfx-a-\(parts[4])-\(parts[5]).jpg"
+        case 4 where parts[1] == "walls" && parts[3] == "scan-view":
+            return "bwfx-scan-view-\(parts[2]).json"
+        case 5 where parts[3] == "a":
+            return "bwfx-file-\(parts[4])"
         default:
             return nil
         }
