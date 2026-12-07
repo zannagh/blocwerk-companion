@@ -100,9 +100,15 @@ struct PanelViewer: View {
                 }
                 .id(shown)
                 if let lens = press.lens {
-                    PanelLens(
-                        image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
-                        bounds: press.bounds, dial: settings.lensMagnification)
+                    if let scan = scanPanel(for: shown), scan.camera != nil, let mesh = scanView?.mesh {
+                        ScanLensOverlay(
+                            wallId: wallId, image: image, point: lens, shown: press.content.size, holds: holds(on: shown),
+                            roles: roles, bounds: press.bounds, dial: settings.lensMagnification, panel: scan, mesh: mesh)
+                    } else {
+                        PanelLens(
+                            image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
+                            bounds: press.bounds, dial: settings.lensMagnification)
+                    }
                 }
             }
             .coordinateSpace(.named(Self.space))

@@ -120,7 +120,12 @@ Where a wall has a scan view (`/api/walls/{w}/scan-view`), zooming into a panel 
 wall's 3D scan rendered from that photo's camera, fully shown from 3× (the web's `scan-zoom.js`). The sharpest level the
 screen needs is loaded for the visible part; a coarser level fills its gaps. A cropped panel photo is read through its
 crop. The tiles sit between the photo and the hold overlay in one frame, so the outlines stay on the holds through a
-pinch. A guest, a wall without a scan view, or no connection leaves the plain photo. The calls are hand-written in
+pinch. A guest, a wall without a scan view, or no connection leaves the plain photo.
+
+The long-press magnifier turns 3D where the panel's camera fits the scan mesh (a face within 5 px): once the finger
+rests 200 ms, the mesh around the spot (SceneKit, 400 mm around it) fades in over the photo lens, seen as the photo's
+camera sees it; a move within the lens's radius tilts it, a longer one moves the lens on. On a boulder its marked holds
+are cast onto the mesh and tilt with it; the photo's marks go only once the 3D picture is in. Debug: `-bwLensTilt <up>,<right>`. The calls are hand-written in
 `ScanViewAPI.swift` until the generated client covers them. Debug: `-bwFixtureDir <folder of bwfx files>`,
 `-bwPanelZoom <zoom>`, `-bwPanelColumn <col>`.
 

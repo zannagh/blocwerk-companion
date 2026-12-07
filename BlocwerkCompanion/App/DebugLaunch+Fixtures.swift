@@ -27,4 +27,14 @@ extension DebugLaunch {
         nil
         #endif
     }
+
+    /// `-bwLensTilt <up>,<right>`: the 3D magnifier opens tilted this far (radians).
+    static var lensTilt: SIMD2<Double>? {
+        #if DEBUG
+        let parts = UserDefaults.standard.string(forKey: "bwLensTilt")?.split(separator: ",").compactMap { Double($0) }
+        return parts.flatMap { $0.count == 2 ? SIMD2($0[0], $0[1]) : nil }
+        #else
+        nil
+        #endif
+    }
 }

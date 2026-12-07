@@ -12,6 +12,8 @@ struct PanelLens: View {
     let bounds: CGSize
     /// The magnifier dial from Profile > App (the web's "Zoom lens magnification").
     var dial = AppSettings.defaultLensDial
+    /// Off once the 3D picture, which draws the marks itself, has faded in over the photo.
+    var showsMarks = true
 
     static let size: CGFloat = 140
 
@@ -20,7 +22,7 @@ struct PanelLens: View {
         ZStack(alignment: .topLeading) {
             Image(uiImage: image).resizable()
                 .frame(width: magnified.width, height: magnified.height)
-            if let roles {
+            if let roles, showsMarks {
                 HoldOverlay(holds: holds, roles: roles, drawsEveryHold: false)
                     .frame(width: magnified.width, height: magnified.height)
             }
