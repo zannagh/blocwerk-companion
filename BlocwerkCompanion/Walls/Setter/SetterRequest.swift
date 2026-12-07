@@ -48,7 +48,7 @@ enum SetterRequest {
     }
 
     private static func allFields(of draft: BoulderDraft) -> [String: JSONValue] {
-        [
+        var fields: [String: JSONValue] = [
             "name": .string(draft.name),
             "grade": .optional(draft.grade),
             "kickboardFootholdsOn": .bool(draft.kickboardFootholdsOn),
@@ -59,6 +59,10 @@ enum SetterRequest {
             "styles": .number(Double(draft.styles)),
             "holds": holds(of: draft),
         ]
+        if let holdTypes = draft.holdTypes {
+            fields["holdTypes"] = .array(holdTypes.map { .string($0) })
+        }
+        return fields
     }
 
     private static func ids(_ ids: [UUID]) -> JSONValue {
