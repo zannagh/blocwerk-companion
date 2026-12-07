@@ -56,6 +56,12 @@ struct PanelViewer: View {
                     opensFullScreen = false
                     showsFullScreen = true
                 }
+                if let again = DebugLaunch.lensAgainAt {
+                    try? await Task.sleep(for: .seconds(10))
+                    press = PanelPress(content: press.content, bounds: press.bounds)
+                    try? await Task.sleep(for: .seconds(2))
+                    press.show(at: again)
+                }
             }
             .fullScreenCover(isPresented: $showsFullScreen) {
                 PanelFullScreen(wallId: wallId, grid: grid, start: shown, roles: roles, stepsTo: stepsTo)
@@ -100,9 +106,15 @@ struct PanelViewer: View {
                 }
                 .id(shown)
                 if let lens = press.lens {
-                    PanelLens(
-                        image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
-                        bounds: press.bounds, dial: settings.lensMagnification)
+                    if let scan = scanPanel(for: shown), scan.camera != nil, let mesh = scanView?.mesh {
+                        ScanLensOverlay(
+                            wallId: wallId, image: image, point: lens, shown: press.content.size, holds: holds(on: shown),
+                            roles: roles, bounds: press.bounds, dial: settings.lensMagnification, panel: scan, mesh: mesh)
+                    } else {
+                        PanelLens(
+                            image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
+                            bounds: press.bounds, dial: settings.lensMagnification)
+                    }
                 }
             }
             .coordinateSpace(.named(Self.space))

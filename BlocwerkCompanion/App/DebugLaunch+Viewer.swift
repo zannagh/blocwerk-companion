@@ -22,6 +22,16 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwLensAgainAt 0.4,0.5`: 10 s after opening, the magnifier closes and, 2 s later, opens again there.
+    static var lensAgainAt: CGPoint? {
+        #if DEBUG
+        let parts = (UserDefaults.standard.string(forKey: "bwLensAgainAt") ?? "").split(separator: ",").compactMap { Double($0) }
+        return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
+        #else
+        nil
+        #endif
+    }
+
     /// `-bwFullScreen YES`: the boulder photo opens full screen.
     static var opensFullScreen: Bool {
         #if DEBUG
