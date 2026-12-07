@@ -1,22 +1,21 @@
 import SwiftUI
 
-/// The bar above a card page or a narrowed list: back one level, and what is shown.
+/// The heading above a card page or a narrowed list: the level's icon and name. There is no back button: the
+/// left-edge swipe (or VoiceOver's escape) goes up a level.
 struct BoulderBrowseBar: View {
-    @Binding var browse: BoulderBrowse
+    let browse: BoulderBrowse
 
     var body: some View {
-        if let up = browse.up {
-            HStack(spacing: BWSpace.m) {
-                Button(up.title, systemImage: "chevron.left") {
-                    withAnimation(.easeOut(duration: 0.15)) { browse = up }
-                }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        if browse.up != nil {
+            HStack(spacing: BWSpace.s) {
+                BrowseIconImage(name: browse.icon, size: 18).foregroundStyle(.bwAccent)
                 Text(browse.title)
-                    .bwFont(.button)
+                    .bwFont(.sectionTitle)
                     .foregroundStyle(.bwTextHeading)
-                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
         }
     }
 }

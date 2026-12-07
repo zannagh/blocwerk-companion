@@ -1,13 +1,26 @@
 import SwiftUI
 
 /// The wall page's boulder list, as the web's: the heading with its count, then the browser's cards (All, By Hold
-/// Type, By Style, own lists), and once a card is chosen its bar, the filter card, the rows and the archive.
+/// Type, By Style, own lists), and once a card is chosen its bar, the filter card, the rows and the archive. A level
+/// below the cards goes back up by the left-edge swipe (or VoiceOver's escape), as the browser's back does on the web.
 struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
+    @Environment(\.wallDataSource) private var source
+    @State private var isArchiveOpen = DebugLaunch.archiveOpen
 
     var body: some View {
+        VStack(alignment: .leading, spacing: BWSpace.xxl) {
+            content
+        }
+        .onChange(of: model.browse, initial: true) { setEdgeStep() }
+        .onAppear { setEdgeStep() }
+        .onDisappear { EdgeBackSteps.set(nil, for: EdgeBackSteps.walls) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
             Text("Boulders")
                 .bwFont(.sectionTitle)
@@ -37,14 +50,40 @@ struct WallBoulderSection: View {
             if data.visibleBoulders.isEmpty || data.boulders == nil {
                 rows(data)
             } else if case .list = model.browse {
-                BoulderBrowseBar(browse: $model.browse)
-                BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks, showsMeta: model.meta != nil)
-                rows(data)
+                level {
+                    BoulderBrowseBar(browse: model.browse)
+                    BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks, showsMeta: model.meta != nil)
+                    rows(data)
+                }
+            } else if model.browse.up != nil {
+                level {
+                    BoulderBrowseBar(browse: model.browse)
+                    BoulderBrowserView(browse: $model.browse, counts: model.browseCounts)
+                }
             } else {
-                BoulderBrowseBar(browse: $model.browse)
                 BoulderBrowserView(browse: $model.browse, counts: model.browseCounts)
             }
         }
+    }
+
+    /// A level below the cards: VoiceOver's escape goes up one, as the edge swipe does.
+    private func level<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.xxl) {
+            content()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { goUp() }
+    }
+
+    private func goUp() {
+        if let up = model.browse.up {
+            withAnimation(.easeOut(duration: 0.15)) { model.browse = up }
+        }
+    }
+
+    /// While this page shows a level below the cards, the Walls stack's left-edge swipe goes up a level first.
+    private func setEdgeStep() {
+        EdgeBackSteps.set(model.browse.up == nil ? nil : { goUp() }, for: EdgeBackSteps.walls)
     }
 
     @ViewBuilder
@@ -62,7 +101,7 @@ struct WallBoulderSection: View {
                 ForEach(model.list.active) { link(for: $0, data: data) }
             }
             if !model.list.archived.isEmpty {
-                DisclosureGroup("Archive (\(model.list.archived.count))") {
+                DisclosureGroup("Archive (\(model.list.archived.count))", isExpanded: $isArchiveOpen) {
                     VStack(spacing: BWSpace.m) {
                         ForEach(model.list.archived) { link(for: $0, data: data) }
                     }
@@ -87,12 +126,17 @@ struct WallBoulderSection: View {
     }
 
     private func link(for boulder: BouldersDocumentBoulder, data: WallData) -> some View {
-        NavigationLink(value: WallRoute.boulder(wallId: model.wallId, boulderId: boulder.id)) {
-            BoulderRow(
-                boulder: boulder, family: model.families[boulder.id], mine: data.mine,
-                needsReview: model.meta?[boulder.id]?.needsReview == true)
-        }
-        .buttonStyle(.plain)
+        BoulderRow(
+            boulder: boulder, route: .boulder(wallId: model.wallId, boulderId: boulder.id),
+            family: model.families[boulder.id], mine: data.mine,
+            needsReview: model.meta?[boulder.id]?.needsReview == true,
+            restore: WallViewModel.offersRestore(boulder, meta: model.meta?[boulder.id]) ? { restore(boulder) } : nil,
+            isRestoring: model.restoring.contains(boulder.id))
+    }
+
+    private func restore(_ boulder: BouldersDocumentBoulder) {
+        let service = source.map(BoulderActionServices.service(for:))
+        Task { await model.restore(boulder, using: service, source: source) }
     }
 
     /// Boulders created on this iPhone that are not in the documents yet: waiting to be sent, or just applied and

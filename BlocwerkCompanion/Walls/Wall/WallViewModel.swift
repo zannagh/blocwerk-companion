@@ -36,6 +36,10 @@ final class WallViewModel {
     var filterMemory = BoulderFilterMemory()
     /// The reader whose remembered filters were read; filters are only written for them.
     private var restoredFor: UUID?
+    /// A short message for the page's toast (a restore done or refused).
+    var notice: String?
+    /// Archived boulders whose restore is on its way (a second tap waits for it).
+    var restoring: Set<UUID> = []
     /// The boulder browser's level; a list level narrows the list to its card.
     var browse = BoulderBrowse.landing {
         didSet {
