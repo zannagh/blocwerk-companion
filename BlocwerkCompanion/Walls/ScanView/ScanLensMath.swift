@@ -85,11 +85,17 @@ enum ScanLensMath {
             if let best, distance > best {
                 break
             }
-            if let hit = try await load(chunk).hit(ray), hit < (best ?? .infinity) {
+            if let hit = await hit(try await load(chunk), ray), hit < (best ?? .infinity) {
                 best = hit
             }
         }
         return best
+    }
+
+    /// A ray against a piece's triangles, off the main thread.
+    @concurrent
+    static func hit(_ piece: ScanMeshPiece, _ ray: ScanRay) async -> Double? {
+        piece.hit(ray)
     }
 
     /// The 3D view may show at the pixel: it lies on a face that allows it and no other face comes into its square of

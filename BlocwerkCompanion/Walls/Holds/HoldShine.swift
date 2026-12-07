@@ -6,9 +6,13 @@ enum HoldShine {
     static func draw(
         _ hold: HoldsDocumentHold, colour hex: UInt32, in context: inout GraphicsContext, size: CGSize
     ) {
-        let path = HoldOutline.path(for: hold, in: size, smooth: true)
+        stroke(HoldOutline.path(for: hold, in: size, smooth: true), colour: hex, plain: hold.isVirtual || hold.kept, in: &context)
+    }
+
+    /// The same strokes along any outline (the 3D magnifier's projected ones); `plain` for a virtual or kept hold.
+    static func stroke(_ path: Path, colour hex: UInt32, plain: Bool, in context: inout GraphicsContext) {
         let colour = HoldPalette.rgb(hex)
-        if hold.isVirtual || hold.kept {
+        if plain {
             context.stroke(path, with: .color(.black.opacity(0.5)), style: line(4))
             context.stroke(
                 path, with: .color(lightened(hex).opacity(0.85)), style: line(2, dash: [7, 5]))
