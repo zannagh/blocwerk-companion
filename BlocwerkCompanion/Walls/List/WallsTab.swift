@@ -19,7 +19,7 @@ struct WallsTab: View {
                 NavigationStack(path: Binding { path.routes } set: { path.move(to: $0) }) {
                     WallListView()
                         .bwTopBar()
-                        .background { SwipeBackProbe().frame(width: 0, height: 0).accessibilityHidden(true) }
+                        .background { SwipeBackProbe(stack: EdgeBackSteps.walls).frame(width: 0, height: 0).accessibilityHidden(true) }
                         .toolbarVisibility(.hidden, for: .navigationBar)
                         .navigationDestination(for: WallRoute.self) { route in
                             WallRouteScreen(route: route)

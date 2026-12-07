@@ -2,7 +2,8 @@ import SwiftUI
 
 /// One boulder of the wall view's list, as the web app's boulder card: name and badges, holds and setter, rating;
 /// on the right Restore (an archived boulder, for who may edit it), the reader's marks, the variants and the grade.
-/// The card opens the boulder; Restore sits between its two halves so a tap on it does not open the boulder too.
+/// The card opens the boulder; Restore sits between its two halves so a tap on it does not open the boulder too. To
+/// VoiceOver the card is one element (the left half, saying the right half too), with Restore as an action.
 struct BoulderRow: View {
     let boulder: BouldersDocumentBoulder
     let route: WallRoute
@@ -12,6 +13,8 @@ struct BoulderRow: View {
     var needsReview = false
     /// Takes the boulder out of the archive; nil when the reader may not.
     var restore: (() -> Void)?
+    /// A restore of this boulder is on its way.
+    var isRestoring = false
 
     var body: some View {
         HStack(spacing: BWSpace.s) {
@@ -26,6 +29,12 @@ struct BoulderRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityValue(trailingSummary)
+            .accessibilityActions {
+                if let restore {
+                    Button("Restore from archive", action: restore)
+                }
+            }
             if let restore {
                 Button("Restore", action: restore)
                     .bwFont(BWTextStyle(face: .manrope, size: 11.5, weight: 600, relativeTo: .caption1))
@@ -35,7 +44,9 @@ struct BoulderRow: View {
                     .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.sm))
                     .overlay { RoundedRectangle(cornerRadius: BWRadius.sm).strokeBorder(.bwBorder) }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Restore \(boulder.name) from archive")
+                    .disabled(isRestoring)
+                    .opacity(isRestoring ? 0.5 : 1)
+                    .accessibilityHidden(true)
             }
             NavigationLink(value: route) {
                 trailing
@@ -45,7 +56,7 @@ struct BoulderRow: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
+            .accessibilityHidden(true)
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.lg))
@@ -83,6 +94,28 @@ struct BoulderRow: View {
                 }
             }
         }
+    }
+
+    /// What the right half shows, for VoiceOver: the favourite, the reader's result, the variants and the grade.
+    private var trailingSummary: String {
+        var parts: [String] = []
+        if mine.isFavourite(boulder.id) {
+            parts.append("Favorite")
+        }
+        if mine.isFlashed(boulder.id) {
+            parts.append("Flashed")
+        } else if mine.isSent(boulder.id) {
+            parts.append("Sent")
+        } else if let attempts = mine.tick(for: boulder.id)?.attempts, attempts > 0 {
+            parts.append("\(attempts) attempts")
+        }
+        if let family, family.variantCount > 0 {
+            parts.append(family.variantCount == 1 ? "1 variant" : "\(family.variantCount) variants")
+        }
+        if let grade, !grade.isEmpty {
+            parts.append("grade \(grade)")
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var grade: String? {
