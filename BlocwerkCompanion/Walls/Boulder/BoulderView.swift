@@ -8,7 +8,8 @@ struct BoulderView: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @State private var toast: String?
-    @State private var canEdit: Bool?
+    /// The boulder's `boulder-meta` entry: who may edit it, its creator and setters; nil when the instance did not say.
+    @State private var meta: BoulderMeta?
     @State private var model: BoulderViewModel
 
     init(wallId: UUID, boulderId: UUID) {
@@ -41,8 +42,8 @@ struct BoulderView: View {
                 queue.settled(model.wallId, readStartedAt: started)
             }
             if let source {
-                canEdit = BoulderMetas.cached(model.wallId, in: source)?[model.boulderId]?.canEdit
-                canEdit = await BoulderMetas.refresh(model.wallId, in: source)?[model.boulderId]?.canEdit
+                meta = BoulderMetas.cached(model.wallId, in: source)?[model.boulderId]
+                meta = await BoulderMetas.refresh(model.wallId, in: source)?[model.boulderId]
             }
         }
     }
@@ -53,7 +54,7 @@ struct BoulderView: View {
     ) -> some View {
         let pending = queue.overlay(for: boulder.id)
         let mine = data.mine.applying(pending)
-        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId, canEdit: canEdit)
+        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId, meta: meta)
         if let savedAt = data.savedAt {
             OfflineNotice(savedAt: savedAt)
         }
@@ -89,7 +90,11 @@ struct BoulderView: View {
             }
             .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
         }
-        BoulderTagsCard(boulder: boulder)
+        BoulderTagsCard(
+            boulder: boulder, wallId: model.wallId,
+            holds: Dictionary((data.holds?.holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+            canEdit: canEdit
+        ) { await model.load(from: source) }
         BoulderHistory(entries: history(of: boulder)) { entry in
             deleteGo(entry, on: boulder)
         }
@@ -125,6 +130,10 @@ struct BoulderView: View {
         QueueStatus(
             waiting: queue.pending(for: boulder.id).count,
             failure: queue.refusals.first { $0.boulderId == boulder.id }?.message)
+    }
+
+    private var canEdit: Bool? {
+        meta?.canEdit
     }
 
     private var readerId: UUID? {

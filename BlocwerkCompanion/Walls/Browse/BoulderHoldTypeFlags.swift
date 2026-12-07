@@ -13,6 +13,11 @@ enum BoulderHoldTypeFlags {
         BoulderStyleOption(flag: 64, label: "Toe hook", icon: "hold-toehook", description: "Pulling with the top of the toes under a hold"),
     ]
 
+    /// The labels of the set flags, in the pickers' order (what a revise sends).
+    static func labels(of flags: Int) -> [String] {
+        all.filter { flags & $0.flag != 0 }.map(\.label)
+    }
+
     /// The flags a document names: labels or slugs, any case ("Heel hook", "heel-hook", "HeelHook").
     static func value(of names: [String]) -> Int {
         let wanted = Set(names.map(key))

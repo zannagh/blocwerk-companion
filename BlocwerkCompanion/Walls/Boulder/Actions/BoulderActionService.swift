@@ -1,6 +1,7 @@
 import Foundation
 
-/// The web boulder page's buttons: publish a draft, archive or restore a historic boulder, and grade proposals.
+/// The web boulder page's buttons: publish a draft, archive or restore a historic boulder, grade proposals, and the
+/// style and hold-type chips.
 protocol BoulderActionService: Sendable {
     func publish(_ wallId: UUID, boulderId: UUID) async throws
     func setArchived(_ wallId: UUID, boulderId: UUID, archived: Bool) async throws
@@ -8,4 +9,6 @@ protocol BoulderActionService: Sendable {
     func propose(_ wallId: UUID, boulderId: UUID, grade: String, requestId: UUID) async throws -> GradeProposalState
     func accept(_ wallId: UUID, boulderId: UUID, proposal: GradeProposal) async throws -> GradeProposalState
     func reject(_ wallId: UUID, boulderId: UUID, proposalId: UUID) async throws -> GradeProposalState
+    /// Sets the styles (flags) or the hold types (names; empty lets the holds decide); nil leaves one as it is.
+    func setTags(_ wallId: UUID, boulderId: UUID, styles: Int?, holdTypes: [String]?) async throws
 }
