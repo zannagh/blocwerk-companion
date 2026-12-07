@@ -7,7 +7,7 @@ struct HangboardView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Hangboard")
+            BWPageTitle("Hangboard")
             if log.isFinished {
                 TrainingFinishCard(
                     stats: [("\(log.sets.count)", "Sets"), (ActivityFormat.total(seconds: log.totalSeconds), "Total Time")],

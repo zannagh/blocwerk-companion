@@ -29,7 +29,9 @@ struct WallsTab: View {
                                 .accessibilityAction(.escape) { path.move(to: Array(path.routes.dropLast())) }
                         }
                 }
-                .overlay { ForwardSwipe(next: path.forward.next) { path.move(to: path.routes + [$0]) } }
+                .overlay {
+                    ForwardSwipe(next: path.forward.next) { WallRouteScreen(route: $0) } go: { path.move(to: path.routes + [$0]) }
+                }
                 .environment(\.wallDataSource, source)
                 .environment(\.openWall) { path.reset(to: [.wall($0)]) }
                 .environment(\.showWallList) {
