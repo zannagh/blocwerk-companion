@@ -71,7 +71,8 @@ struct ChromeParityTests {
     // MARK: Wording
 
     @Test func aRefusedPageSaysSoInTheWebsWords() {
-        #expect(WallDataError.http(403).errorDescription == "You don't have access to this page. Your account is not allowed to open it.")
+        #expect(WallDataError.http(403).errorDescription == "You don't have access to this page. Your account isn't allowed to open it. "
+            + "If you think it should be, ask the person who runs this Blocwerk.")
         #expect(WallDataError.http(500).errorDescription == "The instance answered 500.")
     }
 

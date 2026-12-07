@@ -25,6 +25,24 @@ extension BoulderEditorModel {
         return picks.keys.count { grid.panel(of: $0).map { $0 != shownPanel } ?? false }
     }
 
+    /// The panels other than the one shown that hold picks, in grid order, with how many: the revise's jump buttons.
+    var picksByOtherPanel: [(panel: WallPanel, count: Int)] {
+        guard let grid, let shownPanel, grid.panels.count > 1 else {
+            return []
+        }
+        return grid.panels.filter { $0 != shownPanel }.compactMap { panel in
+            let count = picks.keys.count { grid.panel(of: $0) == panel }
+            return count > 0 ? (panel, count) : nil
+        }
+    }
+
+    /// A revise the instance says the reader may not make (`boulder-meta`'s `canEdit`), as the web's page says it.
+    func refuseIfNotEditable(_ meta: [UUID: BoulderMeta]?) {
+        if case .revise(let id) = mode, meta?[id]?.canEdit == false {
+            refuse("Only the creator, a setter, or a wall admin can edit this boulder.")
+        }
+    }
+
     /// "Panel 2/4", as the web labels them.
     func label(of panel: WallPanel) -> String {
         let panels = grid?.panels ?? []
