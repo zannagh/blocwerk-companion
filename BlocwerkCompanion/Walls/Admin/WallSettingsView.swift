@@ -12,7 +12,7 @@ struct WallSettingsView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Wall Settings")
+            BWPageTitle("Wall Settings")
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }

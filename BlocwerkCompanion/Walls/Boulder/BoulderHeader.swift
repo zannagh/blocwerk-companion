@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The boulder's title row (back, name, grade, the reader's result, badges) and its byline.
+/// The boulder's title row (name, grade, the reader's result, badges) and its byline.
 struct BoulderHeader: View {
     let boulder: BouldersDocumentBoulder
     let mine: MineMarks
@@ -9,13 +9,9 @@ struct BoulderHeader: View {
     /// did not say, and the pencil shows as before (a refused save comes back on the page).
     var canEdit: Bool?
 
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             HStack(spacing: BWSpace.m) {
-                Button("Back", systemImage: "chevron.left") { dismiss() }
-                    .buttonStyle(.bwIcon)
                 Text(boulder.name)
                     .bwFont(.pageTitle)
                     .foregroundStyle(.bwTextHeading)

@@ -12,7 +12,7 @@ struct WallScanModeView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "3D scan")
+            BWPageTitle("3D scan")
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }

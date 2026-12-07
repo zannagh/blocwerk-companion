@@ -13,7 +13,7 @@ struct PanelPhotosContent: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Panel photos")
+            BWPageTitle("Panel photos")
             notices
             if model.access == .someoneElses {
                 someoneElses
