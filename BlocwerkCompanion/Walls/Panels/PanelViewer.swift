@@ -18,9 +18,11 @@ struct PanelViewer: View {
     var usageCounts: [UUID: Int]?
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.wallDataSource) private var source
+    @State private var scanView: ScanViewDocument?
     @State private var panel: WallPanel?
     @State private var showsAllHolds = DebugLaunch.showsAllHolds
-    @State private var zoom: CGFloat = 1
+    @State private var zoom = DebugLaunch.panelZoom
     @State private var press = PanelPress()
     @State private var showsFullScreen = false
     @State private var showsHeat = DebugLaunch.showsHeat
@@ -47,6 +49,9 @@ struct PanelViewer: View {
             .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
             .frame(minHeight: 120)
             .task {
+                if let col = DebugLaunch.panelColumn, panel == nil {
+                    panel = grid.panels.first { $0.col == col }
+                }
                 if opensFullScreen && allowsFullScreen {
                     opensFullScreen = false
                     showsFullScreen = true
@@ -55,6 +60,7 @@ struct PanelViewer: View {
             .fullScreenCover(isPresented: $showsFullScreen) {
                 PanelFullScreen(wallId: wallId, grid: grid, start: shown, roles: roles, stepsTo: stepsTo)
             }
+            .task(id: wallId) { scanView = await ScanViewAPI.document(wallId, source: source) }
         } else {
             Text("No panels to show.")
                 .bwFont(.small)
@@ -73,6 +79,9 @@ struct PanelViewer: View {
                 ) { size in
                     ZStack {
                         Image(uiImage: image).resizable()
+                        if let scan = scanPanel(for: shown) {
+                            ScanZoomLayer(wallId: wallId, panel: scan, size: size)
+                        }
                         HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds)
                             .frame(width: size.width, height: size.height)
                         if showsHeat, let usageCounts {
@@ -132,6 +141,11 @@ struct PanelViewer: View {
             .bwShadow(.md)
             .padding(BWSpace.m)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+    }
+
+    /// The scan zoom of the shown photo: made for it, or for the original it was cropped from.
+    private func scanPanel(for shown: WallPanel) -> ScanViewPanel? {
+        scanView?.panels.first { $0.panelId == shown.id && ($0.crop != nil || $0.photoSha == shown.sha) }
     }
 
     private func holds(on shown: WallPanel) -> [HoldsDocumentHold] {
