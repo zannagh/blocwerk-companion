@@ -5,4 +5,6 @@ import Foundation
 struct ScanViewDocument: Decodable, Sendable {
     let wallId: UUID
     let panels: [ScanViewPanel]
+    /// The wall's live mesh, for the 3D magnifier; nil without one.
+    let mesh: ScanViewMesh?
 }

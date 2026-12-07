@@ -15,4 +15,6 @@ struct ScanViewPanel: Decodable, Hashable, Sendable {
     let levels: [String: [String: String]]
     /// Where a cropped panel photo lies in `photoSha`, as shares of it: left, top, width, height.
     let crop: [Double]?
+    /// The photo's camera against the live mesh; nil when it does not fit it (no 3D magnifier then).
+    var camera: ScanViewCamera?
 }
