@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The wall view's filter card, as on the web: a collapsed "Filters" chip with a count, then search, sort, grade
-/// range and, for a signed-in reader, their own filters. It only narrows the list.
+/// The wall view's list head, as on the web: a square search chip just before the "Filters" chip with its count;
+/// the search field takes a row of its own under them while open, and the filter panel (sort, grade range and, for a
+/// signed-in reader, their own filters) opens below. It only narrows the list.
 struct BoulderFilterCard: View {
     @Binding var filter: BoulderFilter
     let showsMine: Bool
@@ -9,34 +10,58 @@ struct BoulderFilterCard: View {
     var showsMeta = false
 
     @State private var isOpen = false
+    @State private var isSearching = false
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: BWSpace.xl) {
-            Button { withAnimation(.easeOut(duration: 0.18)) { isOpen.toggle() } } label: { summary }
-                .buttonStyle(.plain)
-                .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            HStack(spacing: BWSpace.m) {
+                searchChip
+                Button { withAnimation(.easeOut(duration: 0.18)) { isOpen.toggle() } } label: { summary }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if isSearching || !filter.search.isEmpty {
+                searchRow
+            }
             if isOpen {
-                BWInputField(title: "Search name, grade, setter", text: $filter.search)
-                    .accessibilityLabel("Search boulders")
-                sortRow
-                GradeRangePicker(min: $filter.gradeMin, max: $filter.gradeMax)
-                if showsMine {
-                    Toggle("Attempted by me", isOn: $filter.attempted)
-                    Toggle("Done by me", isOn: $filter.done)
-                    Toggle("Not done by me", isOn: $filter.notDone)
-                    Toggle("My favourites", isOn: $filter.favourites)
-                }
-                if showsMeta {
-                    Toggle("Created by me", isOn: $filter.createdByMe)
-                    Toggle("Has beta video", isOn: $filter.hasBetaVideo)
-                    Toggle("Needs review", isOn: $filter.needsReview)
-                }
+                panel
             }
         }
-        .toggleStyle(.switch)
-        .bwFont(.secondary)
-        .foregroundStyle(.bwText)
-        .bwCard(padding: BWSpace.xl)
+    }
+
+    private var searchChip: some View {
+        let isActive = isSearching || !filter.search.isEmpty
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { isSearching = true }
+            searchFocused = true
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(isActive ? Color.bwAccent : .bwTextSecondary)
+                .frame(width: 44)
+                .frame(maxHeight: .infinity)
+                .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.lg))
+                .overlay { RoundedRectangle(cornerRadius: BWRadius.lg).strokeBorder(isActive ? Color.bwAccent : .bwBorderLight) }
+                .bwShadow(.sm)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Search boulders")
+    }
+
+    private var searchRow: some View {
+        HStack(spacing: BWSpace.m) {
+            BWInputField(title: "Search name, grade, setter", text: $filter.search)
+                .focused($searchFocused)
+                .accessibilityLabel("Search boulders")
+            Button("Close search", systemImage: "xmark") {
+                filter.search = ""
+                searchFocused = false
+                withAnimation(.easeOut(duration: 0.15)) { isSearching = false }
+            }
+            .buttonStyle(.bwIcon)
+        }
     }
 
     private var summary: some View {
@@ -55,6 +80,29 @@ struct BoulderFilterCard: View {
         }
         .foregroundStyle(.bwTextHeading)
         .contentShape(.rect)
+        .bwCard(padding: BWSpace.xl)
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: BWSpace.xl) {
+            sortRow
+            GradeRangePicker(min: $filter.gradeMin, max: $filter.gradeMax)
+            if showsMine {
+                Toggle("Attempted by me", isOn: $filter.attempted)
+                Toggle("Done by me", isOn: $filter.done)
+                Toggle("Not done by me", isOn: $filter.notDone)
+                Toggle("My favourites", isOn: $filter.favourites)
+            }
+            if showsMeta {
+                Toggle("Created by me", isOn: $filter.createdByMe)
+                Toggle("Has beta video", isOn: $filter.hasBetaVideo)
+                Toggle("Needs review", isOn: $filter.needsReview)
+            }
+        }
+        .toggleStyle(.switch)
+        .bwFont(.secondary)
+        .foregroundStyle(.bwText)
+        .bwCard(padding: BWSpace.xl)
     }
 
     private var sortRow: some View {

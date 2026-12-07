@@ -70,6 +70,8 @@ struct WallView: View {
             }
         case .boulders:
             BWPage { WallBoulderSection(model: model) }
+                // Over the page, not the list: a restore's toast shows wherever the list is scrolled.
+                .bwToast(Bindable(model).notice)
         case .details:
             WallDetailsPage(wallId: model.wallId, // The captured fixtures are read as their dev owner, an admin of every wall (debug builds only).
             isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)

@@ -4,6 +4,11 @@ import UIKit
 /// `SwipeBackDelegate`. Only the stack it sits in is touched.
 final class SwipeBackProbeController: UIViewController {
     private let handler = SwipeBackDelegate()
+    /// The stack's name for its pages' own steps back (`EdgeBackSteps`).
+    var stack: String? {
+        get { handler.stack }
+        set { handler.stack = newValue }
+    }
 
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)

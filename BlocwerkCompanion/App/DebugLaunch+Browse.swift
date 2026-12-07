@@ -27,4 +27,13 @@ extension DebugLaunch {
         nil
         #endif
     }
+
+    /// `-bwArchiveOpen YES`: the list's Archive section starts open.
+    static var archiveOpen: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwArchiveOpen")
+        #else
+        false
+        #endif
+    }
 }

@@ -10,7 +10,7 @@ struct StyleChips: View {
                 ForEach(BoulderStyleFlags.all, id: \.flag) { style in
                     let isOn = value & style.flag != 0
                     Button { value ^= style.flag } label: {
-                        Label(style.label, systemImage: style.symbol)
+                        Label { Text(style.label) } icon: { BrowseIconImage(name: style.icon, size: 16) }
                             .bwFont(.chip)
                             .foregroundStyle(isOn ? Color.bwAccent : .bwText)
                             .padding(.vertical, BWSpace.m)
