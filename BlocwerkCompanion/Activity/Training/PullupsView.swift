@@ -7,7 +7,7 @@ struct PullupsView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Pull-ups")
+            BWPageTitle("Pull-ups")
             if log.isFinished {
                 TrainingFinishCard(
                     stats: [("\(log.sets.count)", "Sets"), ("\(log.totalReps)", "Total Reps")],
