@@ -18,7 +18,7 @@ struct WallDangerZoneView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Danger zone")
+            BWPageTitle("Danger zone")
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }

@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// The Walls tab: My Walls, and the wall and boulder pages pushed from it, read from the active instance with its
-/// device key. Signed out, it shows the sign-in card instead. Switching instance starts again from My Walls.
+/// The Walls tab: My Walls, and the wall and boulder pages pushed from it (back and forward by edge swipes), read from
+/// the active instance with its device key. Signed out, it shows the sign-in card instead. Switching instance starts again from My Walls.
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(\.scenePhase) private var phase
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
     @State private var live = WallLiveCenter()
+    /// The pages gone back from, for the right-edge swipe forward.
+    @State private var forward = ForwardStack<WallRoute>()
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(WallNavigator.self) private var navigator
     @Environment(TabResets.self) private var resets
@@ -24,6 +26,8 @@ struct WallsTab: View {
                                 .toolbarVisibility(.hidden, for: .navigationBar)
                         }
                 }
+                .overlay { ForwardSwipe(next: forward.next) { path.append($0) } }
+                .onChange(of: path) { old, new in forward.pathChanged(from: old, to: new) }
                 .environment(\.wallDataSource, source)
                 .environment(\.openWall) { path = [.wall($0)] }
                 .environment(\.showWallList) {

@@ -13,7 +13,7 @@ struct View3DPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BWBackTitle(title: model.boulderId == nil ? "Wall in 3D" : "Boulder in 3D")
+            BWPageTitle(model.boulderId == nil ? "Wall in 3D" : "Boulder in 3D")
                 .padding(.horizontal, BWSpace.xxl)
                 .padding(.vertical, BWSpace.xl)
             content
