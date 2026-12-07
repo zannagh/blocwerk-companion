@@ -24,6 +24,7 @@ struct PanelViewer: View {
     @State private var showsAllHolds = DebugLaunch.showsAllHolds
     @State private var zoom = DebugLaunch.panelZoom
     @State private var press = PanelPress()
+    @GestureState private var pressing = false
     @State private var showsFullScreen = false
     @State private var showsHeat = DebugLaunch.showsHeat
     @State private var showsHeatCounts = DebugLaunch.showsHeat
@@ -46,8 +47,8 @@ struct PanelViewer: View {
                     PanelHeatControls(isOn: $showsHeat, showsCounts: $showsHeatCounts, max: usageCounts.values.max() ?? 0)
                 }
             }
-            .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
             .frame(minHeight: 120)
+            .preference(key: PanelLensShownKey.self, value: press.lens != nil)
             .task {
                 if let col = DebugLaunch.panelColumn, panel == nil {
                     panel = grid.panels.first { $0.col == col }
@@ -105,6 +106,7 @@ struct PanelViewer: View {
                     }
                 }
                 .id(shown)
+                .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
                 if let lens = press.lens {
                     if let scan = scanPanel(for: shown), scan.camera != nil, let mesh = scanView?.mesh {
                         ScanLensOverlay(
@@ -118,16 +120,25 @@ struct PanelViewer: View {
                 }
             }
             .coordinateSpace(.named(Self.space))
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { press.bounds = $0 }
+            .onGeometryChange(for: CGRect.self) {
+                $0.bounds(of: .scrollView) ?? CGRect(origin: .zero, size: $0.size)
+            } action: { press.bounds = $0 }
             .simultaneousGesture(lensGesture)
+            .onChange(of: pressing) { _, now in
+                if !now {
+                    press = PanelPress(content: press.content, bounds: press.bounds)
+                }
+            }
         }
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
     }
 
-    /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release. Moving more than
-    /// 8 pt before it shows is a scroll or a pan, not a press.
+    /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release (or when the system
+    /// cancels the touch). Moving more than 8 pt before it shows is a scroll or a pan, not a press; once it shows, the
+    /// page and the carousel around it hold still (`PanelLensShownKey`), so a long drag keeps it.
     private var lensGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .updating($pressing) { _, state, _ in state = true }
             .onChanged { value in
                 press.track(value.location, from: value.startLocation)
                 if press.armedAt == nil {
@@ -139,7 +150,6 @@ struct PanelViewer: View {
                     }
                 }
             }
-            .onEnded { _ in press = PanelPress(content: press.content, bounds: press.bounds) }
     }
 
     private var fullScreenButton: some View {

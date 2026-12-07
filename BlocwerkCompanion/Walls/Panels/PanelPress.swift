@@ -4,9 +4,10 @@ import Foundation
 /// A press on the panel photo on its way to the magnifier: where it started and is now, whether it moved too far
 /// to be a press, and the lens once it shows.
 struct PanelPress {
-    /// The photo's frame and the viewer's size, in the viewer's space.
+    /// The photo's frame and the part of the screen the viewer may draw the lens in (its scroll view's visible
+    /// bounds, or the viewer itself), in the viewer's space.
     var content = CGRect.zero
-    var bounds = CGSize.zero
+    var bounds = CGRect.zero
     var armedAt: Date?
     private(set) var location = CGPoint.zero
     private(set) var cancelled = false
@@ -15,7 +16,7 @@ struct PanelPress {
     /// The slop before the lens shows, as the web's `LENS_SLOP`.
     static let slop: CGFloat = 8
 
-    init(content: CGRect = .zero, bounds: CGSize = .zero) {
+    init(content: CGRect = .zero, bounds: CGRect = .zero) {
         self.content = content
         self.bounds = bounds
     }

@@ -14,6 +14,7 @@ struct BWPage<Content: View>: View {
             .padding(BWSpace.xxl)
         }
         .scrollDismissesKeyboard(.interactively)
+        .holdsStillUnderLens()
         .background(.bwBg)
     }
 }
