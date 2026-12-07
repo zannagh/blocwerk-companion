@@ -13,11 +13,7 @@ struct BoulderTagsCard: View {
     var reload: () async -> Void = {}
 
     @Environment(\.wallDataSource) private var source
-    /// A tap's value until the wall is read again.
-    @State private var styles: Int?
-    @State private var holdTypes: Int?
-    @State private var isSaving = false
-    @State private var failure: String?
+    @State private var edits = BoulderTagEdits()
 
     var body: some View {
         if canEdit == true {
@@ -29,22 +25,19 @@ struct BoulderTagsCard: View {
 
     private var editable: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
-            StyleChips(value: binding($styles, current: setStyles, save: { try await save(styles: $0) }), isDisabled: isSaving)
+            StyleChips(value: binding(.styles, current: setStyles, save: { try await save(styles: $0) }), isDisabled: edits.isSaving)
             StyleChips(
                 title: "Hold types", options: BoulderHoldTypeFlags.all,
-                value: binding($holdTypes, current: setHoldTypes, save: { try await save(holdTypes: $0) }),
-                inferred: inferred, isDisabled: isSaving)
-            if (holdTypes ?? setHoldTypes) == 0 {
+                value: binding(.holdTypes, current: setHoldTypes, save: { try await save(holdTypes: $0) }),
+                inferred: inferred, isDisabled: edits.isSaving)
+            if (edits.shown(.holdTypes) ?? setHoldTypes) == 0 {
                 Text(inferredNote).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
-            if let failure {
+            if let failure = edits.failure {
                 Text(failure).bwFont(.small).foregroundStyle(.bwDangerText)
             }
         }
-        .onChange(of: boulder) {
-            styles = nil
-            holdTypes = nil
-        }
+        .onChange(of: boulder) { edits.reset() }
     }
 
     @ViewBuilder
@@ -88,26 +81,17 @@ struct BoulderTagsCard: View {
     }
 
     /// A chip row's value: the tap shows at once and is saved; a refusal puts the old value back and says why.
+    /// A chip row's value: the tap shows at once and is saved (see `BoulderTagEdits`).
     private func binding(
-        _ shown: Binding<Int?>, current: Int, save: @escaping (Int) async throws -> Void
+        _ field: BoulderTagEdits.Field, current: Int, save: @escaping (Int) async throws -> Void
     ) -> Binding<Int> {
         Binding {
-            shown.wrappedValue ?? current
+            edits.shown(field) ?? current
         } set: { next in
-            let previous = shown.wrappedValue
-            shown.wrappedValue = next
-            Task {
-                isSaving = true
-                failure = nil
-                defer { isSaving = false }
-                do {
-                    try await save(next)
-                    await reload()
-                } catch {
-                    shown.wrappedValue = previous
-                    failure = (error as? BoulderActionError)?.errorDescription ?? "The change could not be saved. Try again."
-                }
+            guard let previous = edits.begin(field, to: next) else {
+                return
             }
+            Task { await edits.finish(field, next, previous: previous, save: save, reload: reload) }
         }
     }
 
