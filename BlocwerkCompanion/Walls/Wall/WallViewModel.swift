@@ -64,6 +64,14 @@ final class WallViewModel {
         data?.holds.map { $0.holds.count { !$0.kept } }
     }
 
+    /// Holds kept unconfirmed from an earlier generation (the last update did not find them), as the web counts them.
+    var keptHoldCount: Int? {
+        guard let data, let holds = data.holds else {
+            return nil
+        }
+        return holds.holds.count { $0.kept && $0.generation <= data.wall.generation }
+    }
+
     var boulderCount: Int? {
         data?.boulders.map { BoulderList.activeCount($0.boulders) }
     }

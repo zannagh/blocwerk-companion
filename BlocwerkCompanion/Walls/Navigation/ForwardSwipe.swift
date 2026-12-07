@@ -11,7 +11,7 @@ struct ForwardSwipe<Route: Hashable, Page: View>: View {
     /// Where the incoming page's leading edge is while dragging; nil when it is not shown.
     @State private var shift: CGFloat?
 
-    private let edge: CGFloat = 20
+    private let edge = ForwardSwipeMath.edge
 
     var body: some View {
         GeometryReader { proxy in
