@@ -3,8 +3,9 @@ import UIKit
 /// The tiles of one panel's scan zoom on their way to the screen. A tile shows as soon as it has loaded; the tiles of
 /// an earlier plan stay under it until every tile of the new one has loaded or failed, and then go, with their images.
 /// Decoded tiles are capped by bytes (a 1536 px tile is about 9 MB): past the cap, the least recently wanted ones off
-/// the plan go first, so a long pan whose plan never completes cannot pile them up. Loads the plan no longer needs are
-/// cancelled; a failed tile is tried again after `retryAfter`.
+/// the plan go first, so a long pan whose plan never completes cannot pile them up; tiles still drawn are never
+/// dropped. Loads the plan no longer needs are cancelled; a failed tile is tried again after `retryAfter`, also while
+/// the view sits still.
 @MainActor
 @Observable
 final class ScanTileLoader {
@@ -13,6 +14,7 @@ final class ScanTileLoader {
     private var plan: [ScanTile] = []
     private var failedAt: [String: Date] = [:]
     private var loads: [String: Task<Void, Never>] = [:]
+    private var retries: [String: Task<Void, Never>] = [:]
     private var used: [String: Int] = [:]
     private var tick = 0
     private let fetch: @Sendable (String) async -> Data?
@@ -58,6 +60,8 @@ final class ScanTileLoader {
     func clear() {
         loads.values.forEach { $0.cancel() }
         loads = [:]
+        retries.values.forEach { $0.cancel() }
+        retries = [:]
         plan = []
         kept = []
         images = [:]
@@ -88,13 +92,31 @@ final class ScanTileLoader {
             trim()
         } else {
             failedAt[sha] = now()
+            scheduleRetry(sha)
         }
         settle()
     }
 
-    /// Past the cap, drops the least recently wanted images the plan does not need.
+    /// One more try after `retryAfter`, if the plan still wants the tile then.
+    private func scheduleRetry(_ sha: String) {
+        retries[sha]?.cancel()
+        let delay = retryAfter
+        retries[sha] = Task {
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else {
+                return
+            }
+            retries[sha] = nil
+            if plan.contains(where: { $0.sha == sha }), images[sha] == nil, loads[sha] == nil {
+                failedAt[sha] = nil
+                loads[sha] = Task { await load(sha) }
+            }
+        }
+    }
+
+    /// Past the cap, drops the least recently wanted images neither the plan nor the drawn tiles need.
     private func trim() {
-        let wanted = Set(plan.map(\.sha))
+        let wanted = Set(plan.map(\.sha) + kept.map(\.sha))
         var total = images.values.reduce(0) { $0 + Self.bytes(of: $1) }
         for sha in images.keys.filter({ !wanted.contains($0) }).sorted(by: { used[$0, default: 0] < used[$1, default: 0] }) {
             guard total > capBytes, let image = images[sha] else {

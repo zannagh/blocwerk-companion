@@ -35,6 +35,38 @@ struct ScanTileLoaderTests {
         #expect(loader.images.isEmpty)
     }
 
+    @Test func tilesStillDrawnAreNeverDropped() async {
+        let loader = ScanTileLoader(capBytes: 16) { sha in
+            if sha == "slow" {
+                try? await Task.sleep(for: .seconds(60))
+                return nil
+            }
+            return Self.png
+        }
+        loader.want([tile("a")])
+        await loader.idle(["a"])
+        // The new plan never completes, so "a" stays drawn under it; over the cap, it must not be dropped.
+        loader.want([tile("b"), tile("slow")])
+        await loader.idle(["b"])
+        #expect(Set(loader.images.keys) == ["a", "b"])
+        #expect(Set(loader.drawn.map(\.sha)) == ["a", "b"])
+        loader.clear()
+    }
+
+    @Test func aFailedTileIsTriedAgainWhileTheViewSitsStill() async throws {
+        let calls = Counter()
+        let loader = ScanTileLoader(retryAfter: 0.05) { _ in
+            await calls.next() == 1 ? nil : Self.png
+        }
+        loader.want([tile("x")])
+        await loader.idle(["x"])
+        for _ in 0..<40 where loader.images["x"] == nil {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(await calls.count == 2)
+        #expect(loader.images["x"] != nil)
+    }
+
     @Test func aFailedTileIsTriedAgainLater() async {
         let calls = Counter()
         var clock = Date(timeIntervalSince1970: 0)
