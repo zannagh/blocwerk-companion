@@ -19,15 +19,12 @@ struct BoulderView: View {
         BWPage {
             switch model.state {
             case .loading:
-                BWBackTitle(title: "Boulder")
                 BWLoadingText()
             case .failed(let message):
-                BWBackTitle(title: "Boulder")
                 BWEmptyState(title: "This boulder is not available", message: message)
                 WebPageCard(path: WallRoute.boulder(wallId: model.wallId, boulderId: model.boulderId).webPath)
             case .loaded:
                 if let data = model.data, WallUpdateMode.hides(data.wall, readerId: readerId) {
-                    BWBackTitle(title: "Boulder")
                     WallMaintenanceNotice(name: data.wall.name)
                 } else if let data = model.data, let boulder = model.boulder, let holds = model.holds, let grid = model.grid {
                     loaded(boulder, data: data, holds: holds, grid: grid)

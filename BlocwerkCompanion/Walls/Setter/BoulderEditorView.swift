@@ -16,7 +16,7 @@ struct BoulderEditorView: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: model.title)
+            BWPageTitle(model.title)
             switch model.state {
             case .loading:
                 BWLoadingText()

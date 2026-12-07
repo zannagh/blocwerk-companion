@@ -19,9 +19,6 @@ struct WallView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BWBackTitle(title: model.data?.wall.name ?? "Wall")
-                .padding(.horizontal, BWSpace.xxl)
-                .padding(.top, BWSpace.xxl)
             switch model.state {
             case .loading:
                 BWLoadingText()
@@ -40,7 +37,8 @@ struct WallView: View {
             }
         }
         .background(.bwBg)
-        .bwTopBar()
+        // The wall's name once, in the top bar; back and forward are edge swipes.
+        .bwTopBar(model.data?.wall.name)
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             await model.load(from: source)
             if model.data?.wall.underMaintenance == nil {

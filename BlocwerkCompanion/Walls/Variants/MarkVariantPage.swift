@@ -15,7 +15,7 @@ struct MarkVariantPage: View {
 
     var body: some View {
         BWPage {
-            BWBackTitle(title: "Mark Variant")
+            BWPageTitle("Mark Variant")
             if let choices = model.choices {
                 Text(choices.boulderName).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
                 if choices.canEdit {
