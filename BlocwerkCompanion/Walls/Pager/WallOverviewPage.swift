@@ -21,6 +21,8 @@ struct WallOverviewPage: View {
                 PanelViewer(wallId: model.wallId, grid: grid, usageCounts: model.usageCounts)
             }
             .bwCard(padding: BWSpace.xl)
+            // Over the rows below, so the magnifier may hang past the photo.
+            .zIndex(1)
             WallStatsBar(
                 holds: model.holdCount, boulders: model.boulderCount, members: model.facts.memberCount, open: open)
             WallActionsRow(wallId: model.wallId)

@@ -68,6 +68,8 @@ struct BoulderView: View {
             wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels,
             allowsFullScreen: true)
             .id(boulder.id)
+            // Over the rows below, so the magnifier may hang past the photo.
+            .zIndex(1)
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
         actions(boulder, mine: mine, pending: pending)
         BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)

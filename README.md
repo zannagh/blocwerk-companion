@@ -124,7 +124,8 @@ pinch. A guest, a wall without a scan view, or no connection leaves the plain ph
 
 The long-press magnifier turns 3D where the panel's camera fits the scan mesh (a face within 5 px): once the finger
 rests 200 ms, the mesh around the spot (SceneKit, 400 mm around it) fades in inside the photo lens's ring, seen as the
-photo's camera sees it; a move within the lens's radius tilts it, a longer one moves the lens on. On a boulder its
+photo's camera sees it; moving the finger tilts it (held at its limit, however far the finger goes) and the lens stays open until the
+finger lifts; the page and the wall carousel hold still meanwhile. On a boulder its
 marked holds are cast onto the mesh and tilt with it; the photo's marks go only once the 3D picture is in. The mesh and
 texture stay loaded for 30 s after the lens closes.
 

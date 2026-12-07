@@ -2,9 +2,9 @@ import SwiftUI
 import simd
 
 /// The photo magnifier turned 3D where the wall has a scan mesh (the web's `scan-lens-hook.js`). The photo lens opens
-/// at once; once the finger rests 200 ms the 3D picture of the same spot fades in over it, and from then on a small
-/// move tilts it while the lens stays put. Moving further than the lens's radius moves the lens again, as a photo,
-/// until the finger rests. The photo's marks go only once the 3D picture has faded in, so they never blink.
+/// at once; once the finger rests 200 ms the 3D picture of the same spot fades in over it, and from then on moving
+/// the finger tilts it (held at the scene's limit however far it goes) while the lens stays put, until the finger
+/// lifts. The photo's marks go only once the 3D picture has faded in, so they never blink.
 struct ScanLensOverlay: View {
     let wallId: UUID
     let image: UIImage
@@ -12,7 +12,7 @@ struct ScanLensOverlay: View {
     let shown: CGSize
     let holds: [HoldsDocumentHold]
     let roles: [UUID: HoldRole]?
-    let bounds: CGSize
+    let bounds: CGRect
     let dial: Int
     let panel: ScanViewPanel
     let mesh: ScanViewMesh
@@ -53,14 +53,9 @@ struct ScanLensOverlay: View {
     private func moved(to now: PanelLensPoint) {
         latest = now
         if let held {
-            let dx = now.location.x - held.location.x, dy = now.location.y - held.location.y
-            if hypot(dx, dy) <= PanelLens.size / 2 {
-                session?.tilt(aroundUp: dx * Self.tiltPerPoint, aroundRight: dy * Self.tiltPerPoint)
-                return
-            }
-            self.held = nil
-            showsPicture = false
-            hidesPhotoMarks = false
+            let turn = Self.tilt(from: held.location, to: now.location)
+            session?.tilt(aroundUp: turn.x, aroundRight: turn.y)
+            return
         }
         lookUp?.cancel()
         lookUp = Task {
@@ -69,6 +64,12 @@ struct ScanLensOverlay: View {
                 await show(at: now)
             }
         }
+    }
+
+    /// The tilt (radians around up, around right) for the finger moved from where the 3D picture showed; the scene
+    /// holds it at its limit, so a long drag keeps the lens at full tilt rather than leaving it.
+    static func tilt(from held: CGPoint, to now: CGPoint) -> SIMD2<Double> {
+        SIMD2((now.x - held.x) * tiltPerPoint, (now.y - held.y) * tiltPerPoint)
     }
 
     private func show(at lens: PanelLensPoint) async {

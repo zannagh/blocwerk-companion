@@ -58,6 +58,7 @@ struct WallView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .holdsStillUnderLens()
             BWPageDots(pages: WallPage.allCases, selection: $page, title: \.title)
         }
     }
