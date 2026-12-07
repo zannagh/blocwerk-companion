@@ -13,6 +13,15 @@ struct HTTPBoulderActionService: BoulderActionService {
         try await send("POST", path(wallId, boulderId, archived ? "archive" : "unarchive"))
     }
 
+    /// The revise route with only the chips' field: an absent field stays as it is.
+    func setTags(_ wallId: UUID, boulderId: UUID, styles: Int?, holdTypes: [String]?) async throws {
+        var body: [String: Any] = ["clientRequestId": WallPaths.id(UUID())]
+        body["styles"] = styles
+        body["holdTypes"] = holdTypes
+        let route = "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
+        try await sendRaw("PUT", route, body: try JSONSerialization.data(withJSONObject: body))
+    }
+
     func proposal(_ wallId: UUID, boulderId: UUID) async throws -> GradeProposalState {
         try decode(try await send("GET", path(wallId, boulderId, "grade-proposal")))
     }

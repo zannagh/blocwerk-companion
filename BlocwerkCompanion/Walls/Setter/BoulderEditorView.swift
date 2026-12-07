@@ -65,6 +65,11 @@ struct BoulderEditorView: View {
         }
         SetterRulesCard(model: model)
         StyleChips(value: $model.styles)
+        if model.isRevise {
+            // As the web's revise page: with none set, the holds decide (the type they suggest is outlined).
+            StyleChips(
+                title: "Hold types", options: BoulderHoldTypeFlags.all, value: $model.holdTypes, inferred: model.inferredHoldType)
+        }
         SetterSettersCard(model: model)
         SetterSubmitRow(model: model) { isDraft in save(isDraft: isDraft) }
     }

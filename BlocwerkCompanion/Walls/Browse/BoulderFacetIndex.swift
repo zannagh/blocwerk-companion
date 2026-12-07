@@ -22,9 +22,11 @@ enum BoulderFacetIndex {
     /// The types set on the boulder (its `holdTypes`, or the single `holdType` of an older server), else the inferred grip.
     static func holdTypes(of boulder: BouldersDocumentBoulder, holds: [UUID: HoldsDocumentHold]) -> Int {
         let set = BoulderHoldTypeFlags.value(of: boulder.holdTypes ?? [boulder.holdType].compactMap { $0 })
-        if set != 0 {
-            return set
-        }
+        return set != 0 ? set : inferredHoldType(of: boulder, holds: holds)
+    }
+
+    /// The grip the boulder's gripped holds show (hand holds not used as footholds only), whatever is set on it.
+    static func inferredHoldType(of boulder: BouldersDocumentBoulder, holds: [UUID: HoldsDocumentHold]) -> Int {
         let gripped = boulder.holds.compactMap { mark -> Int? in
             guard let hold = holds[mark.holdId], hold.category == "Hand", mark.usage != HoldUsage.footOnly.rawValue else {
                 return nil

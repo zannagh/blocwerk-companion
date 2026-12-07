@@ -64,6 +64,8 @@ private actor CountingRestoreService: BoulderActionService {
 
     func publish(_ wallId: UUID, boulderId: UUID) async throws {}
 
+    func setTags(_ wallId: UUID, boulderId: UUID, styles: Int?, holdTypes: [String]?) async throws {}
+
     func proposal(_ wallId: UUID, boulderId: UUID) async throws -> GradeProposalState {
         throw BoulderActionError.notAvailable
     }

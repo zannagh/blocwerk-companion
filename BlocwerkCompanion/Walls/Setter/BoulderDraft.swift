@@ -14,6 +14,8 @@ struct BoulderDraft: Codable, Hashable, Sendable {
     var customRule: String?
     /// The `BoulderStyle` flags.
     var styles = 0
+    /// The hold types by name (a revise only; empty clears them, nil leaves them to the server).
+    var holdTypes: [String]? = nil
     var holds: [DraftHold]
     /// The boulder this one is a variant of (a create only).
     var variantOf: UUID?
