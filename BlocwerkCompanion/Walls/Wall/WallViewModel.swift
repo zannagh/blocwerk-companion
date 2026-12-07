@@ -19,13 +19,23 @@ final class WallViewModel {
     private(set) var browseCounts = BoulderBrowseCounts()
     /// `boulder-meta` by boulder; nil until the instance answered it.
     private(set) var meta: [UUID: BoulderMeta]?
-    /// The signed-in reader, for "Created by me".
+    /// The signed-in reader, for "Created by me" and the remembered filters.
     var readerId: UUID? {
-        didSet { applyFilter() }
+        didSet {
+            restoreFilter()
+            applyFilter()
+        }
     }
     var filter = BoulderFilter() {
-        didSet { applyFilter() }
+        didSet {
+            applyFilter()
+            rememberFilter()
+        }
     }
+    /// Where the filters and sort are kept per wall and reader.
+    var filterMemory = BoulderFilterMemory()
+    /// The reader whose remembered filters were read; filters are only written for them.
+    private var restoredFor: UUID?
     /// The boulder browser's level; a list level narrows the list to its card.
     var browse = BoulderBrowse.landing {
         didSet {
@@ -96,5 +106,25 @@ final class WallViewModel {
         list = BoulderList.apply(
             data.visibleBoulders, mine: data.mine, filter: filter, families: families, facets: facets,
             meta: BoulderMetaFilter(entries: meta ?? [:], readerId: readerId))
+    }
+
+    /// Reads the reader's remembered filters for this wall once they are known (the search and the browser's card stay).
+    private func restoreFilter() {
+        guard let readerId, restoredFor != readerId else {
+            return
+        }
+        restoredFor = readerId
+        var restored = filter
+        filterMemory.restore(into: &restored, wall: wallId, user: readerId)
+        if restored != filter {
+            filter = restored
+        }
+    }
+
+    private func rememberFilter() {
+        guard let readerId, restoredFor == readerId else {
+            return
+        }
+        filterMemory.remember(filter, wall: wallId, user: readerId)
     }
 }
