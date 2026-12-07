@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A boulder's comments, newest first: the form to write one, the reader's comments still being sent, then author,
-/// time and text. Without the comments document it says they are not available, never that there are none.
+/// time and text, ten at a time with "Load more" as on the web. Without the comments document it says they are not
+/// available, never that there are none.
 struct BoulderComments: View {
     let comments: [CommentsDocumentComment]
     let isSaved: Bool
@@ -11,6 +12,11 @@ struct BoulderComments: View {
     /// The reader, whose own comments can be deleted.
     var readerId: UUID?
     var delete: ((CommentsDocumentComment) -> Void)?
+
+    /// How many are shown; "Load more" adds a page (the web's `CommentList`).
+    @State private var window = Self.pageSize
+
+    static let pageSize = 10
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
@@ -33,14 +39,18 @@ struct BoulderComments: View {
                     .frame(maxWidth: .infinity)
                     .padding(BWSpace.m)
             } else {
-                ForEach(shown) { comment in
+                ForEach(shown.prefix(window)) { comment in
                     CommentRow(comment: comment, delete: canDelete(comment) ? { delete?(comment) } : nil)
+                }
+                if shown.count > window {
+                    Button("Load more") { window += Self.pageSize }
+                        .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 }
             }
         }
     }
 
-    /// The comments without those whose delete waits in the queue.
+    /// The comments, newest first, without those whose delete waits in the queue.
     private var shown: [CommentsDocumentComment] {
         let deleting = Set(pending.compactMap { mark -> UUID? in
             if case .deleteComment(let id) = mark.action {
@@ -48,7 +58,12 @@ struct BoulderComments: View {
             }
             return nil
         })
-        return comments.filter { !deleting.contains($0.id) }
+        return Self.newestFirst(comments.filter { !deleting.contains($0.id) })
+    }
+
+    /// The document lists them oldest first; the page shows the newest on top.
+    static func newestFirst(_ comments: [CommentsDocumentComment]) -> [CommentsDocumentComment] {
+        comments.enumerated().sorted { ($0.element.createdAt, $0.offset) > ($1.element.createdAt, $1.offset) }.map(\.element)
     }
 
     private func canDelete(_ comment: CommentsDocumentComment) -> Bool {

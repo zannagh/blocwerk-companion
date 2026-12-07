@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Save as Draft and Publish (create), or Save (revise), with the web's hints.
+/// Save as Draft and Publish (create), or Save Revision / Save Draft (revise), with the web's hints.
 struct SetterSubmitRow: View {
     let model: BoulderEditorModel
     let save: (Bool) -> Void
@@ -39,6 +39,9 @@ struct SetterSubmitRow: View {
     private var primaryTitle: String {
         let others = model.picksOnOtherPanels
         let holds = "\(model.picks.count) holds" + (others > 0 ? ", \(others) on other panels" : "")
-        return model.isRevise ? "Save (\(holds))" : "Publish (\(holds))"
+        if model.isRevise {
+            return model.isEditingDraft ? "Save Draft (\(holds))" : "Save Revision (\(holds))"
+        }
+        return "Publish (\(holds))"
     }
 }

@@ -36,6 +36,9 @@ struct BoulderEditorView: View {
             }
             await loadSetters()
             if let source, model.state == .ready {
+                model.refuseIfNotEditable(await BoulderMetas.refresh(model.wallId, in: source))
+            }
+            if let source, model.state == .ready {
                 let reads = SetterReads.service(for: source)
                 await model.applyPrefill(from: reads)
                 await model.preTickSetters(from: reads)
@@ -57,6 +60,9 @@ struct BoulderEditorView: View {
         }
         RevisePrefillNotices(model: model)
         HoldPickerView(model: model, grid: grid)
+        if model.isRevise {
+            ReviseOffPanelRow(model: model)
+        }
         SetterRulesCard(model: model)
         StyleChips(value: $model.styles)
         SetterSettersCard(model: model)
