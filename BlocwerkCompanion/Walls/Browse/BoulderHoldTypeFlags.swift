@@ -4,13 +4,13 @@ import Foundation
 /// The five grips can be read from the holds; the two hooks only a person sets.
 enum BoulderHoldTypeFlags {
     static let all: [BoulderStyleOption] = [
-        BoulderStyleOption(flag: 1, label: "Jug", symbol: "cup.and.saucer", description: "Large, easy to grip"),
-        BoulderStyleOption(flag: 2, label: "Crimp", symbol: "rectangle.split.3x1", description: "Small edges held with the fingertips"),
-        BoulderStyleOption(flag: 4, label: "Pinch", symbol: "hand.pinch", description: "Squeezed between thumb and fingers"),
-        BoulderStyleOption(flag: 8, label: "Sloper", symbol: "circle.bottomhalf.filled", description: "Rounded, held by friction"),
-        BoulderStyleOption(flag: 16, label: "Pocket", symbol: "circle.circle", description: "Hollows for one or more fingers"),
-        BoulderStyleOption(flag: 32, label: "Heel hook", symbol: "shoe", description: "Pulling with the heel on a hold"),
-        BoulderStyleOption(flag: 64, label: "Toe hook", symbol: "shoe.fill", description: "Pulling with the top of the toes under a hold"),
+        BoulderStyleOption(flag: 1, label: "Jug", icon: "hold-jug", description: "Large, easy to grip"),
+        BoulderStyleOption(flag: 2, label: "Crimp", icon: "hold-crimp", description: "Small edges held with the fingertips"),
+        BoulderStyleOption(flag: 4, label: "Pinch", icon: "hold-pinch", description: "Squeezed between thumb and fingers"),
+        BoulderStyleOption(flag: 8, label: "Sloper", icon: "hold-sloper", description: "Rounded, held by friction"),
+        BoulderStyleOption(flag: 16, label: "Pocket", icon: "hold-pocket", description: "Hollows for one or more fingers"),
+        BoulderStyleOption(flag: 32, label: "Heel hook", icon: "hold-heelhook", description: "Pulling with the heel on a hold"),
+        BoulderStyleOption(flag: 64, label: "Toe hook", icon: "hold-toehook", description: "Pulling with the top of the toes under a hold"),
     ]
 
     /// The flags a document names: labels or slugs, any case ("Heel hook", "heel-hook", "HeelHook").

@@ -17,12 +17,13 @@ enum BoulderScope: Hashable, Sendable {
         }
     }
 
-    var symbol: String {
+    /// The web's icon, an asset of `BrowseIcons`.
+    var icon: String {
         switch self {
-        case .all: "square.grid.2x2"
-        case .style(let option), .holdType(let option): option.symbol
-        case .projects: "flag"
-        case .favorites: "star"
+        case .all: "browse-all"
+        case .style(let option), .holdType(let option): option.icon
+        case .projects: "browse-projects"
+        case .favorites: "browse-favorites"
         }
     }
 

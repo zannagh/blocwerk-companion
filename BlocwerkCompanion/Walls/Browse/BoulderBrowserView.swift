@@ -7,6 +7,7 @@ struct BoulderBrowserView: View {
     let counts: BoulderBrowseCounts
 
     private let columns = [GridItem(.flexible(), spacing: BWSpace.m), GridItem(.flexible(), spacing: BWSpace.m)]
+    private let landingColumns = [GridItem(.flexible(), spacing: BWSpace.xl), GridItem(.flexible(), spacing: BWSpace.xl)]
 
     var body: some View {
         switch browse {
@@ -20,24 +21,26 @@ struct BoulderBrowserView: View {
     }
 
     private var landing: some View {
-        VStack(spacing: BWSpace.m) {
+        VStack(spacing: BWSpace.xl) {
             BoulderBrowseCard(
-                label: "All boulders", symbol: BoulderScope.all.symbol, count: counts.all, isHero: true, alwaysOpens: true
+                label: "All boulders", icon: BoulderScope.all.icon, count: counts.all, shape: .hero, alwaysOpens: true
             ) { browse = .list(.all) }
-            LazyVGrid(columns: columns, spacing: BWSpace.m) {
-                BoulderBrowseCard(label: "By Hold Type", symbol: "hand.raised", count: counts.withHoldTypes) {
-                    browse = .holdTypes
-                }
-                BoulderBrowseCard(label: "By Style", symbol: "sparkles", count: counts.withStyles) { browse = .styles }
+            LazyVGrid(columns: landingColumns, spacing: BWSpace.xl) {
+                BoulderBrowseCard(
+                    label: "By Hold Type", icon: "browse-holdtypes", count: counts.withHoldTypes, shape: .tall(tone: .bwSecondaryTint)
+                ) { browse = .holdTypes }
+                BoulderBrowseCard(
+                    label: "By Style", icon: "browse-styles", count: counts.withStyles, shape: .tall(tone: .bwStarGold)
+                ) { browse = .styles }
                 if let projects = counts.projects {
-                    BoulderBrowseCard(label: "My projects", symbol: BoulderScope.projects.symbol, count: projects) {
-                        browse = .list(.projects)
-                    }
+                    BoulderBrowseCard(
+                        label: "My projects", icon: BoulderScope.projects.icon, count: projects, shape: .mine(tone: .bwStepDone)
+                    ) { browse = .list(.projects) }
                 }
                 if let favorites = counts.favorites {
-                    BoulderBrowseCard(label: "Favorites", symbol: BoulderScope.favorites.symbol, count: favorites) {
-                        browse = .list(.favorites)
-                    }
+                    BoulderBrowseCard(
+                        label: "Favorites", icon: BoulderScope.favorites.icon, count: favorites, shape: .mine(tone: .bwAccent)
+                    ) { browse = .list(.favorites) }
                 }
             }
         }
@@ -46,7 +49,7 @@ struct BoulderBrowserView: View {
     private func page(_ options: [BoulderStyleOption], scope: @escaping (BoulderStyleOption) -> BoulderScope) -> some View {
         LazyVGrid(columns: columns, spacing: BWSpace.m) {
             ForEach(options, id: \.flag) { option in
-                BoulderBrowseCard(label: option.label, symbol: option.symbol, count: counts.count(of: scope(option))) {
+                BoulderBrowseCard(label: option.label, icon: option.icon, count: counts.count(of: scope(option))) {
                     browse = .list(scope(option))
                 }
             }

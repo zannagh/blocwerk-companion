@@ -11,10 +11,14 @@ struct BoulderBrowseBar: View {
                     withAnimation(.easeOut(duration: 0.15)) { browse = up }
                 }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                Text(browse.title)
-                    .bwFont(.button)
-                    .foregroundStyle(.bwTextHeading)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: BWSpace.s) {
+                    BrowseIconImage(name: browse.icon, size: 18).foregroundStyle(.bwAccent)
+                    Text(browse.title)
+                        .bwFont(.button)
+                        .foregroundStyle(.bwTextHeading)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
             }
         }

@@ -6,6 +6,9 @@ struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
+    @Environment(\.wallDataSource) private var source
+    @State private var notice: String?
+    @State private var isArchiveOpen = DebugLaunch.archiveOpen
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
@@ -62,7 +65,7 @@ struct WallBoulderSection: View {
                 ForEach(model.list.active) { link(for: $0, data: data) }
             }
             if !model.list.archived.isEmpty {
-                DisclosureGroup("Archive (\(model.list.archived.count))") {
+                DisclosureGroup("Archive (\(model.list.archived.count))", isExpanded: $isArchiveOpen) {
                     VStack(spacing: BWSpace.m) {
                         ForEach(model.list.archived) { link(for: $0, data: data) }
                     }
@@ -70,6 +73,7 @@ struct WallBoulderSection: View {
                 }
                 .bwFont(.button)
                 .foregroundStyle(.bwTextHeading)
+                .bwToast($notice)
             }
         }
     }
@@ -87,12 +91,29 @@ struct WallBoulderSection: View {
     }
 
     private func link(for boulder: BouldersDocumentBoulder, data: WallData) -> some View {
-        NavigationLink(value: WallRoute.boulder(wallId: model.wallId, boulderId: boulder.id)) {
-            BoulderRow(
-                boulder: boulder, family: model.families[boulder.id], mine: data.mine,
-                needsReview: model.meta?[boulder.id]?.needsReview == true)
+        BoulderRow(
+            boulder: boulder, route: .boulder(wallId: model.wallId, boulderId: boulder.id),
+            family: model.families[boulder.id], mine: data.mine,
+            needsReview: model.meta?[boulder.id]?.needsReview == true,
+            restore: boulder.isArchived && model.meta?[boulder.id]?.canEdit == true ? { restore(boulder) } : nil)
+    }
+
+    /// Restore on an archived card, as the web's: out of the archive, the wall read again, a toast either way.
+    private func restore(_ boulder: BouldersDocumentBoulder) {
+        guard let source else {
+            notice = "Restore failed: \(BoulderActionError.notAvailable.errorDescription ?? "")"
+            return
         }
-        .buttonStyle(.plain)
+        Task {
+            do {
+                try await BoulderActionServices.service(for: source).setArchived(model.wallId, boulderId: boulder.id, archived: false)
+                await model.load(from: source)
+                notice = "\"\(boulder.name)\" restored"
+            } catch {
+                let reason = (error as? LocalizedError)?.errorDescription ?? BoulderActionError.offline.errorDescription ?? ""
+                notice = "Restore failed: \(reason)"
+            }
+        }
     }
 
     /// Boulders created on this iPhone that are not in the documents yet: waiting to be sent, or just applied and

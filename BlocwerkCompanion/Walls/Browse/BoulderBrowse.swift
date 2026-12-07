@@ -26,4 +26,14 @@ enum BoulderBrowse: Hashable, Sendable {
         case .list(let scope): scope.label
         }
     }
+
+    /// The web's icon for the level, shown in the bar.
+    var icon: String {
+        switch self {
+        case .landing: BoulderScope.all.icon
+        case .holdTypes: "browse-holdtypes"
+        case .styles: "browse-styles"
+        case .list(let scope): scope.icon
+        }
+    }
 }
