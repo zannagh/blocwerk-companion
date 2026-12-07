@@ -41,24 +41,30 @@ enum ScanLensMarks {
     }
 
     /// The marks with every point moved into the world: where its photo ray first meets `pieces`, else at the
-    /// spot's distance from the camera. `cache` keeps the points found before, by photo pixel.
+    /// spot's distance from the camera. `cache` keeps the points found on the mesh before, by photo pixel, and the
+    /// ones that met none, for the same set of pieces only (other pieces may be hit there).
     static func place(
         _ marks: [ScanLensMark<SIMD2<Double>>], camera: ScanViewCamera,
         pieces: [(chunk: ScanViewChunk, piece: ScanMeshPiece)], spot: SIMD3<Double>,
-        cache: inout [SIMD2<Double>: SIMD3<Double>]
+        cache: inout ScanLensMarkCache
     ) -> [ScanLensMark<SIMD3<Double>>] {
         let depth = simd_distance(spot, ScanLensMath.eye(camera))
         let chunks = pieces.map(\.chunk)
+        let set = chunks.map(\.sha).sorted().joined(separator: ";")
         var bySha: [String: ScanMeshPiece] = [:]
         for entry in pieces {
             bySha[entry.chunk.sha] = entry.piece
         }
         func cast(_ p: SIMD2<Double>) -> SIMD3<Double> {
             let key = SIMD2((p.x * 10).rounded() / 10, (p.y * 10).rounded() / 10)
-            if let known = cache[key] {
+            if let known = cache.hits[key] {
                 return known
             }
             let ray = ScanLensMath.photoRay(camera, p.x, p.y)
+            let miss = "\(set)|\(key.x),\(key.y)"
+            if cache.misses.contains(miss) {
+                return ray.at(depth)
+            }
             var best: Double?
             for (chunk, distance) in ScanLensMath.chunksAlong(ray, chunks) {
                 if let best, distance > best {
@@ -70,10 +76,23 @@ enum ScanLensMarks {
             }
             let point = ray.at(best ?? depth)
             if best != nil {
-                cache[key] = point
+                cache.hits[key] = point
+            } else {
+                cache.misses.insert(miss)
             }
             return point
         }
         return marks.map { ScanLensMark(colour: $0.colour, plain: $0.plain, rings: $0.rings.map { $0.map(cast) }) }
+    }
+
+    /// `place` off the main thread; gives the placed marks and the grown cache back.
+    @concurrent
+    static func placed(
+        _ marks: [ScanLensMark<SIMD2<Double>>], camera: ScanViewCamera,
+        pieces: [(chunk: ScanViewChunk, piece: ScanMeshPiece)], spot: SIMD3<Double>, cache: ScanLensMarkCache
+    ) async -> ([ScanLensMark<SIMD3<Double>>], ScanLensMarkCache) {
+        var grown = cache
+        let marks = place(marks, camera: camera, pieces: pieces, spot: spot, cache: &grown)
+        return (marks, grown)
     }
 }

@@ -66,13 +66,17 @@ struct ScanLensTests {
         let cam = camera(), spot = SIMD3(0.0, 0, 2000)
         // One point over the plane, one far off it (x 3000 mm at 2000 mm depth is outside the square).
         let mark = ScanLensMark(colour: 0xFF0000, plain: false, rings: [[SIMD2(600.0, 400), SIMD2(2000.0, 400)]])
-        var cache: [SIMD2<Double>: SIMD3<Double>] = [:]
+        var cache = ScanLensMarkCache()
         let placed = ScanLensMarks.place([mark], camera: cam, pieces: [(chunk, try plane())], spot: spot, cache: &cache)
         let on = placed[0].rings[0][0], off = placed[0].rings[0][1]
         #expect(simd_distance(on, SIMD3(200, 0, 2000)) < 1e-3)
         #expect(abs(simd_length(off) - 2000) < 1e-6)
         #expect(simd_distance(ScanLensMath.worldToPixel(cam, off)!, SIMD2(2000, 400)) < 1e-6)
-        #expect(cache.count == 1)
+        #expect(cache.hits.count == 1)
+        #expect(cache.misses.count == 1)
+        // Placed again from the cache alone (no pieces would hit now), the points stay where they were.
+        let again = ScanLensMarks.place([mark], camera: cam, pieces: [(chunk, try plane())], spot: spot, cache: &cache)
+        #expect(again[0].rings[0] == placed[0].rings[0])
     }
 
     @Test func marksNearKeepsOnlyThoseInReach() {

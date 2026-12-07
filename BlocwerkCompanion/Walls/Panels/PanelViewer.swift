@@ -56,6 +56,12 @@ struct PanelViewer: View {
                     opensFullScreen = false
                     showsFullScreen = true
                 }
+                if let again = DebugLaunch.lensAgainAt {
+                    try? await Task.sleep(for: .seconds(10))
+                    press = PanelPress(content: press.content, bounds: press.bounds)
+                    try? await Task.sleep(for: .seconds(2))
+                    press.show(at: again)
+                }
             }
             .fullScreenCover(isPresented: $showsFullScreen) {
                 PanelFullScreen(wallId: wallId, grid: grid, start: shown, roles: roles, stepsTo: stepsTo)

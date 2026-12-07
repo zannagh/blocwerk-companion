@@ -16,6 +16,8 @@ struct PanelLens: View {
     var showsMarks = true
 
     static let size: CGFloat = 140
+    /// The white ring around it; the 3D picture lies inside it.
+    static let ring: CGFloat = 3
 
     var body: some View {
         let magnified = CGSize(width: shown.width * scale, height: shown.height * scale)
@@ -32,7 +34,7 @@ struct PanelLens: View {
             y: Self.size / 2 - point.fraction.y * magnified.height)
         .frame(width: Self.size, height: Self.size, alignment: .topLeading)
         .clipShape(.circle)
-        .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
+        .overlay { Circle().strokeBorder(.white, lineWidth: Self.ring) }
         .bwShadow(.md)
         .position(Self.center(for: point.location, in: bounds))
         .allowsHitTesting(false)

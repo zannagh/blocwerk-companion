@@ -37,14 +37,17 @@ struct ScanLensOverlay: View {
                 showsMarks: !hidesPhotoMarks)
             if let session, held != nil {
                 ScanLensPicture(session: session, size: PanelLens.size)
-                    .clipShape(.circle)
+                    .clipShape(Circle().inset(by: PanelLens.ring))
                     .opacity(showsPicture ? 1 : 0)
                     .position(PanelLens.center(for: at.location, in: bounds))
                     .accessibilityHidden(true)
             }
         }
         .onChange(of: point, initial: true) { _, now in moved(to: now) }
-        .onDisappear { lookUp?.cancel() }
+        .onDisappear {
+            lookUp?.cancel()
+            ScanLensSessions.release()
+        }
     }
 
     private func moved(to now: PanelLensPoint) {
@@ -71,13 +74,15 @@ struct ScanLensOverlay: View {
     private func show(at lens: PanelLensPoint) async {
         if session == nil {
             let wallId = wallId, source = source
-            session = ScanLensSession(mesh: mesh, panel: panel) { sha in
-                await ScanViewAPI.file(wallId, sha: sha, source: source)
+            session = ScanLensSessions.session(for: "\(source?.cacheIdentity ?? "")|\(wallId)|\(panel.panelId)|\(panel.photoSha)") {
+                ScanLensSession(mesh: mesh, panel: panel) { sha in await ScanViewAPI.file(wallId, sha: sha, source: source) }
             }
         }
         let plan = ScanTilePlan(panel: panel), crop = plan.crop
         let scale = PanelLens.scale(dial: dial, pixelWidth: image.size.width * image.scale, shownWidth: shown.width)
         let span = PanelLens.size / (shown.width * scale) * crop.width * Double(panel.width)
+        ScanLensSession.log.info(
+            "lens \(scale, privacy: .public)x: photo \(image.size.width * image.scale, privacy: .public) px over \(shown.width, privacy: .public) pt, dial \(dial, privacy: .public)")
         let pixel = SIMD2(
             (crop.minX + lens.fraction.x * crop.width) * Double(panel.width),
             (crop.minY + lens.fraction.y * crop.height) * Double(panel.height))

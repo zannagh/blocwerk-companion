@@ -1,3 +1,4 @@
+import OSLog
 import UIKit
 import simd
 
@@ -17,7 +18,7 @@ final class ScanLensSession {
     private var pieces: [String: ScanMeshPiece] = [:]
     private var order: [String] = []
     private var texture: UIImage?
-    private var cache: [SIMD2<Double>: SIMD3<Double>] = [:]
+    private var cache = ScanLensMarkCache()
 
     /// How much mesh around the spot is shown (mm), and how many pieces are kept.
     private static let radius = 400.0
@@ -25,6 +26,7 @@ final class ScanLensSession {
     private static let textureSide: CGFloat = 2048
     /// Marks this many lens widths around the spot are placed (more come into view when tilted).
     private static let markReach = 1.5
+    static let log = Logger(subsystem: "me.zannagh.blocwerk", category: "scanlens")
 
     init?(mesh: ScanViewMesh?, panel: ScanViewPanel, fetch: @escaping @Sendable (String) async -> Data?) {
         guard let mesh, let camera = panel.camera else {
@@ -55,13 +57,15 @@ final class ScanLensSession {
                 loaded.append((chunk, try await piece(chunk)))
             }
             let image = try await loadTexture()
+            let close = ScanLensMarks.near(wanted, at, reach: span * Self.markReach)
+            let (placed, grown) = await ScanLensMarks.placed(close, camera: camera, pieces: loaded, spot: spot, cache: cache)
             guard current() else {
                 return false
             }
             scene.show(loaded.map(\.piece), texture: image)
             scene.aim(camera, px: at.x, py: at.y, span: span, spot: spot)
-            let close = ScanLensMarks.near(wanted, at, reach: span * Self.markReach)
-            marks = ScanLensMarks.place(close, camera: camera, pieces: loaded, spot: spot, cache: &cache)
+            cache = grown
+            marks = placed
             version += 1
             return true
         } catch {
@@ -78,10 +82,11 @@ final class ScanLensSession {
         if let known = pieces[chunk.sha] {
             return known
         }
+        Self.log.info("loading mesh piece \(chunk.sha.prefix(8), privacy: .public)")
         guard let data = await fetch(chunk.sha) else {
             throw ScanMeshReadError.notAPiece
         }
-        let made = try ScanMeshPiece(data: data)
+        let made = try await Self.read(data)
         pieces[chunk.sha] = made
         order.append(chunk.sha)
         if order.count > Self.maxPieces {
@@ -90,12 +95,18 @@ final class ScanLensSession {
         return made
     }
 
+    @concurrent
+    private static func read(_ data: Data) async throws -> ScanMeshPiece {
+        try ScanMeshPiece(data: data)
+    }
+
     private func loadTexture() async throws -> UIImage {
         if let texture {
             return texture
         }
         let longest = CGFloat(max(mesh.textureWidth, mesh.textureHeight, 1)), scale = min(1, Self.textureSide / longest)
         let size = CGSize(width: CGFloat(mesh.textureWidth) * scale, height: CGFloat(mesh.textureHeight) * scale)
+        Self.log.info("loading mesh texture")
         guard let data = await fetch(mesh.texture), let image = await UIImage(data: data)?.byPreparingThumbnail(ofSize: size)
         else {
             throw ScanMeshReadError.notAPiece
