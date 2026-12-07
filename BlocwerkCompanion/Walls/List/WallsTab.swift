@@ -92,7 +92,7 @@ struct WallsTab: View {
     /// Captured fixtures in debug screenshots; else the active instance, once this iPhone is signed in there.
     private var source: (any WallDataSource)? {
         if DebugLaunch.usesWallFixtures {
-            return FixtureWallDataSource(savedAt: DebugLaunch.fixturesSavedAt)
+            return FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt)
         }
         guard auth.state.isSignedIn, let client = instances.client else {
             return nil

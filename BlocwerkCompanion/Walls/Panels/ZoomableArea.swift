@@ -21,10 +21,12 @@ struct ZoomableArea<Content: View>: View {
             let base = proxy.size
             let scale = min(max(zoom * pinch, 1), Self.maxZoom)
             let size = CGSize(width: base.width * scale, height: base.height * scale)
+            let shift = Self.clamped(offset + drag, base: base, size: size)
             ZStack {
                 content(size)
                     .frame(width: size.width, height: size.height)
-                    .offset(Self.clamped(offset + drag, base: base, size: size))
+                    .environment(\.zoomViewport, .of(base: base, size: size, offset: shift))
+                    .offset(shift)
             }
             .frame(width: base.width, height: base.height)
             .contentShape(.rect)

@@ -114,6 +114,16 @@ clearly the most similar (Vision, on the iPhone); nothing is stored before the t
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
 repository), which waits for a confirm on the website. New panels can only be shared as files so far.
 
+## Scan zoom
+
+Where a wall has a scan view (`/api/walls/{w}/scan-view`), zooming into a panel photo past 1.5× fades in tiles of the
+wall's 3D scan rendered from that photo's camera, fully shown from 3× (the web's `scan-zoom.js`). The sharpest level the
+screen needs is loaded for the visible part; a coarser level fills its gaps. A cropped panel photo is read through its
+crop. The tiles sit between the photo and the hold overlay in one frame, so the outlines stay on the holds through a
+pinch. A guest, a wall without a scan view, or no connection leaves the plain photo. The calls are hand-written in
+`ScanViewAPI.swift` until the generated client covers them. Debug: `-bwFixtureDir <folder of bwfx files>`,
+`-bwPanelZoom <zoom>`, `-bwPanelColumn <col>`.
+
 ## Requirements
 
 - Xcode 27.2 or later. No third-party dependencies; the Xcode project is checked in.
