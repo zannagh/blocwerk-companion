@@ -61,6 +61,7 @@ struct BoulderView: View {
         BoulderActionsSection(boulder: boulder, wallId: model.wallId, canEdit: canEdit) {
             await model.load(from: source)
         }
+        BoulderOutdatedNote(grid: grid, panels: holds.panels)
         PanelViewer(
             wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels,
             allowsFullScreen: true)

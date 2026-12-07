@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A wall's photos one at a time, as the web app's panel viewer: the photo with the hold overlay, the outdated chip,
 /// a chevron to each neighbouring panel and, on the wall view, "Show all holds". On a boulder it draws the boulder's
-/// holds alone, steps only to the panels carrying them, and opens full screen. A long press shows the magnifier.
+/// holds alone, steps only to the panels carrying them (also by a swipe), offers the focus dim and opens full
+/// screen. A long press shows the magnifier.
 struct PanelViewer: View {
     let wallId: UUID
     let grid: WallPanelGrid
@@ -16,6 +17,8 @@ struct PanelViewer: View {
     var isFullScreen = false
     /// Boulders per hold for the usage heat (the wall view); nil offers no heat.
     var usageCounts: [UUID: Int]?
+    /// The wall view draws the holds the last update did not find (an editor's choice).
+    var showsKeptHolds = false
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.wallDataSource) private var source
@@ -29,6 +32,7 @@ struct PanelViewer: View {
     @State private var showsHeat = DebugLaunch.showsHeat
     @State private var showsHeatCounts = DebugLaunch.showsHeat
     @State private var opensFullScreen = DebugLaunch.opensFullScreen
+    @AppStorage(BoulderFocusButton.key) private var focuses = false
 
     private static let space = "panelViewer"
 
@@ -40,8 +44,17 @@ struct PanelViewer: View {
                     panel: shown, isWallView: roles == nil, showsAllHolds: $showsAllHolds,
                     step: { dCol, dRow in step(from: shown, dCol: dCol, dRow: dRow) },
                     go: { next in panel = next; zoom = 1 })
-                if allowsFullScreen && !isFullScreen {
-                    fullScreenButton
+                if roles != nil || (allowsFullScreen && !isFullScreen) {
+                    HStack(spacing: BWSpace.m) {
+                        if roles != nil {
+                            BoulderFocusButton(isOn: $focuses)
+                        }
+                        if allowsFullScreen && !isFullScreen {
+                            fullScreenButton
+                        }
+                    }
+                    .padding(BWSpace.m)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
                 if let usageCounts {
                     PanelHeatControls(isOn: $showsHeat, showsCounts: $showsHeatCounts, max: usageCounts.values.max() ?? 0)
@@ -86,10 +99,13 @@ struct PanelViewer: View {
                 ) { size in
                     ZStack {
                         Image(uiImage: image).resizable()
+                            // The web's focus: brightness(0.4) saturate(0.475) on the photo, the outlines untouched.
+                            .colorMultiply(Color(white: isDimmed ? 0.4 : 1))
+                            .saturation(isDimmed ? 0.475 : 1)
                         if let scan = scanPanel(for: shown) {
                             ScanZoomLayer(wallId: wallId, panel: scan, size: size)
                         }
-                        HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds)
+                        HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds, showsKept: showsKeptHolds)
                             .frame(width: size.width, height: size.height)
                         if showsHeat, let usageCounts {
                             PanelHeatLayer(
@@ -124,6 +140,7 @@ struct PanelViewer: View {
                 $0.bounds(of: .scrollView) ?? CGRect(origin: .zero, size: $0.size)
             } action: { press.bounds = $0 }
             .simultaneousGesture(lensGesture)
+            .simultaneousGesture(swipe(from: shown), including: roles != nil && zoom <= 1 ? .all : .subviews)
             .onChange(of: pressing) { _, now in
                 if !now {
                     press = PanelPress(content: press.content, bounds: press.bounds)
@@ -161,8 +178,27 @@ struct PanelViewer: View {
             .background(.bwBgSurface, in: .circle)
             .overlay { Circle().strokeBorder(.bwBorder) }
             .bwShadow(.md)
-            .padding(BWSpace.m)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+    }
+
+    private var isDimmed: Bool {
+        focuses && roles != nil
+    }
+
+    /// A swipe over a boulder's photo steps to the neighbouring panel carrying its holds, as the chevrons do; not
+    /// while zoomed in (the drag pans) or while the magnifier is up. Up and down only in full screen.
+    private func swipe(from shown: WallPanel) -> some Gesture {
+        DragGesture(minimumDistance: 20)
+            .onEnded { value in
+                guard zoom <= 1, press.lens == nil,
+                      let move = PanelSwipe.step(
+                        translation: value.translation, predicted: value.predictedEndTranslation, allowsVertical: isFullScreen),
+                      let next = step(from: shown, dCol: move.dCol, dRow: move.dRow)
+                else {
+                    return
+                }
+                panel = next
+                zoom = 1
+            }
     }
 
     /// The scan zoom of the shown photo: made for it, or for the original it was cropped from.
