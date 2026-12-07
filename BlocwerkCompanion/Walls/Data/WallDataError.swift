@@ -16,7 +16,8 @@ enum WallDataError: Error, Equatable, LocalizedError {
         case .notFound:
             "This wall is not available."
         case .http(403):
-            "You don't have access to this page. Your account is not allowed to open it."
+            "You don't have access to this page. Your account isn't allowed to open it. If you think it should be, ask "
+                + "the person who runs this Blocwerk."
         case .http(let status):
             "The instance answered \(status)."
         case .integrity:

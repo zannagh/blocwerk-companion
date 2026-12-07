@@ -85,6 +85,11 @@ final class BoulderEditorModel {
         canSaveDraft && !picks.isEmpty
     }
 
+    /// Shows the form's refusal instead of the form.
+    func refuse(_ message: String) {
+        state = .failed(message)
+    }
+
     func load(from source: (any WallDataSource)?) async {
         guard let source else {
             state = .failed("Sign in to set boulders.")
@@ -118,7 +123,7 @@ final class BoulderEditorModel {
             name = BoulderNames.variant(of: origin.name, taken: takenNames)
         case .revise(let id):
             guard let boulder = wall.visibleBoulders.first(where: { $0.id == id }) else {
-                state = .failed("This boulder is not on the wall, or not for you to change.")
+                state = .failed("This boulder no longer exists.")
                 return
             }
             isEditingDraft = boulder.isDraft

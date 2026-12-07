@@ -17,12 +17,18 @@ final class WallLinkActions {
         defer { working = nil }
         do {
             let link = kind == .invite ? try await service.inviteLink(for: wallId) : try await service.visitLink(for: wallId)
-            shared = SharedWallLink(url: link.url)
+            shared = SharedWallLink(url: link.url, note: kind == .visit ? Self.visitNote(expiresAt: link.expiresAt) : nil)
         } catch is CancellationError {
             return
         } catch {
             notice = Self.message(for: error, kind: kind)
         }
+    }
+
+    /// The web's "Visitor link" dialog text: who may use it, how, and until when.
+    static func visitNote(expiresAt: Date?) -> String {
+        let until = expiresAt.map { ", until \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
+        return "Whoever opens this link first can look around the wall as a guest, read-only\(until). It works once."
     }
 
     static func message(for error: any Error, kind: WallLinkKind) -> String {

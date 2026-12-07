@@ -14,8 +14,17 @@ struct WallActionsRow: View {
             button(.visit, "Visit", symbol: "eye", hint: "Shares a one-time visitor link")
         }
         .sheet(item: Bindable(actions).shared) { link in
-            ActivityView(items: [link.url])
-                .presentationDetents([.medium, .large])
+            VStack(spacing: 0) {
+                if let note = link.note {
+                    Text(note)
+                        .bwFont(.secondary)
+                        .foregroundStyle(.bwText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(BWSpace.xxl)
+                }
+                ActivityView(items: [link.url])
+            }
+            .presentationDetents([.medium, .large])
         }
         .bwToast(Bindable(actions).notice)
     }

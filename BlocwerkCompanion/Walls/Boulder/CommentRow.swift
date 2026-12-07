@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One comment: the author's initial in a circle, their name, when, and the text.
+/// One comment: the author's picture (or their initial in a circle), their name, when, and the text.
 struct CommentRow: View {
     let comment: CommentsDocumentComment
     /// Deletes it; set only on the reader's own comments.
@@ -11,12 +11,7 @@ struct CommentRow: View {
             HStack(spacing: BWSpace.m) {
                 AuthorLink(author: comment.author) {
                     HStack(spacing: BWSpace.m) {
-                        Text(initial)
-                            .bwFont(.chip)
-                            .foregroundStyle(.white)
-                            .frame(width: 28, height: 28)
-                            .background(.bwSecondaryTint, in: .circle)
-                            .accessibilityHidden(true)
+                        avatar
                         Text(comment.author.name)
                             .bwFont(.button)
                             .foregroundStyle(.bwTextHeading)
@@ -43,6 +38,25 @@ struct CommentRow: View {
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
         .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorderLight) }
         .accessibilityElement(children: delete == nil ? .combine : .contain)
+    }
+
+    /// The author's picture where they have one (`GET /api/users/{id}/avatar`, as the web's `UserAvatar`).
+    @ViewBuilder
+    private var avatar: some View {
+        if comment.author.hasAvatar, let id = comment.author.id {
+            AccountAvatar(
+                account: Account(
+                    id: id, displayName: comment.author.name, email: nil, avatarUrl: "/api/users/\(WallPaths.id(id))/avatar",
+                    keyName: ""),
+                size: 28, revision: comment.author.avatarSha?.hashValue ?? 0)
+        } else {
+            Text(initial)
+                .bwFont(.chip)
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(.bwSecondaryTint, in: .circle)
+                .accessibilityHidden(true)
+        }
     }
 
     /// The name's initial; none for a member the reader may not see or an empty name.
