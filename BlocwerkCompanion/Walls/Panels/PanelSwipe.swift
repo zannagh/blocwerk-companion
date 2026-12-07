@@ -7,8 +7,14 @@ enum PanelSwipe {
     static let flick: CGFloat = 55
 
     /// The step (columns, rows) a drag asks for, or nil. Up and down only count where `allowsVertical` (full screen;
-    /// on the page a vertical drag scrolls it).
-    static func step(translation: CGSize, predicted: CGSize, allowsVertical: Bool) -> (dCol: Int, dRow: Int)? {
+    /// on the page a vertical drag scrolls it). A drag that starts in an edge swipe's strip (`startX` within
+    /// `ForwardSwipeMath.edge` of either side of a screen `width` wide) belongs to the edge swipe, not here.
+    static func step(
+        translation: CGSize, predicted: CGSize, allowsVertical: Bool, startX: CGFloat, width: CGFloat
+    ) -> (dCol: Int, dRow: Int)? {
+        guard startX >= ForwardSwipeMath.edge, startX <= width - ForwardSwipeMath.edge else {
+            return nil
+        }
         let dx = translation.width
         let dy = translation.height
         if abs(dx) > 2 * abs(dy), counts(dx, predicted: predicted.width) {

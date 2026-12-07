@@ -6,29 +6,37 @@ import Testing
 struct PanelFocusSwipeTests {
     @Test func aSwipeLeftShowsThePanelToTheRight() {
         let step = PanelSwipe.step(
-            translation: CGSize(width: -80, height: 10), predicted: CGSize(width: -90, height: 10), allowsVertical: false)
+            translation: CGSize(width: -80, height: 10), predicted: CGSize(width: -90, height: 10), allowsVertical: false, startX: 200, width: 400)
         #expect(step?.dCol == 1 && step?.dRow == 0)
         let back = PanelSwipe.step(
-            translation: CGSize(width: 75, height: 0), predicted: CGSize(width: 75, height: 0), allowsVertical: false)
+            translation: CGSize(width: 75, height: 0), predicted: CGSize(width: 75, height: 0), allowsVertical: false, startX: 200, width: 400)
         #expect(back?.dCol == -1)
     }
 
     @Test func aShortDragOrASlantedOneIsNoSwipe() {
-        #expect(PanelSwipe.step(translation: CGSize(width: -40, height: 0), predicted: CGSize(width: -60, height: 0), allowsVertical: false) == nil)
-        #expect(PanelSwipe.step(translation: CGSize(width: -90, height: -60), predicted: CGSize(width: -90, height: -60), allowsVertical: false) == nil)
+        #expect(PanelSwipe.step(translation: CGSize(width: -40, height: 0), predicted: CGSize(width: -60, height: 0), allowsVertical: false, startX: 200, width: 400) == nil)
+        #expect(PanelSwipe.step(translation: CGSize(width: -90, height: -60), predicted: CGSize(width: -90, height: -60), allowsVertical: false, startX: 200, width: 400) == nil)
     }
 
     @Test func aFlickCountsFromFiftyFivePoints() {
         let flick = PanelSwipe.step(
-            translation: CGSize(width: -58, height: 0), predicted: CGSize(width: -200, height: 0), allowsVertical: false)
+            translation: CGSize(width: -58, height: 0), predicted: CGSize(width: -200, height: 0), allowsVertical: false, startX: 200, width: 400)
         #expect(flick?.dCol == 1)
     }
 
     @Test func upAndDownOnlyInFullScreen() {
         let drag = CGSize(width: 0, height: -90)
-        #expect(PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: false) == nil)
-        let step = PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: true)
+        #expect(PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: false, startX: 200, width: 400) == nil)
+        let step = PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: true, startX: 200, width: 400)
         #expect(step?.dCol == 0 && step?.dRow == 1)
+    }
+
+    @Test func aDragFromAnEdgeStripIsTheEdgeSwipes() {
+        let drag = CGSize(width: -90, height: 0)
+        #expect(PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: false, startX: 18, width: 400) == nil)
+        #expect(PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: false, startX: 385, width: 400) == nil)
+        #expect(PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: false, startX: 20, width: 400)?.dCol == 1)
+        #expect(PanelSwipe.step(translation: drag, predicted: drag, allowsVertical: false, startX: 380, width: 400)?.dCol == 1)
     }
 
     @Test func theAwaitingUpdateNoteNeedsAnOutdatedPanelOfTheBoulder() {
