@@ -2,61 +2,120 @@ import UIKit
 
 /// The tiles of one panel's scan zoom on their way to the screen. A tile shows as soon as it has loaded; the tiles of
 /// an earlier plan stay under it until every tile of the new one has loaded or failed, and then go, with their images.
+/// Decoded tiles are capped by bytes (a 1536 px tile is about 9 MB): past the cap, the least recently wanted ones off
+/// the plan go first, so a long pan whose plan never completes cannot pile them up. Loads the plan no longer needs are
+/// cancelled; a failed tile is tried again after `retryAfter`.
 @MainActor
 @Observable
 final class ScanTileLoader {
     private(set) var images: [String: UIImage] = [:]
     private(set) var kept: [ScanTile] = []
     private var plan: [ScanTile] = []
-    private var failed: Set<String> = []
-    private var loading: Set<String> = []
+    private var failedAt: [String: Date] = [:]
+    private var loads: [String: Task<Void, Never>] = [:]
+    private var used: [String: Int] = [:]
+    private var tick = 0
     private let fetch: @Sendable (String) async -> Data?
+    private let capBytes: Int
+    private let retryAfter: TimeInterval
+    private let now: () -> Date
 
-    init(fetch: @escaping @Sendable (String) async -> Data?) {
+    init(
+        capBytes: Int = 96 * 1024 * 1024, retryAfter: TimeInterval = 15, now: @escaping () -> Date = Date.init,
+        fetch: @escaping @Sendable (String) async -> Data?
+    ) {
+        self.capBytes = capBytes
+        self.retryAfter = retryAfter
+        self.now = now
         self.fetch = fetch
     }
 
     /// What to draw, coarse levels first: the kept tiles and the loaded ones of the plan.
     var drawn: [ScanTile] {
         let wanted = Set(plan)
-        let shown = kept.filter { !wanted.contains($0) } + plan.filter { images[$0.sha] != nil }
+        let shown = kept.filter { !wanted.contains($0) } + plan
         return shown.filter { images[$0.sha] != nil }.sorted { $0.level < $1.level }
     }
 
     func want(_ tiles: [ScanTile]) {
         plan = tiles
-        for tile in tiles where images[tile.sha] == nil && !failed.contains(tile.sha) && !loading.contains(tile.sha) {
-            loading.insert(tile.sha)
-            Task { await load(tile.sha) }
+        tick += 1
+        let shas = Set(tiles.map(\.sha))
+        for (sha, task) in loads where !shas.contains(sha) {
+            task.cancel()
+            loads[sha] = nil
+        }
+        for sha in shas {
+            used[sha] = tick
+            if images[sha] == nil, loads[sha] == nil, !hasFailedLately(sha) {
+                loads[sha] = Task { await load(sha) }
+            }
         }
         settle()
     }
 
+    /// Stops every load and drops every tile (the view went away, or the scan no longer shows).
     func clear() {
+        loads.values.forEach { $0.cancel() }
+        loads = [:]
         plan = []
         kept = []
         images = [:]
+        used = [:]
+    }
+
+    /// Waits for the loads of these tiles, if under way (tests).
+    func idle(_ shas: [String]) async {
+        for sha in shas {
+            await loads[sha]?.value
+        }
+    }
+
+    private func hasFailedLately(_ sha: String) -> Bool {
+        failedAt[sha].map { now().timeIntervalSince($0) < retryAfter } ?? false
     }
 
     private func load(_ sha: String) async {
         let data = await fetch(sha)
         let image = await data.flatMap(UIImage.init(data:))?.byPreparingForDisplay()
-        loading.remove(sha)
+        guard !Task.isCancelled else {
+            return
+        }
+        loads[sha] = nil
         if let image {
             images[sha] = image
+            failedAt[sha] = nil
+            trim()
         } else {
-            failed.insert(sha)
+            failedAt[sha] = now()
         }
         settle()
     }
 
+    /// Past the cap, drops the least recently wanted images the plan does not need.
+    private func trim() {
+        let wanted = Set(plan.map(\.sha))
+        var total = images.values.reduce(0) { $0 + Self.bytes(of: $1) }
+        for sha in images.keys.filter({ !wanted.contains($0) }).sorted(by: { used[$0, default: 0] < used[$1, default: 0] }) {
+            guard total > capBytes, let image = images[sha] else {
+                break
+            }
+            total -= Self.bytes(of: image)
+            images[sha] = nil
+        }
+    }
+
     /// Once the plan is complete, drops every tile and image outside it.
     private func settle() {
-        guard plan.allSatisfy({ images[$0.sha] != nil || failed.contains($0.sha) }) else {
+        guard plan.allSatisfy({ images[$0.sha] != nil || failedAt[$0.sha] != nil }) else {
             return
         }
         kept = plan
         let shas = Set(plan.map(\.sha))
         images = images.filter { shas.contains($0.key) }
+    }
+
+    static func bytes(of image: UIImage) -> Int {
+        Int(image.size.width * image.scale * image.size.height * image.scale * 4)
     }
 }

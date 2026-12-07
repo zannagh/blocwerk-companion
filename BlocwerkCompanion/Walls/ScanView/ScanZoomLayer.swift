@@ -35,6 +35,7 @@ struct ScanZoomLayer: View {
         .transaction { $0.animation = nil }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .onDisappear { loader?.clear() }
         .onChange(of: wanted(plan, strength: strength), initial: true) { _, tiles in
             guard let tiles else {
                 loader?.clear()
