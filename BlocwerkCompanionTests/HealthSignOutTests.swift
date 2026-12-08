@@ -57,6 +57,21 @@ struct HealthSignOutTests {
         #expect(memory.read(other).pendingOff == true)
     }
 
+    @Test func removingAnInstanceThatIsNotActive_reportsAndKeepsTheSwitchOff() async throws {
+        let (auth, base, partition) = try await signedIn(healthStatus: 503)
+        await auth.load(instance: nil)
+        let rest = HealthMemory.partition(instance: base, account: UUID())
+        try memory.update(rest) { $0.isOn = true }
+
+        // What the question before removing goes by.
+        #expect(await auth.finishHealthSwitchOff(for: base) == false)
+        await auth.signOut(of: base)
+
+        #expect(await auth.credentials.loadKey(for: base) == nil)
+        #expect(memory.read(partition).pendingOff == true)
+        #expect(!memory.read(rest).isOn)
+    }
+
     private func healthRequests(_ base: URL) -> Int {
         StubURLProtocol.recorded(for: base).count { $0.url?.path() == "/api/v1/me/health" }
     }
