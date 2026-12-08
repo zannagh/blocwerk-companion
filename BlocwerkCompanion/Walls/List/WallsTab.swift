@@ -113,7 +113,8 @@ struct WallsTab: View {
     private func openRequestedWall() {
         if let request = navigator.request {
             navigator.request = nil
-            WallsLeaveGuard.run { path = request.routes }
+            // The tab is being shown for this request: ask once it is on screen.
+            Task { @MainActor in WallsLeaveGuard.run { path = request.routes } }
         }
     }
 }

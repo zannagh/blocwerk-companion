@@ -23,4 +23,11 @@ enum WallsLeaveGuard {
             back = nil
         }
     }
+
+    /// Shows the Walls tab first (`showWalls`), so the question of a page there is on screen, and asks on the next turn
+    /// of the run loop, once the tab shows; `then` clears or replaces the stack only after the user agreed.
+    static func showWallsThenRun(_ showWalls: () -> Void, then: @escaping () -> Void) {
+        showWalls()
+        Task { @MainActor in run(then) }
+    }
 }

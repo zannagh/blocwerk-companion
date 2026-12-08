@@ -35,4 +35,22 @@ struct WallsLeaveGuardTests {
         WallsLeaveGuard.run { replaced = true }
         #expect(replaced)
     }
+
+    @Test func fromAnotherTabTheWallsTabShowsBeforeTheQuestion() async {
+        let question = Question()
+        var events: [String] = []
+        WallsLeaveGuard.ask = { then in
+            events.append("asked")
+            question.then = then
+        }
+        defer { WallsLeaveGuard.ask = nil }
+        WallsLeaveGuard.showWallsThenRun({ events.append("walls shown") }, then: { events.append("stack replaced") })
+        #expect(events == ["walls shown"], "nothing is asked in the same update the tab switches")
+        for _ in 0..<50 where events.count < 2 {
+            await Task.yield()
+        }
+        #expect(events == ["walls shown", "asked"])
+        question.then?()
+        #expect(events == ["walls shown", "asked", "stack replaced"])
+    }
 }
