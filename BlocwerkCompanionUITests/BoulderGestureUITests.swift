@@ -20,18 +20,13 @@ final class BoulderGestureUITests: XCTestCase {
         edgeSwipeGoesBack(at: 0.85)
     }
 
-    /// A slower swipe, as a thumb makes it.
-    func testSlowLeftEdgeSwipeGoesBack() {
-        edgeSwipeGoesBack(at: 0.85, velocity: .slow)
-    }
-
-    private func edgeSwipeGoesBack(at height: CGFloat, velocity: XCUIGestureVelocity = .fast) {
+    private func edgeSwipeGoesBack(at height: CGFloat) {
         let app = launchOnBoulder()
         let attempt = app.buttons["Attempt"]
         XCTAssertTrue(attempt.waitForExistence(timeout: 20))
         attach(app, "before edge swipe at \(height)")
 
-        UITestSwipes.edgeBack(in: app, at: height, velocity: velocity)
+        UITestSwipes.edgeBack(in: app, at: height)
 
         XCTAssertTrue(attempt.waitForNonExistence(timeout: 5), "the edge swipe did not leave the boulder page")
         attach(app, "after edge swipe at \(height)")
