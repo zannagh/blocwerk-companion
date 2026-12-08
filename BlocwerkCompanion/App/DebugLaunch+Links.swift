@@ -9,4 +9,13 @@ extension DebugLaunch {
         nil
         #endif
     }
+
+    /// `-bwVisitSample YES`: visitor links answer from a sample instead of the network.
+    static var visitSample: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwVisitSample")
+        #else
+        false
+        #endif
+    }
 }
