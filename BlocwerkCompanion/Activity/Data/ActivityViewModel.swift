@@ -125,7 +125,6 @@ final class ActivityViewModel {
             return false
         }
     }
-    }
 
     func widenChart(by step: Int) {
         chartSpan = min(max(chartSpan + step, ProgressionChartData.spanRange.lowerBound), ProgressionChartData.spanRange.upperBound)
