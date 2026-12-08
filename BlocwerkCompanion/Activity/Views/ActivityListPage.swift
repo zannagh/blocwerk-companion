@@ -25,6 +25,7 @@ struct ActivityListPage: View {
                 ActivityRow(activity: activity, withYear: true, delete: model.activityDelete.map { delete in { delete(activity.id) } })
             }
         }
+        .swipeRowGroup()
         .bwToast(Bindable(model).notice)
     }
 }

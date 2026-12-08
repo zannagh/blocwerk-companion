@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The row's sideways drag as a SwiftUI gesture: reports the translation while it moves and the translation and
-/// speed when it ends (zero when the system cancels it).
+/// The row's sideways drag as a SwiftUI gesture: reports the translation while it moves, the translation and speed
+/// when it ends, and a cancel when the system takes the touch (a scroll, the swipe back).
 struct SwipeRowPan: UIGestureRecognizerRepresentable {
     let isOpen: Bool
     let changed: (CGFloat) -> Void
     let ended: (_ translation: CGFloat, _ velocity: CGFloat) -> Void
+    let cancelled: () -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> SwipeRowPanDelegate {
         SwipeRowPanDelegate()
@@ -29,7 +30,7 @@ struct SwipeRowPan: UIGestureRecognizerRepresentable {
         case .ended:
             ended(translation, recognizer.velocity(in: nil).x)
         case .cancelled, .failed:
-            ended(0, 0)
+            cancelled()
         default:
             break
         }

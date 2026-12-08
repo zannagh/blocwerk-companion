@@ -3,8 +3,6 @@ import SwiftUI
 /// "Recent activities": the newest few, each a link to its page.
 struct RecentActivitiesSection: View {
     let activities: [ActivitySummary]
-    /// Deletes an activity; nil offers no delete.
-    var delete: ((UUID) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
@@ -19,9 +17,8 @@ struct RecentActivitiesSection: View {
                     .frame(maxWidth: .infinity)
                     .padding(BWSpace.xl)
             }
-            ForEach(activities) { activity in
-                ActivityRow(activity: activity, withYear: false, delete: delete.map { delete in { delete(activity.id) } })
-            }
+            // No swipe to delete here: on the overview a sideways drag turns the page.
+            ForEach(activities) { ActivityRow(activity: $0, withYear: false) }
         }
     }
 }

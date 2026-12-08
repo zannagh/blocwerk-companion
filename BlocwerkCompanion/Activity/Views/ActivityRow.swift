@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// An activity: its date and what was in it, its effort rating if it has one, and how long it took. Swiped left, it
-/// offers its delete where the instance has one.
+/// An activity: its date and what was in it, its effort rating if it has one, and how long it took. With `delete`,
+/// swiped left it offers its delete, which asks first.
 struct ActivityRow: View {
     let activity: ActivitySummary
     let withYear: Bool
@@ -37,6 +37,6 @@ struct ActivityRow: View {
             .bwShadow(.sm)
         }
         .buttonStyle(.plain)
-        .swipeToDelete("Delete activity", perform: delete)
+        .swipeToDelete("Delete activity", confirmation: "Delete this activity and everything logged in it?", perform: delete)
     }
 }

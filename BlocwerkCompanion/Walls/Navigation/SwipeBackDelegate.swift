@@ -5,7 +5,32 @@ import UIKit
 /// own gestures (the photo's press-and-hold lens and panel swipe, scroll views, buttons) wait for it: a touch that does
 /// not start at the edge fails it at once, so they lose nothing elsewhere.
 final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
+    /// Weak: the navigation controller keeps this delegate, not the other way round.
     weak var navigation: UINavigationController?
+
+    /// The associated-object key that ties the delegate to its navigation controller.
+    nonisolated(unsafe) private static let key = UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1)
+
+    /// Hands the controller's swipe back to its one delegate, made on first use and kept by the controller for as
+    /// long as it lives (the recognizer holds its delegate only weakly).
+    @MainActor
+    static func install(on navigation: UINavigationController) {
+        guard let pop = navigation.interactivePopGestureRecognizer else {
+            return
+        }
+        let delegate: SwipeBackDelegate
+        if let kept = objc_getAssociatedObject(navigation, key) as? SwipeBackDelegate {
+            delegate = kept
+        } else {
+            delegate = SwipeBackDelegate()
+            delegate.navigation = navigation
+            objc_setAssociatedObject(navigation, key, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        if pop.delegate !== delegate {
+            pop.delegate = delegate
+        }
+        pop.isEnabled = true
+    }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         guard let navigation else {
