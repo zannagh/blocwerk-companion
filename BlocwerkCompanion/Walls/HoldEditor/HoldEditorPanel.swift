@@ -10,6 +10,8 @@ struct HoldEditorPanel: View {
     var tools: HoldToolsModel?
     /// Opens the crop tool; nil for who may not crop.
     var crop: (() -> Void)?
+    /// Opens the re-detect review; nil where it cannot run (the fixtures).
+    var redetect: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
@@ -41,19 +43,23 @@ struct HoldEditorPanel: View {
     }
 
     private var toolRow: some View {
-        HStack(spacing: BWSpace.m) {
+        FlowRow(spacing: BWSpace.m) {
             Button(isAdding ? "Cancel adding" : "Add a hold", systemImage: isAdding ? "xmark" : "plus.circle") {
                 isAdding.toggle()
                 model.selectedId = nil
             }
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
             .disabled(tools.map { $0.step != .idle } ?? false)
+            if let redetect {
+                Button("Re-detect", systemImage: "wand.and.stars") { redetect() }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .disabled(model.hasChanges)
+            }
             if let crop {
                 Button("Crop photo", systemImage: "crop") { crop() }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .disabled(model.hasChanges || (tools.map { $0.step != .idle } ?? false))
             }
-            Spacer()
             Text("\(model.holds.count) holds").bwFont(.small).foregroundStyle(.bwTextSecondary)
         }
     }
