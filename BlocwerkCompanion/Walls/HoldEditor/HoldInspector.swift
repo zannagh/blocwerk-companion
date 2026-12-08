@@ -24,7 +24,10 @@ struct HoldInspector: View {
                 Text("This hold has an outline; it moves with the hold. Reshape it in the web's hold editor.")
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
-            Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
+            // An added hold gets its kickboard once it is saved (the add does not carry it).
+            if !hold.isNew {
+                Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
+            }
             HStack(spacing: BWSpace.m) {
                 if !hold.isNew {
                     Button(model.marked.contains(hold.id) ? "Marked as changed" : "Mark as changed") { model.toggleMarked(hold.id) }

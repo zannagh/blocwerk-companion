@@ -13,6 +13,8 @@ struct HoldEditorPage: View {
     @State private var isAdding = false
     @State private var asksToSwitch: WallPanel?
     @State private var failure: String?
+    @State private var asksToLeave = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         BWPage {
@@ -30,6 +32,25 @@ struct HoldEditorPage: View {
             }
         }
         .bwTopBar()
+        // With unsaved changes, the edge swipe back and the escape gesture ask first.
+        .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
+            EdgeBackSteps.set(unsaved ? { asksToLeave = true } : nil, for: EdgeBackSteps.walls)
+        }
+        .onDisappear { EdgeBackSteps.set(nil, for: EdgeBackSteps.walls) }
+        .accessibilityAction(.escape) {
+            if model?.hasChanges == true {
+                asksToLeave = true
+            } else {
+                dismiss()
+            }
+        }
+        .confirmationDialog(HoldEditorText.leaveQuestion, isPresented: $asksToLeave, titleVisibility: .visible) {
+            Button("Discard & leave", role: .destructive) {
+                model?.discard()
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .task(id: dataSource?.cacheIdentity) { await loadWall() }
         .confirmationDialog(HoldEditorText.switchQuestion, isPresented: Binding(
             get: { asksToSwitch != nil }, set: { if !$0 { asksToSwitch = nil } }), titleVisibility: .visible) {

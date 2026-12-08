@@ -3,6 +3,7 @@ import Foundation
 /// The hold editor's sentences.
 enum HoldEditorText {
     static let switchQuestion = "Unsaved hold changes on this panel will be discarded. Switch anyway?"
+    static let leaveQuestion = "Unsaved hold changes on this panel will be discarded. Leave anyway?"
 
     static func saved(retired: [RetiredBoulder]) -> String {
         guard !retired.isEmpty else {
