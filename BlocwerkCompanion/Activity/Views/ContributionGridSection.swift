@@ -10,7 +10,7 @@ struct ContributionGridSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxs) {
             if model.years.count > 1 {
-                YearSelector(years: model.years, selected: model.selectedYear) { year in Task { await model.select(year: year) } }
+                YearSelector(years: model.years, selected: model.selectedYear, loading: model.loadingYear) { year in Task { await model.select(year: year) } }
                     .padding(.bottom, BWSpace.s)
             }
             if let grid = model.yearGrid {

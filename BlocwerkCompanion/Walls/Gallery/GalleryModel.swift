@@ -15,6 +15,8 @@ final class GalleryModel {
     private(set) var tiles: [GalleryDocumentImage]?
     private(set) var tilesHaveMore = false
     private(set) var loadingMore = false
+    /// Why the last "Load more" did not load; nil once one did.
+    private(set) var moreFailure: String?
 
     var images: [GalleryDocumentImage] {
         if let tiles {
@@ -40,7 +42,8 @@ final class GalleryModel {
             return
         }
         do {
-            if let page = try? await source.galleryPage(wallId, skip: 0, take: Self.pageSize) {
+            // Only an instance without the list (nil, its 404) shows the document; any other failure is shown.
+            if let page = try await source.galleryPage(wallId, skip: 0, take: Self.pageSize) {
                 tiles = page
                 tilesHaveMore = page.count == Self.pageSize
                 state = .loaded(GalleryDocument(v: 1, wallId: wallId, images: []))
@@ -68,11 +71,26 @@ final class GalleryModel {
         }
         loadingMore = true
         defer { loadingMore = false }
-        guard let page = try? await source.galleryPage(wallId, skip: tiles.count, take: Self.pageSize) else {
+        let page: [GalleryDocumentImage]
+        do {
+            page = try await source.galleryPage(wallId, skip: tiles.count, take: Self.pageSize) ?? []
+            moreFailure = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            moreFailure = WallListModel.message(for: error)
             return
         }
         let known = Set(tiles.map(\.id))
         self.tiles = tiles + page.filter { !known.contains($0.id) }
         tilesHaveMore = page.count == Self.pageSize
+    }
+
+    /// A deleted photo leaves the grid where it is, without reading the pages again.
+    func remove(_ id: UUID) {
+        tiles?.removeAll { $0.id == id }
+        if case .loaded(let document?) = state, tiles == nil {
+            state = .loaded(GalleryDocument(v: document.v, wallId: document.wallId, images: document.images.filter { $0.id != id }))
+        }
     }
 }

@@ -4,6 +4,8 @@ import SwiftUI
 struct YearSelector: View {
     let years: [Int]
     let selected: Int
+    /// The year being read, shown with a spinner.
+    var loading: Int?
     let select: (Int) -> Void
 
     var body: some View {
@@ -11,18 +13,24 @@ struct YearSelector: View {
             ForEach(years, id: \.self) { year in
                 let isSelected = year == selected
                 Button { select(year) } label: {
-                    Text(String(year))
-                        .bwFont(.chip)
-                        .foregroundStyle(isSelected ? Color.bwOnAccent : .bwTextSecondary)
-                        .padding(.vertical, BWSpace.xs)
-                        .padding(.horizontal, BWSpace.l)
-                        .background(isSelected ? Color.bwAccent : .bwInputBg, in: .rect(cornerRadius: BWRadius.sm))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: BWRadius.sm).strokeBorder(isSelected ? Color.bwAccent : .bwBorder)
+                    HStack(spacing: BWSpace.xs) {
+                        Text(String(year))
+                        if year == loading {
+                            ProgressView().controlSize(.mini)
                         }
+                    }
+                    .bwFont(.chip)
+                    .foregroundStyle(isSelected ? Color.bwOnAccent : .bwTextSecondary)
+                    .padding(.vertical, BWSpace.xs)
+                    .padding(.horizontal, BWSpace.l)
+                    .background(isSelected ? Color.bwAccent : .bwInputBg, in: .rect(cornerRadius: BWRadius.sm))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: BWRadius.sm).strokeBorder(isSelected ? Color.bwAccent : .bwBorder)
+                    }
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityValue(year == loading ? "Loading" : "")
             }
         }
     }

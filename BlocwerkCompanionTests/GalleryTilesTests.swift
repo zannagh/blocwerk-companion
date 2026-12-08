@@ -68,4 +68,29 @@ struct GalleryTilesTests {
         #expect(model.tiles == nil)
         #expect(model.images.isEmpty)
     }
+
+    @Test func aServerErrorIsShownNotHiddenBehindTheDocument() async {
+        let source = source { _ in (503, Data()) }
+        let model = GalleryModel()
+        await model.load(wall, from: source)
+        guard case .failed = model.state else {
+            Issue.record("a 503 was not shown")
+            return
+        }
+    }
+
+    @Test func aFailedLoadMoreSaysSoAndADeleteKeepsThePages() async throws {
+        let full = "[" + (0..<24).map { tile($0, source: "Uploaded") }.joined(separator: ",") + "]"
+        let source = source { request in
+            request.url?.query()?.contains("skip=0") == true ? (200, Data(full.utf8)) : (500, Data())
+        }
+        let model = GalleryModel()
+        await model.load(wall, from: source)
+        await model.showMore(wall, from: source)
+        #expect(model.moreFailure != nil)
+        #expect(model.images.count == 24)
+        let first = try #require(model.images.first?.id)
+        model.remove(first)
+        #expect(model.images.count == 23)
+    }
 }

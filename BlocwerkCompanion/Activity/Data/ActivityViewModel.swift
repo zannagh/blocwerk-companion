@@ -12,6 +12,10 @@ final class ActivityViewModel {
     private(set) var dayCard: DayCard?
     /// Grids of years older than the 260-week grid reaches, read when picked.
     private(set) var yearDays: [Int: [DayActivity]] = [:]
+    /// The year being read after a tap; the grid shown stays until it is there.
+    private(set) var loadingYear: Int?
+    /// Counts the year taps: an answer for an older tap is dropped.
+    private var yearRequest = 0
     var chartSpan = 5
     var notice: String?
     /// Sent with every attempt to start a session, so a retry cannot start it twice; new after a start.
@@ -61,7 +65,9 @@ final class ActivityViewModel {
             }
             yearDays = [:]
             state = .loaded(loaded)
-            await readYearIfOlder(selectedYear)
+            if needsRead(selectedYear) {
+                _ = await readYear(selectedYear)
+            }
         } catch is CancellationError {
             return
         } catch {
@@ -69,9 +75,25 @@ final class ActivityViewModel {
         }
     }
 
+    /// Shows another year. A year older than the 260-week grid is read first, with `loadingYear` set; the grid shown
+    /// stays until it arrives, a failure keeps it, and only the latest of several quick taps is shown.
     func select(year: Int) async {
-        selectedYear = year
-        await readYearIfOlder(year)
+        yearRequest += 1
+        let request = yearRequest
+        guard needsRead(year) else {
+            loadingYear = nil
+            selectedYear = year
+            return
+        }
+        loadingYear = year
+        let read = await readYear(year)
+        guard request == yearRequest else {
+            return
+        }
+        loadingYear = nil
+        if read {
+            selectedYear = year
+        }
     }
 
     /// The instance's years (the web's selector, newest first here); from the 260-week grid where it has none.
@@ -82,22 +104,27 @@ final class ActivityViewModel {
         return listed.isEmpty ? [today.year] : Set(listed).sorted(by: >)
     }
 
-    /// Reads a year whose first week starts before the 260-week grid; a year inside it needs no read.
-    private func readYearIfOlder(_ year: Int) async {
+    /// A year whose first week starts before the 260-week grid and is not read yet.
+    private func needsRead(_ year: Int) -> Bool {
         guard let first = content?.grid.first?.date, yearDays[year] == nil else {
-            return
+            return false
         }
         let jan1 = CalendarDay(year: year, month: 1, day: 1)
-        guard jan1.adding(days: -jan1.weekday) < first else {
-            return
-        }
+        return jan1.adding(days: -jan1.weekday) < first
+    }
+
+    /// Reads one year's grid; false (with a notice) when it could not be read.
+    private func readYear(_ year: Int) async -> Bool {
         do {
             yearDays[year] = try await service.grid(year: year)
+            return true
         } catch is CancellationError {
-            return
+            return false
         } catch {
             notice = ActivityError.message(for: error, doing: "load \(year)")
+            return false
         }
+    }
     }
 
     func widenChart(by step: Int) {

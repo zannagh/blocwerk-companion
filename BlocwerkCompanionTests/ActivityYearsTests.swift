@@ -55,4 +55,35 @@ struct ActivityYearsTests {
         let service = APIActivityService(client: APIClient(baseURL: base, session: session))
         #expect(try await service.activityYears() == nil)
     }
+
+    @Test func aFailedYearReadKeepsTheGridShown() async {
+        let model = ActivityViewModel(service: FailingYearService(now: now), today: CalendarDay.today(now: now))
+        await model.load()
+        let shown = model.selectedYear
+        await model.select(year: 2019)
+        #expect(model.selectedYear == shown)
+        #expect(model.loadingYear == nil)
+        #expect(model.notice != nil)
+    }
+}
+
+/// The fixtures, but no older year can be read.
+private struct FailingYearService: ActivityService {
+    var now: Date
+    private var base: FixtureActivityService { FixtureActivityService(now: now) }
+    var cacheIdentity: String { "failing-year" }
+    func progression() async throws -> Progression { try await base.progression() }
+    func activities() async throws -> [ActivitySummary] { try await base.activities() }
+    func activity(_ id: UUID) async throws -> ActivityDetail? { nil }
+    func grid() async throws -> [DayActivity] { try await base.grid() }
+    func activityYears() async throws -> [Int]? { try await base.activityYears() }
+    func grid(year: Int) async throws -> [DayActivity] { throw URLError(.timedOut) }
+    func activeSession() async throws -> ClimbingSession? { nil }
+    func startSession(wallId: UUID) async throws -> ClimbingSession { throw URLError(.badURL) }
+    func endSession() async throws {}
+    func walls() async throws -> [MeWall] { [] }
+    func saveHangboard(_ request: SaveHangboardRequest) async throws {}
+    func savePullups(_ request: SavePullupRequest) async throws {}
+    func deleteHangboard(_ id: UUID) async throws {}
+    func deletePullups(_ id: UUID) async throws {}
 }
