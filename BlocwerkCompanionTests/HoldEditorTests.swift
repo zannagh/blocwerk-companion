@@ -113,4 +113,47 @@ struct HoldEditorTests {
         #expect(model.hold(atX: 0.21, y: 0.5)?.id == first)
         #expect(model.hold(atX: 0.4, y: 0.5) == nil)
     }
+
+    @Test func aSendWithoutAnswerIsResentWithTheSameClientIds() async throws {
+        let sent = Mutex<[PanelHoldBatch]>([])
+        let failing = HoldEditorModel(panelId: panel, source: PanelHoldSource(
+            load: { _ in [] },
+            save: { _, batch in
+                sent.withLock { $0.append(batch) }
+                throw URLError(.networkConnectionLost)
+            }))
+        await failing.load()
+        failing.add(x: 0.3, y: 0.3)
+        await failing.save()
+        await failing.save()
+        let ids = sent.withLock { $0.map { $0.added.map(\.clientId) } }
+        #expect(ids.count == 2)
+        #expect(ids[0] == ids[1])
+        #expect(failing.hasChanges)
+    }
+
+    @Test func aStoppedSaveTakesWhatTheInstanceKept() async throws {
+        let reads = Mutex(0)
+        let model = HoldEditorModel(panelId: panel, source: PanelHoldSource(
+            load: { [first, second] _ in
+                let read = reads.withLock { $0 += 1; return $0 }
+                // The second read is after the stop: the instance stored a rounded position for the first hold.
+                let x = read == 1 ? 0.2 : 0.3
+                return [
+                    PanelHold(id: first, x: x, y: 0.5, radius: 0.02, shapePoints: nil, color: "blue", hasProposedColor: false,
+                              category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false),
+                    PanelHold(id: second, x: 0.6, y: 0.5, radius: 0.02, shapePoints: nil, color: "blue", hasProposedColor: false,
+                              category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false),
+                ]
+            },
+            save: { [first] _, _ in
+                .stopped(PanelHoldStopped(message: "Stopped", saved: PanelHoldProgress(updated: [first])))
+            }))
+        await model.load()
+        model.change(first) { $0.x = 0.31 }
+        model.change(second) { $0.category = "Foot" }
+        await model.save()
+        #expect(model.holds.first { $0.id == first }?.x == 0.3)
+        #expect(model.batch.updated.map(\.id) == [second])
+    }
 }

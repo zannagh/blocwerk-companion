@@ -114,6 +114,7 @@ final class HoldEditorModel {
                 failure = nil
             case .stopped(let stopped):
                 takeProgress(stopped.saved)
+                await takeKept(stopped.saved)
                 failure = stopped.message
             }
         } catch {
@@ -163,5 +164,32 @@ final class HoldEditorModel {
         for id in gone {
             original[id] = nil
         }
+    }
+
+    /// After a stopped save, what the instance kept: the panel is read again, a written hold takes its stored state,
+    /// an edit not written yet stays on top of it (and is sent again), and a hold gone there leaves. Without an answer
+    /// the edited states stand in.
+    private func takeKept(_ progress: PanelHoldProgress) async {
+        guard let fresh = try? await source.load(panelId) else {
+            return
+        }
+        let stored = fresh.filter { !$0.isVirtual }.map(EditedHold.init)
+        let kept = Dictionary(uniqueKeysWithValues: stored.map { ($0.id, $0) })
+        let written = Set(progress.updated + Array(progress.savedIds.values))
+        var merged: [EditedHold] = holds.compactMap { hold in
+            if hold.isNew {
+                return hold
+            }
+            guard let server = kept[hold.id] else {
+                return nil
+            }
+            return written.contains(hold.id) || original[hold.id] == hold ? server : hold
+        }
+        let known = Set(merged.map(\.id)).union(deleted)
+        merged += stored.filter { !known.contains($0.id) }
+        original = kept
+        holds = merged
+        deleted.removeAll { kept[$0] == nil }
+        marked.removeAll { kept[$0] == nil }
     }
 }

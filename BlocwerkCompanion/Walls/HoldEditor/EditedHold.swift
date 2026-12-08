@@ -67,6 +67,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         category == "Foot"
     }
 
+    /// An added hold as the instance takes it. The add has no kickboard: that is set on a saved hold.
     var asAdd: PanelHoldAdd {
         PanelHoldAdd(clientId: id, x: x, y: y, radius: radius, color: color, category: category, shapePoints: shapePoints,
                      material: material, handType: handType)
