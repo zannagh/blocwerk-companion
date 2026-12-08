@@ -17,6 +17,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     var handType: String?
     var isOnKickboard: Bool
     var needsReview = false
+    /// The revision the hold was read at; nil for an added hold or an instance without revisions.
+    var revision: Int?
 
     init(_ hold: PanelHold) {
         id = hold.id
@@ -32,6 +34,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         handType = hold.handType
         isOnKickboard = hold.isOnKickboard
         needsReview = hold.needsReview
+        revision = hold.revision
     }
 
     /// A new circle at a spot of the photo.
@@ -73,9 +76,26 @@ struct EditedHold: Equatable, Identifiable, Sendable {
                      material: material, handType: handType)
     }
 
-    /// Its whole state, as the web editor sends a changed hold.
-    var asUpdate: PanelHoldUpdate {
-        PanelHoldUpdate(id: id, x: x, y: y, radius: radius, color: color, colorStillProposed: colorStillProposed,
-                        category: category, isOnKickboard: isOnKickboard, material: material, handType: handType)
+    /// The update for this hold against its state as read: with a revision, only the changed fields (the rest is kept and
+    /// a hold changed meanwhile is not overwritten); without one, its whole state, as the web editor sends it.
+    func update(from read: EditedHold) -> PanelHoldUpdate {
+        guard let revision = read.revision else {
+            return PanelHoldUpdate(
+                id: id, geometry: HoldGeometry(x: x, y: y, radius: radius), color: .some(color), colorStillProposed: colorStillProposed,
+                category: category, isOnKickboard: isOnKickboard, material: .some(material), handType: .some(handType))
+        }
+        var update = PanelHoldUpdate(id: id, keepAbsent: true, expectedRevision: revision)
+        if (x, y, radius) != (read.x, read.y, read.radius) {
+            update.geometry = HoldGeometry(x: x, y: y, radius: radius)
+        }
+        if color != read.color || colorStillProposed != read.colorStillProposed {
+            update.color = .some(color)
+            update.colorStillProposed = colorStillProposed
+        }
+        update.category = category == read.category ? nil : category
+        update.isOnKickboard = isOnKickboard == read.isOnKickboard ? nil : isOnKickboard
+        update.material = material == read.material ? nil : .some(material)
+        update.handType = handType == read.handType ? nil : .some(handType)
+        return update
     }
 }

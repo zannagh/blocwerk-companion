@@ -4,4 +4,6 @@ import Foundation
 struct PanelHoldStopped: Decodable, Equatable, Sendable {
     let message: String
     let saved: PanelHoldProgress
+    /// On a 409 for stale holds: their state now, with the revision to edit on.
+    var current: [PanelHold]?
 }

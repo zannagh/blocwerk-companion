@@ -40,7 +40,13 @@ final class HoldEditorModel {
     var batch: PanelHoldBatch {
         PanelHoldBatch(
             added: holds.filter(\.isNew).map(\.asAdd),
-            updated: holds.filter { !$0.isNew && original[$0.id] != $0 }.map(\.asUpdate),
+            updated: holds.compactMap { hold in
+                guard !hold.isNew, let read = original[hold.id], read != hold else {
+                    return nil
+                }
+                let update = hold.update(from: read)
+                return update.isEmpty ? nil : update
+            },
             markedChanged: marked, deleted: deleted)
     }
 
@@ -124,6 +130,7 @@ final class HoldEditorModel {
                 takeProgress(stopped.saved)
                 await takeKept(stopped.saved)
                 failure = stopped.message
+                takeStale(stopped)
             }
         } catch {
             failure = HoldEditorText.message(for: error)
@@ -210,5 +217,25 @@ final class HoldEditorModel {
             self.selectedId = nil
             selectionGone = true
         }
+    }
+
+    /// Holds someone changed meanwhile (a 409): they take their state now, the reader's edits on them are dropped (and
+    /// said so), and every other edit stays to be saved again.
+    private func takeStale(_ stopped: PanelHoldStopped) {
+        let stale = Set(stopped.saved.stale ?? [])
+        guard !stale.isEmpty else {
+            return
+        }
+        for hold in (stopped.current ?? []).filter({ stale.contains($0.id) }) {
+            let now = EditedHold(hold)
+            original[hold.id] = now
+            if let index = holds.firstIndex(where: { $0.id == hold.id }) {
+                holds[index] = now
+            } else {
+                holds.append(now)
+            }
+        }
+        marked.removeAll { stale.contains($0) }
+        failure = HoldEditorText.stale(stale.count)
     }
 }

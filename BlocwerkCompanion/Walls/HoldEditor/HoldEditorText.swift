@@ -16,6 +16,13 @@ enum HoldEditorText {
 
     static let selectionGone = "The hold you picked is no longer on this panel: it was removed or merged meanwhile."
 
+    /// After a 409: the holds someone changed meanwhile show their new state.
+    static func stale(_ count: Int) -> String {
+        let holds = count == 1 ? "1 hold was" : "\(count) holds were"
+        return "\(holds) changed by someone else meanwhile: \(count == 1 ? "it shows its" : "they show their") state now and your "
+            + "changes to \(count == 1 ? "it" : "them") were not saved. Your other changes are saved or wait to be saved."
+    }
+
     static func saveLabel(_ count: Int) -> String {
         count == 1 ? "Save 1 change" : "Save \(count) changes"
     }
