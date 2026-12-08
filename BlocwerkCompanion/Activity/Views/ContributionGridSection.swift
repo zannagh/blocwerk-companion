@@ -9,17 +9,17 @@ struct ContributionGridSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxs) {
-            HStack(alignment: .top, spacing: BWSpace.l) {
-                if model.years.count > 1 {
-                    YearSelector(years: model.years, selected: model.selectedYear) { model.select(year: $0) }
-                }
-                if let grid = model.yearGrid {
-                    ScrollViewReader { proxy in
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            gridBody(grid)
-                        }
-                        .onAppear { proxy.scrollTo(grid.columns.count - 1, anchor: .trailing) }
+            if model.years.count > 1 {
+                YearSelector(years: model.years, selected: model.selectedYear) { year in Task { await model.select(year: year) } }
+                    .padding(.bottom, BWSpace.s)
+            }
+            if let grid = model.yearGrid {
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        gridBody(grid)
                     }
+                    .onAppear { proxy.scrollTo(grid.columns.count - 1, anchor: .trailing) }
+                    .onChange(of: grid.year) { proxy.scrollTo(grid.columns.count - 1, anchor: .trailing) }
                 }
             }
             GridLegend()

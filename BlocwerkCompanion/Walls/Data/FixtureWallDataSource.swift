@@ -30,6 +30,16 @@ struct FixtureWallDataSource: DocumentWallDataSource {
         return GalleryDocument(v: stored.v, wallId: wallId, images: sampleImages())
     }
 
+    /// The sample as the web's tiles: one current photo and earlier ones among the snapshots.
+    func galleryPage(_ wallId: UUID, skip: Int, take: Int) async throws -> [GalleryDocumentImage]? {
+        let tiles = sampleImages().enumerated().map { offset, image in
+            var tile = image
+            tile.source = offset == 1 ? .wallPhoto : offset >= 5 ? .resetPhoto : .uploaded
+            return tile
+        }
+        return Array(tiles.dropFirst(skip).prefix(take))
+    }
+
     private func sampleImages() -> [GalleryDocumentImage] {
         let names = ((try? FileManager.default.contentsOfDirectory(atPath: bundle.bundlePath)) ?? []).sorted()
         let shas = names.filter { $0.hasPrefix("bwfx-a-") && $0.hasSuffix("-640.jpg") }

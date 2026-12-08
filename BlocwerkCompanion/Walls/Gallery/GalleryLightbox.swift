@@ -61,7 +61,8 @@ struct GalleryLightbox: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Spacer()
-            if canDelete, current != nil {
+            // Only uploaded snapshots can be deleted, as on the web.
+            if canDelete, current?.kind == .uploaded {
                 Button("Delete photo", systemImage: "trash") { confirmsDelete = true }
                     .buttonStyle(BWIconButtonStyle(color: .white))
             }
@@ -77,7 +78,7 @@ struct GalleryLightbox: View {
     private var footer: some View {
         if let current {
             HStack(spacing: BWSpace.m) {
-                BWBadge(text: "Snapshot", kind: .success)
+                GallerySourceBadge(source: current.kind)
                 Text(GalleryFormat.dateTime(current.capturedAt)).bwFont(.small).foregroundStyle(.white)
                 Text(GalleryFormat.size(current.bytes)).bwFont(.small).foregroundStyle(.white.opacity(0.7))
                 Spacer()

@@ -117,7 +117,7 @@ struct ActivityViewModelTests {
     @Test func anotherYearRebuildsTheGrid() async {
         let model = model()
         await model.load()
-        model.select(year: 2024)
+        await model.select(year: 2024)
         #expect(model.yearGrid?.year == 2024)
     }
 }

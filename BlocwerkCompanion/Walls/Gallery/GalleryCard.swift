@@ -94,8 +94,9 @@ struct GalleryCard: View {
                     }
                 }
                 if model.hasMore {
-                    Button("Load more") { model.showMore() }
+                    Button("Load more") { Task { await model.showMore(wallId, from: source) } }
                         .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+                        .disabled(model.loadingMore)
                 }
             }
         }
