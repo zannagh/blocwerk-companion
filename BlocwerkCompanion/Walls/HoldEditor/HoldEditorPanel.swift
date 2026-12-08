@@ -21,7 +21,8 @@ struct HoldEditorPanel: View {
             if let hold = model.selected {
                 HoldInspector(hold: hold, model: model)
             } else {
-                Text(isAdding ? "Tap the photo where the new hold is." : "Tap a hold to change it.")
+                Text(isAdding ? "Tap the photo where the new hold is."
+                     : model.selectionGone ? HoldEditorText.selectionGone : "Tap a hold to change it.")
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             saveBar

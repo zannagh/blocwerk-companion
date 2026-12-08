@@ -14,7 +14,10 @@ struct HoldEditorPage: View {
     @State private var asksToSwitch: WallPanel?
     @State private var failure: String?
     @State private var asksToLeave = false
+    /// Where "Discard & leave" goes: back (nil), or what the top bar's Blocwerk asked for.
+    @State private var leaving: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.goToWalls) private var goToWalls
 
     var body: some View {
         BWPage {
@@ -32,22 +35,24 @@ struct HoldEditorPage: View {
             }
         }
         .bwTopBar()
+        // The top bar's Blocwerk (back to all walls) asks first too, as the swipe back does.
+        .environment(\.goToWalls, goToWalls.map { go in { leave(then: go) } })
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
-            EdgeBackSteps.set(unsaved ? { asksToLeave = true } : nil, for: EdgeBackSteps.walls)
+            EdgeBackSteps.set(unsaved ? { leave(then: nil) } : nil, for: EdgeBackSteps.walls)
         }
         .onDisappear { EdgeBackSteps.set(nil, for: EdgeBackSteps.walls) }
         .accessibilityAction(.escape) {
-            if model?.hasChanges == true {
-                asksToLeave = true
-            } else {
-                dismiss()
-            }
+            leave(then: nil)
         }
         .confirmationDialog(HoldEditorText.leaveQuestion, isPresented: $asksToLeave, titleVisibility: .visible) {
             Button("Discard & leave", role: .destructive) {
                 model?.discard()
-                dismiss()
+                if let leaving {
+                    leaving()
+                } else {
+                    dismiss()
+                }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -85,6 +90,18 @@ struct HoldEditorPage: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Leaves the editor (back, or `then`), asking first while the panel has unsaved changes.
+    private func leave(then: (() -> Void)?) {
+        if model?.hasChanges == true {
+            leaving = then
+            asksToLeave = true
+        } else if let then {
+            then()
+        } else {
+            dismiss()
         }
     }
 
