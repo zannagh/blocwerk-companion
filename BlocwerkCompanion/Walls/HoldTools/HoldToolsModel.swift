@@ -74,7 +74,16 @@ final class HoldToolsModel {
             return
         }
         let cut = HoldToolsText.thinned(stroke)
-        await run { self.step = .split(holdId, cut, try await self.client.previewSplit(self.wallId, holdId: holdId, stroke: cut)) }
+        await run {
+            let preview = try await self.client.previewSplit(self.wallId, holdId: holdId, stroke: cut)
+            if let refusal = preview.refusal {
+                // A cut that does not work: say why and let the cut be drawn again.
+                self.message = refusal
+                self.step = .drawing(holdId, [])
+            } else {
+                self.step = .split(holdId, cut, preview)
+            }
+        }
     }
 
     func split() async -> Bool {

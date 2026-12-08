@@ -69,4 +69,17 @@ struct HoldToolsTests {
         #expect(thinned.first == stroke.first)
         #expect(thinned.last == stroke.last)
     }
+
+    @Test func aRefusedCutGoesBackToDrawing() async throws {
+        let (session, base) = StubURLProtocol.session { _ in
+            (200, Data(#"{"refusal":"The cut misses the hold.","larger":null,"smaller":null,"boulders":[]}"#.utf8))
+        }
+        let tools = HoldToolsModel(wallId: wall, client: APIClient(baseURL: base, session: session))
+        tools.startSplit(first)
+        tools.draw(NormalizedPoint(x: 0.1, y: 0.1))
+        tools.draw(NormalizedPoint(x: 0.2, y: 0.2))
+        await tools.endStroke()
+        #expect(tools.step == .drawing(first, []))
+        #expect(tools.message == "The cut misses the hold.")
+    }
 }
