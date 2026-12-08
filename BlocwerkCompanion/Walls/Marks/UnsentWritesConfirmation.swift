@@ -1,41 +1,71 @@
 import SwiftUI
 
-/// Asks before a sign-out that would throw away writes this iPhone has not sent yet; signs out at once otherwise.
+/// Asks before a sign-out that would throw away writes this iPhone has not sent yet, or leave Health times on the
+/// instance that were switched off; signs out at once otherwise.
 struct UnsentWritesConfirmation: ViewModifier {
     @Binding var instance: URL?
     let signOut: (URL) -> Void
 
+    @Environment(AuthStore.self) private var auth
     @State private var unsent = 0
+    @State private var keepsHealth = false
     @State private var asks = false
+    @State private var isChecking = false
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: instance) {
-                guard let instance else {
-                    return
+            // A pending Health switch-off is sent first, which can take as long as the instance does not answer.
+            .disabled(isChecking)
+            .overlay {
+                if isChecking {
+                    ProgressView("Signing out…")
+                        .padding(BWSpace.xl)
+                        .background(.regularMaterial, in: .rect(cornerRadius: BWSpace.m))
                 }
-                unsent = MarkQueues.unsentCount(for: instance)
-                    + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
-                if unsent == 0 {
-                    finish(instance)
-                } else {
-                    asks = true
+            }
+            .onChange(of: instance) {
+                if let instance {
+                    Task { await check(instance) }
                 }
             }
             .confirmationDialog(title, isPresented: $asks, titleVisibility: .visible) {
-                Button("Sign out and delete them", role: .destructive) {
+                Button(unsent == 0 ? "Sign out anyway" : "Sign out and delete them", role: .destructive) {
                     if let instance {
                         finish(instance)
                     }
                 }
                 Button("Cancel", role: .cancel) { instance = nil }
             } message: {
-                Text("Ascents, marks and comments that were not sent yet, and all panel photos kept on this device, will be lost.")
+                Text(message)
             }
     }
 
+    private func check(_ instance: URL) async {
+        isChecking = true
+        keepsHealth = !(await auth.finishHealthSwitchOff(for: instance))
+        isChecking = false
+        unsent = MarkQueues.unsentCount(for: instance)
+            + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
+        if unsent == 0, !keepsHealth {
+            finish(instance)
+        } else {
+            asks = true
+        }
+    }
+
     private var title: String {
-        unsent == 1 ? "1 change has not been sent" : "\(unsent) changes have not been sent"
+        switch unsent {
+        case 0: "Health times not deleted yet"
+        case 1: "1 change has not been sent"
+        default: "\(unsent) changes have not been sent"
+        }
+    }
+
+    private var message: String {
+        let writes = "Ascents, marks and comments that were not sent yet, and all panel photos kept on this device, will be lost."
+        return [unsent > 0 ? writes : nil, keepsHealth ? HealthMessage.leftOnInstance : nil]
+            .compactMap { $0 }
+            .joined(separator: " ")
     }
 
     private func finish(_ instance: URL) {

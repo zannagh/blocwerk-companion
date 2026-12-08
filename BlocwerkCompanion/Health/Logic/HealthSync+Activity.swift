@@ -25,9 +25,11 @@ extension HealthSync {
             let behind = try await workouts(from: since).filter { $0.start < activity.end && $0.end > activity.start }
             try memory.update(service.partition) { $0.declined.formUnion(behind.map(\.id)) }
         }
+        try memory.update(service.partition) { $0.picked?[id] = nil }
         try await service.clearTime(id)
     }
 
+    /// A pick by hand stays: later runs follow these workouts and no others.
     func use(_ span: WorkoutSpan, for id: UUID, _ service: any HealthService) async throws -> HealthSendResult {
         guard let since = try await window(service),
               let activity = try await service.activities(since: since).first(where: { $0.id == id })
@@ -35,6 +37,16 @@ extension HealthSync {
             return .refused("")
         }
         try memory.update(service.partition) { $0.declined.subtract(span.workoutIds) }
-        return try await send(WorkoutMatcher.update(activity, span), span, to: service)
+        var result = try await send(WorkoutMatcher.update(activity, span), span, to: service)
+        if result == .refused("stale"),
+           let fresh = try await service.activities(since: since).first(where: { $0.id == id }) {
+            result = try await send(WorkoutMatcher.update(fresh, span), span, to: service)
+        }
+        if result == .saved {
+            try memory.update(service.partition) {
+                $0.picked = ($0.picked ?? [:]).merging([id: span.workoutIds]) { $1 }
+            }
+        }
+        return result
     }
 }
