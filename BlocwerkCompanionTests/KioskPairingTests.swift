@@ -23,4 +23,8 @@ struct KioskPairingTests {
             try await service.approveKioskPairing(wall, code: "999999")
         }
     }
+
+    @Test func theQuestionNamesTheWall() {
+        #expect(KioskPairingSection.question("The Attic") == "Pair a tablet for The Attic?")
+    }
 }

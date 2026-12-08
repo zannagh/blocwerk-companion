@@ -8,7 +8,7 @@ struct WallKioskCard: View {
 
     var body: some View {
         BWCard(title: "Kiosk tablet") {
-            KioskPairingSection(wallId: wallId)
+            KioskPairingSection(wallId: wallId, wallName: settings.name)
             WallToggleRow(
                 title: "Let this wall's tablet set boulders without signing in",
                 hint: "Boulders set that way are credited to a placeholder unless a setter is picked. Anyone with "

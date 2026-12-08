@@ -22,7 +22,6 @@ struct WallSettingsView: View {
                 BWLoadingText()
             }
         }
-        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .disabled(model.isBusy)
         .task { await model.loadSettings(service) }

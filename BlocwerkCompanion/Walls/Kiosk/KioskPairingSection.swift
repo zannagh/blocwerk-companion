@@ -4,12 +4,15 @@ import SwiftUI
 /// wall. The instance mints the tablet's key; nobody here sees it.
 struct KioskPairingSection: View {
     let wallId: UUID
+    /// Named in the question before a code is approved: the tablet joins this wall.
+    let wallName: String
 
     @Environment(\.wallAdmin) private var service
     @State private var code = ""
     @State private var message: String?
     @State private var succeeded = false
     @State private var isBusy = false
+    @State private var confirms = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
@@ -26,9 +29,15 @@ struct KioskPairingSection: View {
                     .textContentType(.oneTimeCode)
                     .onChange(of: code) { _, typed in code = String(typed.prefix(7)) }
             }
-            Button(isBusy ? "Working..." : "Approve tablet") { Task { await approve() } }
+            Button(isBusy ? "Working..." : "Approve tablet") { confirms = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 .disabled(isBusy || code.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        .confirmationDialog(Self.question(wallName), isPresented: $confirms, titleVisibility: .visible) {
+            Button("Approve tablet") { Task { await approve() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The tablet with code \(code.trimmingCharacters(in: .whitespaces)) becomes this wall's kiosk.")
         }
     }
 
@@ -49,6 +58,10 @@ struct KioskPairingSection: View {
             message = (error as? WallAdminError)?.errorDescription ?? "Could not reach the instance. Check your connection and try again."
         }
         UIAccessibility.post(notification: .announcement, argument: message)
+    }
+
+    static func question(_ wallName: String) -> String {
+        "Pair a tablet for \(wallName)?"
     }
 
     static let blurb = "Register a wall-mounted tablet without typing a key into it. On the tablet, open the sign-in page "
