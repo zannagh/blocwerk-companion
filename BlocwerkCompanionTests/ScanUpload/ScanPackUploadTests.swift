@@ -132,4 +132,44 @@ struct ScanPackUploadTests {
         let left = (try? FileManager.default.subpathsOfDirectory(atPath: rig.root.path(percentEncoded: false))) ?? []
         #expect(left.allSatisfy { !$0.hasSuffix(".pack") })
     }
+
+    @Test func aPackAnswerThatCannotBeReadAsksTheScansStateInsteadOfSendingEveryFileAgain() async throws {
+        let rig = try Rig()
+        rig.sender.scriptAll(prefix: "pack@", .unreadablePackAnswer)
+
+        let state = try await rig.uploader.run(rig.package)
+
+        #expect(state.isReceived)
+        #expect(rig.sender.packs.count == 1)
+        #expect(Set(rig.singlePuts).isDisjoint(with: rig.smallNames))
+    }
+
+    @Test func aPackIsWrittenUnderOneNameSoARelaunchFindsIt() throws {
+        let package = try ScanUploadPackage.read(ScanUploadKit.package())
+        let files = package.files.values.filter { !$0.isLarge }.sorted { $0.name < $1.name }
+        let root = FileManager.default.temporaryDirectory.appending(path: "packs-\(UUID().uuidString)")
+
+        let first = try ScanPackFiles.write(files, scanId: package.scanId, root: root)
+        let again = try ScanPackFiles.write(files, scanId: package.scanId, root: root)
+
+        #expect(first.url == again.url)
+        #expect(first.url.lastPathComponent == ScanPackFiles.fileName(id: ScanPackFiles.id(files)))
+        let folder = ScanChunkFiles.folder(scanId: package.scanId, root: root)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)) == [first.url.lastPathComponent])
+    }
+
+    @Test func aLaunchKeepsThePackARunningTaskSendsAndRemovesAnOrphanedOne() throws {
+        let scanId = UUID()
+        let root = FileManager.default.temporaryDirectory.appending(path: "packs-\(UUID().uuidString)")
+        let folder = ScanChunkFiles.folder(scanId: scanId, root: root)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in ["pack-aaaa.pack", "pack-bbbb.pack", "pack-1234.part"] {
+            try Data([1]).write(to: folder.appending(path: name))
+        }
+        let running = [ScanTaskKey(origin: "https://x.test", wallId: UUID(), scanId: scanId, name: "pack@aaaa")]
+
+        ScanChunkSweep.sweep(root: root, uploading: [scanId], running: running)
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)) == ["pack-aaaa.pack"])
+    }
 }

@@ -11,6 +11,8 @@ final class FakeScanFileSender: ScanFileSending {
         case error(URLError)
         /// 422 for a wrong whole-file hash: the instance drops the file.
         case wrongWholeHash
+        /// A pack taken whole, answered with a body this app cannot read.
+        case unreadablePackAnswer
         /// 409 for a chunk while the instance holds `holding` bytes of the file (another task sent them).
         case conflict(holding: Int64)
     }
@@ -81,6 +83,11 @@ final class FakeScanFileSender: ScanFileSending {
         case .wrongWholeHash:
             server.drop(String(file.name.split(separator: "@")[0]))
             return ScanFileAnswer(status: 422, body: Data(#"{"message":"wrong hash"}"#.utf8), retryAfter: nil)
+        case .unreadablePackAnswer:
+            let names = try Self.packNames(file.url)
+            names.forEach(server.store)
+            state.withLock { $0.packs.append(names) }
+            return ScanFileAnswer(status: 200, body: Data("<html>OK</html>".utf8), retryAfter: nil)
         case .conflict(let holding):
             server.hold(String(file.name.split(separator: "@")[0]), bytes: holding)
             return ScanFileAnswer(status: 409, body: Data(#"{"message":"other bytes"}"#.utf8), retryAfter: nil)

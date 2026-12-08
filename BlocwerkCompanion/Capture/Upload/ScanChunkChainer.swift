@@ -34,7 +34,7 @@ enum ScanChunkChainer {
 
     /// The file and start of a chunk task's name (`file@start`); nil for a whole file or a pack.
     static func split(_ name: String) -> (file: String, start: Int64)? {
-        guard let at = name.lastIndex(of: "@"), let start = Int64(name[name.index(after: at)...]) else {
+        guard !name.hasPrefix("pack@"), let at = name.lastIndex(of: "@"), let start = Int64(name[name.index(after: at)...]) else {
             return nil
         }
         let file = String(name[..<at])

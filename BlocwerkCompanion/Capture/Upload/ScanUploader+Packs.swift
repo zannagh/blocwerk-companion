@@ -39,7 +39,8 @@ extension ScanUploader {
         }
     }
 
-    /// One pack request, tried again like any call; answers the files the instance holds.
+    /// One pack request, tried again like any call; answers the files the instance holds. An answer this app cannot
+    /// read is not taken as "none arrived": the scan's state says which of the pack's files the instance holds.
     private func sendPackOnce(
         _ files: [ScanUploadFile], scanId: UUID, tracker: ScanProgressTracker, shownAs: String
     ) async throws -> Set<String> {
@@ -51,6 +52,11 @@ extension ScanUploader {
             let request = try await api.packRequest(scanId: scanId)
             return try await sendOnce(request, body: body, sender: large, tracker: tracker, shownAs: shownAs, from: 0)
         }
-        return Set(ScanPackAnswer.read(answer.body)?.received ?? [])
+        if let read = ScanPackAnswer.read(answer.body) {
+            return Set(read.received)
+        }
+        let state = try await attempt(tracker, shownAs) { try await api.state(scanId: scanId) }
+        let missing = Set(state.missing)
+        return Set(files.map(\.name).filter { !missing.contains($0) })
     }
 }
