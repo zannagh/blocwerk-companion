@@ -59,9 +59,19 @@ final class VisitModel {
     }
 
     static func message(for error: any Error) -> String {
-        if case APIError.rejected(let message) = error {
+        switch error {
+        case APIError.rejected(let message):
             return message
+        // The key stored for the link's instance no longer works: nothing is signed out, the link is not used as a guest.
+        case APIError.status(401):
+            return "This device's sign-in for this instance no longer works. Sign in there again, then open the link."
+        case is URLError:
+            return "Could not reach the instance. Check your connection and try again."
+        case APIError.status(let status):
+            return "The instance could not answer (\(status)). Try again in a moment."
+        // The key could not be read (Face ID not available yet, a locked device): not taken as "no key".
+        default:
+            return "This device's key for this instance could not be read yet. Try again once the device is unlocked."
         }
-        return "Could not reach the instance. Check your connection and try again."
     }
 }
