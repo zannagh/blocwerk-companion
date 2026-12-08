@@ -47,13 +47,11 @@ final class BoulderGestureUITests: XCTestCase {
         let attempt = app.buttons["Attempt"]
         XCTAssertTrue(attempt.waitForExistence(timeout: 20))
 
-        // Starts on Attempt and moves sideways, as a swipe over the bar does; once within the button, once across.
-        UITestSwipes.sideways(from: attempt, by: 40)
-        UITestSwipes.sideways(from: attempt, by: 220)
-        UITestSwipes.sideways(from: app.buttons["Flash"], by: -220)
-
-        for title in ["Attempt logged", "Send logged", "Flash logged"] {
-            XCTAssertFalse(app.staticTexts[title].waitForExistence(timeout: 2), "\(title) after a swipe")
+        // Starts on a button and moves sideways, as a swipe over the bar does: within the button, and across the bar.
+        // The "logged" toast lasts two seconds, so each swipe is checked at once.
+        for (button, dx) in [("Attempt", 40.0), ("Attempt", 220.0), ("Flash", -40.0), ("Flash", -220.0)] {
+            UITestSwipes.sideways(from: app.buttons[button], by: dx)
+            XCTAssertFalse(loggedToast(in: app).waitForExistence(timeout: 1), "a swipe of \(dx) pt from \(button) logged it")
         }
         attach(app, "after sideways swipes")
     }
@@ -67,6 +65,11 @@ final class BoulderGestureUITests: XCTestCase {
         ]
         app.launch()
         return app
+    }
+
+    /// The toast a log shows: "Attempt logged", "Send logged" or "Flash logged".
+    private func loggedToast(in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " logged")).firstMatch
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {
