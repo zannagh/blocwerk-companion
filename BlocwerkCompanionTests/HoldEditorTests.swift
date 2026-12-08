@@ -55,14 +55,22 @@ struct HoldEditorTests {
 
     @Test func aStoppedSaveKeepsWhatWasSavedAndResendsTheRest() async throws {
         let sent = Mutex<[PanelHoldBatch]>([])
-        let model = model { batch in
-            sent.withLock { $0.append(batch) }
-            guard let added = batch.added.first, sent.withLock({ $0.count }) == 1 else {
-                return .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: []))
-            }
-            let progress = PanelHoldProgress(savedIds: [WallPaths.id(added.clientId): UUID(uuidString: "7A000000-0000-4000-8000-0000000000F1")!])
-            return .stopped(PanelHoldStopped(message: "Hold not found", saved: progress))
-        }
+        let saved = UUID(uuidString: "7A000000-0000-4000-8000-0000000000F1")!
+        // The instance keeps the added hold once it is saved, as a read after the stop shows.
+        let stored = Mutex([hold(first, x: 0.2), hold(second, x: 0.6)])
+        let model = HoldEditorModel(panelId: panel, source: PanelHoldSource(
+            load: { _ in stored.withLock { $0 } },
+            save: { _, batch in
+                sent.withLock { $0.append(batch) }
+                guard let added = batch.added.first, sent.withLock({ $0.count }) == 1 else {
+                    return .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: []))
+                }
+                let kept = PanelHold(id: saved, x: added.x, y: added.y, radius: added.radius, shapePoints: nil, color: nil,
+                                     hasProposedColor: false, category: added.category, material: nil, handType: nil,
+                                     isOnKickboard: false, needsReview: false, isVirtual: false)
+                stored.withLock { $0.append(kept) }
+                return .stopped(PanelHoldStopped(message: "Hold not found", saved: PanelHoldProgress(savedIds: [WallPaths.id(added.clientId): saved])))
+            }))
         await model.load()
         model.add(x: 0.4, y: 0.4)
         model.change(first) { $0.x = 0.25 }
@@ -71,7 +79,7 @@ struct HoldEditorTests {
         let retry = model.batch
         #expect(retry.added.isEmpty)
         #expect(retry.updated.map(\.id) == [first])
-        #expect(model.holds.contains { $0.id == UUID(uuidString: "7A000000-0000-4000-8000-0000000000F1")! && !$0.isNew })
+        #expect(model.holds.contains { $0.id == saved && !$0.isNew })
         await model.save()
         #expect(sent.withLock { $0.count } == 2)
         #expect(!model.hasChanges)
