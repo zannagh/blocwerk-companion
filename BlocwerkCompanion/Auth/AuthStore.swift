@@ -25,6 +25,9 @@ final class AuthStore {
     @ObservationIgnored let session: URLSession
     /// Forgotten whenever a key is, so the next person to sign in starts with Apple Health off.
     @ObservationIgnored var healthMemory = HealthMemory()
+    @ObservationIgnored var healthSync = HealthSync.shared
+    /// Instances that did not take a Health switch-off just now.
+    @ObservationIgnored var healthSendFailed: Set<URL> = []
     @ObservationIgnored var key: String?
     /// Debug screenshots: a fixed state, no Keychain, no network.
     @ObservationIgnored private var isStub = false

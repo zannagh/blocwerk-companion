@@ -5,7 +5,9 @@ struct HealthSettingsCard: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(\.healthSync) private var sync
+    @Environment(\.healthSaver) private var saver
     @State private var status = HealthStatus.unavailable
+    @State private var timed: String?
     @State private var isWorking = false
     @State private var confirmsOff = false
     @State private var error: String?
@@ -20,6 +22,9 @@ struct HealthSettingsCard: View {
             }
         }
         .task(id: service?.partition) { await refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: .healthTimesChanged)) { _ in
+            Task { await refresh() }
+        }
         .confirmationDialog("Switch off Apple Health?", isPresented: $confirmsOff, titleVisibility: .visible) {
             Button("Switch off and delete", role: .destructive) { Task { await switchOff() } }
         } message: {
@@ -43,7 +48,17 @@ struct HealthSettingsCard: View {
             Text("A climbing workout from your Apple Watch sets the length of the matching activity; you can undo it there. For this, Blocwerk reads climbing workouts and their effort on this device and sends your instance only their start, end and effort.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
+            if let note = HealthMessage.note(status) {
+                Text(note).bwFont(.small).foregroundStyle(.bwTextHeading)
+                // Deletes without switching on first, which would send workouts again.
+                Button("Delete from instance now") { confirmsOff = true }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .disabled(isWorking)
+            }
             if status == .on {
+                if let timed {
+                    Text(timed).bwFont(.small).foregroundStyle(.bwTextHeading)
+                }
                 Text("End your session in Blocwerk and open the app after your Watch has synced. No workouts found? Check Health > Sharing > Apps > Blocwerk.")
                     .bwFont(.caption)
                     .foregroundStyle(.bwTextSecondary)
@@ -65,7 +80,14 @@ struct HealthSettingsCard: View {
             status = .unavailable
             return
         }
-        status = (try? await sync.status(service)) ?? .unavailable
+        if let found = try? await sync.status(service) {
+            status = found
+        } else {
+            // Unreachable: still show the card while saving is on, so it can be switched off.
+            status = saver.isOn(service) ? .off : .unavailable
+        }
+        let count = status == .on ? try? await sync.timedActivities(service) : nil
+        timed = count.map { HealthMessage.timed($0.count, since: $0.since) }
     }
 
     private func switchOn() async {

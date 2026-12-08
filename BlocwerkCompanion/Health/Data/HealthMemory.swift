@@ -27,7 +27,20 @@ struct HealthMemory: Sendable {
         let prefix = Self.prefix(instance: instance)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.lastPathComponent.hasPrefix(prefix) {
+            // A switch-off the instance has not heard of outlives the key: it is sent when this account is back.
+            if read(file.deletingPathExtension().lastPathComponent).pendingOff == true {
+                continue
+            }
             try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// Whether any account of `instance` has a switch-off it has not heard of.
+    func hasPendingOff(instance: URL) -> Bool {
+        let prefix = Self.prefix(instance: instance)
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return files.contains {
+            $0.lastPathComponent.hasPrefix(prefix) && read($0.deletingPathExtension().lastPathComponent).pendingOff == true
         }
     }
 
