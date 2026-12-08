@@ -38,7 +38,7 @@ struct RecordingPanel: View {
                     .buttonStyle(.bwPrimary)
                     .disabled(!driver.canRecord)
             }
-            FinishButton(canFinish: driver.coverage.summary.canFinish) {
+            FinishButton(isProminent: driver.coverage.summary.canFinish || driver.coverage.stage.isComplete) {
                 if driver.coverage.summary.canFinish {
                     driver.perform(.finish)
                 } else {

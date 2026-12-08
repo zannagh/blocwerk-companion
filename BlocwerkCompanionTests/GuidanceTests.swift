@@ -9,13 +9,21 @@ struct MotionGuardTests {
             guardian.update(blur: blur, at: time)
         }
 
-        #expect(!step(3, 0))
-        #expect(!step(3, 0.4))
-        #expect(step(3, 0.6))
+        #expect(!step(4, 0))
+        #expect(!step(4, 0.4))
+        #expect(step(4, 0.6))
         // Between release and limit: stays.
-        #expect(step(1.8, 0.8))
+        #expect(step(2.7, 0.8))
         #expect(step(1.0, 1.0))
         #expect(!step(1.0, 1.3))
+    }
+
+    @Test func blurThatStillMeasuresSharpDoesNotShow() {
+        var guardian = MotionGuard()
+        let first = guardian.update(blur: 2.8, at: 0)
+        let later = guardian.update(blur: 2.8, at: 2)
+        #expect(!first && !later)
+        #expect(CoverageRules.steadyBlurPixels == 3)
     }
 
     @Test func aShortJerkDoesNotShow() {
