@@ -94,6 +94,9 @@ struct ScanUploadProgressPanel: View {
     private var actions: some View {
         switch record.status {
         case .uploading:
+            // Video and the mesh go on chunk by chunk while the app is in the background; the small files and the
+            // finish need it open.
+            BWNotice(text: "Video and the mesh keep uploading in the background. Keep the app open to send the rest and finish.", kind: .info)
             Button("Pause") { center.pause(record.scanId) }
                 .buttonStyle(.bwSecondary)
         case .stopped:

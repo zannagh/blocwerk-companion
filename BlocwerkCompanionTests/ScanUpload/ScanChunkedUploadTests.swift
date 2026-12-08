@@ -11,6 +11,7 @@ struct ScanChunkedUploadTests {
         let server: FakeScanServer
         let sender: FakeScanFileSender
         let chunks = FileManager.default.temporaryDirectory.appending(path: "chunks-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let sleeps = Recorder<Duration>()
         var uploader: ScanUploader
 
         init() throws {
@@ -22,7 +23,8 @@ struct ScanChunkedUploadTests {
                 large: sender, small: sender)
             uploader.chunkBytes = 1_500
             uploader.chunkRoot = chunks
-            uploader.sleep = { _ in }
+            let sleeps = sleeps
+            uploader.sleep = { _ = sleeps.add($0) }
         }
 
         /// The ranges sent for one file, in order.
@@ -57,14 +59,47 @@ struct ScanChunkedUploadTests {
         #expect(rig.ranges(video) == ["bytes 1500-2999/4000", "bytes 3000-3999/4000"])
     }
 
-    @Test func aChunkRefusedBecauseTheInstanceHoldsOtherBytesAsksAgain() async throws {
+    @Test func aChunkRefusedBecauseTheInstanceHoldsOtherBytesGoesOnFromThem() async throws {
         let rig = try Rig()
-        rig.sender.script("\(video)@1500", .status(409, #"{"message":"other bytes"}"#))
+        rig.sender.script("\(video)@1500", .conflict(holding: 3_000))
 
         let state = try await rig.uploader.run(rig.package)
 
         #expect(state.isReceived)
-        #expect(rig.ranges(video) == ["bytes 0-1499/4000", "bytes 1500-2999/4000", "bytes 1500-2999/4000", "bytes 3000-3999/4000"])
+        #expect(rig.ranges(video) == ["bytes 0-1499/4000", "bytes 1500-2999/4000", "bytes 3000-3999/4000"])
+        #expect(rig.sleeps.all.isEmpty)
+    }
+
+    @Test func aServerShortOfSpaceIsWaitedOutLongerEachTimeAndTheUploadGoesOn() async throws {
+        let rig = try Rig()
+        let full = #"{"message":"The server does not have enough free space for this scan right now. Try again later."}"#
+        rig.sender.script("\(video)@1500", .status(409, full), .status(409, full), .status(409, full), .status(409, full))
+
+        let state = try await rig.uploader.run(rig.package)
+
+        #expect(state.isReceived)
+        #expect(rig.ranges(video) == ["bytes 0-1499/4000"] + Array(repeating: "bytes 1500-2999/4000", count: 5) + ["bytes 3000-3999/4000"])
+        #expect(rig.sleeps.all == [.seconds(30), .seconds(120), .seconds(300), .seconds(300)])
+    }
+
+    @Test func aServerShortOfSpaceIsAskedAgainWhenItsRetryAfterSays() async throws {
+        let rig = try Rig()
+        rig.sender.script("\(video)@1500", .status(409, #"{"message":"full"}"#, retryAfter: 45))
+
+        let state = try await rig.uploader.run(rig.package)
+
+        #expect(state.isReceived)
+        #expect(rig.sleeps.all == [.seconds(45)])
+    }
+
+    @Test func aScanWhoseFilesTheServerRemovedStopsAndAsksForANewScan() async throws {
+        let rig = try Rig()
+        rig.sender.script("\(video)@1500", .status(410, #"{"message":"gone"}"#))
+
+        await #expect(throws: ScanUploadError.refused(status: 410, message: ScanUploadError.goneMessage, problems: [])) {
+            _ = try await rig.uploader.run(rig.package)
+        }
+        #expect(ScanUploadError.answer(status: 410, body: Data(), retryAfter: nil).message.contains("Start a new scan"))
     }
 
     @Test func aWholeFileRefusedForItsHashStartsOnceMoreFromItsFirstByteThenStops() async throws {
@@ -84,14 +119,25 @@ struct ScanChunkedUploadTests {
         }
     }
 
-    @Test func aBadMiddleChunkDoesNotUseUpTheRestart() async throws {
+    @Test func aBadMiddleChunkIsCutOutAgainAndSentOnceMore() async throws {
         let rig = try Rig()
         rig.sender.script("\(video)@1500", .status(422, #"{"message":"the chunk's SHA-256 is not the one sent"}"#))
+
+        let state = try await rig.uploader.run(rig.package)
+
+        #expect(state.isReceived)
+        #expect(rig.ranges(video) == ["bytes 0-1499/4000", "bytes 1500-2999/4000", "bytes 1500-2999/4000", "bytes 3000-3999/4000"])
+    }
+
+    @Test func aMiddleChunkBadTwiceStopsWithoutUsingUpTheRestart() async throws {
+        let rig = try Rig()
+        let bad = #"{"message":"the chunk's SHA-256 is not the one sent"}"#
+        rig.sender.script("\(video)@1500", .status(422, bad), .status(422, bad))
 
         await #expect(throws: ScanUploadError.self) {
             _ = try await rig.uploader.run(rig.package)
         }
-        #expect(rig.ranges(video) == ["bytes 0-1499/4000", "bytes 1500-2999/4000"])
+        #expect(rig.ranges(video) == ["bytes 0-1499/4000", "bytes 1500-2999/4000", "bytes 1500-2999/4000"])
     }
 
     @Test func aResumeOffAChunkBoundaryGoesOnFromThatByte() async throws {
@@ -137,7 +183,7 @@ struct ScanChunkedUploadTests {
         _ = try await rig.uploader.run(rig.package)
 
         let left = try FileManager.default.subpathsOfDirectory(atPath: rig.chunks.path(percentEncoded: false))
-        #expect(left.allSatisfy { !$0.hasSuffix(".chunk") })
+        #expect(left.allSatisfy { !$0.hasSuffix(".chunk") && !$0.hasSuffix(".chain") })
     }
 
     @Test func aChunkFileHoldsExactlyItsBytes() throws {

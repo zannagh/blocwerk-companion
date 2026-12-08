@@ -13,6 +13,7 @@ final class FakeScanTasks: ScanTaskRunning {
         var holdLookup = false
         var held: [CheckedContinuation<Void, Never>] = []
         var finished: (@Sendable (ScanTaskKey, Int, Result<ScanFileAnswer, any Error>) -> Void)?
+        var progress: (@Sendable (ScanTaskKey, Int64) -> Void)?
     }
 
     private let state = Mutex(State())
@@ -40,12 +41,19 @@ final class FakeScanTasks: ScanTaskRunning {
 
     var lookupsWaiting: Int { state.withLock { $0.held.count } }
 
-    /// Ends the file's task: the given one, else the one running for the file.
+    /// Ends the file's task (it runs no more): the given one, else the one running for the file.
     func end(_ key: ScanTaskKey, taskId: Int? = nil, _ result: Result<ScanFileAnswer, any Error>) {
         let (finished, id) = state.withLock { s in
-            (s.finished, taskId ?? s.running.first { $0.key == key }?.id ?? -1)
+            let id = taskId ?? s.running.first { $0.key == key }?.id ?? -1
+            s.running.removeAll { $0.id == id }
+            return (s.finished, id)
         }
         finished?(key, id, result)
+    }
+
+    /// A task the session started by itself (the next chunk of a file).
+    func add(_ task: ScanRunningTask) {
+        state.withLock { $0.running.append(task) }
     }
 
     var runningKeys: [ScanTaskKey] { state.withLock { $0.running.map(\.key) } }
@@ -60,7 +68,15 @@ final class FakeScanTasks: ScanTaskRunning {
         progress: @escaping @Sendable (ScanTaskKey, Int64) -> Void,
         finished: @escaping @Sendable (ScanTaskKey, Int, Result<ScanFileAnswer, any Error>) -> Void
     ) {
-        state.withLock { $0.finished = finished }
+        state.withLock {
+            $0.finished = finished
+            $0.progress = progress
+        }
+    }
+
+    /// The file's task has sent `bytes` of its body.
+    func report(_ key: ScanTaskKey, sent bytes: Int64) {
+        state.withLock { $0.progress }?(key, bytes)
     }
 
     func running() async -> [ScanRunningTask] {

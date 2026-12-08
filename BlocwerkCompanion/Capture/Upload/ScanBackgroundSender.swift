@@ -39,23 +39,33 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
     }
 
     /// Takes over every running task of the file (a chunk `file@<start>`, or the whole file from an older version of the
-    /// app) and waits for their ends. Their answers do not matter: the instance's byte count, asked next, does.
-    func finishRunning(scanId: UUID, file: String) async throws {
-        let running = await tasks.running().filter { task in
-            task.key.scanId == scanId && (task.key.name == file || task.key.name.hasPrefix("\(file)@"))
-        }
-        for task in running {
-            try await adopt(task)
+    /// app) and waits for their ends, and for the chunks the session started by itself after them. Their answers do not
+    /// matter: the instance's byte count, asked next, does. A task already waited for is not waited for again.
+    @discardableResult
+    func finishRunning(scanId: UUID, file: String, progress: @escaping @Sendable (Int64) -> Void) async throws -> Bool {
+        var waited: Set<Int> = []
+        while true {
+            let running = await tasks.running().filter { task in
+                task.key.scanId == scanId && (task.key.name == file || task.key.name.hasPrefix("\(file)@")) && !waited.contains(task.id)
+            }
+            guard !running.isEmpty else {
+                return !waited.isEmpty
+            }
+            for task in running {
+                waited.insert(task.id)
+                let start = ScanChunkChainer.split(task.key.name)?.start ?? 0
+                try await adopt(task) { progress(start + $0) }
+            }
         }
     }
 
-    private func adopt(_ task: ScanRunningTask) async throws {
+    private func adopt(_ task: ScanRunningTask, progress: @escaping @Sendable (Int64) -> Void) async throws {
         let token = UUID()
         let key = task.key
         _ = try? await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (waiter: ScanTaskBook.Waiter) in
                 book.withLock { book in
-                    book.wait(key, token: token, waiter) { _ in }
+                    book.wait(key, token: token, waiter, progress: progress)
                     book.own(task.id, token: token)
                 }
                 // It may have ended between the lookup and here: then nobody would report its end.
@@ -111,6 +121,13 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
     /// Stops the background tasks of one scan, also those left from before a relaunch that no run took over.
     func stop(scanId: UUID) async {
         await tasks.cancelAll { $0.scanId == scanId }
+    }
+
+    /// At launch, before any run: removes the chunk files and chains an app kill left behind, except those a task the
+    /// system still sends uses, and the folders of scans that are not uploading any more.
+    func sweep(uploading: Set<UUID>, root: URL = ScanChunkFiles.root) async {
+        let running = await tasks.running().map(\.key)
+        ScanChunkSweep.sweep(root: root, uploading: uploading, running: running)
     }
 
     private func cancel(_ key: ScanTaskKey, token: UUID) {

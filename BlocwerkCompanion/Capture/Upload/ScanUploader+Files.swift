@@ -46,10 +46,10 @@ extension ScanUploader {
     }
 
     /// One request with `body`; answers the instance's answer, or throws why it failed (a 401 signs out once). Progress
-    /// shows under `shownAs`, counted from `from`.
+    /// shows under `shownAs`, counted from `from`. A refusal's `Retry-After` goes to `note`.
     func sendOnce(
         _ request: URLRequest, body: ScanUploadFile, sender: any ScanFileSending, tracker: ScanProgressTracker, shownAs name: String,
-        from offset: Int64
+        from offset: Int64, note: ScanAnswerNote? = nil
     ) async throws -> ScanFileAnswer {
         let answer: ScanFileAnswer
         do {
@@ -62,6 +62,7 @@ extension ScanUploader {
             throw ScanUploadError.transport(error)
         }
         if let error = answer.error {
+            note?.retryAfter = answer.retryAfter
             fallBack(tracker, name, to: offset)
             if error == .signedOut, tracker.claimSignOut() {
                 await api.client.onUnauthorized()

@@ -188,12 +188,12 @@ struct ScanBackgroundSenderTests {
         let sender = ScanBackgroundSender(tasks: tasks)
         let scanId = scanId
         let name = file.name
-        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) }
+        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) { _ in } }
 
         try await Task.sleep(for: .milliseconds(100))
         tasks.end(chunk, taskId: 7, .success(ok))
 
-        try await waiting.value
+        _ = try await waiting.value
         #expect(tasks.cancelled.isEmpty)
     }
 
@@ -206,7 +206,7 @@ struct ScanBackgroundSenderTests {
         let sender = ScanBackgroundSender(tasks: tasks)
         let scanId = scanId
         let name = file.name
-        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) }
+        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) { _ in } }
         #expect(await eventually { tasks.lookupsWaiting == 1 })
 
         // The lookup finds the task; it ends before the waiter's check looks again.
@@ -215,7 +215,7 @@ struct ScanBackgroundSenderTests {
         tasks.setRunning([])
         tasks.releaseLookups()
 
-        try await waiting.value
+        _ = try await waiting.value
     }
 
     @Test func pausingWhileWaitingForAChunkTaskStopsIt() async throws {
@@ -226,7 +226,7 @@ struct ScanBackgroundSenderTests {
         let sender = ScanBackgroundSender(tasks: tasks)
         let scanId = scanId
         let name = file.name
-        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) }
+        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) { _ in } }
         try await Task.sleep(for: .milliseconds(100))
 
         waiting.cancel()

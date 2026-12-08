@@ -16,6 +16,7 @@ struct ScanUploadCenterTests {
         let store = MemoryScanUploadStore()
         let stopped = Recorder<String?>()
         let stoppedScans = Recorder<UUID>()
+        let swept = Recorder<Set<UUID>>()
         let client: APIClient
 
         init(network: ScanNetwork = .wifi, pause: Duration = .zero) throws {
@@ -32,13 +33,15 @@ struct ScanUploadCenterTests {
             let sender = sender
             let stopped = stopped
             let stoppedScans = stoppedScans
+            let swept = swept
             let center = ScanUploadCenter(
                 store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
                 stopBackground: { origin in
                     _ = stopped.add(origin)
                     await stopping?.wait()
                 },
-                stopScan: { _ = stoppedScans.add($0) }
+                stopScan: { _ = stoppedScans.add($0) },
+                sweepFiles: { _ = swept.add($0) }
             ) { api, _ in
                 var uploader = ScanUploader(api: api, large: sender, small: sender)
                 uploader.sleep = { _ in }
@@ -271,6 +274,9 @@ struct ScanUploadCenterTests {
         await center.start(client: rig.client)
         #expect(rig.stopped.all == [nil])
         #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        // Each launch first clears the chunk files an app kill left, keeping the uploading scans' folders.
+        #expect(rig.swept.all.first == [])
+        #expect(rig.swept.all.last?.contains(rig.package.scanId) == true)
     }
 
     @Test func aReceivedUploadStaysWhileItsScanIsOnTheDeviceAndGoesWithIt() async throws {

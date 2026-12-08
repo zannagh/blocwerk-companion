@@ -9,7 +9,7 @@ enum ScanUploadError: Error, Equatable, Sendable {
     case busy(status: Int, retryAfter: Int?)
     /// 401: the key no longer works. Sign in again, then the upload goes on from the same file.
     case signedOut
-    /// 403, 404, 409, 413, 422 and other refusals, with the instance's sentence.
+    /// 403, 404, 409, 410, 413, 422 and other refusals, with the instance's sentence.
     case refused(status: Int, message: String, problems: [String])
     /// The package on this iPhone cannot be sent as it is (no readable manifest, a file missing).
     case package(String)
@@ -54,6 +54,8 @@ enum ScanUploadError: Error, Equatable, Sendable {
             return .signedOut
         case 408, 429, 500...599:
             return .busy(status: status, retryAfter: retryAfter)
+        case 410:
+            return .refused(status: 410, message: goneMessage, problems: [])
         default:
             let refusal = ScanRefusal.read(body)
             let message = refusal?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -62,6 +64,9 @@ enum ScanUploadError: Error, Equatable, Sendable {
                 problems: refusal?.problems ?? [])
         }
     }
+
+    /// 410: the instance removed this scan's uploaded files (after its retention time), so it cannot take them again.
+    static let goneMessage = "The server has removed this scan's files. Start a new scan of the wall to upload it again."
 
     /// The error for a request that got no answer: a network error is `offline`; any other error (a key that cannot
     /// be read, say) passes through as it is, so it is neither shown as "no connection" nor tried again.
