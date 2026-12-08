@@ -1,3 +1,5 @@
+import simd
+
 /// Which surfels are the wall and which part of it each belongs to. Built from the mesh's
 /// planar regions (`WallModelBuilder`); the percentage, the strip, the hints and the overlay
 /// use only these surfels.
@@ -16,6 +18,14 @@ struct WallModel: Equatable, Sendable {
 
     func segment(of key: SurfelKey) -> WallSegment? {
         segmentOf[key].map { segments[$0] }
+    }
+
+    /// Degrees the largest wall or overhang surface leans from vertical, measured against
+    /// gravity: positive overhangs, negative is a slab. Nil before any such surface is found.
+    var mainAngle: Int? {
+        segments.filter { ($0.kind == .wall || $0.kind == .overhang) && $0.area > 0 }
+            .max { $0.area < $1.area }
+            .map { Int((asin(-$0.normal.y.clampedToUnit) * 180 / .pi).rounded()) }
     }
 
     /// Square metres per kind of surface.

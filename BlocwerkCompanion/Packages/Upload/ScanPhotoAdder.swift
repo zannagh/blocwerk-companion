@@ -19,11 +19,12 @@ enum ScanPhotoAdder {
         case afterManifest
     }
 
-    /// Whether `set(photos, in:)` changes anything: photos to add, or photos the manifest still lists.
-    static func needsSet(_ photos: [ScanPhotoSource], in folder: URL) -> Bool {
-        let manifest = try? read(folder)
-        return !photos.isEmpty || manifest?.files.contains { $0.name.hasPrefix("photos/") } == true
-            || manifest?.panelPhotos != nil
+    /// The photos the scan holds from an earlier start: listed in its manifest and still there.
+    static func listedCount(in folder: URL) -> Int {
+        let files = (try? read(folder))?.files ?? []
+        return files.count {
+            $0.name.hasPrefix("photos/") && FileManager.default.fileExists(atPath: folder.appending(path: $0.name).path(percentEncoded: false))
+        }
     }
 
     /// Answers how many photos the scan holds now.

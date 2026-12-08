@@ -152,14 +152,13 @@ struct ScanPhotoAdderTests {
         }
     }
 
-    @Test func aRewriteIsNeededForNewPhotosOrPhotosStillListed() throws {
+    @Test func thePhotosAScanHoldsAreCounted() throws {
         let folder = try ScanUploadKit.package()
-        #expect(!ScanPhotoAdder.needsSet([], in: folder))
-        #expect(ScanPhotoAdder.needsSet([try photo([1], cell: nil)], in: folder))
+        #expect(ScanPhotoAdder.listedCount(in: folder) == 0)
 
         try ScanPhotoAdder.set([try photo([1], cell: nil)], in: folder)
 
-        #expect(ScanPhotoAdder.needsSet([], in: folder))
+        #expect(ScanPhotoAdder.listedCount(in: folder) == 1)
     }
 
     @Test func anUnfinishedRecordingTakesNoPhotos() throws {
