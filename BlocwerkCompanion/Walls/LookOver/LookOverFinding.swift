@@ -1,0 +1,93 @@
+import Foundation
+
+/// One finding of `GET /api/walls/{w}/look-over/findings`, the parts the group actions need.
+struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
+    let id: UUID
+    let kind: LookOverKind
+    /// 0 open, 1 settled, 2 superseded, 3 closed.
+    let status: Int
+    let otherHoldId: UUID?
+    let confidence: Double?
+    let boulders: [LookOverFindingBoulder]
+    var holdKept = false
+    var keptAtUpdate = false
+    var covered = false
+    var overlap = 0.0
+    var looksUnchanged = false
+    var lookPending = false
+    var panelId: UUID?
+    var spotX = 0.0
+    var spotY = 0.0
+
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, status, otherHoldId, confidence, boulders, holdKept, keptAtUpdate, covered, overlap, looksUnchanged, lookPending, panelId, spotX, spotY
+    }
+
+    init(
+        id: UUID = UUID(), kind: LookOverKind, status: Int = 0, otherHoldId: UUID? = nil, confidence: Double? = nil,
+        boulders: [LookOverFindingBoulder] = [], holdKept: Bool = false, covered: Bool = false, overlap: Double = 0,
+        looksUnchanged: Bool = false, lookPending: Bool = false, spotX: Double = 0, spotY: Double = 0, panelId: UUID? = nil
+    ) {
+        self.id = id
+        self.kind = kind
+        self.status = status
+        self.otherHoldId = otherHoldId
+        self.confidence = confidence
+        self.boulders = boulders
+        self.holdKept = holdKept
+        self.covered = covered
+        self.overlap = overlap
+        self.looksUnchanged = looksUnchanged
+        self.lookPending = lookPending
+        self.spotX = spotX
+        self.spotY = spotY
+        self.panelId = panelId
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = try c.decode(LookOverKind.self, forKey: .kind)
+        status = try c.decode(Int.self, forKey: .status)
+        otherHoldId = try c.decodeIfPresent(UUID.self, forKey: .otherHoldId)
+        confidence = try c.decodeIfPresent(Double.self, forKey: .confidence)
+        boulders = try c.decodeIfPresent([LookOverFindingBoulder].self, forKey: .boulders) ?? []
+        holdKept = try c.decodeIfPresent(Bool.self, forKey: .holdKept) ?? false
+        keptAtUpdate = try c.decodeIfPresent(Bool.self, forKey: .keptAtUpdate) ?? false
+        covered = try c.decodeIfPresent(Bool.self, forKey: .covered) ?? false
+        overlap = try c.decodeIfPresent(Double.self, forKey: .overlap) ?? 0
+        looksUnchanged = try c.decodeIfPresent(Bool.self, forKey: .looksUnchanged) ?? false
+        lookPending = try c.decodeIfPresent(Bool.self, forKey: .lookPending) ?? false
+        panelId = try c.decodeIfPresent(UUID.self, forKey: .panelId)
+        spotX = try c.decodeIfPresent(Double.self, forKey: .spotX) ?? 0
+        spotY = try c.decodeIfPresent(Double.self, forKey: .spotY) ?? 0
+    }
+
+    var isOpen: Bool {
+        status == 0
+    }
+
+    /// A hold the update could not find that nobody has answered yet.
+    var isMissing: Bool {
+        isOpen && holdKept
+    }
+
+    /// Asked in the section of holds the update could not find, not as a card.
+    var inMissingSection: Bool {
+        isMissing || (keptAtUpdate && !isOpen)
+    }
+
+    /// A discarded detection the detector was sure of that overlaps no hold: likely a missed hold.
+    var isLikelyMissed: Bool {
+        isOpen && kind == .discardedDetection && (confidence ?? 0) >= 0.9 && overlap < 0.05
+    }
+
+    /// A discarded detection a live hold mostly covers: probably a second detection of that hold.
+    var isProbablyDuplicate: Bool {
+        isOpen && kind == .discardedDetection && overlap >= 0.5
+    }
+
+    var isUnused: Bool {
+        boulders.isEmpty
+    }
+}
