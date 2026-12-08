@@ -39,11 +39,11 @@ struct HoldEditorPage: View {
         .environment(\.goToWalls, goToWalls.map { go in { leave(then: go) } })
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
-            EdgeBackSteps.set(unsaved ? { leave(then: nil) } : nil, for: EdgeBackSteps.walls)
+            WallsLeaveGuard.back = unsaved ? { leave(then: nil) } : nil
             WallsLeaveGuard.ask = unsaved ? { then in leave(then: then) } : nil
         }
         .onDisappear {
-            EdgeBackSteps.set(nil, for: EdgeBackSteps.walls)
+            WallsLeaveGuard.back = nil
             WallsLeaveGuard.ask = nil
         }
         .accessibilityAction(.escape) {
