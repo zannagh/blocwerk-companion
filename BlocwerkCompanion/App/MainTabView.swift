@@ -40,9 +40,9 @@ struct MainTabView: View {
         .environment(navigator)
         .environment(resets)
         .environment(bar)
+        // Blocwerk in the top bar and "All walls": back to the wall list, after the question for unsaved changes.
         .environment(\.goToWalls) {
-            resets.reset(.walls)
-            choose(.tab(.walls))
+            WallsLeaveGuard.showWallsThenRun(showWalls) { resets.reset(.walls) }
         }
         .environment(\.openSession) { Task { await openSession() } }
         .environment(\.endSession) { id in
@@ -95,8 +95,29 @@ struct MainTabView: View {
         }
     }
 
-    /// A tab selects it; Home opens its wall on the Walls tab.
+    /// A tab selects it; Home opens its wall on the Walls tab. The Walls tab tapped again clears its stack, after asking
+    /// where a page there has unsaved changes.
     private func choose(_ item: BarItem) {
+        // The Walls tab tapped again clears its stack, and Home replaces it: the Walls tab shows first, so the question of
+        // a page with unsaved changes there is on screen, and Home is highlighted only once the user agreed.
+        var opensHome = false
+        if case .home = item {
+            opensHome = true
+        }
+        if (selection == .walls && item == .tab(.walls)) || opensHome {
+            WallsLeaveGuard.showWallsThenRun(showWalls) { select(item) }
+        } else {
+            select(item)
+        }
+    }
+
+    /// The Walls tab as it is, nothing highlighted over it.
+    private func showWalls() {
+        opened = nil
+        selection = .walls
+    }
+
+    private func select(_ item: BarItem) {
         switch item {
         case .tab(let tab):
             // The tab already shown: back to its first page.
