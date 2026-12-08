@@ -3,13 +3,10 @@ import SwiftUI
 /// "Re-detect: what would change", as the web's review: each card answered with its accept or keep, the safe shape
 /// updates accepted together, then Apply. Closing without applying discards the plan.
 struct RedetectSheet: View {
-    let onApplied: () -> Void
-
     @Environment(\.dismiss) private var dismiss
     @State private var model: RedetectModel
 
-    init(wallId: UUID, panelId: UUID, client: APIClient, onApplied: @escaping () -> Void) {
-        self.onApplied = onApplied
+    init(wallId: UUID, panelId: UUID, client: APIClient) {
         _model = State(initialValue: RedetectModel(wallId: wallId, panelId: panelId, client: client))
     }
 
@@ -56,13 +53,10 @@ struct RedetectSheet: View {
         let answered = plan.proposals.count { model.answers[$0.key] != nil }
         Text(RedetectText.progress(answered: answered, total: plan.proposals.count, accepted: model.accepted.count))
             .bwFont(.small).foregroundStyle(.bwTextSecondary)
-        Button("Apply") {
-            Task {
-                if await model.apply() {
-                    onApplied()
-                }
-            }
+        if let failure = model.applyFailure {
+            BWNotice(text: failure, kind: .danger)
         }
-        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        Button(model.applyFailure == nil ? "Apply" : "Try again") { Task { await model.apply() } }
+            .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
     }
 }

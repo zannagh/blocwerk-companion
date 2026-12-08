@@ -62,4 +62,44 @@ struct RedetectTests {
         #expect(RedetectText.why(newHold.doubt) == "The hold hardly stands out from the wall.")
         #expect(RedetectText.earlier(newHold.earlier)?.hasPrefix("You answered \"Not a hold\" here on ") == true)
     }
+
+    private func readyModel(apply: (Int, String)) -> (RedetectModel, URL) {
+        let (session, base) = StubURLProtocol.session { request in
+            request.url?.path().hasSuffix("/apply") == true ? (apply.0, Data(apply.1.utf8)) : (200, Data(Self.ready.utf8))
+        }
+        let model = RedetectModel(wallId: wall, panelId: panel, client: APIClient(baseURL: base, session: session), pollEvery: .milliseconds(1))
+        return (model, base)
+    }
+
+    @Test func anApplyRefusedMeanwhileKeepsTheReviewAndItsAnswers() async throws {
+        let (model, _) = readyModel(apply: (409, #"{"message":"Another apply is running on this panel."}"#))
+        await model.start()
+        model.acceptSafe()
+        #expect(!(await model.apply()))
+        #expect(model.applyFailure == "Another apply is running on this panel.")
+        #expect(model.plan != nil)
+        #expect(model.accepted == ["shape:1", "shape:2"])
+        #expect(model.failure == nil)
+    }
+
+    @Test func aGonePanelSaysSoAndABare404IsExplained() async throws {
+        let (model, _) = readyModel(apply: (404, #"{"message":"That panel is not one of this wall's."}"#))
+        await model.start()
+        await model.apply()
+        #expect(model.applyFailure == "That panel is not one of this wall's.")
+        #expect(RedetectModel.message(for: APIError.status(404)).hasPrefix("This panel cannot be re-detected from the app"))
+    }
+
+    @Test func pollingStopsAfterItsLimit() async {
+        let (session, base) = StubURLProtocol.session { _ in
+            (202, Data(#"{"planId":"\#(Self.plan)","state":"Running","expiresAt":"2026-12-08T10:00:00+00:00","plan":null,"message":null}"#.utf8))
+        }
+        let model = RedetectModel(wallId: wall, panelId: panel, client: APIClient(baseURL: base, session: session),
+                                  pollEvery: .milliseconds(1), pollCap: .milliseconds(4), pollLimit: .milliseconds(20))
+        await model.start()
+        #expect(model.failure == "Re-detect is taking longer than usual. Close this and try again in a while.")
+        let polls = StubURLProtocol.recorded(for: base).filter { $0.httpMethod == "GET" }.count
+        #expect(polls > 1 && polls < 12)
+        #expect(StubURLProtocol.recorded(for: base).last?.httpMethod == "DELETE")
+    }
 }
