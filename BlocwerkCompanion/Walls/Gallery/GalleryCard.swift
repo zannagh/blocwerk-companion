@@ -58,7 +58,7 @@ struct GalleryCard: View {
         do {
             try await GalleryWriteServices.current(instances: instances)?.deletePhoto(wallId: wallId, imageId: image.id)
             opened = nil
-            await model.load(wallId, from: source)
+            model.remove(image.id)
         } catch {
             notice = GalleryWriteServices.message(for: error, what: "photo")
         }
@@ -93,9 +93,13 @@ struct GalleryCard: View {
                             .buttonStyle(.plain)
                     }
                 }
+                if let failure = model.moreFailure {
+                    Text(failure).bwFont(.small).foregroundStyle(.bwDangerText)
+                }
                 if model.hasMore {
-                    Button("Load more") { model.showMore() }
+                    Button("Load more") { Task { await model.showMore(wallId, from: source) } }
                         .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+                        .disabled(model.loadingMore)
                 }
             }
         }

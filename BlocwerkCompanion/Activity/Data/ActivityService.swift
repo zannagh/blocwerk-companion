@@ -12,6 +12,10 @@ protocol ActivityService: Sendable {
     func activity(_ id: UUID) async throws -> ActivityDetail?
     /// The last `ActivityPaths.gridWeeks` weeks, one cell per day, oldest first.
     func grid() async throws -> [DayActivity]
+    /// The years with any activity, oldest first; nil from an instance without the route.
+    func activityYears() async throws -> [Int]?
+    /// One calendar year's grid, for a year older than `grid()` reaches.
+    func grid(year: Int) async throws -> [DayActivity]
     /// nil when no session is open.
     func activeSession() async throws -> ClimbingSession?
     func startSession(wallId: UUID) async throws -> ClimbingSession
@@ -49,6 +53,14 @@ extension ActivityService {
 
     func day(_ day: CalendarDay) async throws -> DayResponse? {
         nil
+    }
+
+    func activityYears() async throws -> [Int]? {
+        nil
+    }
+
+    func grid(year: Int) async throws -> [DayActivity] {
+        throw APIError.status(404)
     }
 
     func setProgression(windowDays: Int?, groupBy: String?) async throws -> Progression {

@@ -75,7 +75,7 @@ struct GalleryTests {
         #expect(model.images.count == 30)
         #expect(model.shown.count == 24)
         #expect(model.hasMore)
-        model.showMore()
+        await model.showMore(wall, from: source)
         #expect(model.shown.count == 30)
         #expect(!model.hasMore)
         #expect(GalleryFormat.countText(1) == "1 image")

@@ -23,6 +23,15 @@ struct FixtureActivityService: ActivityService {
         ActivityFixtures.grid(today: CalendarDay.today(now: now))
     }
 
+    /// A history from 2019 on, beyond the 260-week grid.
+    func activityYears() async throws -> [Int]? {
+        Array(2019...CalendarDay.today(now: now).year)
+    }
+
+    func grid(year: Int) async throws -> [DayActivity] {
+        ActivityFixtures.grid(today: CalendarDay(year: year, month: 12, day: 31)).filter { $0.date.year == year }
+    }
+
     func activeSession() async throws -> ClimbingSession? {
         hasActiveSession
             ? ClimbingSession(id: ActivityFixtures.sessionId, wallId: ActivityFixtures.wallId, startedAt: now.addingTimeInterval(-2_400), endedAt: nil, wallName: "Home Wall")
