@@ -18,6 +18,11 @@ struct HoldEditorPage: View {
     @State private var leaving: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.goToWalls) private var goToWalls
+    @State private var cropping: WallPanel?
+    /// A crop or its undo was saved while the crop sheet was open: the panel reopens when it closes.
+    @State private var cropChanged = false
+    /// Wall admins crop panel photos, as on the web.
+    @State private var isAdmin = false
 
     var body: some View {
         BWPage {
@@ -29,7 +34,8 @@ struct HoldEditorPage: View {
                 panelPicker
             }
             if let model, let panel = panels.first(where: { $0.id == model.panelId }) {
-                HoldEditorPanel(wallId: wallId, panel: panel, model: model, isAdding: $isAdding)
+                HoldEditorPanel(wallId: wallId, panel: panel, model: model, isAdding: $isAdding,
+                                crop: isAdmin && instances.client != nil && !DebugLaunch.usesWallFixtures ? { cropping = panel } : nil)
             } else if failure == nil {
                 BWLoadingText()
             }
@@ -62,7 +68,18 @@ struct HoldEditorPage: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .task(id: dataSource?.cacheIdentity) { await loadWall() }
+        .task(id: dataSource?.cacheIdentity) {
+            await loadWall()
+            isAdmin = await dataSource?.facts(wallId).isAdmin ?? false
+        }
+        // However the crop sheet closes, a crop or undo saved in it reopens the panel on its new photo.
+        .sheet(item: $cropping, onDismiss: reopenAfterCrop) { panel in
+            if let panelId = panel.id, let client = instances.client, let model {
+                PanelCropSheet(wallId: wallId, panelId: panelId, sha: panel.sha, holds: model.holds, client: client) {
+                    cropChanged = true
+                }
+            }
+        }
         .confirmationDialog(HoldEditorText.switchQuestion, isPresented: Binding(
             get: { asksToSwitch != nil }, set: { if !$0 { asksToSwitch = nil } }), titleVisibility: .visible) {
             Button("Discard & switch", role: .destructive) {
@@ -133,6 +150,22 @@ struct HoldEditorPage: View {
             }
         } catch {
             failure = WallListModel.message(for: error)
+        }
+    }
+
+    private func reopenAfterCrop() {
+        guard cropChanged, let panelId = model?.panelId else {
+            return
+        }
+        cropChanged = false
+        Task { await reopen(panelId) }
+    }
+
+    /// After a crop the panel has a new photo: the wall is read again and the panel opened afresh.
+    private func reopen(_ panelId: UUID) async {
+        await loadWall()
+        if let panel = panels.first(where: { $0.id == panelId }) {
+            open(panel)
         }
     }
 
