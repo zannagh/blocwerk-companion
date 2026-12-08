@@ -37,9 +37,10 @@ switching on, at most 14 days back. A workout changed or deleted in Health does 
 - Applied by itself only when the workout covers at least half of the time between the first and last logged item.
 - A workout picked by hand is not swapped for another one later.
 - Refused times are not sent again until the activity, the workout or an activity at that time changes.
-- Switching off works without the instance; it is told on a later run and then deletes its Health times.
+- Switching off works without the instance; it is told on a later run and then deletes its Health times. Signing out
+  tries it first, says so when the instance cannot be reached, and keeps it for the next sign-in to that account.
 - After a reinstall the switch is off on the device. Switched on again, only the last 48 hours are applied by themselves,
-  because what was undone before is no longer known.
+  because what was undone before is no longer known. The stored times can also be deleted without switching on.
 - The settings say how many activities take their length from Health.
 
 *Save to Health* is a second switch, also off by default and per account of an instance. It writes a climbing session the

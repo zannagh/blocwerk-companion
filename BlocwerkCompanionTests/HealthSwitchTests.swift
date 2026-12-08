@@ -69,7 +69,7 @@ struct HealthSwitchTests {
         #expect(try await sync.status(service) == .on)
     }
 
-    @Test func aKeyThatStoppedWorking_keepsThePendingSwitchOff() async throws {
+    @Test func aForgottenKey_keepsThePendingSwitchOff() async throws {
         let instance = URL(string: "https://wall.example")!
         let partition = HealthMemory.partition(instance: instance, account: UUID())
         try world.memory.update(partition) { $0.pendingOff = true }
@@ -77,8 +77,10 @@ struct HealthSwitchTests {
         world.memory.forget(instance: instance, keepsSaving: true)
         #expect(world.memory.read(partition).pendingOff == true)
 
+        // Signing out keeps it too: it is sent when this account signs in again.
         world.memory.forget(instance: instance)
-        #expect(world.memory.read(partition).pendingOff == nil)
+        #expect(world.memory.read(partition).pendingOff == true)
+        #expect(world.memory.hasPendingOff(instance: instance))
     }
 
     @Test func afterAReinstall_oldActivitiesAreOnlyOffered() async throws {
@@ -99,6 +101,42 @@ struct HealthSwitchTests {
             Issue.record("the old activity is not offered")
             return
         }
+    }
+
+    @Test func aSwitchOffStillOnItsWay_cannotLandAfterASwitchOn() async throws {
+        try await sync.switchOn(service)
+        service.offline = true
+        try await sync.switchOff(service)
+        service.offline = false
+        let entered = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        service.beforeOptOut = {
+            entered.continuation.yield()
+            for await _ in release.stream { break }
+        }
+
+        async let finishing: Void = sync.finishSwitchOff(service)
+        for await _ in entered.stream { break }
+        async let switching: Void = sync.switchOn(service)
+        // Long enough for the switch-on to reach the instance, were it not held back.
+        try await Task.sleep(for: .milliseconds(200))
+        release.continuation.yield()
+        _ = try await (finishing, switching)
+
+        #expect(service.enabled)
+        #expect(try await sync.status(service) == .on)
+    }
+
+    @Test func deletingFromADeviceThatIsOff_neverSwitchesOnOrSends() async throws {
+        service.enabled = true
+        service.since = HealthTestData.ago(60)
+        #expect(try await sync.status(service) == .offHere)
+
+        #expect(try await sync.switchOff(service))
+
+        #expect(!service.enabled)
+        #expect(service.sent.isEmpty)
+        #expect(source.accessRequests == 0)
     }
 
     @Test func memoryFromAnEarlierVersion_stillReads() throws {

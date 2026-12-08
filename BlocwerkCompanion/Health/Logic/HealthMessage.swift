@@ -6,13 +6,16 @@ enum HealthMessage {
     static func note(_ status: HealthStatus) -> String? {
         switch status {
         case .offHere:
-            "Your account uses Apple Health, but this device does not yet, for example after reinstalling. Switch it on to continue; activities older than two days are then only offered on their page."
+            "Your account uses Apple Health, but this device does not yet, for example after reinstalling. Switch it on to continue; activities older than two days are then only offered on their page. Or delete what your instance stores without switching on."
         case .offPending:
             "Switched off on this device. Your instance could not be reached; it deletes the Health times and ratings the next time the app reaches it."
         case .unavailable, .off, .on:
             nil
         }
     }
+
+    /// Before a sign-out while the instance has not heard of a switch-off.
+    static let leftOnInstance = "Your instance could not be reached and still holds the Health times you switched off. They are deleted if you sign in to this account on this device again."
 
     static func timed(_ count: Int, since: Date) -> String {
         let day = since.formatted(.dateTime.day().month(.abbreviated))

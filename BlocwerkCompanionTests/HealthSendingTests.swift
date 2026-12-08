@@ -81,6 +81,48 @@ struct HealthSendingTests {
         #expect(spans.count == 1)
     }
 
+    @Test func coveringExactlyHalfTheLog_isApplied() async throws {
+        try await sync.switchOn(service)
+        source.workouts = [HealthTestData.workout(from: 100, to: 70)]
+
+        #expect(try await sync.run(service) == 1)
+    }
+
+    @Test func aSecondUnderHalf_isNot() async throws {
+        try await sync.switchOn(service)
+        source.workouts = [HealthTestData.workout(from: 100, to: 70 + 1.0 / 60)]
+
+        #expect(try await sync.run(service) == 0)
+    }
+
+    @Test func aLogUnderAMinute_needsNoCover() async throws {
+        try await sync.switchOn(service)
+        service.list = [HealthTestData.activity(from: 60, to: 59.5)]
+        source.workouts = [HealthTestData.workout(from: 90, to: 30)]
+
+        #expect(try await sync.run(service) == 1)
+    }
+
+    @Test func theBreakBetweenJoinedWorkouts_isNotCovered() async throws {
+        try await sync.switchOn(service)
+        // 10 and 10 of 60 logged minutes; the span from 100 to 60 would be two thirds.
+        source.workouts = [HealthTestData.workout(from: 100, to: 90), HealthTestData.workout(from: 70, to: 60)]
+
+        #expect(try await sync.run(service) == 0)
+    }
+
+    @Test func refusalsOfActivitiesNoLongerListed_areDropped() async throws {
+        try await sync.switchOn(service)
+        service.result = .refused("typed")
+        try await sync.run(service)
+        #expect(world.memory.read(service.partition).refused?.count == 1)
+
+        service.list = []
+        try await sync.run(service)
+
+        #expect(world.memory.read(service.partition).refused?.isEmpty == true)
+    }
+
     @Test func aHandPick_isNotReplacedByTheOtherWorkout() async throws {
         try await sync.switchOn(service)
         service.list = [HealthTestData.activity(from: 200, to: 20)]

@@ -13,6 +13,7 @@ actor HealthSync {
     let source: any HealthWorkoutSource
     let memory: HealthMemory
     let now: @Sendable () -> Date
+    private var lastSwitch: Task<Void, Never>?
 
     init(
         source: any HealthWorkoutSource = HealthKitWorkoutSource(), memory: HealthMemory = HealthMemory(),
@@ -21,6 +22,17 @@ actor HealthSync {
         self.source = source
         self.memory = memory
         self.now = now
+    }
+
+    /// One change of the switch at a time, so a delayed switch-off cannot reach the instance after a switch-on.
+    func inTurn<Value: Sendable>(_ work: @escaping @Sendable () async throws -> Value) async throws -> Value {
+        let before = lastSwitch
+        let task = Task {
+            await before?.value
+            return try await work()
+        }
+        lastSwitch = Task { _ = try? await task.value }
+        return try await task.value
     }
 
     /// Applies the clear matches; returns how many activities changed. An activity that changed meanwhile is read
@@ -42,6 +54,7 @@ actor HealthSync {
         _ service: any HealthService, since: Date, only: Set<UUID>?
     ) async throws -> (changed: Int, stale: Set<UUID>) {
         let activities = try await service.activities(since: since)
+        try pruneRefused(service.partition, keeping: activities)
         let workouts = try await workouts(from: since)
         guard !activities.isEmpty, !workouts.isEmpty else {
             return (0, [])
@@ -73,6 +86,15 @@ actor HealthSync {
             }
         }
         return (changed, stale)
+    }
+
+    /// Refusals of activities that are gone or older than what is looked at are of no more use.
+    private func pruneRefused(_ partition: String, keeping activities: [HealthSyncActivity]) throws {
+        let ids = Set(activities.map(\.id))
+        guard memory.read(partition).refused?.keys.contains(where: { !ids.contains($0) }) == true else {
+            return
+        }
+        try memory.update(partition) { $0.refused = $0.refused?.filter { ids.contains($0.key) } }
     }
 
     /// The start of what is looked at; nil when Health is off here or on the instance.

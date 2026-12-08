@@ -50,6 +50,10 @@ struct HealthSettingsCard: View {
                 .foregroundStyle(.bwTextSecondary)
             if let note = HealthMessage.note(status) {
                 Text(note).bwFont(.small).foregroundStyle(.bwTextHeading)
+                // Deletes without switching on first, which would send workouts again.
+                Button("Delete from instance now") { confirmsOff = true }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .disabled(isWorking)
             }
             if status == .on {
                 if let timed {

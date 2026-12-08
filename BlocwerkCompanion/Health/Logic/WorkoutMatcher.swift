@@ -62,12 +62,22 @@ enum WorkoutMatcher {
         return span
     }
 
-    /// A workout that leaves out more than half of the time from the first to the last logged item is offered, never
-    /// applied by itself: half of a short workout alone would let a warm-up replace a whole evening.
+    /// The share of the time between the first and last logged item a workout has to cover to be applied by itself:
+    /// half of a short workout alone would let a warm-up replace a whole evening. Without this rule, drop the
+    /// `coversLog` condition above.
+    static let leastCovered = 0.5
+
+    /// Counts what the workouts themselves cover, not the breaks between joined ones.
     private static func coversLog(_ activity: HealthSyncActivity, _ span: WorkoutSpan) -> Bool {
         let logged = activity.lastEventAt.timeIntervalSince(activity.startedAt)
-        let covered = min(activity.lastEventAt, span.end).timeIntervalSince(max(activity.startedAt, span.start))
-        return logged < 60 || covered >= logged / 2
+        var covered: TimeInterval = 0
+        var counted = activity.startedAt
+        for workout in span.workouts {
+            let end = min(workout.end, activity.lastEventAt)
+            covered += max(0, end.timeIntervalSince(max(workout.start, counted)))
+            counted = max(counted, end)
+        }
+        return logged < 60 || covered >= logged * leastCovered
     }
 
     static func update(_ activity: HealthSyncActivity, _ span: WorkoutSpan) -> HealthTimeUpdate {

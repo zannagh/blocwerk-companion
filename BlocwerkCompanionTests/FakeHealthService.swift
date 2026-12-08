@@ -10,6 +10,8 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
     var fails = false
     var supported = true
     var offline = false
+    /// Holds an opt-out on its way to the instance.
+    var beforeOptOut: (@Sendable () async -> Void)?
     /// Answers given before `result`, one per send.
     var results: [HealthSendResult] = []
     var enabled = false
@@ -29,6 +31,9 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
 
     func setOptIn(_ enabled: Bool) async throws -> HealthOptIn {
         try reach()
+        if !enabled {
+            await beforeOptOut?()
+        }
         // As the instance does: opting in again keeps the first day.
         if enabled != self.enabled {
             since = enabled ? HealthTestData.now : nil
