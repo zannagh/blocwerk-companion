@@ -45,13 +45,35 @@ struct GreenRuleTests {
         #expect(abs(oblique.millimetresPerPixel(focalLength: 2000) - 0.5) < 1e-4)
     }
 
-    @Test func stepBackShowsUnderEightyCentimetres() {
+    @Test func stepBackShowsOnlyWhereTheDepthSensorEnds() {
         func hint(_ distance: Float) -> CaptureHint? {
             CaptureGuidance.hint(for: GuidanceInput(
                 observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: distance),
                 exposureDuration: 0.002, target: nil))
         }
-        #expect(hint(0.75) == .stepBack)
-        #expect(hint(0.85) == nil)
+        #expect(hint(0.45) == .stepBack)
+        // Close strips are filmed at 0.5–0.8 m too: no nag there.
+        #expect(hint(0.55) == nil)
+    }
+
+    @Test func finishIsProminentOnceEnoughIsGreenOrAllStagesAreDone() {
+        var display = CoverageDisplay()
+        display.summary.area = [.green: 8, .red: 2]
+        #expect(!display.suggestsFinish)
+        display.stage.isComplete = true
+        #expect(display.suggestsFinish)
+        display.stage.isComplete = false
+        display.summary.area = [.green: 9.5, .red: 0.5]
+        #expect(display.suggestsFinish)
+    }
+
+    @Test func onceAllStagesAreDoneOnlyFinishShows() {
+        func hint(distance: Float?, exposure: Double) -> CaptureHint? {
+            CaptureGuidance.hint(for: GuidanceInput(
+                observation: FrameObservation(counted: true, seenPatches: 10, medianDistance: distance),
+                exposureDuration: exposure, target: .stage(.allDone)))
+        }
+        #expect(hint(distance: nil, exposure: 0.002) == .stage(.allDone))
+        #expect(hint(distance: 0.3, exposure: 1.0 / 30) == .stage(.allDone))
     }
 }

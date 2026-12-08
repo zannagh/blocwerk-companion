@@ -12,4 +12,9 @@ struct CoverageDisplay: Equatable, Sendable {
     var stage = StageStatus()
     /// Recording has started (stages and colours apply).
     var isRecording = false
+
+    /// Enough is green, or all stages are done: Finish is drawn as the primary button.
+    var suggestsFinish: Bool {
+        summary.canFinish || stage.isComplete
+    }
 }

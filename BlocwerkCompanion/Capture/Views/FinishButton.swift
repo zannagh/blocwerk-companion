@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Prominent once enough of the wall is covered, plain before.
+/// Prominent once enough of the wall is covered or all stages are done, plain before.
 struct FinishButton: View {
-    let canFinish: Bool
+    let isProminent: Bool
     let action: () -> Void
 
     var body: some View {
-        if canFinish {
+        if isProminent {
             Button("Finish", systemImage: "checkmark", action: action)
                 .buttonStyle(.bwPrimary)
         } else {

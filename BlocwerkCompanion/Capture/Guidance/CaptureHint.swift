@@ -12,7 +12,7 @@ enum CaptureHint: Equatable, Hashable, Sendable {
 
     var text: String {
         switch self {
-        case .stepBack: "Step back to about 1 m: closer adds little detail"
+        case .stepBack: "Step back: this close the depth sensor sees nothing"
         case .longExposure: "Long exposure: move slowly"
         case .pointAtWall: "Point at the wall"
         case .target(let place, let need, _): "\(place.text): \(need.text)"
