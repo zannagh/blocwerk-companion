@@ -52,6 +52,23 @@ struct MeasuredWallAngleTests {
     }
 }
 
+struct ScanUploadButtonTests {
+    private let photo = ScanPhotoSource(url: URL(filePath: "/a.jpg"), cell: nil)
+
+    @Test func offWithoutAnyPhoto_onWithANewOneOrOneAlreadyInTheScan() {
+        #expect(!ScanPhotoChoice().allowsUpload(wallChosen: true, isStarting: false))
+        #expect(ScanPhotoChoice(new: [photo]).allowsUpload(wallChosen: true, isStarting: false))
+        #expect(ScanPhotoChoice(inScan: 1).allowsUpload(wallChosen: true, isStarting: false))
+        #expect(!ScanPhotoChoice(new: [photo]).allowsUpload(wallChosen: false, isStarting: false))
+        #expect(!ScanPhotoChoice(new: [photo]).allowsUpload(wallChosen: true, isStarting: true))
+    }
+
+    @Test func newPhotosReplaceTheScansOwn() {
+        #expect(ScanPhotoChoice(new: [photo], inScan: 3).title == "1 photo of this wall goes with the scan")
+        #expect(ScanPhotoChoice(inScan: 3).title == "3 photos already in this scan go with it")
+    }
+}
+
 /// Which photos a scan upload may take along; with none the upload button stays off.
 struct ScanUploadPhotoSourceTests {
     private let wallId = UUID()

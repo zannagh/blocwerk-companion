@@ -17,7 +17,7 @@ struct ScanUploadSetup: View {
     @State private var walls: [WallSummary] = []
     @State private var wallId: UUID?
     @State private var isLoading = true
-    @State private var photos: [ScanPhotoSource] = []
+    @State private var photos = ScanPhotoChoice()
     @State private var allowsCellular = false
     @State private var failure: String?
 
@@ -40,7 +40,7 @@ struct ScanUploadSetup: View {
             }
             wallPicker
             if let wall {
-                ScanUploadPhotos(wallId: wall.id, count: photos.count, source: source, onChanged: loadPhotos)
+                ScanUploadPhotos(wallId: wall.id, photos: photos, source: source, onChanged: loadPhotos)
                     .disabled(isStarting)
             }
             ScanUploadOption(
@@ -49,7 +49,7 @@ struct ScanUploadSetup: View {
                 isOn: $allowsCellular)
             Button(wall.map { "Upload to \($0.name)" } ?? "Choose a wall") { start() }
                 .buttonStyle(.bwPrimary)
-                .disabled(wall == nil || photos.isEmpty || isStarting)
+                .disabled(!photos.allowsUpload(wallChosen: wall != nil, isStarting: isStarting))
             if let onBack {
                 Button("Back", action: onBack)
                     .buttonStyle(.bwSecondary)
@@ -97,9 +97,10 @@ struct ScanUploadSetup: View {
     }
 
     private func loadPhotos() {
-        photos = wallId.map {
+        let draft = wallId.map {
             ScanPhotoSource.of(PanelPhotoStore(partition: source.cacheIdentity, wallId: $0), reader: auth.panelPhotoOwner)
-        } ?? []
+        }
+        photos = ScanPhotoChoice(new: draft ?? [], inScan: ScanPhotoAdder.listedCount(in: package.url))
     }
 
     private func start() {
@@ -110,7 +111,7 @@ struct ScanUploadSetup: View {
             do {
                 try await center.prepareAndStart(
                     folder: package.url, scanId: scanId, wallId: wall.id, wallName: wall.name, allowsCellular: allowsCellular,
-                    photos: photos, client: client)
+                    photos: photos.new, client: client)
             } catch {
                 failure = "The upload could not start: \(error.localizedDescription)"
             }

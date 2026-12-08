@@ -166,8 +166,9 @@ final class ScanUploadCenter {
         await clientChanged(nil)
     }
 
-    /// Puts the chosen panel photos into the scan (off the main actor), then starts its upload. While the photos are
-    /// copied the scan is preparing: a second start is ignored and the list does not delete it.
+    /// Puts the chosen panel photos into the scan (off the main actor; none chosen leaves the scan's own), then starts
+    /// its upload. While the photos are copied the scan is preparing: a second start is ignored and the list does not
+    /// delete it.
     func prepareAndStart(
         folder: URL, scanId: UUID, wallId: UUID, wallName: String, allowsCellular: Bool, photos: [ScanPhotoSource],
         client: APIClient
@@ -186,7 +187,7 @@ final class ScanUploadCenter {
 
     @concurrent
     private nonisolated static func preparePhotos(_ photos: [ScanPhotoSource], in folder: URL) async throws {
-        if ScanPhotoAdder.needsSet(photos, in: folder) {
+        if !photos.isEmpty {
             try ScanPhotoAdder.set(photos, in: folder)
         }
     }

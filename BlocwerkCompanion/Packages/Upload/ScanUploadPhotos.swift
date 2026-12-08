@@ -4,7 +4,7 @@ import SwiftUI
 /// scan, so the upload waits for it. Adding and removing happens on the wall's panel photos page.
 struct ScanUploadPhotos: View {
     let wallId: UUID
-    let count: Int
+    let photos: ScanPhotoChoice
     let source: any WallDataSource
     let onChanged: () -> Void
 
@@ -12,19 +12,19 @@ struct ScanUploadPhotos: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            if count == 0 {
+            if photos.count == 0 {
                 BWNotice(
                     text: "Add a wide-angle photo (0.5×) of the wall first. A scan without one cannot be processed.",
                     kind: .warning)
             } else {
-                Text(Self.title(count))
+                Text(photos.title)
                     .bwFont(.body)
                     .foregroundStyle(.bwTextHeading)
                 Text("Photos you placed on a panel take their panel along; the others get theirs on the website.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }
-            Button(count == 0 ? "Add photos" : "Change photos", systemImage: "camera") { showsPhotos = true }
+            Button(photos.count == 0 ? "Add photos" : "Change photos", systemImage: "camera") { showsPhotos = true }
                 .buttonStyle(.bwSecondary)
         }
         .sheet(isPresented: $showsPhotos, onDismiss: onChanged) {
@@ -38,10 +38,5 @@ struct ScanUploadPhotos: View {
             }
             .environment(\.wallDataSource, source)
         }
-    }
-
-    static func title(_ count: Int) -> String {
-        count == 1 ? "1 photo of this wall goes with the scan"
-            : "\(min(count, ScanPhotoAdder.maxPhotos)) photos of this wall go with the scan"
     }
 }

@@ -311,6 +311,23 @@ struct ScanUploadCenterTests {
         #expect(try ScanUploadPackage.read(rig.folder).files[name]?.bytes == 3)
     }
 
+    /// "Start over" after the wall's photo draft was deleted: the scan's own photos stay.
+    @Test func startingWithNoNewPhotosKeepsTheScansOwn() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+        let photo = FileManager.default.temporaryDirectory.appending(path: "p-\(UUID().uuidString).jpg")
+        try Data([0xFF, 0xD8, 7]).write(to: photo)
+        try ScanPhotoAdder.set([ScanPhotoSource(url: photo, cell: nil)], in: rig.folder)
+        let before = try Data(contentsOf: rig.folder.appending(path: "manifest.json"))
+
+        try await center.prepareAndStart(
+            folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+            allowsCellular: false, photos: [], client: rig.client)
+
+        #expect(try Data(contentsOf: rig.folder.appending(path: "manifest.json")) == before)
+        #expect(ScanPhotoAdder.listedCount(in: rig.folder) == 1)
+    }
+
     @Test func aScanDeletedWhileItsPhotosAreCopiedDoesNotStart() async throws {
         let rig = try Rig()
         let center = rig.center()
