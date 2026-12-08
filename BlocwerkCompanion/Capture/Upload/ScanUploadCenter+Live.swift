@@ -9,4 +9,27 @@ extension ScanUploadCenter {
 
     private nonisolated static let wifiOnly = ForegroundScanFileSender(allowsCellular: false)
     private nonisolated static let anyNetwork = ForegroundScanFileSender(allowsCellular: true)
+
+    @concurrent
+    nonisolated static func preparePhotos(_ photos: [ScanPhotoSource], in folder: URL) async throws {
+        if !photos.isEmpty {
+            try ScanPhotoAdder.set(photos, in: folder)
+        }
+    }
+
+    func record(_ scanId: UUID) -> ScanUploadRecord? {
+        records.first { $0.scanId == scanId }
+    }
+
+    func isRunning(_ scanId: UUID) -> Bool {
+        runs[scanId] != nil
+    }
+
+    func folder(of record: ScanUploadRecord) -> URL {
+        scansRoot.appending(path: record.folderName, directoryHint: .isDirectory)
+    }
+
+    func persist() {
+        store.save(records)
+    }
 }

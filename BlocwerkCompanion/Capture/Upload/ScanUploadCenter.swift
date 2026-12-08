@@ -26,6 +26,9 @@ final class ScanUploadCenter {
     @ObservationIgnored private var newestClient: APIClient?
     /// Stops the background tasks of one scan (it was deleted or its upload forgotten).
     @ObservationIgnored let stopScan: @Sendable (UUID) async -> Void
+    /// At launch: clears the chunk files an app kill left; every run waits for it (`sweeping`), so it sweeps none of theirs.
+    @ObservationIgnored let sweepFiles: @Sendable (Set<UUID>) async -> Void
+    @ObservationIgnored private(set) var sweeping: Task<Void, Never>?
     /// Scans whose panel photos are being copied in before their upload starts: nothing else starts or deletes them.
     private(set) var preparing: Set<UUID> = []
     /// How long a run waits after it lost the connection with a network still there, before it tries again.
@@ -38,6 +41,7 @@ final class ScanUploadCenter {
         scansRoot: URL = PackageStore.defaultRoot,
         stopBackground: @escaping @Sendable (String?) async -> Void = { await ScanBackgroundSender.shared.stopAll(origin: $0) },
         stopScan: @escaping @Sendable (UUID) async -> Void = { await ScanBackgroundSender.shared.stop(scanId: $0) },
+        sweepFiles: @escaping @Sendable (Set<UUID>) async -> Void = { await ScanBackgroundSender.shared.sweep(uploading: $0) },
         makeUploader: @escaping @Sendable (ScanUploadAPI, Bool) -> ScanUploader = ScanUploadCenter.liveUploader
     ) {
         self.store = store
@@ -45,16 +49,9 @@ final class ScanUploadCenter {
         self.scansRoot = scansRoot
         self.stopBackground = stopBackground
         self.stopScan = stopScan
+        self.sweepFiles = sweepFiles
         self.makeUploader = makeUploader
         records = store.load()
-    }
-
-    func record(_ scanId: UUID) -> ScanUploadRecord? {
-        records.first { $0.scanId == scanId }
-    }
-
-    func isRunning(_ scanId: UUID) -> Bool {
-        runs[scanId] != nil
     }
 
     /// Starts uploading the scan in `folder` to a wall, or goes on with it.
@@ -90,6 +87,7 @@ final class ScanUploadCenter {
         guard let index = records.firstIndex(where: { $0.scanId == scanId }), records[index].status == .uploading else {
             return
         }
+        ScanChunkChain.removeAll(scanId: scanId) // the session no longer starts a file's next chunk by itself
         cancelRun(scanId)
         records[index].status = .stopped(message: "Paused.")
         persist()
@@ -113,6 +111,7 @@ final class ScanUploadCenter {
         cancelRun(scanId)
         let stopScan = stopScan
         Task { await stopScan(scanId) }
+        ScanChunkFiles.removeAll(scanId: scanId)
         records.removeAll { $0.scanId == scanId }
         progress[scanId] = nil
         persist()
@@ -157,8 +156,14 @@ final class ScanUploadCenter {
     }
 
     /// At launch. Signed out, background tasks left from before carry a key that is no longer signed in: they stop.
-    /// Signed in, running tasks are kept and taken over by the uploads that go on.
+    /// Signed in, running tasks are kept and taken over by the uploads that go on. First (no run starts meanwhile) the
+    /// chunk files an app kill left go.
     func start(client: APIClient?) async {
+        let (sweepFiles, uploading) = (sweepFiles, Set(records.filter { !$0.status.isReceived }.map(\.scanId)))
+        let sweep = Task { await sweepFiles(uploading) }
+        sweeping = sweep
+        await sweep.value
+        sweeping = nil
         guard client == nil else {
             reconcile(client: client)
             return
@@ -178,26 +183,13 @@ final class ScanUploadCenter {
         }
         preparing.insert(scanId)
         defer { preparing.remove(scanId) }
+        // A background task of the run before (an old photo or piece) must not go on sending beside the new choice.
+        await stopScan(scanId)
         try await Self.preparePhotos(photos, in: folder)
         guard FileManager.default.fileExists(atPath: folder.appending(path: CaptureManifest.fileName).path(percentEncoded: false)) else {
             throw ScanUploadError.package("This scan is no longer on this device.")
         }
         start(folder: folder, scanId: scanId, wallId: wallId, wallName: wallName, allowsCellular: allowsCellular, client: client)
-    }
-
-    @concurrent
-    private nonisolated static func preparePhotos(_ photos: [ScanPhotoSource], in folder: URL) async throws {
-        if !photos.isEmpty {
-            try ScanPhotoAdder.set(photos, in: folder)
-        }
-    }
-
-    func folder(of record: ScanUploadRecord) -> URL {
-        scansRoot.appending(path: record.folderName, directoryHint: .isDirectory)
-    }
-
-    func persist() {
-        store.save(records)
     }
 
     func cancelRun(_ scanId: UUID) {
@@ -206,15 +198,21 @@ final class ScanUploadCenter {
     }
 }
 
-
 extension ScanUploadCenter {
     func launch(_ record: ScanUploadRecord, client: APIClient) {
         let scanId = record.scanId
         let token = UUID()
-        let task = Task { [weak self] in
+        let task = Task { [weak self, sweep = sweeping] in
+            await sweep?.value
+            // Time to start the next chunk's task as the app goes to the background; the system sends it from there.
+            let activity = BackgroundActivity(name: "scan-upload") {}
             await self?.drive(record, client: client)
+            activity.end()
             if self?.runs[scanId]?.token == token {
                 self?.runs[scanId] = nil
+            }
+            if self?.record(scanId) == nil { // taken off the list while its last chunk was cut out
+                ScanChunkFiles.removeAll(scanId: scanId)
             }
         }
         runs[scanId] = (token, task)
@@ -236,6 +234,7 @@ extension ScanUploadCenter {
                 let state = try await uploader.run(package, report: reporter(for: scanId))
                 progress[scanId] = ScanUploadProgress(phase: .received, sentBytes: state.totalBytes, totalBytes: state.totalBytes, filesLeft: 0)
                 settle(scanId, .received(at: .now))
+                ScanChunkFiles.removeAll(scanId: scanId)
                 return
             } catch is CancellationError {
                 return

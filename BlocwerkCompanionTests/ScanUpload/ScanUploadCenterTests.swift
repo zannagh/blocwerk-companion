@@ -16,6 +16,7 @@ struct ScanUploadCenterTests {
         let store = MemoryScanUploadStore()
         let stopped = Recorder<String?>()
         let stoppedScans = Recorder<UUID>()
+        let swept = Recorder<Set<UUID>>()
         let client: APIClient
 
         init(network: ScanNetwork = .wifi, pause: Duration = .zero) throws {
@@ -27,18 +28,23 @@ struct ScanUploadCenterTests {
             client = ScanUploadKit.client(server.session, server.base)
         }
 
-        /// `stopping`, when given, holds every stop of background tasks until it is opened.
-        func center(stopping: Gate? = nil) -> ScanUploadCenter {
+        /// `stopping`, when given, holds every stop of background tasks until it is opened; `sweeping` the launch sweep.
+        func center(stopping: Gate? = nil, sweeping: Gate? = nil) -> ScanUploadCenter {
             let sender = sender
             let stopped = stopped
             let stoppedScans = stoppedScans
+            let swept = swept
             let center = ScanUploadCenter(
                 store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
                 stopBackground: { origin in
                     _ = stopped.add(origin)
                     await stopping?.wait()
                 },
-                stopScan: { _ = stoppedScans.add($0) }
+                stopScan: { _ = stoppedScans.add($0) },
+                sweepFiles: { uploading in
+                    _ = swept.add(uploading)
+                    await sweeping?.wait()
+                }
             ) { api, _ in
                 var uploader = ScanUploader(api: api, large: sender, small: sender)
                 uploader.sleep = { _ in }
@@ -271,6 +277,25 @@ struct ScanUploadCenterTests {
         await center.start(client: rig.client)
         #expect(rig.stopped.all == [nil])
         #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        // Each launch first clears the chunk files an app kill left, keeping the uploading scans' folders.
+        #expect(rig.swept.all.first == [])
+        #expect(rig.swept.all.last?.contains(rig.package.scanId) == true)
+    }
+
+    @Test func anUploadStartedDuringTheLaunchSweepWaitsForIt() async throws {
+        let rig = try Rig()
+        let gate = Gate()
+        let center = rig.center(sweeping: gate)
+
+        let launching = Task { await center.start(client: rig.client) }
+        #expect(await eventually { rig.swept.all.count == 1 })
+        rig.start(center)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(rig.server.begins == 0)
+
+        gate.open()
+        await launching.value
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
     }
 
     @Test func aReceivedUploadStaysWhileItsScanIsOnTheDeviceAndGoesWithIt() async throws {
@@ -326,6 +351,17 @@ struct ScanUploadCenterTests {
 
         #expect(try Data(contentsOf: rig.folder.appending(path: "manifest.json")) == before)
         #expect(ScanPhotoAdder.listedCount(in: rig.folder) == 1)
+    }
+
+    @Test func aNewStartStopsTheBackgroundTasksOfTheRunBefore() async throws {
+        let rig = try Rig()
+        let center = rig.center()
+
+        try await center.prepareAndStart(
+            folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
+            allowsCellular: false, photos: [], client: rig.client)
+
+        #expect(rig.stoppedScans.all.first == rig.package.scanId)
     }
 
     @Test func aScanDeletedWhileItsPhotosAreCopiedDoesNotStart() async throws {

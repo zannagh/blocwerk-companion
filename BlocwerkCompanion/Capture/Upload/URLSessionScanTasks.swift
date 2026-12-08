@@ -3,7 +3,8 @@ import Synchronization
 
 /// The background session for scan files (`me.zannagh.blocwerk.scans`), made once when this object is made, so two
 /// lanes asking for it at once never make two sessions with one identifier. Names each task by its file, collects
-/// answer bodies, and reports ends and progress to the sender. A background session follows redirects on its own; an
+/// answer bodies, and reports ends and progress to the sender. When a chunk ends well, the next chunk of its file starts
+/// from here (`ScanChunkChainer`), so a large file goes on while the app is suspended. A background session follows redirects on its own; an
 /// answer from another origin than the request counts as no answer.
 final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelegate, @unchecked Sendable {
     static let identifier = "me.zannagh.blocwerk.scans"
@@ -13,10 +14,15 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
         var progress: (@Sendable (ScanTaskKey, Int64) -> Void)?
         var finished: (@Sendable (ScanTaskKey, Int, Result<ScanFileAnswer, any Error>) -> Void)?
         var bodies: [Int: Data] = [:]
+        /// Ends still being handled (the next chunk being cut out and started).
+        var handling = 0
+        /// The system said every event is delivered while some were still handled: its handler waits for them.
+        var eventsDelivered = false
     }
 
     private let state = Mutex(State())
     private var session: URLSession!
+    let chainGate = ScanChainGate()
 
     override init() {
         super.init()
@@ -88,7 +94,49 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
             return
         }
         let result = Self.result(request: task.originalRequest?.url, response: task.response, body: body, error: error)
-        finished?(key, task.taskIdentifier, result)
+        // The next chunk starts before the end is reported, so the run's next send finds it running and takes it over.
+        let request = task.originalRequest
+        let taskId = task.taskIdentifier
+        state.withLock { $0.handling += 1 }
+        Task {
+            let running = await self.running()
+            self.chain(after: key, taskId: taskId, request: request, result: result, running: running)
+            finished?(key, taskId, result)
+            self.handled()
+        }
+    }
+
+    /// One end is handled; the system's handler is called once the last one is, so the app is not suspended while the
+    /// next chunk is still being started.
+    private func handled() {
+        let finish = state.withLock { s in
+            s.handling -= 1
+            defer { s.eventsDelivered = s.eventsDelivered && s.handling > 0 }
+            return s.handling == 0 && s.eventsDelivered
+        }
+        if finish {
+            BackgroundCompletions.finish(Self.identifier)
+        }
+    }
+
+    /// Sends the file's next chunk when the instance took this one (see `ScanChunkChainer`), also with the app suspended
+    /// or ended. A chunk the instance took is not sent again, so its file goes now.
+    private func chain(
+        after key: ScanTaskKey, taskId: Int, request: URLRequest?, result: Result<ScanFileAnswer, any Error>, running: [ScanRunningTask]
+    ) {
+        guard let (file, offset) = ScanChunkChainer.split(key.name), case .success(let answer) = result, answer.isStored else {
+            return
+        }
+        try? FileManager.default.removeItem(at: ScanChunkFiles.url(of: file, start: offset, scanId: key.scanId))
+        guard !ScanChunkChainer.isBusy(key, file: file, taskId: taskId, running: running) else {
+            return
+        }
+        // The chain and the instance are checked, and the task started, in one step a stop cannot come between.
+        chainGate.whenOpen {
+            if let step = ScanChunkChainer.next(after: key, request: request, result: result) {
+                _ = start(step.request, file: step.file, key: step.key)
+            }
+        }
     }
 
     func urlSession(
@@ -99,7 +147,13 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        BackgroundCompletions.finish(Self.identifier)
+        let waits = state.withLock { s in
+            s.eventsDelivered = s.handling > 0
+            return s.eventsDelivered
+        }
+        if !waits {
+            BackgroundCompletions.finish(Self.identifier)
+        }
     }
 
     /// The answer, or the error of a task without one. An answer from another origin than the request is no answer.
