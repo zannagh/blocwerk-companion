@@ -78,6 +78,15 @@ final class AuthStore {
         await signInWithAppleIfNeeded()
     }
 
+    /// The key this device holds for `instance`: the one in use for the active instance, else the stored one (read
+    /// from the Keychain, with its Face ID check where it has one).
+    func storedKey(for instance: URL) async -> String? {
+        if instance == self.instance {
+            return key
+        }
+        return await credentials.loadKey(for: instance)
+    }
+
     /// Asks the instance who the key belongs to. Offline, the stored key keeps the user signed in.
     /// An answer that arrives after a switch to another instance or key is dropped.
     func refreshAccount() async {

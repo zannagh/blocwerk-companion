@@ -17,9 +17,11 @@ struct VisitAPI: Sendable {
         jar = VisitCookieJar(origin: origin)
     }
 
-    /// For a link opened in the app: with the device key only when this device is signed in to the link's instance.
-    static func forLink(_ link: VisitLink, client: APIClient?) -> VisitAPI {
-        VisitAPI(origin: link.origin, authorizer: link.signedIn ? client?.authorizer : nil)
+    /// For a link opened in the app: with the key this device holds for the link's own instance, if any (also when
+    /// another instance is active), so a member is never treated as a guest.
+    static func forLink(_ link: VisitLink, keyFor: @escaping @Sendable (URL) async -> String?) -> VisitAPI {
+        let instance = link.instance
+        return VisitAPI(origin: link.origin, authorizer: StoredKeyAuthorizer { await keyFor(instance) })
     }
 
     /// No shared or stored cookies: the jar handles the instance's own.

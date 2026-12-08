@@ -68,16 +68,19 @@ struct VisitCookieTests {
         #expect(api.cookies.allSatisfy { $0.domain == "cookies.blocwerk.test" })
     }
 
-    @Test func theDeviceKeyGoesOnlyWhereThisDeviceIsSignedIn() async throws {
+    @Test func theLinksOwnInstanceKeyGoesWithTheReadsAndNoKeyMeansGuest() async throws {
         CookieInstanceProtocol.seen.withLock { $0 = [] }
-        let client = APIClient(baseURL: origin, authorizer: BearerAuthorizer(key: "bwk_k"))
-        let signedIn = VisitAPI.forLink(VisitLink(token: token, origin: origin, signedIn: true), client: client)
-        let guest = VisitAPI.forLink(VisitLink(token: token, origin: origin, signedIn: false), client: client)
-        #expect(signedIn.authorizer != nil)
-        #expect(guest.authorizer == nil)
-        let probe = VisitAPI(origin: origin, authorizer: signedIn.authorizer, session: CookieInstanceProtocol.session())
+        let link = VisitLink(token: token, origin: origin, instance: origin)
+        let other = URL(string: "https://active.blocwerk.test")!
+        // The active instance is another one; the link's instance has a key of its own.
+        let keys: @Sendable (URL) async -> String? = { $0 == other ? "bwk_active" : ($0 == URL(string: "https://cookies.blocwerk.test")! ? "bwk_b" : nil) }
+        let member = VisitAPI.forLink(link, keyFor: keys)
+        let probe = VisitAPI(origin: origin, authorizer: member.authorizer, session: CookieInstanceProtocol.session())
         _ = try await probe.read(token)
-        #expect(CookieInstanceProtocol.seen.withLock { $0.last?.authorization } == "Bearer bwk_k")
+        #expect(CookieInstanceProtocol.seen.withLock { $0.last?.authorization } == "Bearer bwk_b")
+        let guest = VisitAPI(origin: origin, authorizer: VisitAPI.forLink(link) { _ in nil }.authorizer, session: CookieInstanceProtocol.session())
+        _ = try await guest.read(token)
+        #expect(CookieInstanceProtocol.seen.withLock { $0.last?.authorization } == nil)
     }
 
     @Test func theJarKeepsNoOtherSitesCookiesAndTheWebViewStaysOnThePort() throws {

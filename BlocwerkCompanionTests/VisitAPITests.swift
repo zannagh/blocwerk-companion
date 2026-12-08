@@ -16,7 +16,7 @@ struct VisitAPITests {
         }
         let defaults = try #require(UserDefaults(suiteName: "visit-\(UUID().uuidString)"))
         let model = VisitModel(
-            link: VisitLink(token: token, origin: base, signedIn: false), api: VisitAPI(origin: base, session: session),
+            link: VisitLink(token: token, origin: base, instance: base), api: VisitAPI(origin: base, session: session),
             claims: VisitClaims(defaults: defaults))
         await model.load()
         guard case .landing(let landing) = model.phase else {
@@ -40,7 +40,7 @@ struct VisitAPITests {
                 ? (409, Data(#"{"state":"Used","wallId":null,"wallName":null,"expiresAt":null}"#.utf8))
                 : (200, Data(open.utf8))
         }
-        let model = VisitModel(link: VisitLink(token: token, origin: base, signedIn: false), api: VisitAPI(origin: base, session: session))
+        let model = VisitModel(link: VisitLink(token: token, origin: base, instance: base), api: VisitAPI(origin: base, session: session))
         await model.load()
         await model.start()
         guard case .landing(let answer) = model.phase else {

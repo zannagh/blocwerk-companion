@@ -24,7 +24,8 @@ final class AppLinkModel {
         let isActive = active.flatMap(AppLink.origin(of:)) == AppLink.origin(of: url)
         switch link {
         case .visit(let token, let origin):
-            visit = VisitLink(token: token, origin: origin, signedIn: isActive && signedIn)
+            let instance = ([active].compactMap(\.self) + known).first { AppLink.origin(of: $0) == origin } ?? origin
+            visit = VisitLink(token: token, origin: origin, instance: instance)
         case .wall(let wallId, let boulderId, _) where isActive && signedIn:
             wallRequest = WallRequest(wallId: wallId, boulderId: boulderId)
         case .wall:

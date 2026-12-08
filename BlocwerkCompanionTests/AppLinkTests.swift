@@ -47,10 +47,11 @@ struct AppLinkTests {
     @Test func aVisitCarriesTheKeyOnlyOnTheActiveInstance() {
         let model = AppLinkModel()
         model.receive(URL(string: "https://blocwerk.app/visit/\(token)")!, active: origin, known: [], signedIn: true)
-        #expect(model.visit == VisitLink(token: token, origin: origin, signedIn: true))
+        #expect(model.visit == VisitLink(token: token, origin: origin, instance: origin))
         let other = URL(string: "https://experimental.blocwerk.app")!
         model.receive(URL(string: "https://blocwerk.app/visit/\(token)")!, active: other, known: [origin], signedIn: true)
-        #expect(model.visit?.signedIn == false)
+        // Another instance is active: the link still belongs to its own known instance, whose key it will carry.
+        #expect(model.visit?.instance == origin)
         #expect(!model.receive(URL(string: "https://blocwerk.app/join/abcdefgh123")!, active: origin, known: [], signedIn: true))
     }
 

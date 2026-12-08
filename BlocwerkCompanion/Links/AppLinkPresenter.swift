@@ -24,6 +24,6 @@ struct AppLinkPresenter: ViewModifier {
             return VisitAPI(origin: link.origin, session: FixtureVisitProtocol.session())
         }
         #endif
-        return VisitAPI.forLink(link, client: instances.client)
+        return VisitAPI.forLink(link) { [auth = instances.auth] instance in await auth.storedKey(for: instance) }
     }
 }
