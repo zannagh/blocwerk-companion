@@ -24,11 +24,28 @@ protocol WallAdminService: Sendable {
     /// Leaves the wall; the reader's beta videos on it are deleted unless `keepBetaVideos`.
     func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws
 
+    /// The "3D runners" card. The app never creates a runner (its key would outlive the phone's).
+    func runners(_ wallId: UUID) async throws -> WallRunners
+    /// Lets another admin's shared runner train this wall, or withdraws that.
+    func setRunnerApproval(_ wallId: UUID, runnerId: UUID, approved: Bool) async throws
+    /// Revokes the runner: its key stops working at once.
+    func revokeRunner(_ runnerId: UUID) async throws
+    /// The runner owner's walls, and which of them it serves.
+    func runnerWalls(_ runnerId: UUID) async throws -> [RunnerWallChoice]
+    func setRunnerServes(_ runnerId: UUID, wallId: UUID, serves: Bool) async throws -> [RunnerWallChoice]
+
     /// Approves the kiosk tablet that shows `code` for this wall; the tablet then sets itself up.
     func approveKioskPairing(_ wallId: UUID, code: String) async throws
 }
 
-/// An admin service without the kiosk route says so.
+/// An admin service without the runner and kiosk routes says so.
 extension WallAdminService {
+    func runners(_ wallId: UUID) async throws -> WallRunners { throw WallAdminError.notAvailable }
+    func setRunnerApproval(_ wallId: UUID, runnerId: UUID, approved: Bool) async throws { throw WallAdminError.notAvailable }
+    func revokeRunner(_ runnerId: UUID) async throws { throw WallAdminError.notAvailable }
+    func runnerWalls(_ runnerId: UUID) async throws -> [RunnerWallChoice] { throw WallAdminError.notAvailable }
+    func setRunnerServes(_ runnerId: UUID, wallId: UUID, serves: Bool) async throws -> [RunnerWallChoice] {
+        throw WallAdminError.notAvailable
+    }
     func approveKioskPairing(_ wallId: UUID, code: String) async throws { throw WallAdminError.notAvailable }
 }

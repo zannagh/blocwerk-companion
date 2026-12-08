@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Wall Settings" for a wall admin, as on the web: name and description, the photo, the fallback angle, update
-/// mode and the kiosk tablet. The panel photos and the 3D and marker work stay on the web.
+/// mode, the kiosk tablet and the 3D runners. The panel photos and the marker work stay on the web.
 struct WallSettingsView: View {
     @Environment(\.wallAdmin) private var service
     @State private var model: WallAdminModel
@@ -47,5 +47,6 @@ struct WallSettingsView: View {
             ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
         }
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
+        WallRunnersCard(wallId: model.wallId)
     }
 }
