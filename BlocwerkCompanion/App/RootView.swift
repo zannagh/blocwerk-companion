@@ -4,11 +4,16 @@ struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(InstanceStore.self) private var instances
     @Environment(JoinWallModel.self) private var joinWall
+    @Environment(AppLinkModel.self) private var appLinks
     @Environment(UploadCenter.self) private var uploads
     @Environment(ScanUploadCenter.self) private var scanUploads
     @Environment(AppLock.self) private var appLock
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasStarted = false
+    /// The keys are read (after the app lock): a link is handled only then, so a signed-in reader is known as one.
+    @State private var keysLoaded = false
+    /// A link opened before that, handled once they are.
+    @State private var heldLink: URL?
     @Environment(AuthStore.self) private var auth
     @State private var lockWindow: LockWindowPresenter?
 
@@ -23,9 +28,8 @@ struct RootView: View {
         .modifier(HealthSyncRunner())
         .tint(.bwAccent)
         .offersAppleLink()
-        .onOpenURL {
-            joinWall.receive($0, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn)
-        }
+        .onOpenURL(perform: receive)
+        .modifier(AppLinkPresenter(model: appLinks))
         .onChange(of: settings.appearance, initial: true) { _, appearance in
             appearance.apply()
         }
@@ -69,11 +73,33 @@ struct RootView: View {
             } else {
                 await instances.start()
             }
+            keysLoaded = true
+            if let link = heldLink ?? DebugLaunch.openLink {
+                heldLink = nil
+                open(link)
+            }
             // A background upload that ended while the app was away, or was cut short, is settled now.
             if DebugLaunch.uploadSamples.isEmpty {
                 await uploads.reconcile()
                 await scanUploads.start(client: instances.client)
             }
+        }
+    }
+
+    /// A link opened in the app (a universal link or the app's own scheme). At a cold start it waits until the app is
+    /// unlocked and the keys are read.
+    private func receive(_ url: URL) {
+        if keysLoaded {
+            open(url)
+        } else {
+            heldLink = url
+        }
+    }
+
+    /// A wall, a visitor link or a page of a known instance, else an invite.
+    private func open(_ url: URL) {
+        if !appLinks.receive(url, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn) {
+            joinWall.receive(url, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn)
         }
     }
 
