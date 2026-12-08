@@ -12,6 +12,7 @@ struct MainTabView: View {
     /// The bar can be folded away to give the page the whole screen, and stays so (as the web remembers it).
     @AppStorage("tabBarCollapsed") private var isCollapsed = false
     @Environment(JoinWallModel.self) private var joinWall
+    @Environment(AppLinkModel.self) private var appLinks
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(\.scenePhase) private var scenePhase
@@ -54,6 +55,15 @@ struct MainTabView: View {
         }
         .sheet(item: $bar.finished) { finish in
             SessionEndSheet(finish: finish, service: SessionServices.service(for: instances))
+        }
+        // A wall or boulder link opened in the app.
+        .onChange(of: appLinks.wallRequest, initial: true) { _, request in
+            if let request {
+                appLinks.wallRequest = nil
+                opened = nil
+                selection = .walls
+                navigator.request = request
+            }
         }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in

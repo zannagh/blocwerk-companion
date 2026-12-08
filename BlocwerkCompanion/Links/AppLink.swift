@@ -1,0 +1,51 @@
+import Foundation
+
+/// A web link of an instance the app opens itself (the instance's `apple-app-site-association` lists `/join/*`,
+/// `/visit/*` and `/walls/*`). Joining by invite is `InviteLinkParser`'s; these are the rest.
+enum AppLink: Equatable {
+    /// A one-time visitor link: `/visit/{token}`.
+    case visit(token: String, origin: URL)
+    /// A wall, or one of its boulders: `/walls/{w}` and `/walls/{w}/boulders/{b}` (and their sub-pages).
+    case wall(wallId: UUID, boulderId: UUID?, origin: URL)
+    /// A page the app shows as the web does: share links and the web-only wall pages.
+    case web(URL)
+
+    static func parse(_ url: URL) -> AppLink? {
+        guard url.scheme == "https", let host = url.host(), !host.isEmpty, let origin = origin(of: url) else {
+            return nil
+        }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        if parts.count == 2, parts[0] == "visit", isToken(parts[1]) {
+            return .visit(token: parts[1], origin: origin)
+        }
+        guard parts.first == "walls", parts.count >= 2, let wallId = UUID(uuidString: parts[1]) else {
+            return nil
+        }
+        // A share link stays a web page here: it is the guest's view of that wall, not the reader's.
+        if parts.contains("shared") {
+            return .web(url)
+        }
+        if parts.count == 2 || (parts.count == 3 && parts[2] == "3d") {
+            return .wall(wallId: wallId, boulderId: nil, origin: origin)
+        }
+        if parts.count == 4, parts[2] == "boulders", let boulderId = UUID(uuidString: parts[3]) {
+            return .wall(wallId: wallId, boulderId: boulderId, origin: origin)
+        }
+        return .web(url)
+    }
+
+    /// `https://host[:port]`, the instance the link is for.
+    static func origin(of url: URL) -> URL? {
+        var components = URLComponents()
+        components.scheme = url.scheme
+        components.host = url.host()
+        components.port = url.port
+        return components.url
+    }
+
+    /// ASCII letters, digits, `-` and `_` (a visitor token is 256 random bits, base64url).
+    private static func isToken(_ text: String) -> Bool {
+        text.count >= 16 && text.count <= 200
+            && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
+}
