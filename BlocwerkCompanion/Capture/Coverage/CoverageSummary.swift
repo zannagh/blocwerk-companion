@@ -10,6 +10,8 @@ struct CoverageSummary: Equatable, Sendable {
     var mainSharpArea: Float = 0
     var mainGreenArea: Float = 0
     var patchCount = 0
+    /// The main surface's lean from vertical, in degrees (`WallModel.mainAngle`).
+    var wallAngle: Int?
     /// Patches that face down and lack only the view from below.
     var missingBelowCount = 0
     /// How many patches were seen from each view bin, by bin name.

@@ -102,11 +102,11 @@ extension CaptureController {
         // patience, cancelling skips the hashing and the package is saved as incomplete.
         let background = BackgroundActivity(name: "Close recording") { closing.cancel() }
         defer { background.end() }
-        await complete(closing, recorder: recorder, greenFraction: summary.greenFraction)
+        await complete(closing, recorder: recorder, summary: summary)
     }
 
     private func complete(
-        _ closing: Task<(RecordingStats, Int), any Error>, recorder: CaptureRecorder, greenFraction: Float
+        _ closing: Task<(RecordingStats, Int), any Error>, recorder: CaptureRecorder, summary: CoverageSummary
     ) async {
         var meshFaces: Int?
         do {
@@ -120,8 +120,8 @@ extension CaptureController {
         }
         result = CaptureResult(
             package: stats.frameCount > 0 ? recorder.directory : nil, stats: stats,
-            greenFraction: greenFraction, isComplete: await recorder.manifest.isComplete,
-            meshFaces: meshFaces.flatMap { $0 > 0 ? $0 : nil })
+            greenFraction: summary.greenFraction, isComplete: await recorder.manifest.isComplete,
+            meshFaces: meshFaces.flatMap { $0 > 0 ? $0 : nil }, wallAngle: summary.wallAngle)
         lockWarning = nil
         note = nil
         closeRaw(of: recorder, keeping: stats.frameCount > 0)

@@ -2,6 +2,7 @@ extension SurfelMap {
     /// Totals over the counted surfels found so far.
     var summary: CoverageSummary {
         var summary = CoverageSummary(patchCount: counted.count)
+        summary.wallAngle = wall.mainAngle
         for surfel in counted.compactMap({ surfels[$0] }) {
             let surfelViews = views[surfel.key] ?? SurfelViews()
             let status = status(of: surfel)

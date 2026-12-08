@@ -73,7 +73,7 @@ extension MockScanController {
         result = CaptureResult(
             package: stats.frameCount > 0 ? recorder.directory : nil, stats: stats,
             greenFraction: summary.greenFraction, isComplete: await recorder.manifest.isComplete,
-            meshFaces: mesh.faceCount)
+            meshFaces: mesh.faceCount, wallAngle: summary.wallAngle)
         self.recorder = nil
         step = .finished
     }

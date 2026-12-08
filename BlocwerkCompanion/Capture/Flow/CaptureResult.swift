@@ -8,4 +8,5 @@ struct CaptureResult: Equatable, Sendable {
     var greenFraction: Float
     var isComplete: Bool
     var meshFaces: Int?
+    var wallAngle: Int?
 }

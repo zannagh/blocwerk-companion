@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Before an upload starts: the wall it goes to, the wall's panel photos to take along, and whether mobile data may be
-/// used. The wall and the instance are named on the button. Starting over keeps the wall: the instance holds the scan
+/// Before an upload starts: the wall it goes to, the wall's photos that go along (at least one), and whether mobile data
+/// may be used. The wall and the instance are named on the button. Starting over keeps the wall: the instance holds the scan
 /// for that wall until it removes the unfinished upload, and refuses it for another one.
 struct ScanUploadSetup: View {
     let package: CapturePackage
@@ -18,7 +18,6 @@ struct ScanUploadSetup: View {
     @State private var wallId: UUID?
     @State private var isLoading = true
     @State private var photos: [ScanPhotoSource] = []
-    @State private var includesPhotos = true
     @State private var allowsCellular = false
     @State private var failure: String?
 
@@ -40,11 +39,9 @@ struct ScanUploadSetup: View {
                 BWNotice(text: failure, kind: .danger)
             }
             wallPicker
-            if !photos.isEmpty {
-                ScanUploadOption(
-                    title: "Add \(photos.count == 1 ? "1 panel photo" : "\(min(photos.count, ScanPhotoAdder.maxPhotos)) panel photos") of this wall",
-                    detail: "Photos you placed on a panel take their panel along; the others get theirs on the website.",
-                    isOn: $includesPhotos)
+            if let wall {
+                ScanUploadPhotos(wallId: wall.id, count: photos.count, source: source, onChanged: loadPhotos)
+                    .disabled(isStarting)
             }
             ScanUploadOption(
                 title: "Use mobile data",
@@ -52,7 +49,7 @@ struct ScanUploadSetup: View {
                 isOn: $allowsCellular)
             Button(wall.map { "Upload to \($0.name)" } ?? "Choose a wall") { start() }
                 .buttonStyle(.bwPrimary)
-                .disabled(wall == nil || isStarting)
+                .disabled(wall == nil || photos.isEmpty || isStarting)
             if let onBack {
                 Button("Back", action: onBack)
                     .buttonStyle(.bwSecondary)
@@ -99,29 +96,21 @@ struct ScanUploadSetup: View {
         isLoading = false
     }
 
-    /// The wall's panel photo draft, when it is this reader's.
     private func loadPhotos() {
-        photos = []
-        guard let wallId else {
-            return
-        }
-        let store = PanelPhotoStore(partition: source.cacheIdentity, wallId: wallId)
-        guard let draft = store.load(), draft.owner?.access(for: auth.panelPhotoOwner) == .mine else {
-            return
-        }
-        photos = ScanPhotoSource.from(draft, store: store)
+        photos = wallId.map {
+            ScanPhotoSource.of(PanelPhotoStore(partition: source.cacheIdentity, wallId: $0), reader: auth.panelPhotoOwner)
+        } ?? []
     }
 
     private func start() {
         guard let wall else {
             return
         }
-        let chosen = includesPhotos ? photos : []
         Task {
             do {
                 try await center.prepareAndStart(
                     folder: package.url, scanId: scanId, wallId: wall.id, wallName: wall.name, allowsCellular: allowsCellular,
-                    photos: chosen, client: client)
+                    photos: photos, client: client)
             } catch {
                 failure = "The upload could not start: \(error.localizedDescription)"
             }

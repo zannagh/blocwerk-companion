@@ -15,7 +15,12 @@ struct PanelAddCard: View {
 
     var body: some View {
         BWCard(title: "Add photos") {
-            Text("Photograph one panel after the other, straight on. After each photo you say which panel it is.")
+            Text("Photograph one panel after the other, straight on; use the wide angle (0.5×) when a panel does not fit. "
+                + "After each photo you say which panel it is.")
+                .bwFont(.secondary)
+                .foregroundStyle(.bwTextSecondary)
+            Text("Skip a side you only see at a steep angle: holds are hard to find there, and a panel without a new "
+                + "photo keeps its old one.")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
             if PanelCamera.isAvailable {
