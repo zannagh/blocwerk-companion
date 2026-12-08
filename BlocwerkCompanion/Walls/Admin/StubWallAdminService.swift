@@ -10,6 +10,8 @@ actor StubWallAdminService: WallAdminService {
     private var removed: Set<UUID> = []
     private var scanLists: [UUID: WallScanSettings] = [:]
     private var invites: [UUID: Int] = [:]
+    /// The runner card's sample, per wall; changes stay in memory.
+    var runnerCards: [UUID: WallRunners] = [:]
 
     init(source: any WallDataSource, readerId: UUID = UUID()) {
         self.source = source
