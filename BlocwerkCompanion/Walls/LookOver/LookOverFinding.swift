@@ -15,15 +15,18 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
     var overlap = 0.0
     var looksUnchanged = false
     var lookPending = false
+    var panelId: UUID?
+    var spotX = 0.0
+    var spotY = 0.0
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, status, otherHoldId, confidence, boulders, holdKept, keptAtUpdate, covered, overlap, looksUnchanged, lookPending
+        case id, kind, status, otherHoldId, confidence, boulders, holdKept, keptAtUpdate, covered, overlap, looksUnchanged, lookPending, panelId, spotX, spotY
     }
 
     init(
         id: UUID = UUID(), kind: LookOverKind, status: Int = 0, otherHoldId: UUID? = nil, confidence: Double? = nil,
         boulders: [LookOverFindingBoulder] = [], holdKept: Bool = false, covered: Bool = false, overlap: Double = 0,
-        looksUnchanged: Bool = false, lookPending: Bool = false
+        looksUnchanged: Bool = false, lookPending: Bool = false, spotX: Double = 0, spotY: Double = 0, panelId: UUID? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -36,6 +39,9 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
         self.overlap = overlap
         self.looksUnchanged = looksUnchanged
         self.lookPending = lookPending
+        self.spotX = spotX
+        self.spotY = spotY
+        self.panelId = panelId
     }
 
     init(from decoder: any Decoder) throws {
@@ -52,6 +58,9 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
         overlap = try c.decodeIfPresent(Double.self, forKey: .overlap) ?? 0
         looksUnchanged = try c.decodeIfPresent(Bool.self, forKey: .looksUnchanged) ?? false
         lookPending = try c.decodeIfPresent(Bool.self, forKey: .lookPending) ?? false
+        panelId = try c.decodeIfPresent(UUID.self, forKey: .panelId)
+        spotX = try c.decodeIfPresent(Double.self, forKey: .spotX) ?? 0
+        spotY = try c.decodeIfPresent(Double.self, forKey: .spotY) ?? 0
     }
 
     var isOpen: Bool {

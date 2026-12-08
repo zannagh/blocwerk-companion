@@ -8,7 +8,7 @@ enum LookOverGroups {
     }
 
     private static func missing(_ findings: [LookOverFinding]) -> [LookOverGroupAction] {
-        let missing = findings.filter(\.isMissing)
+        let missing = missingOrder(findings.filter(\.isMissing))
         var actions: [LookOverGroupAction] = []
         let covered = missing.filter { $0.covered && $0.otherHoldId != nil && $0.isUnused }
         if !covered.isEmpty {
@@ -35,6 +35,26 @@ enum LookOverGroups {
                 kind: .removeUnused, request: LookOverBulkRequest(findingIds: ids), isDestructive: true))
         }
         return actions
+    }
+
+    /// The web's order for the holds the update could not find: what boulders use (most first), then what lies under a
+    /// new hold, then along each photo row by row (eight rows a photo), so neighbours follow each other. Photos follow
+    /// each other by id, as on the web; their order among each other may differ (the web compares ids as bytes).
+    static func missingOrder(_ missing: [LookOverFinding]) -> [LookOverFinding] {
+        missing.sorted { a, b in
+            if a.boulders.count != b.boulders.count {
+                return a.boulders.count > b.boulders.count
+            }
+            if a.covered != b.covered {
+                return a.covered
+            }
+            let (panelA, panelB) = (a.panelId?.uuidString ?? "", b.panelId?.uuidString ?? "")
+            if panelA != panelB {
+                return panelA < panelB
+            }
+            let (rowA, rowB) = ((a.spotY * 8).rounded(.down), (b.spotY * 8).rounded(.down))
+            return rowA != rowB ? rowA < rowB : a.spotX < b.spotX
+        }
     }
 
     /// Per new hold, the open old holds on it that no boulder uses, from three on, in the order they are asked.

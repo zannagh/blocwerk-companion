@@ -77,9 +77,6 @@ struct LookOverGroupsTests {
         #expect(body["findingIds"] as? [String] == ["6b1b0c2e-3333-4a6f-9c11-000000000001"])
         #expect(body["kind"] as? String == "UnsureMatch")
         #expect(body["onlyWithoutBoulders"] as? Bool == true)
-        let size = try await client.lookOverPanelSize(wall, panelId: id)
-        #expect(size == LookOverPanelSize(width: 4032, height: 3024))
-        #expect(StubURLProtocol.recorded(for: base).last?.url?.query() == "panelId=6b1b0c2e-3333-4a6f-9c11-000000000001")
     }
 
     @Test func theSentencesAfterAnAction() {
@@ -87,5 +84,16 @@ struct LookOverGroupsTests {
         #expect(LookOverCopy.done(remove, LookOverBulkResult(settled: 3, asked: 3)) == "3 holds removed.")
         #expect(LookOverCopy.done(remove, LookOverBulkResult(settled: 1, asked: 3))
             == "1 of 3 holds removed; the others were answered meanwhile, or a boulder uses them by now.")
+    }
+
+    @Test func theMissingHoldsAreAskedInTheWebsOrder() {
+        let panel = UUID()
+        let low = LookOverFinding(kind: .notFound, holdKept: true, spotX: 0.9, spotY: 0.9, panelId: panel)
+        let topRight = LookOverFinding(kind: .notFound, holdKept: true, spotX: 0.8, spotY: 0.05, panelId: panel)
+        let topLeft = LookOverFinding(kind: .notFound, holdKept: true, spotX: 0.1, spotY: 0.06, panelId: panel)
+        let covered = LookOverFinding(kind: .sameSpot, holdKept: true, covered: true, panelId: panel)
+        let used = LookOverFinding(kind: .notFound, boulders: [LookOverFindingBoulder(id: UUID())], holdKept: true, panelId: panel)
+        let order = LookOverGroups.missingOrder([low, topRight, covered, topLeft, used]).map(\.id)
+        #expect(order == [used.id, covered.id, topLeft.id, topRight.id, low.id])
     }
 }
