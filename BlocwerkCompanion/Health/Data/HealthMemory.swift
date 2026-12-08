@@ -27,6 +27,10 @@ struct HealthMemory: Sendable {
         let prefix = Self.prefix(instance: instance)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.lastPathComponent.hasPrefix(prefix) {
+            // A switch-off the instance has not heard of yet outlives a key that stopped working.
+            if keepsSaving, read(file.deletingPathExtension().lastPathComponent).pendingOff == true {
+                continue
+            }
             try? FileManager.default.removeItem(at: file)
         }
     }

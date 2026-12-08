@@ -24,26 +24,50 @@ enum WorkoutMatcher {
     }
 
     /// The changes to send without asking. Left alone: a typed length, a gym import, an activity of the session still
-    /// open, more than one candidate, a workout that fits two activities, and anything already as the workout says.
+    /// open, one from well before Health was switched on here, and anything already as the workout says.
     static func updates(
         activities: [HealthSyncActivity], workouts: [HealthWorkout], memory: HealthMemoryState, openSessionStart: Date?
     ) -> [(update: HealthTimeUpdate, span: WorkoutSpan)] {
+        let earliest = memory.onSince?.addingTimeInterval(-HealthSync.before) ?? .distantPast
         return activities.compactMap { activity in
             guard !activity.durationIsManual, !activity.gymImport,
-                  openSessionStart.map({ activity.lastEventAt < $0 }) ?? true
-            else {
-                return nil
-            }
-            // Counted over all workouts: undoing one of two must not apply the other unasked.
-            let found = candidates(for: activity, in: workouts)
-            guard found.count == 1, let span = found.first, span.workoutIds.isDisjoint(with: memory.declined),
-                  !isShared(span, besides: activity, among: activities),
+                  // What was undone before a reinstall is forgotten, so older activities are only offered.
+                  activity.usesHealth || activity.lastEventAt >= earliest,
+                  openSessionStart.map({ activity.lastEventAt < $0 }) ?? true,
+                  let span = span(for: activity, among: activities, workouts: workouts, memory: memory),
+                  span.workoutIds.isDisjoint(with: memory.declined),
                   changes(activity, to: span, memory: memory)
             else {
                 return nil
             }
             return (update(activity, span), span)
         }
+    }
+
+    /// The one picked by hand, else a single candidate that fits no other activity and covers the log.
+    private static func span(
+        for activity: HealthSyncActivity, among activities: [HealthSyncActivity], workouts: [HealthWorkout],
+        memory: HealthMemoryState
+    ) -> WorkoutSpan? {
+        // Counted over all workouts: undoing one of two must not apply the other unasked.
+        let found = candidates(for: activity, in: workouts)
+        if let picked = memory.picked?[activity.id] {
+            return found.first { !$0.workoutIds.isDisjoint(with: picked) }
+        }
+        guard found.count == 1, let span = found.first, coversLog(activity, span),
+              !isShared(span, besides: activity, among: activities)
+        else {
+            return nil
+        }
+        return span
+    }
+
+    /// A workout that leaves out more than half of the time from the first to the last logged item is offered, never
+    /// applied by itself: half of a short workout alone would let a warm-up replace a whole evening.
+    private static func coversLog(_ activity: HealthSyncActivity, _ span: WorkoutSpan) -> Bool {
+        let logged = activity.lastEventAt.timeIntervalSince(activity.startedAt)
+        let covered = min(activity.lastEventAt, span.end).timeIntervalSince(max(activity.startedAt, span.start))
+        return logged < 60 || covered >= logged / 2
     }
 
     static func update(_ activity: HealthSyncActivity, _ span: WorkoutSpan) -> HealthTimeUpdate {

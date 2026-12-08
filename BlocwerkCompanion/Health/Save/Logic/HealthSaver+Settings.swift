@@ -4,17 +4,22 @@ import HealthKit
 /// The settings: the switch, "no other workouts" and removing everything.
 extension HealthSaver {
     func status(_ service: any HealthService) async throws -> HealthSaveStatus {
-        guard store.isAvailable, try await service.optIn() != nil else {
+        guard store.isAvailable else {
             return .unavailable
         }
         let state = try memory.read(service.partition)
+        // On, it needs no instance to be shown or switched off.
         guard state.isOn else {
-            return .off
+            return try await service.optIn() == nil ? .unavailable : .off
         }
         guard store.maySave else {
             return .notAllowed
         }
         return try await seesOverlaps(state) ? .on : .seesNoOthers
+    }
+
+    nonisolated func isOn(_ service: any HealthService) -> Bool {
+        (try? memory.read(service.partition))?.isOn ?? false
     }
 
     /// Shows Apple's sheet; sessions from today on are written. Already on, the first day stays: the switch may have

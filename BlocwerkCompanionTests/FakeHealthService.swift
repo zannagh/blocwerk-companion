@@ -9,6 +9,9 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
     var unlisted: Set<UUID> = []
     var fails = false
     var supported = true
+    var offline = false
+    /// Answers given before `result`, one per send.
+    var results: [HealthSendResult] = []
     var enabled = false
     var since: Date?
     var list: [HealthSyncActivity] = []
@@ -20,12 +23,17 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
     private(set) var cleared: [UUID] = []
 
     func optIn() async throws -> HealthOptIn? {
-        supported ? HealthOptIn(enabled: enabled, since: since) : nil
+        try reach()
+        return supported ? HealthOptIn(enabled: enabled, since: since) : nil
     }
 
     func setOptIn(_ enabled: Bool) async throws -> HealthOptIn {
+        try reach()
+        // As the instance does: opting in again keeps the first day.
+        if enabled != self.enabled {
+            since = enabled ? HealthTestData.now : nil
+        }
         self.enabled = enabled
-        since = enabled ? HealthTestData.now : nil
         return HealthOptIn(enabled: enabled, since: since)
     }
 
@@ -43,7 +51,7 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
 
     func setTime(_ update: HealthTimeUpdate) async throws -> HealthSendResult {
         sent.append(update)
-        return result
+        return results.isEmpty ? result : results.removeFirst()
     }
 
     func clearTime(_ activityId: UUID) async throws {
@@ -52,5 +60,11 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
 
     func openSessionStart() async throws -> Date? {
         openStart
+    }
+
+    private func reach() throws {
+        if offline {
+            throw URLError(.notConnectedToInternet)
+        }
     }
 }
