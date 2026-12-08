@@ -14,6 +14,8 @@ struct ScanServerState: Decodable, Equatable, Sendable {
     var totalFiles: Int
     var totalBytes: Int64
     var receivedBytes: Int64
+    /// The most one pack of small files may carry; nil from an instance that does not take packs.
+    var maxPackBytes: Int64?
 
     var isReceived: Bool {
         status == Self.received

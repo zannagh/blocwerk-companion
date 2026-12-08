@@ -54,7 +54,7 @@ enum ScanChunkFiles {
         try? FileManager.default.removeItem(at: folder(scanId: scanId, root: root))
     }
 
-    private static func excludeFromBackup(_ root: URL) {
+    static func excludeFromBackup(_ root: URL) {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         var folder = root

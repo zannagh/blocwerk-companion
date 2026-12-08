@@ -17,6 +17,10 @@ struct ScanUploader: Sendable {
     /// Files larger than this go up in chunks of this size, each its own request, so a slow line never meets a proxy's
     /// time limit and a broken file goes on from what arrived (the instance takes up to 32 MiB a chunk).
     var chunkBytes: Int64 = 16 * 1024 * 1024
+    /// Packs of small files are at most this large (and no larger than the instance takes).
+    var packBytes: Int64 = 48 * 1024 * 1024
+    /// Packs sent at a time, on the background session.
+    var packLimit = 2
     /// Where chunk files are cut out to.
     var chunkRoot = ScanChunkFiles.root
     /// Begins in a row that still find files missing after every file was sent, before giving up.
