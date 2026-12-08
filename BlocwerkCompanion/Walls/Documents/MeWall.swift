@@ -12,8 +12,8 @@ struct MeWall: Codable, Hashable, Sendable {
     var role: String?
     var isOwner: Bool?
 
-    /// Admins and moderators may see the cross-panel link state.
-    var mayEditHolds: Bool {
-        role == "Admin" || role == "Moderator"
+    /// Admins and moderators may see the cross-panel link state; nil when the instance sends no role.
+    var mayEditHolds: Bool? {
+        role.map { $0 == "Admin" || $0 == "Moderator" }
     }
 }
