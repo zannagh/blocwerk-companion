@@ -38,8 +38,22 @@ struct SwipeToDeleteRow<Content: View>: View {
                     update { $0.settle(open: false) }
                 }
             }
+            .onChange(of: reveal) {
+                // A new text size: the bin is wider or narrower, and an open row moves with it.
+                update { row in
+                    let open = row.isOpen
+                    row.settle(open: open)
+                }
+            }
+            .onDisappear { group?.closed(id) }
             .confirmationDialog(confirmation ?? label, isPresented: $asks, titleVisibility: .visible) {
                 Button(label, role: .destructive) { delete() }
+            }
+            .onChange(of: asks) { _, now in
+                // Deleted or cancelled: the row closes and the list forgets it was open.
+                if !now {
+                    update { $0.settle(open: false) }
+                }
             }
     }
 

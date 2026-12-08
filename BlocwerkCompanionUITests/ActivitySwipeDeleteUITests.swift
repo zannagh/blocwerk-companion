@@ -34,6 +34,58 @@ final class ActivitySwipeDeleteUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Delete activity"].exists)
     }
 
+    func testAfterADeleteTheNextRowStillOpensOnATap() {
+        let app = launch(page: "list")
+        let row = firstActivityRow(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        let deleted = row.label
+        let closed = row.frame
+
+        UITestSwipes.sideways(from: row, by: -160)
+        XCTAssertTrue(wait { row.frame.minX < closed.minX - 40 })
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: closed.maxX - 30, dy: closed.midY))
+            .tap()
+        let confirm = app.buttons["Delete activity"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.buttons[deleted].waitForNonExistence(timeout: 5), "the deleted row is still listed")
+
+        // No row may be left thinking one is open: the next tap opens the activity.
+        let next = firstActivityRow(in: app)
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.tap()
+        let started = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Started '")).firstMatch
+        XCTAssertTrue(started.waitForExistence(timeout: 5), "a tap on the next row did not open it")
+    }
+
+    func testCancellingTheDialogClosesTheRowAndTapsOpenRowsAgain() {
+        let app = launch(page: "list")
+        let row = firstActivityRow(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        let closed = row.frame
+
+        UITestSwipes.sideways(from: row, by: -160)
+        XCTAssertTrue(wait { row.frame.minX < closed.minX - 40 })
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: closed.maxX - 30, dy: closed.midY))
+            .tap()
+        XCTAssertTrue(app.buttons["Delete activity"].waitForExistence(timeout: 5))
+        // Dismiss without deleting: Cancel where the dialog has one, else a tap outside it.
+        let cancel = app.buttons["Cancel"]
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        }
+        XCTAssertTrue(app.buttons["Delete activity"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(wait { abs(row.frame.minX - closed.minX) < 2 }, "the row stayed open after cancelling")
+
+        row.tap()
+        let started = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Started '")).firstMatch
+        XCTAssertTrue(started.waitForExistence(timeout: 5), "a tap after cancelling did not open the row")
+    }
+
     func testOnTheOverviewASidewaysDragTurnsThePage() {
         let app = launch(page: "overview")
         let row = firstActivityRow(in: app)

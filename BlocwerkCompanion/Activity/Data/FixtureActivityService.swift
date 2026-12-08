@@ -1,6 +1,7 @@
 import Foundation
 
-/// Sample activity for screenshots and previews (`-bwActivityFixtures YES`): nothing is saved.
+/// Sample activity for screenshots and previews (`-bwActivityFixtures YES`): nothing is saved, except that a deleted
+/// activity stays gone while the app runs (`ActivityFixtureDeletions`).
 struct FixtureActivityService: ActivityService {
     var hasActiveSession = false
     var now = Date.now
@@ -12,7 +13,7 @@ struct FixtureActivityService: ActivityService {
     }
 
     func activities() async throws -> [ActivitySummary] {
-        ActivityFixtures.activities(now: now)
+        ActivityFixtures.activities(now: now).filter { ActivityFixtureDeletions.keeps($0.id) }
     }
 
     func activity(_ id: UUID) async throws -> ActivityDetail? {
@@ -71,5 +72,7 @@ struct FixtureActivityService: ActivityService {
     func savePullups(_ request: SavePullupRequest) async throws {}
     func deleteHangboard(_ id: UUID) async throws {}
     func deletePullups(_ id: UUID) async throws {}
-    func deleteActivity(_ id: UUID) async throws {}
+    func deleteActivity(_ id: UUID) async throws {
+        ActivityFixtureDeletions.delete(id)
+    }
 }
