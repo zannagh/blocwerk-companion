@@ -4,6 +4,7 @@ struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(InstanceStore.self) private var instances
     @Environment(JoinWallModel.self) private var joinWall
+    @Environment(AppLinkModel.self) private var appLinks
     @Environment(UploadCenter.self) private var uploads
     @Environment(ScanUploadCenter.self) private var scanUploads
     @Environment(AppLock.self) private var appLock
@@ -23,9 +24,8 @@ struct RootView: View {
         .modifier(HealthSyncRunner())
         .tint(.bwAccent)
         .offersAppleLink()
-        .onOpenURL {
-            joinWall.receive($0, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn)
-        }
+        .onOpenURL(perform: open)
+        .modifier(AppLinkPresenter(model: appLinks))
         .onChange(of: settings.appearance, initial: true) { _, appearance in
             appearance.apply()
         }
@@ -69,11 +69,22 @@ struct RootView: View {
             } else {
                 await instances.start()
             }
+            if let link = DebugLaunch.openLink {
+                open(link)
+            }
             // A background upload that ended while the app was away, or was cut short, is settled now.
             if DebugLaunch.uploadSamples.isEmpty {
                 await uploads.reconcile()
                 await scanUploads.start(client: instances.client)
             }
+        }
+    }
+
+    /// A link opened in the app (a universal link or the app's own scheme): a wall, a visitor link or a page, else an
+    /// invite.
+    private func open(_ url: URL) {
+        if !appLinks.receive(url, active: instances.active, signedIn: auth.state.isSignedIn) {
+            joinWall.receive(url, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn)
         }
     }
 

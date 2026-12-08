@@ -366,3 +366,13 @@ App Store Connect already has. Set `MARKETING_VERSION` in `Signing.xcconfig` for
 ## License
 
 See [LICENSE](LICENSE).
+
+## Links from the web
+
+The app opens an instance's `/join/…`, `/visit/…` and `/walls/…` links (the paths in the server's
+`apple-app-site-association`). A wall or boulder opens on the Walls tab when this device is signed in to that
+instance; visitor and share links and web-only pages open in the in-app browser.
+
+iOS hands `https://blocwerk.app/…` links to the app only once the App ID has Associated Domains and the entitlement
+`com.apple.developer.associated-domains` lists `applinks:blocwerk.app` (a new App Store profile). Until then the
+entitlement is left out; debug builds open a link at launch with `-bwOpenLink <url>`.
