@@ -185,4 +185,22 @@ struct HoldEditorTests {
         #expect(model.selectionGone)
         #expect(HoldEditorText.message(for: APIError.status(404)).hasPrefix("This panel's holds cannot be edited from the app"))
     }
+
+    @Test func aNewHoldStaysPickedUnderItsSavedId() async throws {
+        let savedId = UUID(uuidString: "7A000000-0000-4000-8000-0000000000F2")!
+        let model = HoldEditorModel(panelId: panel, source: PanelHoldSource(
+            load: { _ in [] },
+            save: { _, batch in
+                let added = try #require(batch.added.first)
+                let stored = PanelHold(id: savedId, x: added.x, y: added.y, radius: added.radius, shapePoints: nil, color: nil,
+                                       hasProposedColor: false, category: added.category, material: nil, handType: nil,
+                                       isOnKickboard: false, needsReview: false, isVirtual: false)
+                return .saved(PanelHoldSaved(savedIds: [WallPaths.id(added.clientId): savedId], retired: [], holds: [stored]))
+            }))
+        await model.load()
+        model.add(x: 0.3, y: 0.3)
+        await model.save()
+        #expect(model.selectedId == savedId)
+        #expect(!model.selectionGone)
+    }
 }

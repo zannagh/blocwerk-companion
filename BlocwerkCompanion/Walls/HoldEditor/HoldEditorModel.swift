@@ -142,6 +142,10 @@ final class HoldEditorModel {
     /// The instance's holds after the save; a source that sends none (the fixtures) keeps the edited ones as saved.
     private func takeSaved(_ saved: PanelHoldSaved) {
         guard saved.holds.isEmpty else {
+            // A hold added and picked keeps being picked under the id the instance gave it.
+            if let picked = selectedId, let id = PanelHoldProgress(savedIds: saved.savedIds).savedId(of: picked) {
+                selectedId = id
+            }
             take(saved.holds)
             return
         }
