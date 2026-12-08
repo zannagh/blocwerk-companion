@@ -1,0 +1,22 @@
+import Foundation
+
+/// One live hold of a panel photo as the hold editor loads it (`GET /api/v1/walls/{w}/panels/{p}/holds`).
+struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
+    let id: UUID
+    /// Centre across and down the panel photo, 0..1.
+    let x: Double
+    let y: Double
+    /// Radius in photo widths.
+    let radius: Double
+    /// The outline as offsets from the centre; nil for a circle.
+    let shapePoints: [DocumentPoint]?
+    let color: String?
+    let hasProposedColor: Bool
+    /// `Hand` or `Foot`.
+    let category: String
+    let material: String?
+    let handType: String?
+    let isOnKickboard: Bool
+    let needsReview: Bool
+    let isVirtual: Bool
+}
