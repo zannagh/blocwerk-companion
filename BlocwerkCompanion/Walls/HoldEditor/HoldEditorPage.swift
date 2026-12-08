@@ -43,10 +43,9 @@ struct HoldEditorPage: View {
         }
         // A tab switch takes the page off screen and back without a change: the guard is set again when it shows.
         .onAppear { armGuard(model?.hasChanges ?? false) }
-        .onDisappear {
-            WallsLeaveGuard.back = nil
-            WallsLeaveGuard.ask = nil
-        }
+        // Off screen (another tab, a pushed page) the swipe back is not this page's; the question for clearing the stack
+        // stays until the editor leaves the Walls stack (WallsTab ends it then).
+        .onDisappear { WallsLeaveGuard.back = nil }
         .accessibilityAction(.escape) {
             leave(then: nil)
         }

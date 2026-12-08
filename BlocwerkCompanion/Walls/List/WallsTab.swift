@@ -68,6 +68,9 @@ struct WallsTab: View {
         // The bottom bar's Home item and the session page open a wall here.
         .onChange(of: navigator.request) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
+        .onChange(of: path) { _, routes in
+            WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
+        }
         .onAppear { openRequestedWall() }
     }
 
