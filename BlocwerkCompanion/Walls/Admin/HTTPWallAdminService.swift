@@ -53,15 +53,15 @@ struct HTTPWallAdminService: WallAdminService {
         try await send("POST", wall(wallId, "leave?deleteBetaVideos=\(!keepBetaVideos)"))
     }
 
-    private func wall(_ wallId: UUID, _ rest: String) -> String {
+    func wall(_ wallId: UUID, _ rest: String) -> String {
         "/api/v1/walls/\(WallPaths.id(wallId))/\(rest)"
     }
 
-    private func call<T: Decodable>(_ method: String, _ path: String, body: some Encodable) async throws -> T {
+    func call<T: Decodable>(_ method: String, _ path: String, body: some Encodable) async throws -> T {
         try await call(method, path, raw: try JSONEncoder().encode(body), contentType: "application/json")
     }
 
-    private func call<T: Decodable>(
+    func call<T: Decodable>(
         _ method: String, _ path: String, raw: Data? = nil, contentType: String? = nil
     ) async throws -> T {
         let data = try await send(method, path, body: raw, contentType: contentType)
@@ -69,7 +69,7 @@ struct HTTPWallAdminService: WallAdminService {
     }
 
     @discardableResult
-    private func send(
+    func send(
         _ method: String, _ path: String, body: Data? = nil, contentType: String? = "application/json"
     ) async throws -> Data {
         var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
