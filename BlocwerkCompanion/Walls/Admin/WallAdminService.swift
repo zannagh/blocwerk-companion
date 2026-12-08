@@ -23,4 +23,12 @@ protocol WallAdminService: Sendable {
     func deleteWall(_ wallId: UUID, confirmingName name: String) async throws
     /// Leaves the wall; the reader's beta videos on it are deleted unless `keepBetaVideos`.
     func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws
+
+    /// Approves the kiosk tablet that shows `code` for this wall; the tablet then sets itself up.
+    func approveKioskPairing(_ wallId: UUID, code: String) async throws
+}
+
+/// An admin service without the kiosk route says so.
+extension WallAdminService {
+    func approveKioskPairing(_ wallId: UUID, code: String) async throws { throw WallAdminError.notAvailable }
 }
