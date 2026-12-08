@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The wall tablet's two switches, with the web's warnings.
+/// The wall tablet's registration and its two switches, with the web's warnings.
 struct WallKioskCard: View {
+    let wallId: UUID
     let settings: WallSettings
     let change: (WallSettingsChange) -> Void
 
     var body: some View {
         BWCard(title: "Kiosk tablet") {
+            KioskPairingSection(wallId: wallId)
             WallToggleRow(
                 title: "Let this wall's tablet set boulders without signing in",
                 hint: "Boulders set that way are credited to a placeholder unless a setter is picked. Anyone with "
