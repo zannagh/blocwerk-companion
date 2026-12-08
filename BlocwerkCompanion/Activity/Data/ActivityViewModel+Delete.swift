@@ -1,6 +1,6 @@
 import Foundation
 
-/// Deleting an activity from the lists (`DELETE /api/v1/activities/{id}`).
+/// Deleting an activity from the lists (`DELETE /api/v1/me/activities/{id}`).
 extension ActivityViewModel {
     /// Deletes it and reloads. A 405, or a 404 for an activity that is still there, means the instance is older than
     /// the route: the rows stop offering the delete and say why. A 404 for one that is gone just reloads.

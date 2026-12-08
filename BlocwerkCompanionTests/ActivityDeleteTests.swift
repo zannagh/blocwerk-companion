@@ -53,10 +53,4 @@ struct ActivityDeleteTests {
         #expect(model.canDeleteActivities)
         #expect(model.notice != nil)
     }
-
-    @Test func theRouteIsTheDeviceOne() {
-        let id = UUID(uuidString: "6E1B0D52-4C0B-4F7B-9B8E-1F2A3B4C5D6E")!
-        #expect(ActivityPaths.deleteActivity(id).hasPrefix("/api/v1/activities/"))
-        #expect(ActivityPaths.deleteActivity(id).lowercased().hasSuffix(id.uuidString.lowercased()))
-    }
 }
