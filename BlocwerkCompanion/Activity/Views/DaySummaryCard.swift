@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// What was logged on the tapped day, with its length, a close button and a delete on each training session. A day
-/// before the progression window, or one that could not be loaded, says so instead of "No activity".
+/// What was logged on the tapped day, with its length and a close button. It sits on the overview, where a sideways
+/// drag turns the page, so its rows have no swipe to delete (the activity's own page has it). A day before the
+/// progression window, or one that could not be loaded, says so instead of "No activity".
 struct DaySummaryCard: View {
     let model: ActivityViewModel
     let card: DayCard
@@ -44,10 +45,7 @@ struct DaySummaryCard: View {
                 .frame(maxWidth: .infinity)
                 .padding(BWSpace.xl)
         } else {
-            SummaryGroups(
-                boulders: summary.boulders, hangboard: summary.hangboard, pullups: summary.pullups,
-                deleteHangboard: { id in Task { await model.deleteHangboard(id) } },
-                deletePullups: { id in Task { await model.deletePullups(id) } })
+            SummaryGroups(boulders: summary.boulders, hangboard: summary.hangboard, pullups: summary.pullups)
         }
     }
 }

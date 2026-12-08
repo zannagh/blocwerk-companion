@@ -18,6 +18,8 @@ final class ActivityViewModel {
     private var yearRequest = 0
     var chartSpan = 5
     var notice: String?
+    /// False once the instance said it has no route to delete an activity (an older server): the rows stop offering it.
+    var canDeleteActivities = true
     /// Sent with every attempt to start a session, so a retry cannot start it twice; new after a start.
     var startRequestId = UUID()
 
@@ -188,26 +190,6 @@ final class ActivityViewModel {
             await load()
         } catch {
             notice = ActivityError.message(for: error, doing: "change the progression")
-        }
-    }
-
-    func deleteHangboard(_ id: UUID) async {
-        await run("delete the session") { try await self.service.deleteHangboard(id) }
-    }
-
-    func deletePullups(_ id: UUID) async {
-        await run("delete the session") { try await self.service.deletePullups(id) }
-    }
-
-    private func run(_ action: String, _ work: () async throws -> Void) async {
-        do {
-            try await work()
-            await load()
-            if let day = dayCard?.day {
-                await select(day: day)
-            }
-        } catch {
-            notice = ActivityError.message(for: error, doing: action)
         }
     }
 }

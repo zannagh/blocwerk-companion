@@ -1,15 +1,9 @@
 import UIKit
 
-/// Sits in the stack's root page and, once inside the navigation controller, hands its swipe back to
-/// `SwipeBackDelegate`. Only the stack it sits in is touched.
+/// Sits in a page of a stack and, once inside the navigation controller, makes sure that controller's swipe back is
+/// handed to its `SwipeBackDelegate`. It checks again each time the page appears, in case UIKit took the swipe back
+/// over again; the delegate itself is one per navigation controller, which keeps it.
 final class SwipeBackProbeController: UIViewController {
-    private let handler = SwipeBackDelegate()
-    /// The stack's name for its pages' own steps back (`EdgeBackSteps`).
-    var stack: String? {
-        get { handler.stack }
-        set { handler.stack = newValue }
-    }
-
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)
         install()
@@ -21,11 +15,8 @@ final class SwipeBackProbeController: UIViewController {
     }
 
     private func install() {
-        guard let navigation = navigationController, let pop = navigation.interactivePopGestureRecognizer else {
-            return
+        if let navigation = navigationController {
+            SwipeBackDelegate.install(on: navigation)
         }
-        handler.navigation = navigation
-        pop.delegate = handler
-        pop.isEnabled = true
     }
 }
