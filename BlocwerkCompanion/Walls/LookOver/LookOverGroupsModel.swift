@@ -35,6 +35,10 @@ final class LookOverGroupsModel {
             return
         } catch {
             failure = Self.message(for: error)
+            // A 401 already signed this device out, and the app shows sign-in: no second sentence here.
+            if case APIError.unauthorized = error {
+                failure = nil
+            }
         }
     }
 
@@ -48,7 +52,7 @@ final class LookOverGroupsModel {
             let answer = try await client.lookOverBulk(wallId, action.kind, action.request)
             notice = LookOverCopy.done(action, answer.result)
         } catch {
-            notice = Self.message(for: error)
+            notice = (error as? APIError) == .unauthorized ? nil : Self.message(for: error)
         }
         // After a failed run too: what is open may have changed, and the groups count again from it.
         await load(client)

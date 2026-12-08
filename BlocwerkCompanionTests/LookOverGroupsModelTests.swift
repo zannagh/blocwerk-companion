@@ -45,8 +45,12 @@ struct LookOverGroupsModelTests {
         #expect(reads.count.withLock { $0 } == 2)
     }
 
-    @Test func aSignedOutDeviceIsTold() {
-        #expect(LookOverGroupsModel.message(for: APIError.unauthorized) == "This device was signed out. Sign in again to look over the wall.")
+    @Test func aSignedOutDeviceGetsNoSecondSentence() async throws {
+        let (model, client, _) = model(bulk: 401)
+        await model.load(client)
+        let action = try #require(model.actions.first)
+        await model.run(action, client: client)
+        #expect(model.notice == nil)
     }
 }
 
