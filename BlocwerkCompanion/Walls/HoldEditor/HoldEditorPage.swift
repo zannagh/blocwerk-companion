@@ -39,9 +39,10 @@ struct HoldEditorPage: View {
         .environment(\.goToWalls, goToWalls.map { go in { leave(then: go) } })
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
-            WallsLeaveGuard.back = unsaved ? { leave(then: nil) } : nil
-            WallsLeaveGuard.ask = unsaved ? { then in leave(then: then) } : nil
+            armGuard(unsaved)
         }
+        // A tab switch takes the page off screen and back without a change: the guard is set again when it shows.
+        .onAppear { armGuard(model?.hasChanges ?? false) }
         .onDisappear {
             WallsLeaveGuard.back = nil
             WallsLeaveGuard.ask = nil
@@ -52,6 +53,8 @@ struct HoldEditorPage: View {
         .confirmationDialog(HoldEditorText.leaveQuestion, isPresented: $asksToLeave, titleVisibility: .visible) {
             Button("Discard & leave", role: .destructive) {
                 model?.discard()
+                // Nothing is unsaved any more: what follows (a wall opened, the stack cleared) is not asked again.
+                armGuard(false)
                 if let leaving {
                     leaving()
                 } else {
@@ -95,6 +98,12 @@ struct HoldEditorPage: View {
                 }
             }
         }
+    }
+
+    /// While the panel has unsaved changes, the swipe back and clearing the Walls stack ask first.
+    private func armGuard(_ unsaved: Bool) {
+        WallsLeaveGuard.back = unsaved ? { leave(then: nil) } : nil
+        WallsLeaveGuard.ask = unsaved ? { then in leave(then: then) } : nil
     }
 
     /// Leaves the editor (back, or `then`), asking first while the panel has unsaved changes.

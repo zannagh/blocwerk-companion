@@ -36,7 +36,7 @@ struct WallsTab: View {
                     live.bumpList()
                 }
                 .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
-                .joinInvites(joinWall) { path = [.wall($0)] }
+                .joinInvites(joinWall) { wallId in WallsLeaveGuard.run { path = [.wall(wallId)] } }
                 .environment(live)
                 .environment(markQueue(for: source))
                 .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
@@ -106,10 +106,11 @@ struct WallsTab: View {
     }
 
     /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).
+    /// A page with unsaved changes asks first (a wall link, Home or the session page replacing the stack).
     private func openRequestedWall() {
         if let request = navigator.request {
-            path = request.routes
             navigator.request = nil
+            WallsLeaveGuard.run { path = request.routes }
         }
     }
 }
