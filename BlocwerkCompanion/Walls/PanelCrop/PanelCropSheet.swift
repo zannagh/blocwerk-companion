@@ -37,6 +37,8 @@ struct PanelCropSheet: View {
         }
         .accessibilityAction(.escape) { dismiss() }
         .disabled(model.isBusy)
+        // A swipe down while a crop or undo is saved would miss its answer (and the editor's reload).
+        .interactiveDismissDisabled(model.isBusy)
         .task { await model.load() }
         .onChange(of: model.changed) { _, saved in
             if saved {

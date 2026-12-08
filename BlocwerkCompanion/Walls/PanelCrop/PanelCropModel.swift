@@ -41,9 +41,11 @@ final class PanelCropModel {
         guard let revision = state?.photoRevision, !rect.isFull else {
             return
         }
+        // The rectangle as sent: a drag while the request runs does not change what a warning is about.
+        let sent = rect
         await run {
-            let result = try await self.client.crop(self.wallId, panelId: self.panelId, PanelCropRequest(self.rect, photoRevision: revision))
-            self.finish(result)
+            let result = try await self.client.crop(self.wallId, panelId: self.panelId, PanelCropRequest(sent, photoRevision: revision))
+            self.finish(result, sent: sent)
         }
     }
 
@@ -53,7 +55,7 @@ final class PanelCropModel {
         }
         await run {
             let request = PanelCropRequest(warned, photoRevision: revision, confirmRemovals: true)
-            self.finish(try await self.client.crop(self.wallId, panelId: self.panelId, request))
+            self.finish(try await self.client.crop(self.wallId, panelId: self.panelId, request), sent: warned)
         }
     }
 
@@ -70,7 +72,7 @@ final class PanelCropModel {
         warned = nil
     }
 
-    private func finish(_ result: PanelCropResult) {
+    private func finish(_ result: PanelCropResult, sent: PanelCropRect) {
         if result.applied {
             confirm = nil
             warned = nil
@@ -78,7 +80,7 @@ final class PanelCropModel {
             changed = true
         } else {
             confirm = result.preview
-            warned = rect
+            warned = sent
         }
     }
 
