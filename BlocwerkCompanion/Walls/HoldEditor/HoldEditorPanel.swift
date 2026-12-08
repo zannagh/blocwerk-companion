@@ -1,0 +1,56 @@
+import SwiftUI
+
+/// One panel in the hold editor: the photo with its holds, the picked hold's settings, and the save bar.
+struct HoldEditorPanel: View {
+    let wallId: UUID
+    let panel: WallPanel
+    let model: HoldEditorModel
+    @Binding var isAdding: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BWSpace.l) {
+            if let notice = model.notice {
+                BWNotice(text: notice, kind: .success)
+            }
+            if let failure = model.failure {
+                BWNotice(text: failure, kind: .danger)
+            }
+            HoldEditorCanvas(wallId: wallId, sha: panel.sha, model: model, isAdding: $isAdding)
+                .clipShape(.rect(cornerRadius: BWRadius.card))
+            toolRow
+            if let hold = model.selected {
+                HoldInspector(hold: hold, model: model)
+            } else {
+                Text(isAdding ? "Tap the photo where the new hold is." : "Tap a hold to change it.")
+                    .bwFont(.small).foregroundStyle(.bwTextSecondary)
+            }
+            saveBar
+        }
+        .disabled(model.isSaving)
+    }
+
+    private var toolRow: some View {
+        HStack(spacing: BWSpace.m) {
+            Button(isAdding ? "Cancel adding" : "Add a hold", systemImage: isAdding ? "xmark" : "plus.circle") {
+                isAdding.toggle()
+                model.selectedId = nil
+            }
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            Spacer()
+            Text("\(model.holds.count) holds").bwFont(.small).foregroundStyle(.bwTextSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private var saveBar: some View {
+        let count = model.batch.count
+        if count > 0 {
+            HStack(spacing: BWSpace.m) {
+                Button("Discard") { model.discard() }
+                    .buttonStyle(BWSecondaryButtonStyle())
+                Button(model.isSaving ? "Saving..." : HoldEditorText.saveLabel(count)) { Task { await model.save() } }
+                    .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+            }
+        }
+    }
+}

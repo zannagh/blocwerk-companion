@@ -7,6 +7,8 @@ struct WallAdminLinks: View {
     @Environment(\.wallAdmin) private var service
     @Environment(\.wallDataSource) private var source
     @State private var model: WallAdminModel
+    /// The reader may edit the wall's holds (owner, admin, moderator), as the instance says.
+    @State private var mayEditHolds = false
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -20,6 +22,9 @@ struct WallAdminLinks: View {
                 link("Panel photos", symbol: "rectangle.on.rectangle.angled", route: .panelPhotos(wallId))
                 link("3D scan", symbol: "camera.metering.matrix", route: .wallScan(wallId))
             }
+            if mayEditHolds {
+                link("Edit holds", symbol: "hand.point.up.left", route: .holdEditor(wallId))
+            }
             if !model.isAdmin, hasPanelPhotos {
                 // Offline the role is not known; what was prepared here can still be continued.
                 link("Panel photos", symbol: "rectangle.on.rectangle.angled", route: .panelPhotos(wallId))
@@ -30,6 +35,7 @@ struct WallAdminLinks: View {
             }
         }
         .task { await model.loadSettings(service) }
+        .task(id: source?.cacheIdentity) { mayEditHolds = await source?.facts(wallId).mayEditHolds ?? false }
     }
 
     private var hasPanelPhotos: Bool {
