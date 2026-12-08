@@ -21,6 +21,7 @@ struct HoldEditorPage: View {
     @State private var cropping: WallPanel?
     /// A crop or its undo was saved while the crop sheet was open: the panel reopens when it closes.
     @State private var cropChanged = false
+    @State private var redetecting: WallPanel?
     @State private var tools: HoldToolsModel?
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
@@ -36,7 +37,8 @@ struct HoldEditorPage: View {
             }
             if let model, let panel = panels.first(where: { $0.id == model.panelId }) {
                 HoldEditorPanel(wallId: wallId, panel: panel, model: model, isAdding: $isAdding, tools: tools,
-                                crop: isAdmin && instances.client != nil && !DebugLaunch.usesWallFixtures ? { cropping = panel } : nil)
+                                crop: isAdmin && instances.client != nil && !DebugLaunch.usesWallFixtures ? { cropping = panel } : nil,
+                                redetect: instances.client != nil && !DebugLaunch.usesWallFixtures ? { redetecting = panel } : nil)
             } else if failure == nil {
                 BWLoadingText()
             }
@@ -72,6 +74,12 @@ struct HoldEditorPage: View {
         .task(id: dataSource?.cacheIdentity) {
             await loadWall()
             isAdmin = await dataSource?.facts(wallId).isAdmin ?? false
+        }
+        // An applied re-detect changed the panel's holds: they are read again when the review closes.
+        .sheet(item: $redetecting, onDismiss: { Task { await model?.load() } }) { panel in
+            if let panelId = panel.id, let client = instances.client {
+                RedetectSheet(wallId: wallId, panelId: panelId, client: client)
+            }
         }
         // However the crop sheet closes, a crop or undo saved in it reopens the panel on its new photo.
         .sheet(item: $cropping, onDismiss: reopenAfterCrop) { panel in
