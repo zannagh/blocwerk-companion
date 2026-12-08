@@ -36,6 +36,17 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
         guard let navigation else {
             return false
         }
+        // A page with unsaved changes asks instead of being swiped away (UIKit asks on the main thread).
+        let asked = MainActor.assumeIsolated { () -> Bool in
+            guard let back = WallsLeaveGuard.back else {
+                return false
+            }
+            back()
+            return true
+        }
+        if asked {
+            return false
+        }
         return SwipeBackRule.mayBegin(pages: navigation.viewControllers.count, isTransitioning: navigation.transitionCoordinator != nil)
     }
 
