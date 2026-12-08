@@ -75,8 +75,10 @@ final class RedetectModel {
             guard waited < pollLimit else {
                 throw RedetectWait.tooLong
             }
-            try await Task.sleep(for: wait)
-            waited += wait
+            // The last wait ends at the limit, not after it.
+            let nap = min(wait, pollLimit - waited)
+            try await Task.sleep(for: nap)
+            waited += nap
             let (next, asked) = try await client.redetect(wallId, panelId: panelId, planId: state.planId)
             state = next
             wait = asked ?? min(wait * 2, pollCap)

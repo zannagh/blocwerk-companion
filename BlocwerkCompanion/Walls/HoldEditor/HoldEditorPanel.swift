@@ -53,7 +53,7 @@ struct HoldEditorPanel: View {
             if let redetect {
                 Button("Re-detect", systemImage: "wand.and.stars") { redetect() }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    .disabled(model.hasChanges)
+                    .disabled(model.hasChanges || (tools.map { $0.step != .idle } ?? false))
             }
             if let crop {
                 Button("Crop photo", systemImage: "crop") { crop() }
