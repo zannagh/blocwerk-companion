@@ -128,9 +128,8 @@ final class HoldEditorModel {
                 failure = nil
             case .stopped(let stopped):
                 takeProgress(stopped.saved)
-                await takeKept(stopped.saved)
                 failure = stopped.message
-                takeStale(stopped)
+                await takeKept(stopped)
             }
         } catch {
             failure = HoldEditorText.message(for: error)
@@ -183,32 +182,48 @@ final class HoldEditorModel {
         }
     }
 
-    /// After a stopped save, what the instance kept: the panel is read again, a written hold takes its stored state,
-    /// an edit not written yet stays on top of it (and is sent again), and a hold gone there leaves. Without an answer
-    /// the edited states stand in.
-    private func takeKept(_ progress: PanelHoldProgress) async {
-        guard let fresh = try? await source.load(panelId) else {
-            return
+    /// After a stopped save, what the instance has now: the panel read again, and for holds someone changed meanwhile
+    /// (a 409) their state as the answer gives it. A written hold takes its stored state; an edit not written yet is put
+    /// on top of the stored state (only the fields the reader changed, on the new revision, so nobody's change is sent
+    /// back over); a hold gone there leaves. A hold the instance did not say anything about keeps the edit on the state
+    /// (and revision) it was made on, so the next save is refused again rather than overwriting.
+    private func takeKept(_ stopped: PanelHoldStopped) async {
+        let progress = stopped.saved
+        let fresh = try? await source.load(panelId)
+        var server: [UUID: EditedHold] = [:]
+        for hold in (fresh ?? []).filter({ !$0.isVirtual }) + (stopped.current ?? []) {
+            server[hold.id] = EditedHold(hold)
         }
-        let stored = fresh.filter { !$0.isVirtual }.map(EditedHold.init)
-        let kept = Dictionary(uniqueKeysWithValues: stored.map { ($0.id, $0) })
         let written = Set(progress.updated + Array(progress.savedIds.values))
+        var clashes = 0
         var merged: [EditedHold] = holds.compactMap { hold in
-            if hold.isNew {
+            guard !hold.isNew else {
                 return hold
             }
-            guard let server = kept[hold.id] else {
-                return nil
+            guard let now = server[hold.id] else {
+                return fresh == nil ? hold : nil
             }
-            return written.contains(hold.id) || original[hold.id] == hold ? server : hold
+            guard !written.contains(hold.id), let base = original[hold.id], base != hold else {
+                return now
+            }
+            let (replayed, clashed) = hold.replayed(from: base, onto: now)
+            clashes += clashed ? 1 : 0
+            return replayed
         }
-        let known = Set(merged.map(\.id)).union(deleted)
-        merged += stored.filter { !known.contains($0.id) }
-        original = kept
+        if let fresh {
+            let known = Set(merged.map(\.id)).union(deleted)
+            merged += fresh.filter { !$0.isVirtual && !known.contains($0.id) }.map(EditedHold.init)
+            original = original.filter { server[$0.key] != nil }
+            deleted.removeAll { server[$0] == nil }
+            marked.removeAll { server[$0] == nil }
+        }
+        original.merge(server) { _, now in now }
         holds = merged
-        deleted.removeAll { kept[$0] == nil }
-        marked.removeAll { kept[$0] == nil }
         dropGoneSelection()
+        let stale = progress.stale ?? []
+        if !stale.isEmpty || clashes > 0 {
+            failure = HoldEditorText.changedMeanwhile(stale: stale.count, clashes: clashes)
+        }
     }
 
     /// A picked hold the panel no longer has is unpicked, and the editor says why.
@@ -217,25 +232,5 @@ final class HoldEditorModel {
             self.selectedId = nil
             selectionGone = true
         }
-    }
-
-    /// Holds someone changed meanwhile (a 409): they take their state now, the reader's edits on them are dropped (and
-    /// said so), and every other edit stays to be saved again.
-    private func takeStale(_ stopped: PanelHoldStopped) {
-        let stale = Set(stopped.saved.stale ?? [])
-        guard !stale.isEmpty else {
-            return
-        }
-        for hold in (stopped.current ?? []).filter({ stale.contains($0.id) }) {
-            let now = EditedHold(hold)
-            original[hold.id] = now
-            if let index = holds.firstIndex(where: { $0.id == hold.id }) {
-                holds[index] = now
-            } else {
-                holds.append(now)
-            }
-        }
-        marked.removeAll { stale.contains($0) }
-        failure = HoldEditorText.stale(stale.count)
     }
 }

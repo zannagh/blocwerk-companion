@@ -16,11 +16,15 @@ enum HoldEditorText {
 
     static let selectionGone = "The hold you picked is no longer on this panel: it was removed or merged meanwhile."
 
-    /// After a 409: the holds someone changed meanwhile show their new state.
-    static func stale(_ count: Int) -> String {
-        let holds = count == 1 ? "1 hold was" : "\(count) holds were"
-        return "\(holds) changed by someone else meanwhile: \(count == 1 ? "it shows its" : "they show their") state now and your "
-            + "changes to \(count == 1 ? "it" : "them") were not saved. Your other changes are saved or wait to be saved."
+    /// After a save that found holds changed by someone else meanwhile (a 409), or edits that clashed with such changes.
+    static func changedMeanwhile(stale: Int, clashes: Int) -> String {
+        var text = stale == 0 ? "" : "\(stale == 1 ? "1 hold was" : "\(stale) holds were") changed by someone else meanwhile. "
+            + "Their changes are kept and yours are put on top; save again to send yours."
+        if clashes > 0 {
+            text += (text.isEmpty ? "" : " ") + "Where you both changed the same thing (\(clashes == 1 ? "1 hold" : "\(clashes) holds")), "
+                + "their value is kept."
+        }
+        return text
     }
 
     static func saveLabel(_ count: Int) -> String {

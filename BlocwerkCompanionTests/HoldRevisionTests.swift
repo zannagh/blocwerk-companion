@@ -10,10 +10,32 @@ struct HoldRevisionTests {
     private let first = UUID(uuidString: "7A000000-0000-4000-8000-000000000001")!
     private let second = UUID(uuidString: "7A000000-0000-4000-8000-000000000002")!
 
-    nonisolated private static func hold(_ id: UUID, color: String? = "blue", revision: Int? = 3) -> PanelHold {
+    nonisolated private static func hold(
+        _ id: UUID, color: String? = "blue", category: String = "Hand", revision: Int? = 3
+    ) -> PanelHold {
         PanelHold(id: id, x: 0.2, y: 0.5, radius: 0.02, shapePoints: nil, color: color, hasProposedColor: false,
-                  category: "Hand", material: nil, handType: "Crimp", isOnKickboard: false, needsReview: false,
+                  category: category, material: nil, handType: "Crimp", isOnKickboard: false, needsReview: false,
                   isVirtual: false, revision: revision)
+    }
+
+    /// A model over a panel whose first read is `before`, every later read `after` (nil: the read fails), and whose save
+    /// stops with `stopped`.
+    private func model(
+        before: [PanelHold], after: [PanelHold]?, stopped: PanelHoldStopped
+    ) -> HoldEditorModel {
+        let reads = Mutex(0)
+        return HoldEditorModel(panelId: panel, source: PanelHoldSource(
+            load: { _ in
+                let read = reads.withLock { $0 += 1; return $0 }
+                guard read > 1 else {
+                    return before
+                }
+                guard let after else {
+                    throw URLError(.notConnectedToInternet)
+                }
+                return after
+            },
+            save: { _, _ in .stopped(stopped) }))
     }
 
     private func json(_ update: PanelHoldUpdate) throws -> [String: Any] {
@@ -73,7 +95,8 @@ struct HoldRevisionTests {
         #expect(now.color == "red")
         #expect(now.revision == 4)
         #expect(model.batch.updated.map(\.id) == [second])
-        #expect(model.failure == HoldEditorText.stale(1))
+        // Both changed the colour: theirs is kept, and the reader is told.
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 1))
     }
 
     @Test func aHoldGoneMidBatchIsAStopWithTheInstancesWords() async throws {
@@ -88,5 +111,62 @@ struct HoldRevisionTests {
         }
         #expect(stopped.message == gone)
         #expect(stopped.current == nil)
+    }
+
+    @Test func anUnwrittenEditGoesOnTopOfTheirChangeNotOverIt() async throws {
+        // Someone recoloured the hold meanwhile (revision 4); the reader changed only the category, and the save stopped
+        // before it (another step failed).
+        let model = model(
+            before: [Self.hold(first)], after: [Self.hold(first, color: "red", revision: 4)],
+            stopped: PanelHoldStopped(message: "Stopped", saved: PanelHoldProgress()))
+        await model.load()
+        model.change(first) { $0.category = "Foot" }
+        await model.save()
+        let next = try #require(model.batch.updated.first)
+        #expect(next.expectedRevision == 4)
+        #expect(next.category == "Foot")
+        #expect(next.color == nil, "their colour is not sent back over")
+        #expect(model.holds.first?.color == "red")
+    }
+
+    @Test func aStaleHoldWithoutCurrentAndWithoutARereadKeepsItsOldRevision() async throws {
+        let model = model(
+            before: [Self.hold(first)], after: nil,
+            stopped: PanelHoldStopped(message: "Changed meanwhile", saved: PanelHoldProgress(stale: [first]), current: nil))
+        await model.load()
+        model.change(first) { $0.category = "Foot" }
+        await model.save()
+        // Nothing says what the hold is now: the edit stays on revision 3, so the next save is refused again.
+        #expect(model.batch.updated.first?.expectedRevision == 3)
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 0))
+    }
+
+    @Test func aStaleHoldLeftOutOfCurrentTakesTheReread() async throws {
+        let model = model(
+            before: [Self.hold(first)], after: [Self.hold(first, color: "red", revision: 5)],
+            stopped: PanelHoldStopped(message: "Changed meanwhile", saved: PanelHoldProgress(stale: [first]), current: []))
+        await model.load()
+        model.change(first) { $0.category = "Foot" }
+        await model.save()
+        let next = try #require(model.batch.updated.first)
+        #expect(next.expectedRevision == 5)
+        #expect(next.category == "Foot" && next.color == nil)
+    }
+
+    @Test func fieldsOnlyTheReaderChangedStayOnAStaleHold() async throws {
+        // They changed the colour; the reader changed the colour and the category: the category stays, the colour is theirs.
+        let model = model(
+            before: [Self.hold(first)], after: [Self.hold(first, color: "red", revision: 4)],
+            stopped: PanelHoldStopped(message: "Changed meanwhile", saved: PanelHoldProgress(stale: [first]),
+                                      current: [Self.hold(first, color: "red", revision: 4)]))
+        await model.load()
+        model.change(first) {
+            $0.color = "yellow"
+            $0.category = "Foot"
+        }
+        await model.save()
+        let now = try #require(model.holds.first)
+        #expect(now.color == "red" && now.category == "Foot" && now.revision == 4)
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 1))
     }
 }
