@@ -6,6 +6,8 @@ struct HoldEditorPanel: View {
     let panel: WallPanel
     let model: HoldEditorModel
     @Binding var isAdding: Bool
+    /// Opens the crop tool; nil for who may not crop.
+    var crop: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
@@ -37,6 +39,11 @@ struct HoldEditorPanel: View {
                 model.selectedId = nil
             }
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            if let crop {
+                Button("Crop photo", systemImage: "crop") { crop() }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .disabled(model.hasChanges)
+            }
             Spacer()
             Text("\(model.holds.count) holds").bwFont(.small).foregroundStyle(.bwTextSecondary)
         }
