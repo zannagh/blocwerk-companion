@@ -26,9 +26,9 @@ extension ScanUploader {
         do {
             received = try await sendPackOnce(files, scanId: scanId, tracker: tracker, shownAs: shownAs)
         } catch let ScanUploadError.refused(status, _, _) where status == 400 || status == 422 {
-            tracker.failed(shownAs)
             received = []
         }
+        // The pack's own progress goes either way; its files count as stored or are sent on their own below.
         tracker.failed(shownAs)
         for file in files {
             if received.contains(file.name) {
