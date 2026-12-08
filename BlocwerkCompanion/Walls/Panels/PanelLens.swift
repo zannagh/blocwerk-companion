@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The web's long-press magnifier: a 140 pt circle above (or below) the finger showing the photo around the pressed point,
-/// magnified, with the boulder's holds baked in on a boulder (the wall view's lens is the photo alone).
+/// The web's long-press magnifier: a circle of up to 140 pt beside the finger (`LensPlacement`: above it, else to the
+/// side, always inside the photo) showing the photo around the pressed point, magnified, with the boulder's holds
+/// baked in on a boulder (the wall view's lens is the photo alone).
 struct PanelLens: View {
     let image: UIImage
     let point: PanelLensPoint
@@ -9,6 +10,7 @@ struct PanelLens: View {
     let shown: CGSize
     let holds: [HoldsDocumentHold]
     let roles: [UUID: HoldRole]?
+    /// The image view's visible part, in the viewer's space: the lens stays inside it.
     let bounds: CGRect
     /// The magnifier dial from Profile > App (the web's "Zoom lens magnification").
     var dial = AppSettings.defaultLensDial
@@ -20,8 +22,15 @@ struct PanelLens: View {
     static let ring: CGFloat = 3
 
     var body: some View {
+        if let placement = Self.placement(for: point.location, in: bounds) {
+            lens(diameter: placement.diameter)
+                .position(placement.center)
+        }
+    }
+
+    private func lens(diameter: CGFloat) -> some View {
         let magnified = CGSize(width: shown.width * scale, height: shown.height * scale)
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             Image(uiImage: image).resizable()
                 .frame(width: magnified.width, height: magnified.height)
             if let roles, showsMarks {
@@ -30,13 +39,12 @@ struct PanelLens: View {
             }
         }
         .offset(
-            x: Self.size / 2 - point.fraction.x * magnified.width,
-            y: Self.size / 2 - point.fraction.y * magnified.height)
-        .frame(width: Self.size, height: Self.size, alignment: .topLeading)
+            x: diameter / 2 - point.fraction.x * magnified.width,
+            y: diameter / 2 - point.fraction.y * magnified.height)
+        .frame(width: diameter, height: diameter, alignment: .topLeading)
         .clipShape(.circle)
         .overlay { Circle().strokeBorder(.white, lineWidth: Self.ring) }
         .bwShadow(.md)
-        .position(Self.center(for: point.location, in: bounds))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -51,14 +59,9 @@ struct PanelLens: View {
         min(max(CGFloat(dial) * 0.25 * pixelWidth / max(shownWidth, 1), 1.5), 24)
     }
 
-    /// As the web's `updateLens`: 24 pt above the finger, 24 pt below it when that would leave the top of the visible
-    /// area, and kept inside it sideways. `visible` is the part of the screen the lens may use, so it may overflow the
-    /// photo.
-    static func center(for finger: CGPoint, in visible: CGRect) -> CGPoint {
-        let half = size / 2
-        let x = min(max(finger.x, visible.minX + half + 4), max(visible.maxX - half - 4, visible.minX + half + 4))
-        let above = finger.y - 24 - size
-        let top = above < visible.minY + 4 ? finger.y + 24 : above
-        return CGPoint(x: x, y: top + half)
+    /// Where the lens sits for the finger at `finger` over the image view's visible part `area`; nil when the view is
+    /// too small for one.
+    static func placement(for finger: CGPoint, in area: CGRect) -> LensPlacement? {
+        LensPlacement.place(finger: finger, in: area, size: size)
     }
 }

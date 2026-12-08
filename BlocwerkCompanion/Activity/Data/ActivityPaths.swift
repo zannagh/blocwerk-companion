@@ -18,6 +18,8 @@ enum ActivityPaths {
         "/api/v1/me/days/\(day.text)"
     }
 
+    /// One of the caller's activities: read, edited and deleted here (a delete answers 204; 404 when it is not theirs,
+    /// 404 or 405 from an instance older than the route).
     static func activity(_ id: UUID) -> String {
         "\(activities)/\(WallPaths.id(id))"
     }

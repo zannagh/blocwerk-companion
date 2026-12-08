@@ -32,6 +32,7 @@ struct WallScanView: View {
                 NavigationLink {
                     PackageListView()
                         .toolbarVisibility(.hidden, for: .navigationBar)
+                        .systemSwipeBack()
                 } label: {
                     SettingsLinkRow(title: "Saved scans")
                 }

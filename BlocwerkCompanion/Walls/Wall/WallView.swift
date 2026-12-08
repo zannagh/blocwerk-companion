@@ -37,7 +37,7 @@ struct WallView: View {
             }
         }
         .background(.bwBg)
-        // The wall's name once, in the top bar; back and forward are edge swipes.
+        // The wall's name once, in the top bar; back is the system's left-edge swipe.
         .bwTopBar(model.data?.wall.name)
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             await model.load(from: source)

@@ -27,9 +27,11 @@ struct ProfileView: View {
             .bwTopBar()
             .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
             .toolbarVisibility(.hidden, for: .navigationBar)
+            .systemSwipeBack()
             .navigationDestination(isPresented: $showsSettings) {
                 SettingsView()
                     .toolbarVisibility(.hidden, for: .navigationBar)
+                    .systemSwipeBack()
             }
         }
         .onChange(of: resets.count(.profile)) { showsSettings = false }

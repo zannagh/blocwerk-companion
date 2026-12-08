@@ -14,5 +14,6 @@ struct AcknowledgementsView: View {
         }
         .bwTopBar()
         .toolbarVisibility(.hidden, for: .navigationBar)
+        .systemSwipeBack()
     }
 }

@@ -17,6 +17,7 @@ struct RecentActivitiesSection: View {
                     .frame(maxWidth: .infinity)
                     .padding(BWSpace.xl)
             }
+            // No swipe to delete here: on the overview a sideways drag turns the page.
             ForEach(activities) { ActivityRow(activity: $0, withYear: false) }
         }
     }

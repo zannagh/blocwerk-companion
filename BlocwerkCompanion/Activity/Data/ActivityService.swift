@@ -27,6 +27,8 @@ protocol ActivityService: Sendable {
     func savePullups(_ request: SavePullupRequest) async throws
     func deleteHangboard(_ id: UUID) async throws
     func deletePullups(_ id: UUID) async throws
+    /// Deletes one of the caller's activities; an instance without the route answers 404 or 405.
+    func deleteActivity(_ id: UUID) async throws
     /// What was logged on `day`, any day; nil from an instance without the route.
     func day(_ day: CalendarDay) async throws -> DayResponse?
     /// Saves the progression window and grouping; returns the progression under them.
@@ -73,6 +75,10 @@ extension ActivityService {
 
     func setEffort(_ id: UUID, rating: Int?) async throws {
         throw APIError.status(404)
+    }
+
+    func deleteActivity(_ id: UUID) async throws {
+        throw APIError.status(405)
     }
 
     func finishSession(_ id: UUID) async throws -> SessionFinish {

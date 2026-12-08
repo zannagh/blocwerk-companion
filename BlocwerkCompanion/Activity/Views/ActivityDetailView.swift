@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One activity: when it started, how long it ran and how hard it was (both editable), and its boulders and training.
+/// One activity: when it started, how long it ran and how hard it was (both editable), and its boulders and training
+/// (each hangboard and pull-up row deletes by a swipe to the left).
 struct ActivityDetailView: View {
     let activityId: UUID
     var day: CalendarDay?
@@ -23,6 +24,7 @@ struct ActivityDetailView: View {
                 }
             }
         }
+        .swipeRowGroup()
         .refreshable { await model.load(activityId, from: service) }
         .task(id: service?.cacheIdentity) { await model.load(activityId, from: service) }
         .onReceive(NotificationCenter.default.publisher(for: .healthTimesChanged)) { _ in
@@ -37,6 +39,9 @@ struct ActivityDetailView: View {
             save: { await model.saveDuration(activityId, minutes: $0, to: service) },
             saveEffort: { await model.saveEffort(activityId, rating: $0, to: service) },
             reload: { await model.load(activityId, from: service) },
-            day: day)
+            day: day,
+            deleteTraining: { kind, id in
+                Task { await model.deleteTraining(kind, id: id, of: activityId, from: service) }
+            })
     }
 }

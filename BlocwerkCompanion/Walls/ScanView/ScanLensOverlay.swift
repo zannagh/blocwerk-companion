@@ -35,11 +35,11 @@ struct ScanLensOverlay: View {
             PanelLens(
                 image: image, point: at, shown: shown, holds: holds, roles: roles, bounds: bounds, dial: dial,
                 showsMarks: !hidesPhotoMarks)
-            if let session, held != nil {
-                ScanLensPicture(session: session, size: PanelLens.size)
+            if let session, held != nil, let placement = PanelLens.placement(for: at.location, in: bounds) {
+                ScanLensPicture(session: session, size: placement.diameter)
                     .clipShape(Circle().inset(by: PanelLens.ring))
                     .opacity(showsPicture ? 1 : 0)
-                    .position(PanelLens.center(for: at.location, in: bounds))
+                    .position(placement.center)
                     .accessibilityHidden(true)
             }
         }

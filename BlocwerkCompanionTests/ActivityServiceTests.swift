@@ -67,6 +67,20 @@ struct ActivityServiceTests {
         #expect(requests[1].url?.path() == "/api/v1/me/training/pullups/\(id.uuidString.lowercased())")
     }
 
+    @Test func deletesAnActivityUnderMe() async throws {
+        let id = UUID()
+        let (service, base) = service { _ in (204, Data()) }
+        try await service.deleteActivity(id)
+        let request = try #require(StubURLProtocol.recorded(for: base).first)
+        #expect(request.httpMethod == "DELETE")
+        #expect(request.url?.path() == "/api/v1/me/activities/\(id.uuidString.lowercased())")
+    }
+
+    @Test func anOlderInstanceRefusesTheActivityDeleteWithItsStatus() async {
+        let (service, _) = service { _ in (405, Data()) }
+        await #expect(throws: APIError.status(405)) { try await service.deleteActivity(UUID()) }
+    }
+
     @Test func aRefusedWriteThrowsItsStatus() async {
         let (service, _) = service { _ in (400, Data()) }
         await #expect(throws: APIError.status(400)) {
