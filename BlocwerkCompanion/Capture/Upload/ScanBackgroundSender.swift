@@ -38,6 +38,49 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
         }
     }
 
+    /// Takes over every running task of the file (a chunk `file@<start>`, or the whole file from an older version of the
+    /// app) and waits for their ends, and for the chunks the session started by itself after them. Their answers do not
+    /// matter: the instance's byte count, asked next, does. A task already waited for is not waited for again.
+    @discardableResult
+    func finishRunning(scanId: UUID, file: String, progress: @escaping @Sendable (Int64) -> Void) async throws -> Bool {
+        var waited: Set<Int> = []
+        while true {
+            let running = await tasks.running().filter { task in
+                task.key.scanId == scanId && (task.key.name == file || task.key.name.hasPrefix("\(file)@")) && !waited.contains(task.id)
+            }
+            guard !running.isEmpty else {
+                return !waited.isEmpty
+            }
+            for task in running {
+                waited.insert(task.id)
+                let start = ScanChunkChainer.split(task.key.name)?.start ?? 0
+                try await adopt(task) { progress(start + $0) }
+            }
+        }
+    }
+
+    private func adopt(_ task: ScanRunningTask, progress: @escaping @Sendable (Int64) -> Void) async throws {
+        let token = UUID()
+        let key = task.key
+        _ = try? await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (waiter: ScanTaskBook.Waiter) in
+                book.withLock { book in
+                    book.wait(key, token: token, waiter, progress: progress)
+                    book.own(task.id, token: token)
+                }
+                // It may have ended between the lookup and here: then nobody would report its end.
+                Task {
+                    if await !self.tasks.running().contains(where: { $0.id == task.id }) {
+                        self.finish(key, taskId: task.id, .failure(URLError(.unknown)))
+                    }
+                }
+            }
+        } onCancel: {
+            cancel(key, token: token)
+        }
+        try Task.checkCancellation()
+    }
+
     /// Waits for a running task of the same file and rule, or starts one. Runs after the waiter is registered.
     private func startOrAdopt(_ key: ScanTaskKey, token: UUID, request: URLRequest, file: URL) async {
         let same = await tasks.running().filter { $0.key == key }
@@ -70,14 +113,33 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
     }
 
     /// Stops the background tasks of an instance, or all: after a sign-out or a switch of instance their requests carry
-    /// a key that is no longer the one signed in. The runs waiting for them are cancelled by the center.
-    func stopAll(origin: String?) async {
+    /// a key that is no longer the one signed in. The runs waiting for them are cancelled by the center. The chains go
+    /// first, with the session's next-chunk steps held, so a chunk ending meanwhile starts nothing the cancel misses.
+    func stopAll(origin: String?, root: URL = ScanChunkFiles.root) async {
+        tasks.chainGate.hold()
+        defer { tasks.chainGate.release() }
+        ScanChunkInstance.clear(origin, root: root)
+        ScanChunkChain.removeAll(origin: origin, root: root)
         await tasks.cancelAll { origin == nil || $0.origin == origin }
     }
 
-    /// Stops the background tasks of one scan, also those left from before a relaunch that no run took over.
-    func stop(scanId: UUID) async {
+    /// Stops the background tasks of one scan, also those left from before a relaunch that no run took over; its
+    /// chains go first, as for `stopAll`.
+    func stop(scanId: UUID, root: URL = ScanChunkFiles.root) async {
+        tasks.chainGate.hold()
+        defer { tasks.chainGate.release() }
+        ScanChunkChain.removeAll(scanId: scanId, root: root)
         await tasks.cancelAll { $0.scanId == scanId }
+    }
+
+    /// At launch, before any run: removes the chunk files and chains an app kill left behind, except those a task the
+    /// system still sends uses, and the folders of scans that are not uploading any more. The session starts no next
+    /// chunk meanwhile, so the tasks looked up are all there are and no new chunk file is swept away.
+    func sweep(uploading: Set<UUID>, root: URL = ScanChunkFiles.root) async {
+        tasks.chainGate.hold()
+        defer { tasks.chainGate.release() }
+        let running = await tasks.running().map(\.key)
+        ScanChunkSweep.sweep(root: root, uploading: uploading, running: running)
     }
 
     private func cancel(_ key: ScanTaskKey, token: UUID) {

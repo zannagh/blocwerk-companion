@@ -9,6 +9,10 @@ final class FakeScanFileSender: ScanFileSending {
         case status(Int, String = "{}", retryAfter: Int? = nil)
         case noConnection
         case error(URLError)
+        /// 422 for a wrong whole-file hash: the instance drops the file.
+        case wrongWholeHash
+        /// 409 for a chunk while the instance holds `holding` bytes of the file (another task sent them).
+        case conflict(holding: Int64)
     }
 
     private struct State {
@@ -16,6 +20,7 @@ final class FakeScanFileSender: ScanFileSending {
         var requests: [URLRequest] = []
         var running = 0
         var mostAtOnce = 0
+        var finished: [String] = []
     }
 
     private let state = Mutex(State())
@@ -30,6 +35,13 @@ final class FakeScanFileSender: ScanFileSending {
     var requests: [URLRequest] { state.withLock { $0.requests } }
     var sentNames: [String] { requests.compactMap { $0.url?.path().components(separatedBy: "/files/").last } }
     var mostAtOnce: Int { state.withLock { $0.mostAtOnce } }
+    /// The files whose running tasks a run waited for.
+    var finished: [String] { state.withLock { $0.finished } }
+
+    func finishRunning(scanId: UUID, file: String, progress: @escaping @Sendable (Int64) -> Void) async throws -> Bool {
+        state.withLock { $0.finished.append(file) }
+        return false
+    }
 
     func script(_ name: String, _ answers: Scripted...) {
         state.withLock { $0.scripts[name, default: []].append(contentsOf: answers) }
@@ -53,10 +65,20 @@ final class FakeScanFileSender: ScanFileSending {
             throw URLError(.notConnectedToInternet)
         case .error(let error):
             throw error
+        case .wrongWholeHash:
+            server.drop(String(file.name.split(separator: "@")[0]))
+            return ScanFileAnswer(status: 422, body: Data(#"{"message":"wrong hash"}"#.utf8), retryAfter: nil)
+        case .conflict(let holding):
+            server.hold(String(file.name.split(separator: "@")[0]), bytes: holding)
+            return ScanFileAnswer(status: 409, body: Data(#"{"message":"other bytes"}"#.utf8), retryAfter: nil)
         case .status(let status, let body, let retryAfter):
             return ScanFileAnswer(status: status, body: Data(body.utf8), retryAfter: retryAfter)
         case nil:
             progress(file.bytes / 2)
+            if let range = ScanChunkChainer.range(request) {
+                let (status, body) = server.chunk(String(file.name.split(separator: "@")[0]), start: range.start, end: range.end)
+                return ScanFileAnswer(status: status, body: body, retryAfter: nil)
+            }
             server.store(file.name)
             return ScanFileAnswer(status: 200, body: Data("{}".utf8), retryAfter: nil)
         }

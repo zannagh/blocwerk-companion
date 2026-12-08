@@ -34,26 +34,50 @@ extension ScanUploader {
     private func sendFile(
         _ file: ScanUploadFile, sender: any ScanFileSending, scanId: UUID, tracker: ScanProgressTracker
     ) async throws {
+        if file.bytes > chunkBytes {
+            try await sendChunked(file, sender: sender, scanId: scanId, tracker: tracker)
+            return
+        }
         try await attempt(tracker, file.name) {
             let request = try await api.fileRequest(scanId: scanId, file: file)
-            let answer: ScanFileAnswer
-            do {
-                answer = try await sender.send(request, file: file) { sent in
-                    tracker.sending(file.name, bytes: sent)
-                }
-            } catch {
-                tracker.failed(file.name)
-                try Task.checkCancellation()
-                throw ScanUploadError.transport(error)
+            _ = try await sendOnce(request, body: file, sender: sender, tracker: tracker, shownAs: file.name, from: 0)
+        }
+        tracker.stored(file)
+    }
+
+    /// One request with `body`; answers the instance's answer, or throws why it failed (a 401 signs out once). Progress
+    /// shows under `shownAs`, counted from `from`. A refusal's `Retry-After` goes to `note`.
+    func sendOnce(
+        _ request: URLRequest, body: ScanUploadFile, sender: any ScanFileSending, tracker: ScanProgressTracker, shownAs name: String,
+        from offset: Int64, note: ScanAnswerNote? = nil
+    ) async throws -> ScanFileAnswer {
+        let answer: ScanFileAnswer
+        do {
+            answer = try await sender.send(request, file: body) { sent in
+                tracker.sending(name, bytes: offset + sent)
             }
-            if let error = answer.error {
-                tracker.failed(file.name)
-                if error == .signedOut, tracker.claimSignOut() {
-                    await api.client.onUnauthorized()
-                }
-                throw error
+        } catch {
+            fallBack(tracker, name, to: offset)
+            try Task.checkCancellation()
+            throw ScanUploadError.transport(error)
+        }
+        if let error = answer.error {
+            note?.retryAfter = answer.retryAfter
+            fallBack(tracker, name, to: offset)
+            if error == .signedOut, tracker.claimSignOut() {
+                await api.client.onUnauthorized()
             }
-            tracker.stored(file)
+            throw error
+        }
+        return answer
+    }
+
+    /// A failed send starts again from `offset`: the bytes before it (earlier chunks) stay counted.
+    private func fallBack(_ tracker: ScanProgressTracker, _ name: String, to offset: Int64) {
+        if offset > 0 {
+            tracker.sending(name, bytes: offset)
+        } else {
+            tracker.failed(name)
         }
     }
 }

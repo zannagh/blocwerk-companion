@@ -178,6 +178,63 @@ struct ScanBackgroundSenderTests {
         #expect(tasks.runningKeys == [otherScan])
     }
 
+    @Test func aChunkTaskFromBeforeARelaunchIsWaitedForBeforeTheFileGoesOn() async throws {
+        let tasks = FakeScanTasks()
+        var chunk = key
+        chunk.name = "\(file.name)@1500"
+        var other = key
+        other.name = "video/seg0-001.mov@0"
+        tasks.setRunning([ScanRunningTask(id: 7, key: chunk, allowsExpensive: false), ScanRunningTask(id: 8, key: other, allowsExpensive: false)])
+        let sender = ScanBackgroundSender(tasks: tasks)
+        let scanId = scanId
+        let name = file.name
+        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) { _ in } }
+
+        try await Task.sleep(for: .milliseconds(100))
+        tasks.end(chunk, taskId: 7, .success(ok))
+
+        _ = try await waiting.value
+        #expect(tasks.cancelled.isEmpty)
+    }
+
+    @Test func aTakenOverTaskThatAlreadyEndedDoesNotHang() async throws {
+        let tasks = FakeScanTasks()
+        var chunk = key
+        chunk.name = "\(file.name)@0"
+        tasks.setRunning([ScanRunningTask(id: 7, key: chunk, allowsExpensive: false)])
+        tasks.holdLookups()
+        let sender = ScanBackgroundSender(tasks: tasks)
+        let scanId = scanId
+        let name = file.name
+        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) { _ in } }
+        #expect(await eventually { tasks.lookupsWaiting == 1 })
+
+        // The lookup finds the task; it ends before the waiter's check looks again.
+        tasks.releaseLookups(keepHolding: true)
+        #expect(await eventually { tasks.lookupsWaiting == 1 })
+        tasks.setRunning([])
+        tasks.releaseLookups()
+
+        _ = try await waiting.value
+    }
+
+    @Test func pausingWhileWaitingForAChunkTaskStopsIt() async throws {
+        let tasks = FakeScanTasks()
+        var chunk = key
+        chunk.name = "\(file.name)@1500"
+        tasks.setRunning([ScanRunningTask(id: 7, key: chunk, allowsExpensive: false)])
+        let sender = ScanBackgroundSender(tasks: tasks)
+        let scanId = scanId
+        let name = file.name
+        let waiting = Task { try await sender.finishRunning(scanId: scanId, file: name) { _ in } }
+        try await Task.sleep(for: .milliseconds(100))
+
+        waiting.cancel()
+
+        await #expect(throws: CancellationError.self) { try await waiting.value }
+        #expect(tasks.cancelled == [7])
+    }
+
     @Test func pausingOneOfTwoSendsOfAFileKeepsTheTaskForTheOther() async throws {
         let tasks = FakeScanTasks()
         let sender = ScanBackgroundSender(tasks: tasks)

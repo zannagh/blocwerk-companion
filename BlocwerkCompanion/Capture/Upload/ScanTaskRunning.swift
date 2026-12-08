@@ -3,6 +3,8 @@ import Foundation
 /// The background session under the scan sender, behind a seam so the sender's bookkeeping can be tested without the
 /// system. Ends of tasks and progress go to the handlers.
 protocol ScanTaskRunning: AnyObject, Sendable {
+    /// Held while a stop or the launch sweep runs: the session then starts no next chunk by itself.
+    var chainGate: ScanChainGate { get }
     func setHandlers(
         progress: @escaping @Sendable (ScanTaskKey, Int64) -> Void,
         finished: @escaping @Sendable (ScanTaskKey, Int, Result<ScanFileAnswer, any Error>) -> Void)

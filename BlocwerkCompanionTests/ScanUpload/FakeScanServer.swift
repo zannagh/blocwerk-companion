@@ -8,6 +8,8 @@ final class FakeScanServer: Sendable {
     private struct State {
         var all: [String: Int64] = [:]
         var held: Set<String> = []
+        /// Bytes of files arriving in chunks.
+        var partial: [String: Int64] = [:]
         var received = false
         var begins = 0
         var commits = 0
@@ -40,6 +42,54 @@ final class FakeScanServer: Sendable {
     var begins: Int { box.state.withLock { $0.begins } }
     var commits: Int { box.state.withLock { $0.commits } }
     var held: Set<String> { box.state.withLock { $0.held } }
+
+    /// Holds the first `bytes` of a file, as after a broken chunked upload.
+    func hold(_ name: String, bytes: Int64) {
+        box.state.withLock { $0.partial[name] = bytes }
+    }
+
+    /// Drops what arrived of a file, as the instance does after a wrong whole-file hash.
+    func drop(_ name: String) {
+        box.state.withLock { s in
+            s.partial[name] = nil
+            s.held.remove(name)
+        }
+    }
+
+    /// Takes the chunk `start..<end` of `name`, as the instance does: only where its bytes end (409 otherwise).
+    func chunk(_ name: String, start: Int64, end: Int64) -> (Int, Data) {
+        box.state.withLock { s in
+            let total = s.all[name] ?? 0
+            let have = s.held.contains(name) ? total : s.partial[name] ?? 0
+            if have == total, !s.held.contains(name) {
+                // Every byte arrived before, unchecked: any chunk request checks and places it.
+                s.held.insert(name)
+                s.partial[name] = nil
+                return (200, Self.progress(total, total))
+            }
+            if end <= have {
+                return (200, Self.progress(total, have))
+            }
+            guard start == have else {
+                return (409, Self.json(["message": "\(name): the server holds \(have) bytes; send the chunk that starts there."]))
+            }
+            s.partial[name] = end
+            if end == total {
+                s.held.insert(name)
+                s.partial[name] = nil
+            }
+            return (200, Self.progress(total, end))
+        }
+    }
+
+    private static func progress(_ total: Int64, _ have: Int64) -> Data {
+        json(["bytes": total, "receivedBytes": have, "status": have >= total ? "received" : have > 0 ? "partial" : "missing"])
+    }
+
+    /// Like the instance's progress for a whole `.part` not placed yet.
+    private static func unplaced(_ total: Int64) -> Data {
+        json(["bytes": total, "receivedBytes": total, "status": "partial"])
+    }
 
     /// What the file sender calls when a file arrives.
     func store(_ name: String) {
@@ -77,6 +127,12 @@ final class FakeScanServer: Sendable {
                     return (409, Self.json(["message": "Files are missing.", "problems": missing]))
                 }
                 s.received = true
+            } else if request.httpMethod == "GET", let name = path.components(separatedBy: "/files/").last, path.contains("/files/") {
+                let total = s.all[name] ?? 0
+                if !s.held.contains(name), s.partial[name] == total {
+                    return (200, Self.unplaced(total))
+                }
+                return (200, Self.progress(total, s.held.contains(name) ? total : s.partial[name] ?? 0))
             } else if request.httpMethod == "POST" {
                 s.begins += 1
                 if !s.beginAnswers.isEmpty {
