@@ -1,14 +1,10 @@
 import UIKit
 
-/// Sits in the stack's root page and, once inside the navigation controller, hands its swipe back to
-/// `SwipeBackDelegate`. Only the stack it sits in is touched.
+/// Sits in the stack's root page and, once inside the navigation controller, hands the system's swipe back to
+/// `SwipeBackDelegate`. Only the stack it sits in is touched; it checks again each time the page appears, in case
+/// UIKit took the swipe back over again.
 final class SwipeBackProbeController: UIViewController {
     private let handler = SwipeBackDelegate()
-    /// The stack's name for its pages' own steps back (`EdgeBackSteps`).
-    var stack: String? {
-        get { handler.stack }
-        set { handler.stack = newValue }
-    }
 
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)

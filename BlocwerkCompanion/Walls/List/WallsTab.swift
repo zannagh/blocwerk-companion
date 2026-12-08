@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// The Walls tab: My Walls, and the wall and boulder pages pushed from it (back and forward by edge swipes), read from
+/// The Walls tab: My Walls, and the wall and boulder pages pushed from it (back by the system's left-edge swipe), read from
 /// the active instance with its device key. Signed out, it shows the sign-in card instead. Switching instance starts again from My Walls.
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(\.scenePhase) private var phase
-    @State private var path = WallsPath<WallRoute>(
-        DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes)
+    @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
     @State private var live = WallLiveCenter()
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(WallNavigator.self) private var navigator
@@ -16,30 +15,28 @@ struct WallsTab: View {
     var body: some View {
         Group {
             if let source {
-                NavigationStack(path: Binding { path.routes } set: { path.move(to: $0) }) {
+                NavigationStack(path: $path) {
                     WallListView()
                         .bwTopBar()
-                        .background { SwipeBackProbe(stack: EdgeBackSteps.walls).frame(width: 0, height: 0).accessibilityHidden(true) }
+                        .systemSwipeBack()
                         .toolbarVisibility(.hidden, for: .navigationBar)
                         .navigationDestination(for: WallRoute.self) { route in
                             WallRouteScreen(route: route)
                                 .toolbarVisibility(.hidden, for: .navigationBar)
+                                .systemSwipeBack()
                                 // With the back arrows gone, VoiceOver's escape (two-finger scrub) goes back.
                                 .accessibilityElement(children: .contain)
-                                .accessibilityAction(.escape) { path.move(to: Array(path.routes.dropLast())) }
+                                .accessibilityAction(.escape) { path.removeLast() }
                         }
                 }
-                .overlay {
-                    ForwardSwipe(next: path.forward.next) { WallRouteScreen(route: $0) } go: { path.move(to: path.routes + [$0]) }
-                }
                 .environment(\.wallDataSource, source)
-                .environment(\.openWall) { path.reset(to: [.wall($0)]) }
+                .environment(\.openWall) { path = [.wall($0)] }
                 .environment(\.showWallList) {
-                    path.reset()
+                    path = []
                     live.bumpList()
                 }
                 .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
-                .joinInvites(joinWall) { path.reset(to: [.wall($0)]) }
+                .joinInvites(joinWall) { path = [.wall($0)] }
                 .environment(live)
                 .environment(markQueue(for: source))
                 .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
@@ -54,7 +51,7 @@ struct WallsTab: View {
             }
         }
         .onChange(of: instances.active) {
-            path.reset()
+            path = []
             live = WallLiveCenter()
         }
         .onChange(of: reader, initial: true) {
@@ -67,10 +64,10 @@ struct WallsTab: View {
                 markQueue(for: source).flush()
             }
         }
-        .onChange(of: auth.state.isSignedIn) { path.reset() }
+        .onChange(of: auth.state.isSignedIn) { path = [] }
         // The bottom bar's Home item and the session page open a wall here.
         .onChange(of: navigator.request) { openRequestedWall() }
-        .onChange(of: resets.count(.walls)) { path.reset() }
+        .onChange(of: resets.count(.walls)) { path = [] }
         .onAppear { openRequestedWall() }
     }
 
@@ -111,7 +108,7 @@ struct WallsTab: View {
     /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).
     private func openRequestedWall() {
         if let request = navigator.request {
-            path.reset(to: request.routes)
+            path = request.routes
             navigator.request = nil
         }
     }

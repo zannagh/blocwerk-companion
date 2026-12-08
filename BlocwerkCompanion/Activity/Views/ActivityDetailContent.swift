@@ -8,6 +8,8 @@ struct ActivityDetailContent: View {
     var reload: () async -> Void = {}
     /// The day the list showed; the title falls back to the start time's day.
     var day: CalendarDay?
+    /// Deletes a hangboard or pull-up row; nil offers no delete.
+    var deleteTraining: ((TrainingKind, UUID) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxl) {
@@ -31,7 +33,13 @@ struct ActivityDetailContent: View {
                     .frame(maxWidth: .infinity)
                     .padding(BWSpace.xl)
             } else {
-                SummaryGroups(boulders: detail.boulders, hangboard: detail.hangboard, pullups: detail.pullups)
+                SummaryGroups(
+                    boulders: detail.boulders, hangboard: detail.hangboard, pullups: detail.pullups,
+                    deleteHangboard: deleteTraining.map { delete in { delete(.hangboard, $0) } },
+                    deletePullups: deleteTraining.map { delete in { delete(.pullups, $0) } })
+            }
+            if let error = model.trainingError {
+                BWNotice(text: error, kind: .danger)
             }
         }
     }

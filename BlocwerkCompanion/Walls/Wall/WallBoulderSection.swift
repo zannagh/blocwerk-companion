@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The wall page's boulder list, as the web's: the heading with its count, then the browser's cards (All, By Hold
 /// Type, By Style, own lists), and once a card is chosen its bar, the filter card, the rows and the archive. A level
-/// below the cards goes back up by the left-edge swipe (or VoiceOver's escape), as the browser's back does on the web.
+/// below the cards goes back up by its bar (or VoiceOver's escape), as the browser's back does on the web.
 struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
     @Environment(MarkQueue.self) private var queue
@@ -14,9 +14,6 @@ struct WallBoulderSection: View {
         VStack(alignment: .leading, spacing: BWSpace.xxl) {
             content
         }
-        .onChange(of: model.browse, initial: true) { setEdgeStep() }
-        .onAppear { setEdgeStep() }
-        .onDisappear { EdgeBackSteps.set(nil, for: EdgeBackSteps.walls) }
     }
 
     @ViewBuilder
@@ -79,11 +76,6 @@ struct WallBoulderSection: View {
         if let up = model.browse.up {
             withAnimation(.easeOut(duration: 0.15)) { model.browse = up }
         }
-    }
-
-    /// While this page shows a level below the cards, the Walls stack's left-edge swipe goes up a level first.
-    private func setEdgeStep() {
-        EdgeBackSteps.set(model.browse.up == nil ? nil : { goUp() }, for: EdgeBackSteps.walls)
     }
 
     @ViewBuilder

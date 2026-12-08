@@ -1,28 +1,25 @@
 import UIKit
 
-/// The Walls stack's swipe back from the left edge: the app hides the navigation bar, which turns UIKit's own off. It
-/// starts only below the root page and never during a push or pop, and wins over a horizontal scroller (the wall
-/// carousel) for a touch that starts at the edge; a touch away from the edge stays with the content. Where the page on
-/// screen has a step of its own (`EdgeBackSteps`), the swipe takes that step instead of popping.
+/// Keeps the system's swipe back from the left edge working in a stack whose navigation bar the app hides (hiding it
+/// turns UIKit's own handling off). It starts only below the root page and never during a push or pop, and the page's
+/// own gestures (the photo's press-and-hold lens and panel swipe, scroll views, buttons) wait for it: a touch that does
+/// not start at the edge fails it at once, so they lose nothing elsewhere.
 final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
     weak var navigation: UINavigationController?
-    /// The stack's name in `EdgeBackSteps`; nil where pages have no steps of their own.
-    var stack: String?
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let navigation, navigation.viewControllers.count > 1, navigation.transitionCoordinator == nil else {
+        guard let navigation else {
             return false
         }
-        // UIKit asks on the main thread.
-        if let stack, MainActor.assumeIsolated({ EdgeBackSteps.take(for: stack) }) {
-            return false
-        }
-        return true
+        return SwipeBackRule.mayBegin(pages: navigation.viewControllers.count, isTransitioning: navigation.transitionCoordinator != nil)
     }
 
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
     ) -> Bool {
-        other.view is UIScrollView
+        guard let page = navigation?.view, let view = other.view else {
+            return false
+        }
+        return view.isDescendant(of: page)
     }
 }

@@ -24,7 +24,8 @@ struct AttemptBar: View {
             .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorder, lineWidth: 2) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        // Fires on a tap only: a swipe across the bar (or back from the screen's edge) logs nothing.
+        .buttonStyle(.steadyTap)
         .accessibilityHint("Logs a \(title.lowercased()) on this boulder")
     }
 }

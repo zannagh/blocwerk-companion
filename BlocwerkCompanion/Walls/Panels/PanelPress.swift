@@ -4,8 +4,7 @@ import Foundation
 /// A press on the panel photo on its way to the magnifier: where it started and is now, whether it moved too far
 /// to be a press, and the lens once it shows.
 struct PanelPress {
-    /// The photo's frame and the part of the screen the viewer may draw the lens in (its scroll view's visible
-    /// bounds, or the viewer itself), in the viewer's space.
+    /// The photo's frame, and the viewer's part its scroll view shows, in the viewer's space.
     var content = CGRect.zero
     var bounds = CGRect.zero
     var armedAt: Date?
@@ -44,6 +43,12 @@ struct PanelPress {
             return
         }
         lens = lensPoint(at: location)
+    }
+
+    /// Where the lens may sit: the photo as far as the viewer shows it (zoomed in, the photo is larger than the viewer).
+    var lensArea: CGRect {
+        let shown = content.intersection(bounds)
+        return shown.isNull ? .zero : shown
     }
 
     func lensPoint(at point: CGPoint) -> PanelLensPoint {

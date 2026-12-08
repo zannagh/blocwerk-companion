@@ -11,6 +11,8 @@ final class ActivityDetailViewModel {
     private(set) var saveError: String?
     var isSavingEffort = false
     var effortError: String?
+    /// Why the last delete of a training row failed.
+    var trainingError: String?
 
     func load(_ id: UUID, from service: (any ActivityService)?) async {
         guard let service else {

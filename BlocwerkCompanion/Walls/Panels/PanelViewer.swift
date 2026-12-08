@@ -33,8 +33,6 @@ struct PanelViewer: View {
     @State private var showsHeatCounts = DebugLaunch.showsHeat
     @State private var opensFullScreen = DebugLaunch.opensFullScreen
     @AppStorage(BoulderFocusButton.key) private var focuses = false
-    /// The screen's width, from the photo's place on it (the page's margins are even), for the edge strips.
-    @State private var screenWidth: CGFloat = 0
 
     private static let space = "panelViewer"
 
@@ -129,23 +127,22 @@ struct PanelViewer: View {
                     if let scan = scanPanel(for: shown), scan.camera != nil, let mesh = scanView?.mesh {
                         ScanLensOverlay(
                             wallId: wallId, image: image, point: lens, shown: press.content.size, holds: holds(on: shown),
-                            roles: roles, bounds: press.bounds, dial: settings.lensMagnification, panel: scan, mesh: mesh)
+                            roles: roles, bounds: press.lensArea, dial: settings.lensMagnification, panel: scan, mesh: mesh)
                     } else {
                         PanelLens(
                             image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
-                            bounds: press.bounds, dial: settings.lensMagnification)
+                            bounds: press.lensArea, dial: settings.lensMagnification)
                     }
                 }
             }
             .coordinateSpace(.named(Self.space))
             .onGeometryChange(for: CGRect.self) {
-                $0.bounds(of: .scrollView) ?? CGRect(origin: .zero, size: $0.size)
+                // The viewer's own frame, cut to what its scroll view shows: the lens never leaves the image view.
+                let own = CGRect(origin: .zero, size: $0.size)
+                return own.intersection($0.bounds(of: .scrollView) ?? own)
             } action: { press.bounds = $0 }
             .simultaneousGesture(lensGesture)
             .simultaneousGesture(swipe(from: shown), including: roles != nil && zoom <= 1 ? .all : .subviews)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX + $0.frame(in: .global).maxX } action: {
-                screenWidth = $0
-            }
             .onChange(of: pressing) { _, now in
                 if !now {
                     press = PanelPress(content: press.content, bounds: press.bounds)
@@ -191,14 +188,14 @@ struct PanelViewer: View {
 
     /// A swipe over a boulder's photo steps to the neighbouring panel carrying its holds, as the chevrons do; not
     /// while zoomed in (the drag pans) or while the magnifier is up. Up and down only in full screen. Touches in the
-    /// edge swipes' strips are theirs.
+    /// left-edge strip are the swipe back's.
     private func swipe(from shown: WallPanel) -> some Gesture {
         DragGesture(minimumDistance: 20, coordinateSpace: .global)
             .onEnded { value in
                 guard zoom <= 1, press.lens == nil,
                       let move = PanelSwipe.step(
                         translation: value.translation, predicted: value.predictedEndTranslation, allowsVertical: isFullScreen,
-                        startX: value.startLocation.x, width: screenWidth),
+                        startX: value.startLocation.x),
                       let next = step(from: shown, dCol: move.dCol, dRow: move.dRow)
                 else {
                     return

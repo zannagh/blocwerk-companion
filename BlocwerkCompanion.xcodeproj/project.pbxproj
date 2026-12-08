@@ -19,6 +19,13 @@
 			path = BlocwerkCompanionTests.xctest;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
+		B10C00000000000000000212 /* BlocwerkCompanionUITests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = BlocwerkCompanionUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 		B10C00000000000000000202 /* Info.plist */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.xml;
@@ -52,6 +59,57 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BlocwerkCompanionTests;
 			sourceTree = "<group>";
+		};
+		B10C00000000000000000412 /* BlocwerkCompanionUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BlocwerkCompanionUITests;
+			sourceTree = "<group>";
+		};
+		B10C00000000000000000742 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B10C00000000000000000801 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10C00000000000000000701;
+			remoteInfo = BlocwerkCompanion;
+		};
+		B10C00000000000000000741 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10C00000000000000000701 /* BlocwerkCompanion */;
+			targetProxy = B10C00000000000000000742 /* PBXContainerItemProxy */;
+		};
+		B10C00000000000000000752 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000753 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10C00000000000000000751 /* BlocwerkCompanionUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10C00000000000000000904;
+			buildPhases = (
+				B10C00000000000000000752,
+				B10C00000000000000000753,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10C00000000000000000741,
+			);
+			fileSystemSynchronizedGroups = (
+				B10C00000000000000000412,
+			);
+			name = BlocwerkCompanionUITests;
+			productName = BlocwerkCompanionUITests;
+			productReference = B10C00000000000000000212 /* BlocwerkCompanionUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		B10C00000000000000000732 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -105,6 +163,7 @@
 			children = (
 				B10C00000000000000000401 /* BlocwerkCompanion */,
 				B10C00000000000000000411 /* BlocwerkCompanionTests */,
+				B10C00000000000000000412 /* BlocwerkCompanionUITests */,
 				B10C00000000000000000202 /* Info.plist */,
 				B10C00000000000000000203 /* Signing.xcconfig */,
 				B10C00000000000000000204 /* ExportOptions.plist */,
@@ -118,6 +177,7 @@
 			children = (
 				B10C00000000000000000201 /* Blocwerk.app */,
 				B10C00000000000000000211 /* BlocwerkCompanionTests.xctest */,
+				B10C00000000000000000212 /* BlocwerkCompanionUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -185,6 +245,7 @@
 			targets = (
 				B10C00000000000000000701 /* BlocwerkCompanion */,
 				B10C00000000000000000721 /* BlocwerkCompanionTests */,
+				B10C00000000000000000751 /* BlocwerkCompanionUITests */,
 			);
 		};
 		B10C00000000000000000911 /* Debug */ = {
@@ -286,6 +347,26 @@
 			};
 			name = Release;
 		};
+		B10C00000000000000000917 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.zannagh.blocwerk.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = BlocwerkCompanion;
+			};
+			name = Debug;
+		};
+		B10C00000000000000000918 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.zannagh.blocwerk.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = BlocwerkCompanion;
+			};
+			name = Release;
+		};
 		B10C00000000000000000901 /* Configurations of project */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -309,6 +390,15 @@
 			buildConfigurations = (
 				B10C00000000000000000915,
 				B10C00000000000000000916,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10C00000000000000000904 /* Configurations of BlocwerkCompanionUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10C00000000000000000917,
+				B10C00000000000000000918,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

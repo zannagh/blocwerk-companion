@@ -32,18 +32,14 @@ struct PanelLensTests {
         #expect(other.lens == nil)
     }
 
-    @Test func theLensFloatsAboveTheFingerAsOnTheWeb() {
-        // The visible part of the page, in the viewer's space: the photo starts 120 pt below its top.
-        let visible = CGRect(x: 0, y: -120, width: 360, height: 700)
-        // 24 pt above the finger, even past the photo's top edge.
-        #expect(PanelLens.center(for: CGPoint(x: 180, y: 60), in: visible) == CGPoint(x: 180, y: -34))
-        // When that would leave the visible top: 24 pt below the finger, never on it.
-        #expect(PanelLens.center(for: CGPoint(x: 180, y: 10), in: visible) == CGPoint(x: 180, y: 104))
-        // Near the bottom of a short photo it still goes above, not clamped onto the finger.
-        #expect(PanelLens.center(for: CGPoint(x: 180, y: 250), in: visible) == CGPoint(x: 180, y: 156))
-        // Held inside sideways.
-        #expect(PanelLens.center(for: CGPoint(x: 5, y: 300), in: visible).x == 74)
-        #expect(PanelLens.center(for: CGPoint(x: 358, y: 300), in: visible).x == 286)
+    @Test func theLensStaysInsideThePhotoAsTheViewerShowsIt() {
+        // Zoomed in: the photo is larger than the viewer, which the page scrolled half out of sight.
+        let press = PanelPress(content: CGRect(x: -100, y: -50, width: 600, height: 400), bounds: CGRect(x: 0, y: 120, width: 360, height: 120))
+        #expect(press.lensArea == CGRect(x: 0, y: 120, width: 360, height: 120))
+        // Not zoomed, letterboxed: the photo alone.
+        let small = PanelPress(content: CGRect(x: 30, y: 0, width: 300, height: 240), bounds: CGRect(x: 0, y: 0, width: 360, height: 240))
+        #expect(small.lensArea == CGRect(x: 30, y: 0, width: 300, height: 240))
+        #expect(PanelPress(content: .zero, bounds: CGRect(x: 0, y: 0, width: 10, height: 10)).lensArea == .zero)
     }
 
     @MainActor

@@ -15,9 +15,11 @@ struct ToolsView: View {
             }
             .bwTopBar()
             .toolbarVisibility(.hidden, for: .navigationBar)
+            .systemSwipeBack()
             .navigationDestination(for: AppTool.self) { tool in
                 destination(for: tool)
                     .toolbarVisibility(.hidden, for: .navigationBar)
+                    .systemSwipeBack()
             }
         }
         .onChange(of: resets.count(.tools)) { path = [] }
