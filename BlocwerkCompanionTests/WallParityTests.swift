@@ -37,6 +37,12 @@ struct WallParityTests {
         #expect(await FixtureWallDataSource().facts(id) == .unknown)
     }
 
+    @Test(arguments: [("Admin", true), ("Moderator", true), ("Member", false)])
+    func theRoleSaysWhoMayEditHolds(role: String, may: Bool) {
+        let wall = MeWall(id: UUID(), name: "Wide", memberCount: 2, hasPhoto: false, photoSha: nil, role: role)
+        #expect(wall.mayEditHolds == may)
+    }
+
     @MainActor
     @Test func theWallPageLoadsItsFacts() async {
         let model = WallViewModel(wallId: WallFixtureIDs.wide)
