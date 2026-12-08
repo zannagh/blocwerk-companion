@@ -222,7 +222,9 @@ final class HoldEditorModel {
         dropGoneSelection()
         let stale = progress.stale ?? []
         if !stale.isEmpty || clashes > 0 {
-            failure = HoldEditorText.changedMeanwhile(stale: stale.count, clashes: clashes)
+            let meanwhile = HoldEditorText.changedMeanwhile(stale: stale.count, clashes: clashes)
+            // A 409's own message says what this one says; after another stop, why it stopped stays first.
+            failure = stale.isEmpty ? [failure, meanwhile].compactMap(\.self).joined(separator: " ") : meanwhile
         }
     }
 

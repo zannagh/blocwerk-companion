@@ -169,4 +169,14 @@ struct HoldRevisionTests {
         #expect(now.color == "red" && now.category == "Foot" && now.revision == 4)
         #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 1))
     }
+
+    @Test func aClashAfterAnotherStopKeepsWhyItStopped() async throws {
+        let model = model(
+            before: [Self.hold(first)], after: [Self.hold(first, color: "red", revision: 4)],
+            stopped: PanelHoldStopped(message: "An earlier send is still saving.", saved: PanelHoldProgress()))
+        await model.load()
+        model.change(first) { $0.color = "yellow" }
+        await model.save()
+        #expect(model.failure == "An earlier send is still saving. " + HoldEditorText.changedMeanwhile(stale: 0, clashes: 1))
+    }
 }
