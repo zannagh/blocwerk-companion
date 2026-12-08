@@ -9,6 +9,7 @@ struct RunnerRow: View {
     let locked: Bool
 
     @Environment(\.wallAdmin) private var service
+    @State private var confirmsApproval = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
@@ -61,8 +62,21 @@ struct RunnerRow: View {
         } else if runner.mayBeApproved {
             Toggle("Let this runner train this wall's photo-real view", isOn: Binding(
                 get: { runner.approvedForThisWall },
-                set: { on in Task { await model.setApproval(service, runner: runner, approved: on) } }))
+                set: { on in
+                    // Turning it on sends this wall's photos to someone else's machine: asked first.
+                    if on {
+                        confirmsApproval = true
+                    } else {
+                        Task { await model.setApproval(service, runner: runner, approved: false) }
+                    }
+                }))
                 .bwFont(.secondary)
+                .confirmationDialog(RunnerFormat.approvalQuestion(runner), isPresented: $confirmsApproval, titleVisibility: .visible) {
+                    Button("Let it train this wall") { Task { await model.setApproval(service, runner: runner, approved: true) } }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(RunnerFormat.approvalWarning)
+                }
         }
     }
 

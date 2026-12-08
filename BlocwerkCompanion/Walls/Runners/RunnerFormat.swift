@@ -73,4 +73,12 @@ enum RunnerFormat {
         }
         return runner.isOnline ? "Idle, waiting for work." : nil
     }
+
+    static func approvalQuestion(_ runner: RunnerInfo) -> String {
+        "Let \u{201C}\(runner.name)\u{201D} of \(runner.ownerName) train this wall?"
+    }
+
+    /// What approving a shared runner means, as the web card's note says it.
+    static let approvalWarning = "This wall's capture photos (metadata removed) then go to that machine, which someone else "
+        + "owns, whenever none of this wall's own runners is online."
 }

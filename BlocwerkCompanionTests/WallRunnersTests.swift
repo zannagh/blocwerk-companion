@@ -87,4 +87,10 @@ struct WallRunnersTests {
         await model.revoke(stub, runner: own)
         #expect(model.card?.runners.contains { $0.id == own.id } == false)
     }
+
+    @Test func approvingASharedRunnerNamesItAndItsOwner() throws {
+        let card = try DocumentDecoder.decode(WallRunners.self, from: Data(Self.cardJSON.utf8))
+        let runner = try #require(card.runners.first)
+        #expect(RunnerFormat.approvalQuestion(runner) == "Let \u{201C}Gaming PC\u{201D} of Mara train this wall?")
+    }
 }
