@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A gallery tile: the 640 rendition as a square, the Snapshot badge and when it was taken.
+/// A gallery tile: the 640 rendition as a square, its source badge (Snapshot, Current photo, Earlier photo) and when it
+/// was taken.
 struct GalleryThumb: View {
     let wallId: UUID
     let image: GalleryDocumentImage
@@ -18,7 +19,7 @@ struct GalleryThumb: View {
             }
         .clipShape(.rect(cornerRadius: BWRadius.small))
         .overlay(alignment: .topLeading) {
-            BWBadge(text: "Snapshot", kind: .success).padding(BWSpace.s)
+            GallerySourceBadge(source: image.kind).padding(BWSpace.s)
         }
         .overlay(alignment: .bottomTrailing) {
             Text(GalleryFormat.date(image.capturedAt))
@@ -31,7 +32,7 @@ struct GalleryThumb: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(image.title), \(GalleryFormat.date(image.capturedAt))")
+        .accessibilityLabel([image.caption, image.kind.label, GalleryFormat.date(image.capturedAt)].compactMap(\.self).joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
     }
 }

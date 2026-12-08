@@ -26,6 +26,14 @@ enum ActivityPaths {
         "/api/v1/me/activity-grid?weeks=\(weeks)"
     }
 
+    /// The years with any activity, oldest first (the web's year selector).
+    static let activityYears = "/api/v1/me/activity-years"
+
+    /// One calendar year's grid, padded to whole Sunday-started weeks.
+    static func grid(year: Int) -> String {
+        "/api/v1/me/activity-grid/\(year)"
+    }
+
     static func hangboard(_ id: UUID) -> String {
         "\(hangboard)/\(WallPaths.id(id))"
     }

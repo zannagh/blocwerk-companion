@@ -27,6 +27,10 @@ protocol WallDataSource: Sendable {
     /// The wall's gallery document (its stored snapshots, newest first); nil when the instance has none.
     func gallery(_ wallId: UUID) async throws -> GalleryDocument?
 
+    /// One page of the web's gallery tiles (snapshots, current and earlier photos); nil where the source has no such
+    /// route, and then the `gallery` document is shown.
+    func galleryPage(_ wallId: UUID, skip: Int, take: Int) async throws -> [GalleryDocumentImage]?
+
     /// A photo rendition (`/a/{sha}/{width}`), as stored bytes.
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data
 }
@@ -47,6 +51,10 @@ extension WallDataSource {
     }
 
     func gallery(_ wallId: UUID) async throws -> GalleryDocument? {
+        nil
+    }
+
+    func galleryPage(_ wallId: UUID, skip: Int, take: Int) async throws -> [GalleryDocumentImage]? {
         nil
     }
 }

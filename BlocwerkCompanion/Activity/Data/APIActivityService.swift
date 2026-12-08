@@ -24,6 +24,14 @@ struct APIActivityService: ActivityService {
         try await client.getDocument(ActivityPaths.grid(weeks: ActivityPaths.gridWeeks))
     }
 
+    func activityYears() async throws -> [Int]? {
+        try await client.getOptional(ActivityPaths.activityYears)
+    }
+
+    func grid(year: Int) async throws -> [DayActivity] {
+        try await client.getDocument(ActivityPaths.grid(year: year))
+    }
+
     func activeSession() async throws -> ClimbingSession? {
         try await client.getOptional(ActivityPaths.activeSession)
     }

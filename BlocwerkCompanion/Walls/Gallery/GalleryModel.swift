@@ -1,7 +1,9 @@
 import Foundation
 import Observation
 
-/// A wall's gallery: loads the document and shows it 24 images at a time, as the web card does.
+/// A wall's gallery, 24 tiles at a time as the web card shows them: pages of the instance's tile list (snapshots, the
+/// current and earlier photos), or the `gallery` document's snapshots where the instance has no such list or cannot be
+/// reached.
 @MainActor
 @Observable
 final class GalleryModel {
@@ -9,8 +11,17 @@ final class GalleryModel {
 
     private(set) var state = ActivityLoadState<GalleryDocument?>.loading
     private(set) var shownCount = GalleryModel.pageSize
+    /// The tiles read from the instance's list; nil when the document is shown.
+    private(set) var tiles: [GalleryDocumentImage]?
+    private(set) var tilesHaveMore = false
+    private(set) var loadingMore = false
+    /// Why the last "Load more" did not load; nil once one did.
+    private(set) var moreFailure: String?
 
     var images: [GalleryDocumentImage] {
+        if let tiles {
+            return tiles
+        }
         if case .loaded(let document?) = state {
             return document.images
         }
@@ -18,11 +29,11 @@ final class GalleryModel {
     }
 
     var shown: ArraySlice<GalleryDocumentImage> {
-        images.prefix(shownCount)
+        tiles == nil ? images.prefix(shownCount) : images[...]
     }
 
     var hasMore: Bool {
-        images.count > shownCount
+        tiles == nil ? images.count > shownCount : tilesHaveMore
     }
 
     func load(_ wallId: UUID, from source: (any WallDataSource)?) async {
@@ -31,6 +42,14 @@ final class GalleryModel {
             return
         }
         do {
+            // Only an instance without the list (nil, its 404) shows the document; any other failure is shown.
+            if let page = try await source.galleryPage(wallId, skip: 0, take: Self.pageSize) {
+                tiles = page
+                tilesHaveMore = page.count == Self.pageSize
+                state = .loaded(GalleryDocument(v: 1, wallId: wallId, images: []))
+                return
+            }
+            tiles = nil
             state = .loaded(try await source.gallery(wallId))
         } catch is CancellationError {
             return
@@ -41,7 +60,37 @@ final class GalleryModel {
         }
     }
 
-    func showMore() {
-        shownCount += Self.pageSize
+    /// The web's "Load more": the next page from the instance, or 24 more of the document.
+    func showMore(_ wallId: UUID, from source: (any WallDataSource)?) async {
+        guard let tiles else {
+            shownCount += Self.pageSize
+            return
+        }
+        guard !loadingMore, let source else {
+            return
+        }
+        loadingMore = true
+        defer { loadingMore = false }
+        let page: [GalleryDocumentImage]
+        do {
+            page = try await source.galleryPage(wallId, skip: tiles.count, take: Self.pageSize) ?? []
+            moreFailure = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            moreFailure = WallListModel.message(for: error)
+            return
+        }
+        let known = Set(tiles.map(\.id))
+        self.tiles = tiles + page.filter { !known.contains($0.id) }
+        tilesHaveMore = page.count == Self.pageSize
+    }
+
+    /// A deleted photo leaves the grid where it is, without reading the pages again.
+    func remove(_ id: UUID) {
+        tiles?.removeAll { $0.id == id }
+        if case .loaded(let document?) = state, tiles == nil {
+            state = .loaded(GalleryDocument(v: document.v, wallId: document.wallId, images: document.images.filter { $0.id != id }))
+        }
     }
 }
