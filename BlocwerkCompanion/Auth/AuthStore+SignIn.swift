@@ -65,12 +65,8 @@ extension AuthStore {
 
     /// Revokes the key on the instance when it can be reached, and always forgets it here.
     func signOut() async {
-        if let instance {
-            // While the key still works.
-            await finishHealthSwitchOff(for: instance)
-        }
-        if let client, key != nil {
-            try? await client.revokeOwnKey()
+        if let instance, let client, key != nil {
+            await revoke(client, of: instance)
         }
         if let instance {
             try? credentials.delete(for: instance)
@@ -108,8 +104,7 @@ extension AuthStore {
             return
         }
         let client = APIClient(baseURL: other, authorizer: BearerAuthorizer(key: storedKey), session: session)
-        await finishHealthSwitchOff(for: other)
-        try? await client.revokeOwnKey()
+        await revoke(client, of: other)
         try? credentials.delete(for: other)
         WallCaches.clear(for: other, discardingQueue: true)
         healthMemory.forget(instance: other)

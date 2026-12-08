@@ -31,6 +31,36 @@ struct HealthSignOutTests {
         #expect(memory.read(partition).pendingOff == true)
     }
 
+    @Test func signingOutAnyway_doesNotTryTheSwitchOffAgain() async throws {
+        let (auth, base, partition) = try await signedIn(healthStatus: 503)
+        #expect(await auth.finishHealthSwitchOff(for: base) == false)
+        let tried = healthRequests(base)
+
+        await auth.signOut()
+
+        #expect(healthRequests(base) == tried)
+        #expect(auth.state == .signedOut)
+        #expect(memory.read(partition).pendingOff == true)
+    }
+
+    @Test func anotherAccountsSwitchOff_isNeitherSentNorAskedAbout() async throws {
+        let (auth, base, partition) = try await signedIn(healthStatus: 200)
+        // Signed in as B; what is pending belongs to A.
+        try memory.update(partition) { $0.pendingOff = nil }
+        let other = HealthMemory.partition(instance: base, account: UUID())
+        try memory.update(other) { $0.pendingOff = true }
+
+        #expect(await auth.finishHealthSwitchOff(for: base))
+        await auth.signOut()
+
+        #expect(healthRequests(base) == 0)
+        #expect(memory.read(other).pendingOff == true)
+    }
+
+    private func healthRequests(_ base: URL) -> Int {
+        StubURLProtocol.recorded(for: base).count { $0.url?.path() == "/api/v1/me/health" }
+    }
+
     @Test func nothingPending_asksNothing() async throws {
         let (auth, base, partition) = try await signedIn(healthStatus: 200)
         try memory.update(partition) { $0.pendingOff = nil }

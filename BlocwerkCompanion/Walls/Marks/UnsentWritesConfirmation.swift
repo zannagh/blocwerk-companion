@@ -10,9 +10,19 @@ struct UnsentWritesConfirmation: ViewModifier {
     @State private var unsent = 0
     @State private var keepsHealth = false
     @State private var asks = false
+    @State private var isChecking = false
 
     func body(content: Content) -> some View {
         content
+            // A pending Health switch-off is sent first, which can take as long as the instance does not answer.
+            .disabled(isChecking)
+            .overlay {
+                if isChecking {
+                    ProgressView("Signing out…")
+                        .padding(BWSpace.xl)
+                        .background(.regularMaterial, in: .rect(cornerRadius: BWSpace.m))
+                }
+            }
             .onChange(of: instance) {
                 if let instance {
                     Task { await check(instance) }
@@ -31,7 +41,9 @@ struct UnsentWritesConfirmation: ViewModifier {
     }
 
     private func check(_ instance: URL) async {
+        isChecking = true
         keepsHealth = !(await auth.finishHealthSwitchOff(for: instance))
+        isChecking = false
         unsent = MarkQueues.unsentCount(for: instance)
             + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
         if unsent == 0, !keepsHealth {
