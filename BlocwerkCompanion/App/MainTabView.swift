@@ -95,8 +95,22 @@ struct MainTabView: View {
         }
     }
 
-    /// A tab selects it; Home opens its wall on the Walls tab.
+    /// A tab selects it; Home opens its wall on the Walls tab. Clearing the Walls stack while it is shown asks first
+    /// where a page there has unsaved changes.
     private func choose(_ item: BarItem) {
+        var opensWall = false
+        if case .home = item {
+            opensWall = true
+        }
+        let clearsWalls = selection == .walls && (item == .tab(.walls) || opensWall)
+        if clearsWalls {
+            WallsLeaveGuard.run { select(item) }
+        } else {
+            select(item)
+        }
+    }
+
+    private func select(_ item: BarItem) {
         switch item {
         case .tab(let tab):
             // The tab already shown: back to its first page.
