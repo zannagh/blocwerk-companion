@@ -11,6 +11,7 @@ final class FakeScanServer: Sendable {
         /// Bytes of files arriving in chunks.
         var partial: [String: Int64] = [:]
         var received = false
+        var packs = false
         var begins = 0
         var commits = 0
         var beginAnswers: [(Int, Data)] = []
@@ -25,12 +26,14 @@ final class FakeScanServer: Sendable {
     let session: URLSession
     let base: URL
 
-    init(package: ScanUploadPackage, holding: Set<String> = [], received: Bool = false) {
+    /// `packs`: the instance takes packs of small files and says so in its state.
+    init(package: ScanUploadPackage, holding: Set<String> = [], received: Bool = false, packs: Bool = false) {
         let box = Box()
         box.state.withLock {
             $0.all = package.files.mapValues(\.bytes)
             $0.held = holding
             $0.received = received
+            $0.packs = packs
         }
         let scanId = package.scanId
         self.box = box
@@ -151,7 +154,7 @@ final class FakeScanServer: Sendable {
             "scanId": scanId.uuidString, "wallId": ScanUploadKit.wall.uuidString,
             "status": s.received ? "received" : "uploading", "stage": NSNull(), "missing": missing,
             "totalFiles": s.all.count, "totalBytes": total, "receivedBytes": held,
-        ])
+        ].merging(s.packs ? ["maxPackBytes": 64 * 1024 * 1024] : [:]) { a, _ in a })
     }
 
     static func json(_ object: [String: Any]) -> Data {

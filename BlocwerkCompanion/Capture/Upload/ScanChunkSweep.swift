@@ -20,10 +20,14 @@ enum ScanChunkSweep {
         }
     }
 
-    /// The files the tasks named `names` (`file@start`, or a whole `file`) still need.
+    /// The files the tasks named `names` (`file@start`, `pack@id`, or a whole `file`) still need.
     static func kept(_ names: [String]) -> Set<String> {
         var keep: Set<String> = []
         for name in names {
+            if name.hasPrefix("pack@") {
+                keep.insert(ScanPackFiles.fileName(id: String(name.dropFirst(5))))
+                continue
+            }
             guard let (file, start) = ScanChunkChainer.split(name) else {
                 continue
             }
