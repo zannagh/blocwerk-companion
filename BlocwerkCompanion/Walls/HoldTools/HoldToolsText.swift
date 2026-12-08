@@ -1,0 +1,46 @@
+import Foundation
+
+/// The merge and split tools' sentences.
+enum HoldToolsText {
+    static let mergeLabel = "Merge two holds into one"
+    static let splitLabel = "Split a hold in two"
+    static let pickSecond = "Tap the second hold, the one that is really the same hold."
+    static let draw = "Draw the cut across the hold with one finger."
+    static let saveFirst = "Save or discard the changes on this panel first: a merge or split is saved at once."
+
+    static func plural(_ count: Int, _ noun: String) -> String {
+        "\(count) \(noun)\(count == 1 ? "" : "s")"
+    }
+
+    static func mergeSummary(_ preview: HoldMergePreview, first: UUID, second: UUID) -> String {
+        let a = preview.boulderCount(of: first)
+        let b = preview.boulderCount(of: second)
+        var text = "The holds become one; \(plural(a + b, "boulder")) use them"
+        if preview.bouldersOnBoth > 0 {
+            text += " (\(preview.bouldersOnBoth) both)"
+        }
+        text += "."
+        if preview.bridged {
+            text += " They do not touch, so the outline bridges the gap."
+        }
+        return text
+    }
+
+    static func merged(_ result: HoldToolResult) -> String {
+        "Holds merged; \(plural(result.movedBoulders, "boulder")) moved onto the hold that stays."
+    }
+
+    static func split(_ result: HoldToolResult) -> String {
+        "Hold split in two; \(plural(result.movedBoulders, "boulder")) moved to the smaller part"
+            + (result.flaggedForReview > 0 ? ", \(result.flaggedForReview) marked for review." : ".")
+    }
+
+    /// Every few points of a drawn stroke: enough for the cut, small enough to send.
+    static func thinned(_ stroke: [NormalizedPoint], max: Int = 64) -> [NormalizedPoint] {
+        guard stroke.count > max, let last = stroke.last else {
+            return stroke
+        }
+        let step = Double(stroke.count - 1) / Double(max - 1)
+        return (0..<(max - 1)).map { stroke[Int((Double($0) * step).rounded(.down))] } + [last]
+    }
+}

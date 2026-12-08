@@ -6,6 +6,8 @@ struct HoldEditorPanel: View {
     let panel: WallPanel
     let model: HoldEditorModel
     @Binding var isAdding: Bool
+    /// The merge and split tools; nil where they cannot be used (the fixtures).
+    var tools: HoldToolsModel?
     /// Opens the crop tool; nil for who may not crop.
     var crop: (() -> Void)?
 
@@ -17,11 +19,14 @@ struct HoldEditorPanel: View {
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }
-            HoldEditorCanvas(wallId: wallId, sha: panel.sha, model: model, isAdding: $isAdding)
+            HoldEditorCanvas(wallId: wallId, sha: panel.sha, model: model, isAdding: $isAdding, tools: tools)
                 .clipShape(.rect(cornerRadius: BWRadius.card))
+            if let tools {
+                HoldToolsPanel(tools: tools) { await model.load() }
+            }
             toolRow
             if let hold = model.selected {
-                HoldInspector(hold: hold, model: model)
+                HoldInspector(hold: hold, model: model, tools: tools)
             } else {
                 Text(isAdding ? "Tap the photo where the new hold is."
                      : model.selectionGone ? HoldEditorText.selectionGone : "Tap a hold to change it.")

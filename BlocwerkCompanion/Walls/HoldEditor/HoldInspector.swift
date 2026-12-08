@@ -5,6 +5,7 @@ import SwiftUI
 struct HoldInspector: View {
     let hold: EditedHold
     let model: HoldEditorModel
+    var tools: HoldToolsModel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
@@ -27,6 +28,9 @@ struct HoldInspector: View {
             // An added hold gets its kickboard once it is saved (the add does not carry it).
             if !hold.isNew {
                 Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
+            }
+            if let tools, !hold.isNew, tools.step == .idle {
+                HoldToolButtons(hold: hold, model: model, tools: tools)
             }
             HStack(spacing: BWSpace.m) {
                 if !hold.isNew {
