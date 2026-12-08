@@ -12,6 +12,8 @@ final class ActivityViewModel {
     private(set) var dayCard: DayCard?
     var chartSpan = 5
     var notice: String?
+    /// False once the instance said it has no route to delete an activity (an older server): the rows stop offering it.
+    var canDeleteActivities = true
     /// Sent with every attempt to start a session, so a retry cannot start it twice; new after a start.
     var startRequestId = UUID()
 

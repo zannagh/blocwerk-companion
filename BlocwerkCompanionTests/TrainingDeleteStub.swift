@@ -2,16 +2,19 @@ import Foundation
 import Synchronization
 @testable import Blocwerk
 
-/// The fixtures, recording the training rows deleted; a `failure` makes each delete throw it.
+/// The fixtures, recording the training rows and activities deleted; a `failure` makes each delete throw it. A
+/// deleted activity leaves the list unless `keepsDeleted` (an instance that answered 404 but still has it).
 final class TrainingDeleteStub: ActivityService {
     let base: FixtureActivityService
     let failure: APIError?
+    let keepsDeleted: Bool
     private let deletes = Mutex<[String]>([])
     private let reads = Mutex(0)
 
-    init(now: Date, failure: APIError? = nil) {
+    init(now: Date, failure: APIError? = nil, keepsDeleted: Bool = false) {
         base = FixtureActivityService(now: now)
         self.failure = failure
+        self.keepsDeleted = keepsDeleted
     }
 
     var deleted: [String] { deletes.withLock { $0 } }
@@ -24,6 +27,10 @@ final class TrainingDeleteStub: ActivityService {
 
     func deletePullups(_ id: UUID) async throws {
         try record("pullups \(id)")
+    }
+
+    func deleteActivity(_ id: UUID) async throws {
+        try record("activity \(id)")
     }
 
     private func record(_ entry: String) throws {
@@ -39,7 +46,10 @@ final class TrainingDeleteStub: ActivityService {
     }
 
     func progression() async throws -> Progression { try await base.progression() }
-    func activities() async throws -> [ActivitySummary] { try await base.activities() }
+    func activities() async throws -> [ActivitySummary] {
+        let gone = keepsDeleted ? [] : deleted.filter { $0.hasPrefix("activity ") }
+        return try await base.activities().filter { !gone.contains("activity \($0.id)") }
+    }
     func grid() async throws -> [DayActivity] { try await base.grid() }
     func activeSession() async throws -> ClimbingSession? { nil }
     func startSession(wallId: UUID) async throws -> ClimbingSession { try await base.startSession(wallId: wallId) }

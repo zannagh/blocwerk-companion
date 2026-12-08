@@ -62,7 +62,7 @@ struct ActivityScreen: View {
             TabView(selection: $page) {
                 ActivityOverviewPage(model: model, content: content, showAll: { page = .list })
                     .tag(ActivityPage.overview)
-                ActivityListPage(content: content)
+                ActivityListPage(model: model, content: content)
                     .tag(ActivityPage.list)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

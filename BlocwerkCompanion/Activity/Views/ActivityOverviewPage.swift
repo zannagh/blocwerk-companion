@@ -43,7 +43,7 @@ struct ActivityOverviewPage: View {
             }
             ProgressionSection(model: model, content: content, showAll: showAll)
                 .id("progression")
-            RecentActivitiesSection(activities: Array(content.activities.prefix(6)))
+            RecentActivitiesSection(activities: Array(content.activities.prefix(6)), delete: model.activityDelete)
                 .id("recent")
         }
         .refreshable { await model.load() }

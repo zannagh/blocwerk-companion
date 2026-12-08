@@ -5,16 +5,14 @@ import CoreGraphics
 enum PanelSwipe {
     static let travel: CGFloat = 70
     static let flick: CGFloat = 55
-    /// The strip along the screen's left edge where the system's swipe back starts; a drag from there is not ours.
-    static let backEdge: CGFloat = 20
 
     /// The step (columns, rows) a drag asks for, or nil. Up and down only count where `allowsVertical` (full screen;
-    /// on the page a vertical drag scrolls it). A drag that starts within `backEdge` of the screen's left edge
+    /// on the page a vertical drag scrolls it). A drag that starts in the swipe back's strip (`SwipeBackRule.edge`)
     /// (`startX`, in screen points) belongs to the swipe back, not here.
     static func step(
         translation: CGSize, predicted: CGSize, allowsVertical: Bool, startX: CGFloat
     ) -> (dCol: Int, dRow: Int)? {
-        guard startX >= backEdge else {
+        guard startX >= SwipeBackRule.edge else {
             return nil
         }
         let dx = translation.width

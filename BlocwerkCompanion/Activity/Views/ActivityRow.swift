@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// An activity: its date and what was in it, its effort rating if it has one, and how long it took.
+/// An activity: its date and what was in it, its effort rating if it has one, and how long it took. Swiped left, it
+/// offers its delete where the instance has one.
 struct ActivityRow: View {
     let activity: ActivitySummary
     let withYear: Bool
+    var delete: (() -> Void)?
 
     var body: some View {
         NavigationLink(value: ActivityRoute.activity(activity.id, day: activity.date)) {
@@ -35,5 +37,6 @@ struct ActivityRow: View {
             .bwShadow(.sm)
         }
         .buttonStyle(.plain)
+        .swipeToDelete("Delete activity", perform: delete)
     }
 }

@@ -81,4 +81,8 @@ struct APIActivityService: ActivityService {
     func deletePullups(_ id: UUID) async throws {
         try await client.send(ActivityPaths.pullups(id), method: "DELETE")
     }
+
+    func deleteActivity(_ id: UUID) async throws {
+        try await client.send(ActivityPaths.deleteActivity(id), method: "DELETE")
+    }
 }

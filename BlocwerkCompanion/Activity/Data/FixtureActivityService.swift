@@ -71,4 +71,5 @@ struct FixtureActivityService: ActivityService {
     func savePullups(_ request: SavePullupRequest) async throws {}
     func deleteHangboard(_ id: UUID) async throws {}
     func deletePullups(_ id: UUID) async throws {}
+    func deleteActivity(_ id: UUID) async throws {}
 }

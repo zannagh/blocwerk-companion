@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What was logged on the tapped day, with its length, a close button and a delete on each training session. A day
-/// before the progression window, or one that could not be loaded, says so instead of "No activity".
+/// What was logged on the tapped day, with its length, a close button and a swipe to delete on each training
+/// session. A day before the progression window, or one that could not be loaded, says so instead of "No activity".
 struct DaySummaryCard: View {
     let model: ActivityViewModel
     let card: DayCard
