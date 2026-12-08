@@ -22,7 +22,7 @@ struct HoldEditorPanel: View {
             HoldEditorCanvas(wallId: wallId, sha: panel.sha, model: model, isAdding: $isAdding, tools: tools)
                 .clipShape(.rect(cornerRadius: BWRadius.card))
             if let tools {
-                HoldToolsPanel(tools: tools) { await model.load() }
+                HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await model.load() }
             }
             toolRow
             if let hold = model.selected {

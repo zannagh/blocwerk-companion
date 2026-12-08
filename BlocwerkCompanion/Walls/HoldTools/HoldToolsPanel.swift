@@ -4,6 +4,8 @@ import SwiftUI
 /// the last one. `changed` reads the panel's holds again after the instance changed them.
 struct HoldToolsPanel: View {
     let tools: HoldToolsModel
+    /// Undo reads the panel again, which would drop them: it waits until they are saved or discarded.
+    let hasUnsavedChanges: Bool
     let changed: () async -> Void
 
     @State private var kept: UUID?
@@ -17,9 +19,15 @@ struct HoldToolsPanel: View {
             if tools.last != nil, tools.step == .idle {
                 Button("Undo") { Task { if await tools.undo() { await changed() } } }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .disabled(hasUnsavedChanges)
+                if hasUnsavedChanges {
+                    Text(HoldToolsText.saveFirst).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                }
             }
         }
         .disabled(tools.isBusy)
+        // A new pair is a new question: the hold that stays starts at the preview's suggestion again.
+        .onChange(of: tools.step) { kept = nil }
     }
 
     @ViewBuilder
