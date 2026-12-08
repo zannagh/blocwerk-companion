@@ -25,7 +25,10 @@ struct HoldEditorPanel: View {
                 HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await model.load() }
             }
             toolRow
-            if let hold = model.selected {
+            if let tools, tools.step != .idle {
+                // The tool's own panel above asks the next step; the holds wait until it is done or cancelled.
+                EmptyView()
+            } else if let hold = model.selected {
                 HoldInspector(hold: hold, model: model, tools: tools)
             } else {
                 Text(isAdding ? "Tap the photo where the new hold is."
@@ -44,6 +47,7 @@ struct HoldEditorPanel: View {
                 model.selectedId = nil
             }
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            .disabled(tools.map { $0.step != .idle } ?? false)
             if let crop {
                 Button("Crop photo", systemImage: "crop") { crop() }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))

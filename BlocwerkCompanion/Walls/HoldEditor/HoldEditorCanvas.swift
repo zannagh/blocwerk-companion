@@ -51,6 +51,10 @@ struct HoldEditorCanvas: View {
             }
             return
         }
+        // A merge or split preview stands: picking another hold would leave it behind.
+        if let tools, tools.step != .idle {
+            return
+        }
         if isAdding {
             model.add(x: x, y: y)
             isAdding = false
@@ -65,6 +69,9 @@ struct HoldEditorCanvas: View {
             .onChanged { value in
                 if let tools, case .drawing = tools.step {
                     tools.draw(NormalizedPoint(x: value.location.x / max(size.width, 1), y: value.location.y / max(size.height, 1)))
+                    return
+                }
+                if let tools, tools.step != .idle {
                     return
                 }
                 guard let selected = model.selected else {
