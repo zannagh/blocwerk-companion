@@ -15,7 +15,8 @@ extension APIClient {
     func redetect(_ wallId: UUID, panelId: UUID, planId: UUID) async throws -> (RedetectState, Duration?) {
         let path = Self.redetectPath(wallId, panelId: panelId, "/\(WallPaths.id(planId))")
         let (data, http) = try await response(path, method: "GET")
-        let wait = http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init).map { Duration.seconds($0) }
+        // Kept between 1 and 30 seconds: a 0 would poll in a loop, a large one would outlast the overall limit.
+        let wait = http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init).map { Duration.seconds(min(max($0, 1), 30)) }
         if http.statusCode == 429 {
             return (RedetectState(planId: planId, state: "Running", plan: nil, message: nil), wait ?? .seconds(5))
         }

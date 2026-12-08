@@ -32,6 +32,8 @@ struct RedetectSheet: View {
         }
         .accessibilityAction(.escape) { dismiss() }
         .disabled(model.isBusy && model.plan != nil)
+        // A swipe down while Apply runs would miss its answer (and leave the plan to expire).
+        .interactiveDismissDisabled(model.isBusy && model.plan != nil)
         .task { await model.start() }
         .onDisappear { Task { await model.discard() } }
     }

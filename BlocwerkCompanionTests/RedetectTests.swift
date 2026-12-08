@@ -102,4 +102,44 @@ struct RedetectTests {
         #expect(polls > 1 && polls < 12)
         #expect(StubURLProtocol.recorded(for: base).last?.httpMethod == "DELETE")
     }
+
+    @Test func retryAfterIsKeptBetweenOneAndThirtySeconds() async throws {
+        let wall = wall
+        let panel = panel
+        let (session, base) = RetryAfterProtocol.session()
+        let client = APIClient(baseURL: base, session: session)
+        RetryAfterProtocol.value = "0"
+        #expect(try await client.redetect(wall, panelId: panel, planId: UUID()).1 == .seconds(1))
+        RetryAfterProtocol.value = "600"
+        #expect(try await client.redetect(wall, panelId: panel, planId: UUID()).1 == .seconds(30))
+    }
+}
+
+/// Answers a running plan with the Retry-After it is told.
+final class RetryAfterProtocol: URLProtocol {
+    nonisolated(unsafe) static var value = "1"
+
+    static func session() -> (URLSession, URL) {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RetryAfterProtocol.self]
+        return (URLSession(configuration: configuration), URL(string: "https://retry.blocwerk.test")!)
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        true
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        let body = #"{"planId":"7a000000-0000-4000-8000-0000000000d1","state":"Running","expiresAt":"2026-12-08T10:00:00+00:00","plan":null,"message":null}"#
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Retry-After": Self.value])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
