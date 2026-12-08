@@ -1,0 +1,135 @@
+import Foundation
+import Observation
+
+/// The hold editor's merge and split tools: pick the two holds (or draw the cut), see the preview, make it, and undo
+/// the last one by its batch. Each change is saved at once on the instance, so the panel's holds are read again after.
+@MainActor
+@Observable
+final class HoldToolsModel {
+    enum Step: Equatable {
+        case idle
+        /// The first hold is picked; a tap picks the second.
+        case pickingSecond(UUID)
+        case merge(first: UUID, second: UUID, HoldMergePreview)
+        /// The cut is drawn across the hold.
+        case drawing(UUID, [NormalizedPoint])
+        case split(UUID, [NormalizedPoint], HoldSplitPreview)
+    }
+
+    let wallId: UUID
+    private let client: APIClient
+    private(set) var step = Step.idle
+    /// The boulders picked to go to the smaller part of a split.
+    var toSmaller: Set<UUID> = []
+    /// The last merge or split, which Undo takes back.
+    private(set) var last: HoldToolResult?
+    private(set) var message: String?
+    private(set) var isBusy = false
+
+    init(wallId: UUID, client: APIClient) {
+        self.wallId = wallId
+        self.client = client
+    }
+
+    func startMerge(_ first: UUID) {
+        message = nil
+        step = .pickingSecond(first)
+    }
+
+    func pickSecond(_ second: UUID) async {
+        guard case .pickingSecond(let first) = step, first != second else {
+            return
+        }
+        await run { self.step = .merge(first: first, second: second, try await self.client.previewMerge(self.wallId, first: first, second: second)) }
+    }
+
+    /// Merges the other hold into `kept` (the preview's suggestion unless picked otherwise).
+    func merge(keeping kept: UUID) async -> Bool {
+        guard case .merge(let first, let second, _) = step else {
+            return false
+        }
+        let removed = kept == first ? second : first
+        return await run {
+            self.last = try await self.client.merge(self.wallId, kept: kept, removed: removed)
+            self.message = HoldToolsText.merged(self.last!)
+            self.step = .idle
+        }
+    }
+
+    func startSplit(_ holdId: UUID) {
+        message = nil
+        toSmaller = []
+        step = .drawing(holdId, [])
+    }
+
+    func draw(_ point: NormalizedPoint) {
+        guard case .drawing(let holdId, let stroke) = step else {
+            return
+        }
+        step = .drawing(holdId, stroke + [point])
+    }
+
+    func endStroke() async {
+        guard case .drawing(let holdId, let stroke) = step, stroke.count >= 2 else {
+            return
+        }
+        let cut = HoldToolsText.thinned(stroke)
+        await run {
+            let preview = try await self.client.previewSplit(self.wallId, holdId: holdId, stroke: cut)
+            if let refusal = preview.refusal {
+                // A cut that does not work: say why and let the cut be drawn again.
+                self.message = refusal
+                self.step = .drawing(holdId, [])
+            } else {
+                self.step = .split(holdId, cut, preview)
+            }
+        }
+    }
+
+    func split() async -> Bool {
+        guard case .split(let holdId, let stroke, let preview) = step, preview.refusal == nil else {
+            return false
+        }
+        let request = HoldSplitRequest(stroke: stroke, bouldersOnSmallerPart: Array(toSmaller))
+        return await run {
+            self.last = try await self.client.split(self.wallId, holdId: holdId, request)
+            self.message = HoldToolsText.split(self.last!)
+            self.step = .idle
+        }
+    }
+
+    func undo() async -> Bool {
+        guard let last else {
+            return false
+        }
+        return await run {
+            let undo = try await self.client.undoHoldTool(self.wallId, batchId: last.batchId)
+            self.message = undo.reverted ? "Undone." : "It could not be undone: \(undo.error ?? "the holds changed since")."
+            self.last = nil
+        }
+    }
+
+    func cancel() {
+        step = .idle
+        toSmaller = []
+    }
+
+    @discardableResult
+    private func run(_ work: () async throws -> Void) async -> Bool {
+        guard !isBusy else {
+            return false
+        }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await work()
+            return true
+        } catch APIError.rejected(let refusal) {
+            message = refusal
+        } catch {
+            message = "Something went wrong and the change may not have been made. Reload the wall to see the holds as they are."
+        }
+        step = .idle
+        return false
+    }
+}

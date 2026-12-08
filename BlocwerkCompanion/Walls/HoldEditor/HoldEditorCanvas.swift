@@ -7,6 +7,7 @@ struct HoldEditorCanvas: View {
     let sha: String?
     let model: HoldEditorModel
     @Binding var isAdding: Bool
+    var tools: HoldToolsModel?
 
     @State private var dragStart: CGPoint?
 
@@ -30,6 +31,9 @@ struct HoldEditorCanvas: View {
                 context.fill(path, with: .color(HoldPalette.fill(hold.color, alpha: selected ? 0.35 : 0.2)))
                 context.stroke(path, with: .color(stroke), style: StrokeStyle(lineWidth: selected ? 3 : 1.5, dash: hold.isNew ? [5, 3] : []))
             }
+            if let tools {
+                HoldToolsDrawing.draw(tools.step, in: &context, size: size)
+            }
         }
         .contentShape(.rect)
         .gesture(SpatialTapGesture().onEnded { tap($0.location, in: size) })
@@ -41,6 +45,16 @@ struct HoldEditorCanvas: View {
     private func tap(_ point: CGPoint, in size: CGSize) {
         let x = point.x / max(size.width, 1)
         let y = point.y / max(size.height, 1)
+        if let tools, case .pickingSecond = tools.step {
+            if let second = model.hold(atX: x, y: y) {
+                Task { await tools.pickSecond(second.id) }
+            }
+            return
+        }
+        // A merge or split preview stands: picking another hold would leave it behind.
+        if let tools, tools.step != .idle {
+            return
+        }
         if isAdding {
             model.add(x: x, y: y)
             isAdding = false
@@ -53,6 +67,13 @@ struct HoldEditorCanvas: View {
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
+                if let tools, case .drawing = tools.step {
+                    tools.draw(NormalizedPoint(x: value.location.x / max(size.width, 1), y: value.location.y / max(size.height, 1)))
+                    return
+                }
+                if let tools, tools.step != .idle {
+                    return
+                }
                 guard let selected = model.selected else {
                     return
                 }
@@ -74,7 +95,12 @@ struct HoldEditorCanvas: View {
                     $0.y = min(max(y, 0), 1)
                 }
             }
-            .onEnded { _ in dragStart = nil }
+            .onEnded { _ in
+                dragStart = nil
+                if let tools, case .drawing = tools.step {
+                    Task { await tools.endStroke() }
+                }
+            }
     }
 
     /// The hold's outline when it has one, else its circle (an ellipse on a photo that is not square).

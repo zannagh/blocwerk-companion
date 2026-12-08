@@ -21,6 +21,7 @@ struct HoldEditorPage: View {
     @State private var cropping: WallPanel?
     /// A crop or its undo was saved while the crop sheet was open: the panel reopens when it closes.
     @State private var cropChanged = false
+    @State private var tools: HoldToolsModel?
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
 
@@ -34,7 +35,7 @@ struct HoldEditorPage: View {
                 panelPicker
             }
             if let model, let panel = panels.first(where: { $0.id == model.panelId }) {
-                HoldEditorPanel(wallId: wallId, panel: panel, model: model, isAdding: $isAdding,
+                HoldEditorPanel(wallId: wallId, panel: panel, model: model, isAdding: $isAdding, tools: tools,
                                 crop: isAdmin && instances.client != nil && !DebugLaunch.usesWallFixtures ? { cropping = panel } : nil)
             } else if failure == nil {
                 BWLoadingText()
@@ -174,6 +175,7 @@ struct HoldEditorPage: View {
             return
         }
         isAdding = false
+        tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         let next = HoldEditorModel(panelId: panelId, source: source)
         model = next
         Task { await next.load() }
