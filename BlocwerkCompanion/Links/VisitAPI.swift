@@ -1,25 +1,33 @@
 import Foundation
 
-/// The visitor link routes (`/api/v1/visit/{token}`) on the link's own instance. The session keeps its own cookies:
-/// the antiforgery cookie the read sets goes back with the start, and the start's visit cookie is what the guest's web
-/// view then browses the wall with. With `authorizer` (this device is signed in there) the instance answers for the
-/// account.
+/// The visitor link routes (`/api/v1/visit/{token}`) on the link's own instance. Its cookies live in its own jar, for
+/// that instance only: the antiforgery cookie the read sets goes back with the start, and the start's visit cookie is
+/// what the guest's web view then browses the wall with. The session itself keeps no cookies. With `authorizer` (this
+/// device is signed in there) the instance answers for the account.
 struct VisitAPI: Sendable {
     let origin: URL
     var authorizer: (any RequestAuthorizing)?
     let session: URLSession
+    let jar: VisitCookieJar
 
     init(origin: URL, authorizer: (any RequestAuthorizing)? = nil, session: URLSession? = nil) {
         self.origin = origin
         self.authorizer = authorizer
-        self.session = session ?? Self.cookieSession()
+        self.session = session ?? Self.plainSession()
+        jar = VisitCookieJar(origin: origin)
     }
 
-    static func cookieSession() -> URLSession {
+    /// For a link opened in the app: with the device key only when this device is signed in to the link's instance.
+    static func forLink(_ link: VisitLink, client: APIClient?) -> VisitAPI {
+        VisitAPI(origin: link.origin, authorizer: link.signedIn ? client?.authorizer : nil)
+    }
+
+    /// No shared or stored cookies: the jar handles the instance's own.
+    static func plainSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = HTTPCookieStorage()
-        configuration.httpShouldSetCookies = true
-        configuration.httpCookieAcceptPolicy = .onlyFromMainDocumentDomain
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
         return URLSession(configuration: configuration)
     }
 
@@ -57,14 +65,18 @@ struct VisitAPI: Sendable {
 
     /// The cookies the instance set for its own origin (the visit cookie among them).
     var cookies: [HTTPCookie] {
-        session.configuration.httpCookieStorage?.cookies(for: origin) ?? []
+        jar.cookies
     }
 
     private func send(_ request: URLRequest) async throws -> (Data, Int) {
         var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let signed = try await authorizer?.authorize(request) ?? request
+        let signed = try await authorizer?.authorize(jar.attach(to: request)) ?? jar.attach(to: request)
         let (data, response) = try await session.data(for: signed, delegate: SameOriginRedirects())
-        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        guard let http = response as? HTTPURLResponse else {
+            return (data, 0)
+        }
+        jar.take(http)
+        return (data, http.statusCode)
     }
 }
