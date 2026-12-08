@@ -14,7 +14,15 @@ final class HoldEditorModel {
     private(set) var holds: [EditedHold] = []
     private(set) var deleted: [UUID] = []
     private(set) var marked: [UUID] = []
-    var selectedId: UUID?
+    var selectedId: UUID? {
+        didSet {
+            if selectedId != nil {
+                selectionGone = false
+            }
+        }
+    }
+    /// The picked hold is no longer on the panel after it was read again (deleted or merged elsewhere meanwhile).
+    private(set) var selectionGone = false
     private(set) var isLoaded = false
     private(set) var isSaving = false
     var failure: String?
@@ -128,9 +136,7 @@ final class HoldEditorModel {
         holds = edited
         deleted = []
         marked = []
-        if let selectedId, original[selectedId] == nil {
-            self.selectedId = nil
-        }
+        dropGoneSelection()
     }
 
     /// The instance's holds after the save; a source that sends none (the fixtures) keeps the edited ones as saved.
@@ -191,5 +197,14 @@ final class HoldEditorModel {
         holds = merged
         deleted.removeAll { kept[$0] == nil }
         marked.removeAll { kept[$0] == nil }
+        dropGoneSelection()
+    }
+
+    /// A picked hold the panel no longer has is unpicked, and the editor says why.
+    private func dropGoneSelection() {
+        if let selectedId, !holds.contains(where: { $0.id == selectedId }) {
+            self.selectedId = nil
+            selectionGone = true
+        }
     }
 }

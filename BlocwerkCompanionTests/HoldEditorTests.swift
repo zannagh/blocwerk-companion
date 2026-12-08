@@ -164,4 +164,25 @@ struct HoldEditorTests {
         #expect(model.holds.first { $0.id == first }?.x == 0.3)
         #expect(model.batch.updated.map(\.id) == [second])
     }
+
+    @Test func aPickedHoldGoneAfterTheReadIsUnpicked() async throws {
+        let reads = Mutex(0)
+        let model = HoldEditorModel(panelId: panel, source: PanelHoldSource(
+            load: { [first, second] _ in
+                let read = reads.withLock { $0 += 1; return $0 }
+                let both = [first, second].map {
+                    PanelHold(id: $0, x: 0.3, y: 0.5, radius: 0.02, shapePoints: nil, color: nil, hasProposedColor: false,
+                              category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false)
+                }
+                return read == 1 ? both : [both[0]]
+            },
+            save: { _, _ in .stopped(PanelHoldStopped(message: "Stopped", saved: PanelHoldProgress())) }))
+        await model.load()
+        model.change(first) { $0.x = 0.4 }
+        model.selectedId = second
+        await model.save()
+        #expect(model.selectedId == nil)
+        #expect(model.selectionGone)
+        #expect(HoldEditorText.message(for: APIError.status(404)).hasPrefix("This panel's holds cannot be edited from the app"))
+    }
 }
