@@ -56,6 +56,17 @@ struct GreenRuleTests {
         #expect(hint(0.55) == nil)
     }
 
+    @Test func finishIsProminentOnceEnoughIsGreenOrAllStagesAreDone() {
+        var display = CoverageDisplay()
+        display.summary.area = [.green: 8, .red: 2]
+        #expect(!display.suggestsFinish)
+        display.stage.isComplete = true
+        #expect(display.suggestsFinish)
+        display.stage.isComplete = false
+        display.summary.area = [.green: 9.5, .red: 0.5]
+        #expect(display.suggestsFinish)
+    }
+
     @Test func onceAllStagesAreDoneOnlyFinishShows() {
         func hint(distance: Float?, exposure: Double) -> CaptureHint? {
             CaptureGuidance.hint(for: GuidanceInput(

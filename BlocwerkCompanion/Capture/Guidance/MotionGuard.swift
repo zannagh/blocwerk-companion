@@ -2,13 +2,13 @@ import Foundation
 
 /// Decides when "Slower" shows: only once the expected blur stayed above the limit for half a
 /// second, and until it stayed clearly below it for a moment, so it neither flickers nor nags.
-/// Calibrated on real recordings at 1/500 s: a 2 px limit flagged a third of a 20-minute scan
-/// whose frames measured sharp; 3 px flags about 16 % of the same frames.
+/// Calibrated on a real 15-minute recording: at 1/500 s it would have shown on about 11 % of
+/// the frames (the old rule, 1.5 px at the old shutter, showed on 94 %).
 struct MotionGuard: Equatable, Sendable {
     /// Blur allowed, in pixels of the 4K image.
-    static let limit: Float = 3
+    static let limit: Float = 2
     /// Below this the ring may go again.
-    static let release: Float = 2.4
+    static let release: Float = 1.6
     /// The blur has to stay above the limit this long, in seconds.
     static let showAfter: TimeInterval = 0.5
     /// … and below the release this long.
