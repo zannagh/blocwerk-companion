@@ -47,15 +47,18 @@ final class LookOverGroupsModel {
         do {
             let answer = try await client.lookOverBulk(wallId, action.kind, action.request)
             notice = LookOverCopy.done(action, answer.result)
-            await load(client)
         } catch {
             notice = Self.message(for: error)
         }
+        // After a failed run too: what is open may have changed, and the groups count again from it.
+        await load(client)
     }
 
     static func message(for error: any Error) -> String {
         switch error {
         case APIError.rejected(let message): message
+        case APIError.status(409): "Some of these were answered meanwhile. The list was read again; check what is left."
+        case APIError.unauthorized: "This device was signed out. Sign in again to look over the wall."
         case APIError.status(403): "You may not look over this wall."
         case APIError.status(404): "This instance does not let the app look over walls yet."
         default: "Could not reach the instance. Check your connection and try again."
