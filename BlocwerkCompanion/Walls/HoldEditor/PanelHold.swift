@@ -19,4 +19,6 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     let isOnKickboard: Bool
     let needsReview: Bool
     let isVirtual: Bool
+    /// The hold's revision, sent back as an update's `expectedRevision`; nil from an instance without revisions.
+    var revision: Int? = nil
 }

@@ -1,34 +1,53 @@
 import Foundation
 
-/// A changed hold's whole new state. Colour, category, kickboard, material and hand type are written as sent (null
-/// clears); the outline and the name are left out, so the instance keeps them.
+/// A changed hold. With `keepAbsent` only the fields set are written (a field set to nil clears it, one left out is
+/// kept) and `expectedRevision` keeps a hold changed meanwhile from being overwritten; without it, the hold's whole state
+/// (colour, category, kickboard, material and hand type as sent; outline and name kept).
 struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     let id: UUID
-    let x: Double
-    let y: Double
-    let radius: Double
-    let color: String?
-    let colorStillProposed: Bool
-    let category: String
-    let isOnKickboard: Bool
-    let material: String?
-    let handType: String?
+    var keepAbsent = false
+    var expectedRevision: Int?
+    /// x, y and radius, sent together or not at all.
+    var geometry: HoldGeometry?
+    var color: String??
+    var colorStillProposed = false
+    var category: String?
+    var isOnKickboard: Bool?
+    var material: String??
+    var handType: String??
 
     private enum CodingKeys: String, CodingKey {
-        case id, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType
+        case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType
     }
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(WallPaths.id(id), forKey: .id)
-        try c.encode(x, forKey: .x)
-        try c.encode(y, forKey: .y)
-        try c.encode(radius, forKey: .radius)
-        try c.encode(color, forKey: .color)
-        try c.encode(colorStillProposed, forKey: .colorStillProposed)
-        try c.encode(category, forKey: .category)
-        try c.encode(isOnKickboard, forKey: .isOnKickboard)
-        try c.encode(material, forKey: .material)
-        try c.encode(handType, forKey: .handType)
+        if keepAbsent {
+            try c.encode(true, forKey: .keepAbsent)
+        }
+        try c.encodeIfPresent(expectedRevision, forKey: .expectedRevision)
+        if let geometry {
+            try c.encode(geometry.x, forKey: .x)
+            try c.encode(geometry.y, forKey: .y)
+            try c.encode(geometry.radius, forKey: .radius)
+        }
+        if let color {
+            try c.encode(color, forKey: .color)
+            try c.encode(colorStillProposed, forKey: .colorStillProposed)
+        }
+        try c.encodeIfPresent(category, forKey: .category)
+        try c.encodeIfPresent(isOnKickboard, forKey: .isOnKickboard)
+        if let material {
+            try c.encode(material, forKey: .material)
+        }
+        if let handType {
+            try c.encode(handType, forKey: .handType)
+        }
+    }
+
+    /// Whether this update writes nothing but its id (with keepAbsent).
+    var isEmpty: Bool {
+        keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
     }
 }

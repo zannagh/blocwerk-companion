@@ -4,6 +4,8 @@ import Foundation
 struct PanelHoldProgress: Decodable, Equatable, Sendable {
     var savedIds: [String: UUID] = [:]
     var updated: [UUID] = []
+    /// Updated holds not written: someone changed them since they were read.
+    var stale: [UUID]?
     var markedChanged: [UUID] = []
     var deleted: [UUID] = []
     var alreadyGone: [UUID] = []
