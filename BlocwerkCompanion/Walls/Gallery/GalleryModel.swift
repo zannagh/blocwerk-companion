@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// A wall's gallery, 24 tiles at a time as the web card shows them: pages of the instance's tile list (snapshots, the
-/// current and earlier photos), or the `gallery` document's snapshots where the instance has no such list or cannot be
-/// reached.
+/// current and earlier photos), or the `gallery` document's snapshots where the instance has no such list (a 404); any
+/// other failure is shown.
 @MainActor
 @Observable
 final class GalleryModel {
