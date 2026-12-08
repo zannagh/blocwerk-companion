@@ -44,11 +44,14 @@ struct AppLinkTests {
         #expect(signedOut.webPage?.url == url)
     }
 
-    @Test func aVisitorLinkOpensAsItsWebPage() {
+    @Test func aVisitCarriesTheKeyOnlyOnTheActiveInstance() {
         let model = AppLinkModel()
-        let url = URL(string: "https://blocwerk.app/visit/\(token)")!
-        #expect(model.receive(url, active: origin, known: [], signedIn: true))
-        #expect(model.webPage?.url == url)
+        model.receive(URL(string: "https://blocwerk.app/visit/\(token)")!, active: origin, known: [], signedIn: true)
+        #expect(model.visit == VisitLink(token: token, origin: origin, instance: origin))
+        let other = URL(string: "https://experimental.blocwerk.app")!
+        model.receive(URL(string: "https://blocwerk.app/visit/\(token)")!, active: other, known: [origin], signedIn: true)
+        // Another instance is active: the link still belongs to its own known instance, whose key it will carry.
+        #expect(model.visit?.instance == origin)
         #expect(!model.receive(URL(string: "https://blocwerk.app/join/abcdefgh123")!, active: origin, known: [], signedIn: true))
     }
 
@@ -60,5 +63,14 @@ struct AppLinkTests {
         #expect(model.wallRequest == nil)
         let port = URL(string: "https://blocwerk.app:8443/walls/\(wall)")!
         #expect(!model.receive(port, active: origin, known: [], signedIn: true))
+    }
+
+    @Test func aClaimIsKeptPerTokenUnderItsHash() throws {
+        let defaults = try #require(UserDefaults(suiteName: "visit-claims-\(UUID().uuidString)"))
+        let claims = VisitClaims(defaults: defaults)
+        let first = claims.claim(for: token)
+        #expect(claims.claim(for: token) == first)
+        #expect(claims.claim(for: token + "x") != first)
+        #expect(!VisitClaims.key(for: token).contains(token))
     }
 }

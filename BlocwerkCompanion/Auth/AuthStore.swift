@@ -78,6 +78,13 @@ final class AuthStore {
         await signInWithAppleIfNeeded()
     }
 
+    /// The key stored for `instance`, read from the store at the time it is asked for (with its Face ID check where it
+    /// has one), never the key in memory: while another instance is being switched to, that one may still belong to the
+    /// instance before. A read that fails throws; it is not taken as "no key".
+    func storedKey(for instance: URL) async throws -> String? {
+        try await credentials.readKey(for: instance)
+    }
+
     /// Asks the instance who the key belongs to. Offline, the stored key keeps the user signed in.
     /// An answer that arrives after a switch to another instance or key is dropped.
     func refreshAccount() async {
