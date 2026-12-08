@@ -61,10 +61,8 @@ struct LookOverGroupsTests {
     }
 
     @Test func theActionsPostToTheirRoutesWithTheShownIds() async throws {
-        let (session, base) = StubURLProtocol.session { request in
-            request.url?.path().hasSuffix("/panel-size") == true
-                ? (200, Data(#"{"width":4032,"height":3024}"#.utf8))
-                : (200, Data(#"{"result":{"settled":1,"asked":2},"state":{"pending":true,"openFindings":1,"canLookOver":true,"bouldersMarked":0,"moreBoulders":0,"missingHolds":0}}"#.utf8))
+        let (session, base) = StubURLProtocol.session { _ in
+            (200, Data(#"{"result":{"settled":1,"asked":2},"state":{"pending":true,"openFindings":1,"canLookOver":true,"bouldersMarked":0,"moreBoulders":0,"missingHolds":0}}"#.utf8))
         }
         let client = APIClient(baseURL: base, session: session)
         let id = UUID(uuidString: "6B1B0C2E-3333-4A6F-9C11-000000000001")!

@@ -19,4 +19,13 @@ extension DebugLaunch {
         false
         #endif
     }
+
+    /// `-bwLookOverGroups YES`: the look-over's group actions open over the wall.
+    static var opensLookOverGroups: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwLookOverGroups")
+        #else
+        false
+        #endif
+    }
 }
