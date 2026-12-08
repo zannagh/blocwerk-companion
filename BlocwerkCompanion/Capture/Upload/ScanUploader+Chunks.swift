@@ -8,7 +8,10 @@ extension ScanUploader {
     /// one ends well, also with the app suspended: after each chunk the run waits for the chunks the session started,
     /// then asks the instance's count again. Refusals: see `recover`.
     func sendChunked(_ file: ScanUploadFile, sender: any ScanFileSending, scanId: UUID, tracker: ScanProgressTracker) async throws {
-        try? ScanChunkChain(file: file, chunkBytes: chunkBytes).save(file.name, scanId: scanId, root: chunkRoot)
+        if let origin = ScanTaskKey.origin(of: api.client.baseURL) {
+            ScanChunkInstance.set(origin, root: chunkRoot)
+            try? ScanChunkChain(file: file, chunkBytes: chunkBytes, origin: origin).save(file.name, scanId: scanId, root: chunkRoot)
+        }
         defer { ScanChunkChain.remove(file.name, scanId: scanId, root: chunkRoot) }
         // A chunk still on its way from before a relaunch or a pause ends first (with the chunks the session started
         // after it); the instance's count is asked after them.

@@ -26,9 +26,9 @@ final class ScanUploadCenter {
     @ObservationIgnored private var newestClient: APIClient?
     /// Stops the background tasks of one scan (it was deleted or its upload forgotten).
     @ObservationIgnored let stopScan: @Sendable (UUID) async -> Void
-    /// At launch: clears the chunk files an app kill left (but those of the uploads given that a task still uses).
+    /// At launch: clears the chunk files an app kill left; every run waits for it (`sweeping`), so it sweeps none of theirs.
     @ObservationIgnored let sweepFiles: @Sendable (Set<UUID>) async -> Void
-    @ObservationIgnored private(set) var isSweeping = false
+    @ObservationIgnored private(set) var sweeping: Task<Void, Never>?
     /// Scans whose panel photos are being copied in before their upload starts: nothing else starts or deletes them.
     private(set) var preparing: Set<UUID> = []
     /// How long a run waits after it lost the connection with a network still there, before it tries again.
@@ -87,8 +87,7 @@ final class ScanUploadCenter {
         guard let index = records.firstIndex(where: { $0.scanId == scanId }), records[index].status == .uploading else {
             return
         }
-        // The session no longer starts a file's next chunk by itself; the chunk on its way stops with the run.
-        ScanChunkChain.removeAll(scanId: scanId)
+        ScanChunkChain.removeAll(scanId: scanId) // the session no longer starts a file's next chunk by itself
         cancelRun(scanId)
         records[index].status = .stopped(message: "Paused.")
         persist()
@@ -126,7 +125,7 @@ final class ScanUploadCenter {
         // A received upload stays on the list as long as its scan is on the device (so it is never offered again); it
         // goes with the scan.
         gone.forEach { forget($0.scanId) }
-        guard let client, !isSwitching, !isSweeping else {
+        guard let client, !isSwitching else {
             return
         }
         let instance = WallCaches.partition(for: client.baseURL)
@@ -160,9 +159,11 @@ final class ScanUploadCenter {
     /// Signed in, running tasks are kept and taken over by the uploads that go on. First (no run starts meanwhile) the
     /// chunk files an app kill left go.
     func start(client: APIClient?) async {
-        isSweeping = true
-        await sweepFiles(Set(records.filter { !$0.status.isReceived }.map(\.scanId)))
-        isSweeping = false
+        let (sweepFiles, uploading) = (sweepFiles, Set(records.filter { !$0.status.isReceived }.map(\.scanId)))
+        let sweep = Task { await sweepFiles(uploading) }
+        sweeping = sweep
+        await sweep.value
+        sweeping = nil
         guard client == nil else {
             reconcile(client: client)
             return
@@ -201,7 +202,8 @@ extension ScanUploadCenter {
     func launch(_ record: ScanUploadRecord, client: APIClient) {
         let scanId = record.scanId
         let token = UUID()
-        let task = Task { [weak self] in
+        let task = Task { [weak self, sweep = sweeping] in
+            await sweep?.value
             // Time to start the next chunk's task as the app goes to the background; the system sends it from there.
             let activity = BackgroundActivity(name: "scan-upload") {}
             await self?.drive(record, client: client)
@@ -209,8 +211,7 @@ extension ScanUploadCenter {
             if self?.runs[scanId]?.token == token {
                 self?.runs[scanId] = nil
             }
-            // Taken off the list while its last chunk was being cut out: nothing of it is left behind.
-            if self?.record(scanId) == nil {
+            if self?.record(scanId) == nil { // taken off the list while its last chunk was cut out
                 ScanChunkFiles.removeAll(scanId: scanId)
             }
         }

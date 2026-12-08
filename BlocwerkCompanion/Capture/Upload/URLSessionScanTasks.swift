@@ -22,6 +22,7 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
 
     private let state = Mutex(State())
     private var session: URLSession!
+    let chainGate = ScanChainGate()
 
     override init() {
         super.init()
@@ -127,12 +128,15 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
             return
         }
         try? FileManager.default.removeItem(at: ScanChunkFiles.url(of: file, start: offset, scanId: key.scanId))
-        guard !ScanChunkChainer.isBusy(key, file: file, taskId: taskId, running: running),
-              let step = ScanChunkChainer.next(after: key, request: request, result: result)
-        else {
+        guard !ScanChunkChainer.isBusy(key, file: file, taskId: taskId, running: running) else {
             return
         }
-        _ = start(step.request, file: step.file, key: step.key)
+        // The chain and the instance are checked, and the task started, in one step a stop cannot come between.
+        chainGate.whenOpen {
+            if let step = ScanChunkChainer.next(after: key, request: request, result: result) {
+                _ = start(step.request, file: step.file, key: step.key)
+            }
+        }
     }
 
     func urlSession(

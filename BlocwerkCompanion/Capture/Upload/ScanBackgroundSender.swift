@@ -113,19 +113,31 @@ final class ScanBackgroundSender: ScanFileSending, Sendable {
     }
 
     /// Stops the background tasks of an instance, or all: after a sign-out or a switch of instance their requests carry
-    /// a key that is no longer the one signed in. The runs waiting for them are cancelled by the center.
-    func stopAll(origin: String?) async {
+    /// a key that is no longer the one signed in. The runs waiting for them are cancelled by the center. The chains go
+    /// first, with the session's next-chunk steps held, so a chunk ending meanwhile starts nothing the cancel misses.
+    func stopAll(origin: String?, root: URL = ScanChunkFiles.root) async {
+        tasks.chainGate.hold()
+        defer { tasks.chainGate.release() }
+        ScanChunkInstance.clear(origin, root: root)
+        ScanChunkChain.removeAll(origin: origin, root: root)
         await tasks.cancelAll { origin == nil || $0.origin == origin }
     }
 
-    /// Stops the background tasks of one scan, also those left from before a relaunch that no run took over.
-    func stop(scanId: UUID) async {
+    /// Stops the background tasks of one scan, also those left from before a relaunch that no run took over; its
+    /// chains go first, as for `stopAll`.
+    func stop(scanId: UUID, root: URL = ScanChunkFiles.root) async {
+        tasks.chainGate.hold()
+        defer { tasks.chainGate.release() }
+        ScanChunkChain.removeAll(scanId: scanId, root: root)
         await tasks.cancelAll { $0.scanId == scanId }
     }
 
     /// At launch, before any run: removes the chunk files and chains an app kill left behind, except those a task the
-    /// system still sends uses, and the folders of scans that are not uploading any more.
+    /// system still sends uses, and the folders of scans that are not uploading any more. The session starts no next
+    /// chunk meanwhile, so the tasks looked up are all there are and no new chunk file is swept away.
     func sweep(uploading: Set<UUID>, root: URL = ScanChunkFiles.root) async {
+        tasks.chainGate.hold()
+        defer { tasks.chainGate.release() }
         let running = await tasks.running().map(\.key)
         ScanChunkSweep.sweep(root: root, uploading: uploading, running: running)
     }

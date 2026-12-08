@@ -14,9 +14,20 @@ final class FakeScanTasks: ScanTaskRunning {
         var held: [CheckedContinuation<Void, Never>] = []
         var finished: (@Sendable (ScanTaskKey, Int, Result<ScanFileAnswer, any Error>) -> Void)?
         var progress: (@Sendable (ScanTaskKey, Int64) -> Void)?
+        var cancelAllCalls: [(gateHeld: Bool, chainsLeft: Int)] = []
     }
 
     private let state = Mutex(State())
+    let chainGate = ScanChainGate()
+    /// Where the test keeps chains: each stop of many records how many were still there as it cancelled.
+    let chainRoot: URL?
+
+    init(chainRoot: URL? = nil) {
+        self.chainRoot = chainRoot
+    }
+
+    /// For each stop of many: whether the gate was held, and the chains left, as it cancelled.
+    var cancelAllCalls: [(gateHeld: Bool, chainsLeft: Int)] { state.withLock { $0.cancelAllCalls } }
 
     var started: [ScanRunningTask] { state.withLock { $0.started } }
     var cancelled: [Int] { state.withLock { $0.cancelled } }
@@ -59,6 +70,11 @@ final class FakeScanTasks: ScanTaskRunning {
     var runningKeys: [ScanTaskKey] { state.withLock { $0.running.map(\.key) } }
 
     func cancelAll(where matches: @escaping @Sendable (ScanTaskKey) -> Bool) async {
+        let chains = chainRoot.map { root in
+            (FileManager.default.subpaths(atPath: root.path(percentEncoded: false)) ?? []).filter { $0.hasSuffix(".chain") }.count
+        } ?? 0
+        let held = chainGate.isHeld
+        state.withLock { $0.cancelAllCalls.append((held, chains)) }
         state.withLock { s in
             s.running.removeAll { matches($0.key) }
         }

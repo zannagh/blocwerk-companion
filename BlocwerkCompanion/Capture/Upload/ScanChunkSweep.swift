@@ -7,7 +7,7 @@ enum ScanChunkSweep {
     static func sweep(root: URL, uploading: Set<UUID>, running: [ScanTaskKey]) {
         let manager = FileManager.default
         let folders = (try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        for folder in folders {
+        for folder in folders where folder.lastPathComponent != ScanChunkInstance.url(root: root).lastPathComponent {
             guard let scanId = UUID(uuidString: folder.lastPathComponent), uploading.contains(scanId) else {
                 try? manager.removeItem(at: folder)
                 continue

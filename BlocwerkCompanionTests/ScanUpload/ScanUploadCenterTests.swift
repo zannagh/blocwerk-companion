@@ -28,8 +28,8 @@ struct ScanUploadCenterTests {
             client = ScanUploadKit.client(server.session, server.base)
         }
 
-        /// `stopping`, when given, holds every stop of background tasks until it is opened.
-        func center(stopping: Gate? = nil) -> ScanUploadCenter {
+        /// `stopping`, when given, holds every stop of background tasks until it is opened; `sweeping` the launch sweep.
+        func center(stopping: Gate? = nil, sweeping: Gate? = nil) -> ScanUploadCenter {
             let sender = sender
             let stopped = stopped
             let stoppedScans = stoppedScans
@@ -41,7 +41,10 @@ struct ScanUploadCenterTests {
                     await stopping?.wait()
                 },
                 stopScan: { _ = stoppedScans.add($0) },
-                sweepFiles: { _ = swept.add($0) }
+                sweepFiles: { uploading in
+                    _ = swept.add(uploading)
+                    await sweeping?.wait()
+                }
             ) { api, _ in
                 var uploader = ScanUploader(api: api, large: sender, small: sender)
                 uploader.sleep = { _ in }
@@ -277,6 +280,22 @@ struct ScanUploadCenterTests {
         // Each launch first clears the chunk files an app kill left, keeping the uploading scans' folders.
         #expect(rig.swept.all.first == [])
         #expect(rig.swept.all.last?.contains(rig.package.scanId) == true)
+    }
+
+    @Test func anUploadStartedDuringTheLaunchSweepWaitsForIt() async throws {
+        let rig = try Rig()
+        let gate = Gate()
+        let center = rig.center(sweeping: gate)
+
+        let launching = Task { await center.start(client: rig.client) }
+        #expect(await eventually { rig.swept.all.count == 1 })
+        rig.start(center)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(rig.server.begins == 0)
+
+        gate.open()
+        await launching.value
+        #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
     }
 
     @Test func aReceivedUploadStaysWhileItsScanIsOnTheDeviceAndGoesWithIt() async throws {

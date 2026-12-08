@@ -2,7 +2,8 @@ import Foundation
 
 /// Decides, when a chunk task ends, whether the background session sends the file's next chunk by itself: only when the
 /// instance took the chunk whole (200, its count now at the chunk's end, the file not complete) and the file's chain is
-/// still there (a run sends it, or sent it when the app was ended). The next chunk's request is the ended one's with the
+/// still there (a run sends it, or sent it when the app was ended) and its instance is still the one runs send to (no
+/// sign-out or switch since). The next chunk's request is the ended one's with the
 /// next range and hash: its key was put in when the app was open, so nothing has to read the key now. Everything else
 /// (a refusal, no answer, a pause) is left to the run, which goes on from the instance's count when the app runs again.
 enum ScanChunkChainer {
@@ -12,6 +13,7 @@ enum ScanChunkChainer {
         guard case .success(let answer) = result, answer.isStored, let request, let (file, _) = split(key.name),
               let range = range(request), let progress = ScanFileProgress.read(answer.body), !progress.isReceived,
               progress.receivedBytes == range.end, let chain = ScanChunkChain.load(file, scanId: key.scanId, root: root),
+              chain.origin == key.origin, ScanChunkInstance.current(root: root) == key.origin,
               chain.bytes == progress.bytes, range.end < chain.bytes, chain.chunkBytes > 0
         else {
             return nil

@@ -12,7 +12,8 @@ struct ScanChunkChainTests {
     private func setUp() throws -> (ScanUploadFile, ScanTaskKey, URLRequest) {
         let package = try ScanUploadPackage.read(ScanUploadKit.package(large: 4_000))
         let file = try #require(package.files[video])
-        try ScanChunkChain(file: file, chunkBytes: 1_500).save(video, scanId: package.scanId, root: root)
+        try ScanChunkChain(file: file, chunkBytes: 1_500, origin: "https://x.test").save(video, scanId: package.scanId, root: root)
+        ScanChunkInstance.set("https://x.test", root: root)
         let key = ScanTaskKey(origin: "https://x.test", wallId: ScanUploadKit.wall, scanId: package.scanId, name: "\(video)@0")
         var request = URLRequest(url: URL(string: "https://x.test/api/walls/w/scans/s/files/\(video)")!)
         request.setValue("Bearer bwk_test", forHTTPHeaderField: "Authorization")
@@ -52,6 +53,64 @@ struct ScanChunkChainTests {
         #expect(ScanChunkChainer.next(after: key, request: request, result: answer(received: 1_500), root: root) == nil)
     }
 
+    @Test func nothingStartsAfterASignOutOrASwitchOfInstance() throws {
+        let (_, key, request) = try setUp()
+
+        ScanChunkInstance.set("https://other.test", root: root)
+        #expect(ScanChunkChainer.next(after: key, request: request, result: answer(received: 1_500), root: root) == nil)
+        ScanChunkInstance.clear(nil, root: root)
+        #expect(ScanChunkChainer.next(after: key, request: request, result: answer(received: 1_500), root: root) == nil)
+        ScanChunkInstance.set("https://x.test", root: root)
+        #expect(ScanChunkChainer.next(after: key, request: request, result: answer(received: 1_500), root: root) != nil)
+    }
+
+    @Test func stoppingAnInstanceRemovesItsChainsBeforeItCancelsWithTheSessionHeld() async throws {
+        let (file, key, _) = try setUp()
+        var elsewhere = key
+        elsewhere.scanId = UUID()
+        try ScanChunkChain(file: file, chunkBytes: 1_500, origin: "https://other.test").save(video, scanId: elsewhere.scanId, root: root)
+        let tasks = FakeScanTasks(chainRoot: root)
+        let sender = ScanBackgroundSender(tasks: tasks)
+
+        await sender.stopAll(origin: "https://x.test", root: root)
+
+        #expect(tasks.cancelAllCalls.map(\.gateHeld) == [true])
+        #expect(tasks.cancelAllCalls.map(\.chainsLeft) == [1])
+        #expect(ScanChunkChain.load(video, scanId: key.scanId, root: root) == nil)
+        #expect(ScanChunkChain.load(video, scanId: elsewhere.scanId, root: root) != nil)
+        #expect(ScanChunkInstance.current(root: root) == nil)
+        #expect(!tasks.chainGate.isHeld)
+
+        await sender.stopAll(origin: nil, root: root)
+        #expect(tasks.cancelAllCalls.last?.chainsLeft == 0)
+        try ScanChunkChain(file: file, chunkBytes: 1_500, origin: "https://x.test").save(video, scanId: key.scanId, root: root)
+        await sender.stop(scanId: key.scanId, root: root)
+        #expect(tasks.cancelAllCalls.last.map { $0.gateHeld && $0.chainsLeft == 0 } == true)
+    }
+
+    @Test func aStopWaitsForAChainStepUnderWayAndNoStepStartsWhileItHolds() async throws {
+        let gate = ScanChainGate()
+        let stepDone = Recorder<Bool>()
+        let stepRunning = Recorder<Bool>()
+        let step = Thread {
+            gate.whenOpen {
+                _ = stepRunning.add(true)
+                Thread.sleep(forTimeInterval: 0.3)
+                _ = stepDone.add(true)
+            }
+        }
+        step.start()
+        #expect(await eventually { !stepRunning.all.isEmpty })
+
+        gate.hold()
+
+        // The step under way had started its task before the hold returned: a cancel after it finds that task.
+        #expect(stepDone.all == [true])
+        #expect(gate.whenOpen { Issue.record("a step started while a stop held the gate") } == false)
+        gate.release()
+        #expect(gate.whenOpen {})
+    }
+
     @Test func nothingStartsWhileAnotherTaskSendsTheSameFile() {
         let key = ScanTaskKey(origin: "https://x.test", wallId: UUID(), scanId: UUID(), name: "\(video)@0")
         var other = key
@@ -78,6 +137,9 @@ struct ScanChunkChainTests {
 
         let left = try manager.contentsOfDirectory(atPath: folder.path(percentEncoded: false)).sorted()
         #expect(left == ["video~seg0-000.mov-1500.chunk", "video~seg0-000.mov.chain"])
+        ScanChunkInstance.set("https://x.test", root: root)
+        ScanChunkSweep.sweep(root: root, uploading: [uploading], running: running)
+        #expect(ScanChunkInstance.current(root: root) == "https://x.test")
         #expect(!manager.fileExists(atPath: ScanChunkFiles.folder(scanId: done, root: root).path(percentEncoded: false)))
     }
 
