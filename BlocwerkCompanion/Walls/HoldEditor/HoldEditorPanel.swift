@@ -6,6 +6,8 @@ struct HoldEditorPanel: View {
     let panel: WallPanel
     let model: HoldEditorModel
     @Binding var isAdding: Bool
+    /// The merge and split tools; nil where they cannot be used (the fixtures).
+    var tools: HoldToolsModel?
     /// Opens the crop tool; nil for who may not crop.
     var crop: (() -> Void)?
 
@@ -17,11 +19,17 @@ struct HoldEditorPanel: View {
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }
-            HoldEditorCanvas(wallId: wallId, sha: panel.sha, model: model, isAdding: $isAdding)
+            HoldEditorCanvas(wallId: wallId, sha: panel.sha, model: model, isAdding: $isAdding, tools: tools)
                 .clipShape(.rect(cornerRadius: BWRadius.card))
+            if let tools {
+                HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await model.load() }
+            }
             toolRow
-            if let hold = model.selected {
-                HoldInspector(hold: hold, model: model)
+            if let tools, tools.step != .idle {
+                // The tool's own panel above asks the next step; the holds wait until it is done or cancelled.
+                EmptyView()
+            } else if let hold = model.selected {
+                HoldInspector(hold: hold, model: model, tools: tools)
             } else {
                 Text(isAdding ? "Tap the photo where the new hold is."
                      : model.selectionGone ? HoldEditorText.selectionGone : "Tap a hold to change it.")
@@ -39,10 +47,11 @@ struct HoldEditorPanel: View {
                 model.selectedId = nil
             }
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            .disabled(tools.map { $0.step != .idle } ?? false)
             if let crop {
                 Button("Crop photo", systemImage: "crop") { crop() }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    .disabled(model.hasChanges)
+                    .disabled(model.hasChanges || (tools.map { $0.step != .idle } ?? false))
             }
             Spacer()
             Text("\(model.holds.count) holds").bwFont(.small).foregroundStyle(.bwTextSecondary)
