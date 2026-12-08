@@ -11,10 +11,13 @@ final class AppLinkModel {
     var wallRequest: WallRequest?
     var webPage: LinkedPage?
 
-    /// Handles `url` when it is one of these links; false for anything else (an invite, another scheme).
+    /// Handles `url` when it is one of these links on a known instance; false for anything else (an invite, another
+    /// scheme, an unknown host).
     @discardableResult
-    func receive(_ url: URL, active: URL?, signedIn: Bool) -> Bool {
-        guard let link = AppLink.parse(url) else {
+    func receive(_ url: URL, active: URL?, known: [URL], signedIn: Bool) -> Bool {
+        // Only an instance the app knows, as with invites: a link to anywhere else is not opened.
+        let origin = AppLink.origin(of: url)
+        guard let link = AppLink.parse(url), ([active].compactMap(\.self) + known).contains(where: { AppLink.origin(of: $0) == origin }) else {
             return false
         }
         let isActive = active.flatMap(AppLink.origin(of:)) == AppLink.origin(of: url)

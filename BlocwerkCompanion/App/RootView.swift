@@ -10,6 +10,10 @@ struct RootView: View {
     @Environment(AppLock.self) private var appLock
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasStarted = false
+    /// The keys are read (after the app lock): a link is handled only then, so a signed-in reader is known as one.
+    @State private var keysLoaded = false
+    /// A link opened before that, handled once they are.
+    @State private var heldLink: URL?
     @Environment(AuthStore.self) private var auth
     @State private var lockWindow: LockWindowPresenter?
 
@@ -24,7 +28,7 @@ struct RootView: View {
         .modifier(HealthSyncRunner())
         .tint(.bwAccent)
         .offersAppleLink()
-        .onOpenURL(perform: open)
+        .onOpenURL(perform: receive)
         .modifier(AppLinkPresenter(model: appLinks))
         .onChange(of: settings.appearance, initial: true) { _, appearance in
             appearance.apply()
@@ -69,7 +73,9 @@ struct RootView: View {
             } else {
                 await instances.start()
             }
-            if let link = DebugLaunch.openLink {
+            keysLoaded = true
+            if let link = heldLink ?? DebugLaunch.openLink {
+                heldLink = nil
                 open(link)
             }
             // A background upload that ended while the app was away, or was cut short, is settled now.
@@ -80,10 +86,19 @@ struct RootView: View {
         }
     }
 
-    /// A link opened in the app (a universal link or the app's own scheme): a wall, a visitor link or a page, else an
-    /// invite.
+    /// A link opened in the app (a universal link or the app's own scheme). At a cold start it waits until the app is
+    /// unlocked and the keys are read.
+    private func receive(_ url: URL) {
+        if keysLoaded {
+            open(url)
+        } else {
+            heldLink = url
+        }
+    }
+
+    /// A wall, a visitor link or a page of a known instance, else an invite.
     private func open(_ url: URL) {
-        if !appLinks.receive(url, active: instances.active, signedIn: auth.state.isSignedIn) {
+        if !appLinks.receive(url, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn) {
             joinWall.receive(url, active: instances.active, known: instances.instances, signedIn: auth.state.isSignedIn)
         }
     }

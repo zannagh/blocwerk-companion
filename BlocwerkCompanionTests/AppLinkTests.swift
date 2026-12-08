@@ -33,22 +33,32 @@ struct AppLinkTests {
     @Test func aWallOpensNativelyOnlyWhenSignedInThere() {
         let model = AppLinkModel()
         let url = URL(string: "https://blocwerk.app/walls/\(wall)/boulders/\(boulder)")!
-        #expect(model.receive(url, active: URL(string: "https://blocwerk.app/")!, signedIn: true))
+        #expect(model.receive(url, active: URL(string: "https://blocwerk.app/")!, known: [], signedIn: true))
         #expect(model.wallRequest?.routes == [.wall(wall), .boulder(wallId: wall, boulderId: boulder)])
         let other = AppLinkModel()
-        other.receive(url, active: URL(string: "https://experimental.blocwerk.app")!, signedIn: true)
+        other.receive(url, active: URL(string: "https://experimental.blocwerk.app")!, known: [origin], signedIn: true)
         #expect(other.wallRequest == nil)
         #expect(other.webPage?.url == url)
         let signedOut = AppLinkModel()
-        signedOut.receive(url, active: origin, signedIn: false)
+        signedOut.receive(url, active: origin, known: [], signedIn: false)
         #expect(signedOut.webPage?.url == url)
     }
 
     @Test func aVisitorLinkOpensAsItsWebPage() {
         let model = AppLinkModel()
         let url = URL(string: "https://blocwerk.app/visit/\(token)")!
-        #expect(model.receive(url, active: origin, signedIn: true))
+        #expect(model.receive(url, active: origin, known: [], signedIn: true))
         #expect(model.webPage?.url == url)
-        #expect(!model.receive(URL(string: "https://blocwerk.app/join/abcdefgh123")!, active: origin, signedIn: true))
+        #expect(!model.receive(URL(string: "https://blocwerk.app/join/abcdefgh123")!, active: origin, known: [], signedIn: true))
+    }
+
+    @Test func aLinkToAnUnknownInstanceIsNotOpened() {
+        let model = AppLinkModel()
+        let url = URL(string: "https://evil.example/walls/\(wall)")!
+        #expect(!model.receive(url, active: origin, known: [URL(string: "https://experimental.blocwerk.app")!], signedIn: true))
+        #expect(model.webPage == nil)
+        #expect(model.wallRequest == nil)
+        let port = URL(string: "https://blocwerk.app:8443/walls/\(wall)")!
+        #expect(!model.receive(port, active: origin, known: [], signedIn: true))
     }
 }
