@@ -10,7 +10,7 @@ struct BoulderTagsCard: View {
     let holds: [UUID: HoldsDocumentHold]
     /// The wall's styles and hold types.
     var styles = BoulderStyleCatalog.builtIn
-    var holdTypeOptions = BoulderHoldTypeFlags.all
+    var holdTypes = BoulderHoldTypeCatalog.builtIn
     var canEdit: Bool?
     /// Reads the wall again after a save.
     var reload: () async -> Void = {}
@@ -33,9 +33,10 @@ struct BoulderTagsCard: View {
                 value: binding(.styles, current: setStyles, save: { try await save(styles: $0) }),
                 isDisabled: edits.isSaving, kept: styles.unknownNames(in: boulder.styles ?? []))
             StyleChips(
-                title: "Hold types", options: holdTypeOptions,
+                title: "Hold types", options: holdTypes.offered(current: setHoldTypes),
                 value: binding(.holdTypes, current: setHoldTypes, save: { try await save(holdTypes: $0) }),
-                inferred: inferred, isDisabled: edits.isSaving)
+                inferred: inferred, isDisabled: edits.isSaving,
+                kept: holdTypes.unknownNames(in: BoulderFacetIndex.setHoldTypeNames(of: boulder)))
             if (edits.shown(.holdTypes) ?? setHoldTypes) == 0 {
                 Text(inferredNote).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
@@ -48,7 +49,8 @@ struct BoulderTagsCard: View {
 
     @ViewBuilder
     private var readOnly: some View {
-        let types = holdTypeOptions.filter { BoulderFacetIndex.holdTypes(of: boulder, holds: holds) & $0.flag != 0 }.map(\.label)
+        let types = holdTypes.labels(of: BoulderFacetIndex.holdTypes(of: boulder, holds: holds, catalog: holdTypes))
+            + holdTypes.unknownNames(in: BoulderFacetIndex.setHoldTypeNames(of: boulder))
         if let styles = boulder.styles, !styles.isEmpty {
             section("Styles", styles)
         }
@@ -71,7 +73,7 @@ struct BoulderTagsCard: View {
     }
 
     private var setHoldTypes: Int {
-        BoulderHoldTypeFlags.value(of: boulder.holdTypes ?? [boulder.holdType].compactMap { $0 })
+        BoulderFacetIndex.setHoldTypes(of: boulder, catalog: holdTypes)
     }
 
     /// The type the holds suggest (what the browser uses while none is set).
@@ -106,7 +108,8 @@ struct BoulderTagsCard: View {
     }
 
     private func save(holdTypes: Int) async throws {
-        try await service().setTags(wallId, boulderId: boulder.id, styles: nil, holdTypes: BoulderHoldTypeFlags.labels(of: holdTypes))
+        let change = BoulderHoldTypeChange(keys: self.holdTypes.keys(of: holdTypes), known: self.holdTypes.known)
+        try await service().setTags(wallId, boulderId: boulder.id, styles: nil, holdTypes: change)
     }
 
     private func service() throws -> any BoulderActionService {

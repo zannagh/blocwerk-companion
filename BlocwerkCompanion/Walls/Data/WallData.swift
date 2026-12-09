@@ -24,10 +24,15 @@ struct WallData: Hashable, Sendable {
         boulders?.styleCatalog ?? .builtIn
     }
 
-    /// The hold types the wall offers. Today every wall has the built-in ones; a wall's own list will come from its
-    /// documents, and every chip row and browser page already reads it from here.
+    /// The wall's hold types (the built-in ones without a boulders document, or from an older instance).
+    var holdTypeCatalog: BoulderHoldTypeCatalog {
+        boulders?.holdTypeCatalog ?? .builtIn
+    }
+
+    /// The hold types the wall offers: its types but the hidden ones (the browser's cards). A chip row also offers a
+    /// hidden one the boulder has, through `holdTypeCatalog.offered(current:)`.
     var holdTypeOptions: [BoulderStyleOption] {
-        BoulderHoldTypeFlags.all
+        holdTypeCatalog.offered()
     }
 
     /// A boulder's comments, oldest first, as the document lists them.

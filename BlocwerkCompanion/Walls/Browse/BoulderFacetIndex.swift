@@ -6,7 +6,7 @@ import Foundation
 enum BoulderFacetIndex {
     static func facets(
         _ boulders: [BouldersDocumentBoulder], families: [UUID: BoulderFamily], holds: HoldsDocument?,
-        styles: BoulderStyleCatalog = .builtIn
+        styles: BoulderStyleCatalog = .builtIn, holdTypes catalog: BoulderHoldTypeCatalog = .builtIn
     ) -> [UUID: BoulderFacets] {
         let byId = Dictionary(boulders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let holdsById = Dictionary((holds?.holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -15,15 +15,29 @@ enum BoulderFacetIndex {
             let members = ([id] + family.variantIds).compactMap { byId[$0] }
             result[id] = BoulderFacets(
                 styles: members.reduce(0) { $0 | styles.value(of: $1.styles ?? []) },
-                holdTypes: members.reduce(0) { $0 | holdTypes(of: $1, holds: holdsById) })
+                holdTypes: members.reduce(0) { $0 | holdTypes(of: $1, holds: holdsById, catalog: catalog) })
         }
         return result
     }
 
     /// The types set on the boulder (its `holdTypes`, or the single `holdType` of an older server), else the inferred grip.
-    static func holdTypes(of boulder: BouldersDocumentBoulder, holds: [UUID: HoldsDocumentHold]) -> Int {
-        let set = BoulderHoldTypeFlags.value(of: boulder.holdTypes ?? [boulder.holdType].compactMap { $0 })
-        return set != 0 ? set : inferredHoldType(of: boulder, holds: holds)
+    /// A wall's own type is only ever set, never inferred; nor is a grip when the only types set are ones the app cannot
+    /// read (the server files the boulder under those).
+    static func holdTypes(
+        of boulder: BouldersDocumentBoulder, holds: [UUID: HoldsDocumentHold], catalog: BoulderHoldTypeCatalog = .builtIn
+    ) -> Int {
+        let names = setHoldTypeNames(of: boulder)
+        return names.isEmpty ? inferredHoldType(of: boulder, holds: holds) : catalog.value(of: names)
+    }
+
+    /// The types set on the boulder that the wall's catalog can read (0 for none).
+    static func setHoldTypes(of boulder: BouldersDocumentBoulder, catalog: BoulderHoldTypeCatalog = .builtIn) -> Int {
+        catalog.value(of: setHoldTypeNames(of: boulder))
+    }
+
+    /// The names the boulder's hold types are set by: its `holdTypes`, or the single `holdType` of an older server.
+    static func setHoldTypeNames(of boulder: BouldersDocumentBoulder) -> [String] {
+        boulder.holdTypes ?? [boulder.holdType].compactMap { $0 }
     }
 
     /// The grip the boulder's gripped holds show (hand holds not used as footholds only), whatever is set on it.

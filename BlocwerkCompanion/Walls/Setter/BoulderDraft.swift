@@ -16,8 +16,11 @@ struct BoulderDraft: Codable, Hashable, Sendable {
     var styles = 0
     /// Every style flag the form could switch off (a revise only): the server keeps the boulder's other styles.
     var knownStyles: Int? = nil
-    /// The hold types by name (a revise only; empty clears them, nil leaves them to the server).
+    /// The hold types by key: built-in names, `custom-<bit>` for the wall's own (a revise only; empty clears them, nil
+    /// leaves them to the server).
     var holdTypes: [String]? = nil
+    /// Every hold-type flag the form could switch off (a revise only): the server keeps the boulder's other types.
+    var knownHoldTypes: Int? = nil
     var holds: [DraftHold]
     /// The boulder this one is a variant of (a create only).
     var variantOf: UUID?
