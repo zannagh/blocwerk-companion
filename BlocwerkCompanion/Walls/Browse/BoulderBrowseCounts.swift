@@ -12,12 +12,16 @@ struct BoulderBrowseCounts: Equatable {
 
     init() {}
 
-    init(families: [UUID: BoulderFamily], facets: [UUID: BoulderFacets], mine: MineMarks, hasMarks: Bool) {
+    /// `styles` and `holdTypes` are the cards the browser shows (a wall's hidden styles have none).
+    init(
+        families: [UUID: BoulderFamily], facets: [UUID: BoulderFacets], mine: MineMarks, hasMarks: Bool,
+        styles: [BoulderStyleOption] = BoulderStyleFlags.all, holdTypes: [BoulderStyleOption] = BoulderHoldTypeFlags.all
+    ) {
         let members = families.map { [$0.key] + $0.value.variantIds }
         all = families.count
         withHoldTypes = families.keys.count { (facets[$0]?.holdTypes ?? 0) != 0 }
         withStyles = families.keys.count { (facets[$0]?.styles ?? 0) != 0 }
-        let scopes = BoulderHoldTypeFlags.all.map(BoulderScope.holdType) + BoulderStyleFlags.all.map(BoulderScope.style)
+        let scopes = holdTypes.map(BoulderScope.holdType) + styles.map(BoulderScope.style)
         for scope in scopes {
             byScope[scope] = families.keys.count { scope.matches([], facets: facets[$0], mine: mine) }
         }

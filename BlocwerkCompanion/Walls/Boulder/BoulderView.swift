@@ -93,7 +93,7 @@ struct BoulderView: View {
         BoulderTagsCard(
             boulder: boulder, wallId: model.wallId,
             holds: Dictionary((data.holds?.holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
-            canEdit: canEdit
+            styles: data.styleCatalog, holdTypeOptions: data.holdTypeOptions, canEdit: canEdit
         ) { await model.load(from: source) }
         BoulderHistory(entries: history(of: boulder)) { entry in
             deleteGo(entry, on: boulder)

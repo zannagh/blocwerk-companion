@@ -102,11 +102,13 @@ final class WallViewModel {
         grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)
         families = BoulderFamilies.rows(wall.visibleBoulders)
         usageCounts = WallUsageHeat.counts(wall.visibleBoulders, holds: wall.holds)
-        facets = BoulderFacetIndex.facets(wall.visibleBoulders, families: families, holds: wall.holds)
+        let styles = wall.styleCatalog
+        facets = BoulderFacetIndex.facets(wall.visibleBoulders, families: families, holds: wall.holds, styles: styles)
         let active = Set(wall.visibleBoulders.filter { !$0.isArchived }.map(\.id))
         browseCounts = BoulderBrowseCounts(
             families: families.filter { active.contains($0.key) },
-            facets: facets, mine: wall.mine, hasMarks: wall.hasMarks)
+            facets: facets, mine: wall.mine, hasMarks: wall.hasMarks, styles: styles.offered(),
+            holdTypes: wall.holdTypeOptions)
         applyFilter()
         state = .loaded
     }

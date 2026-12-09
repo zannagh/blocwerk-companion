@@ -19,6 +19,17 @@ struct WallData: Hashable, Sendable {
         boulders?.boulders ?? []
     }
 
+    /// The wall's styles (the built-in ones without a boulders document).
+    var styleCatalog: BoulderStyleCatalog {
+        boulders?.styleCatalog ?? .builtIn
+    }
+
+    /// The hold types the wall offers. Today every wall has the built-in ones; a wall's own list will come from its
+    /// documents, and every chip row and browser page already reads it from here.
+    var holdTypeOptions: [BoulderStyleOption] {
+        BoulderHoldTypeFlags.all
+    }
+
     /// A boulder's comments, oldest first, as the document lists them.
     func comments(for boulderId: UUID) -> [CommentsDocumentComment] {
         comments?.comments.filter { $0.boulderId == boulderId } ?? []
