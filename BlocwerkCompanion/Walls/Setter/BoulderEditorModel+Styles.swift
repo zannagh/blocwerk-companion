@@ -19,12 +19,24 @@ extension BoulderEditorModel {
         isRevise ? styleCatalog.unknownNames(in: loadedStyleNames) : []
     }
 
-    var holdTypeOptions: [BoulderStyleOption] {
-        data?.holdTypeOptions ?? BoulderHoldTypeFlags.all
+    /// The wall's hold types (the built-in ones until the wall is read, or from an older instance).
+    var holdTypeCatalog: BoulderHoldTypeCatalog {
+        data?.holdTypeCatalog ?? .builtIn
     }
 
-    /// The set hold types by name, in the chips' order (what a revise sends).
-    var holdTypeLabels: [String] {
-        holdTypeOptions.filter { holdTypes & $0.flag != 0 }.map(\.label)
+    /// The hold-type chips: the wall's types but hidden ones, plus a hidden one the boulder had or the form set.
+    var holdTypeOptions: [BoulderStyleOption] {
+        holdTypeCatalog.offered(current: holdTypes | holdTypeCatalog.value(of: loadedHoldTypeNames))
+    }
+
+    /// Hold types the revised boulder has that the app cannot read: shown as names, and kept by the save
+    /// (`knownHoldTypes`).
+    var keptHoldTypeNames: [String] {
+        isRevise ? holdTypeCatalog.unknownNames(in: loadedHoldTypeNames) : []
+    }
+
+    /// The set hold types as a revise sends them, in the chips' order: built-in names, `custom-<bit>` for the wall's own.
+    var holdTypeKeys: [String] {
+        holdTypeCatalog.keys(of: holdTypes)
     }
 }
