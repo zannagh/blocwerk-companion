@@ -64,11 +64,11 @@ struct BoulderEditorView: View {
             ReviseOffPanelRow(model: model)
         }
         SetterRulesCard(model: model)
-        StyleChips(value: $model.styles)
+        StyleChips(options: model.styleOptions, value: $model.styles, kept: model.keptStyleNames)
         if model.isRevise {
             // As the web's revise page: with none set, the holds decide (the type they suggest is outlined).
             StyleChips(
-                title: "Hold types", options: BoulderHoldTypeFlags.all, value: $model.holdTypes, inferred: model.inferredHoldType)
+                title: "Hold types", options: model.holdTypeOptions, value: $model.holdTypes, inferred: model.inferredHoldType)
         }
         SetterSettersCard(model: model)
         SetterSubmitRow(model: model) { isDraft in save(isDraft: isDraft) }

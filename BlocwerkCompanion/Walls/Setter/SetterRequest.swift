@@ -39,6 +39,10 @@ enum SetterRequest {
             || draft.confirmsHolds == true {
             body["holds"] = holds(of: draft)
         }
+        // The styles the form knows go with them, so a style it could not show stays on the boulder.
+        if body["styles"] != nil, let known = draft.knownStyles {
+            body["knownStyles"] = .number(Double(known))
+        }
         // Setters only once the reader ticked some: the app cannot read the current list to start from.
         if let setters = draft.setters, setters != original?.setters {
             body["setters"] = ids(setters)

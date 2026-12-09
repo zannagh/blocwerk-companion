@@ -9,7 +9,7 @@ actor StubBoulderActionService: BoulderActionService {
 
     func setArchived(_ wallId: UUID, boulderId: UUID, archived: Bool) async throws {}
 
-    func setTags(_ wallId: UUID, boulderId: UUID, styles: Int?, holdTypes: [String]?) async throws {}
+    func setTags(_ wallId: UUID, boulderId: UUID, styles: BoulderStyleChange?, holdTypes: [String]?) async throws {}
 
     func proposal(_ wallId: UUID, boulderId: UUID) async throws -> GradeProposalState {
         state(boulderId)

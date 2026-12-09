@@ -36,6 +36,8 @@ final class BoulderEditorModel {
     var noMatch = false
     var customRule = ""
     var styles = 0
+    /// The revised boulder's style names as loaded (see `BoulderEditorModel+Styles`).
+    private(set) var loadedStyleNames: [String] = []
     /// The `BoulderHoldType` flags a revise sets (none: the holds decide).
     var holdTypes = 0
     /// The picked holds and their roles.
@@ -187,7 +189,8 @@ final class BoulderEditorModel {
             kickboardFootholdsOn: kickboardFootholdsOn, handsFollowFeet: handsFollowFeet,
             footColorOnly: footColorOnly, noMatch: noMatch, customRule: rule.isEmpty ? nil : String(rule.prefix(Self.customRuleLimit)),
             styles: styles,
-            holdTypes: isRevise ? BoulderHoldTypeFlags.labels(of: holdTypes) : nil,
+            knownStyles: isRevise ? styleCatalog.known : nil,
+            holdTypes: isRevise ? holdTypeLabels : nil,
             holds: picks.map { DraftHold(holdId: $0.key, type: $0.value.kind, usage: $0.value.usage) }
                 .sorted { $0.holdId.uuidString < $1.holdId.uuidString },
             variantOf: variantOf,
@@ -213,7 +216,8 @@ final class BoulderEditorModel {
         footColorOnly = boulder.footColorOnly
         noMatch = boulder.noMatch
         customRule = boulder.customRule ?? ""
-        styles = BoulderStyleFlags.value(of: boulder.styles ?? [])
+        loadedStyleNames = boulder.styles ?? []
+        styles = styleCatalog.value(of: loadedStyleNames)
         holdTypes = BoulderHoldTypeFlags.value(of: boulder.holdTypes ?? [boulder.holdType].compactMap { $0 })
         let onWall = Set(holds?.holds.map(\.id) ?? [])
         var picks: [UUID: HoldRole] = [:]
