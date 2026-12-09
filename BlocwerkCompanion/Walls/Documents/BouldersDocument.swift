@@ -12,4 +12,12 @@ struct BouldersDocument: Codable, Hashable, Sendable {
     var styleCatalog: BoulderStyleCatalog {
         BoulderStyleCatalog(own: wallStyles ?? [])
     }
+
+    /// The wall's own hold types, hidden ones included; absent when it has none (and from an older instance).
+    var wallHoldTypes: [BouldersDocumentHoldType]? = nil
+
+    /// The wall's hold types: the built-in ones, then its own.
+    var holdTypeCatalog: BoulderHoldTypeCatalog {
+        BoulderHoldTypeCatalog(own: wallHoldTypes ?? [])
+    }
 }

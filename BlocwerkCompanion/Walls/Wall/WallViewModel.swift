@@ -103,7 +103,8 @@ final class WallViewModel {
         families = BoulderFamilies.rows(wall.visibleBoulders)
         usageCounts = WallUsageHeat.counts(wall.visibleBoulders, holds: wall.holds)
         let styles = wall.styleCatalog
-        facets = BoulderFacetIndex.facets(wall.visibleBoulders, families: families, holds: wall.holds, styles: styles)
+        facets = BoulderFacetIndex.facets(
+            wall.visibleBoulders, families: families, holds: wall.holds, styles: styles, holdTypes: wall.holdTypeCatalog)
         let active = Set(wall.visibleBoulders.filter { !$0.isArchived }.map(\.id))
         browseCounts = BoulderBrowseCounts(
             families: families.filter { active.contains($0.key) },

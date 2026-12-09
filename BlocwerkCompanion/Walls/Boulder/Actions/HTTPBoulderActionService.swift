@@ -14,12 +14,14 @@ struct HTTPBoulderActionService: BoulderActionService {
     }
 
     /// The revise route with only the chips' field: an absent field stays as it is.
-    func setTags(_ wallId: UUID, boulderId: UUID, styles: BoulderStyleChange?, holdTypes: [String]?) async throws {
+    func setTags(_ wallId: UUID, boulderId: UUID, styles: BoulderStyleChange?, holdTypes: BoulderHoldTypeChange?) async throws {
         var body: [String: Any] = ["clientRequestId": WallPaths.id(UUID())]
         body["styles"] = styles?.value
         // Every style the app can switch off: the server keeps the boulder's others (a newer style, one it cannot read).
         body["knownStyles"] = styles?.known
-        body["holdTypes"] = holdTypes
+        body["holdTypes"] = holdTypes?.keys
+        // Likewise every hold type it can switch off: a wall's own type it cannot read stays on the boulder.
+        body["knownHoldTypes"] = holdTypes?.known
         let route = "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
         try await sendRaw("PUT", route, body: try JSONSerialization.data(withJSONObject: body))
     }

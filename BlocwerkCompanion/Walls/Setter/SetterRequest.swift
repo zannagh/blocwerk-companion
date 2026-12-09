@@ -43,6 +43,9 @@ enum SetterRequest {
         if body["styles"] != nil, let known = draft.knownStyles {
             body["knownStyles"] = .number(Double(known))
         }
+        if body["holdTypes"] != nil, let known = draft.knownHoldTypes {
+            body["knownHoldTypes"] = .number(Double(known))
+        }
         // Setters only once the reader ticked some: the app cannot read the current list to start from.
         if let setters = draft.setters, setters != original?.setters {
             body["setters"] = ids(setters)
