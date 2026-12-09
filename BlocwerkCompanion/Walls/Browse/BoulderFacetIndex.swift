@@ -5,7 +5,8 @@ import Foundation
 /// else the one grip its gripped holds show.
 enum BoulderFacetIndex {
     static func facets(
-        _ boulders: [BouldersDocumentBoulder], families: [UUID: BoulderFamily], holds: HoldsDocument?
+        _ boulders: [BouldersDocumentBoulder], families: [UUID: BoulderFamily], holds: HoldsDocument?,
+        styles: BoulderStyleCatalog = .builtIn
     ) -> [UUID: BoulderFacets] {
         let byId = Dictionary(boulders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let holdsById = Dictionary((holds?.holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -13,7 +14,7 @@ enum BoulderFacetIndex {
         for (id, family) in families {
             let members = ([id] + family.variantIds).compactMap { byId[$0] }
             result[id] = BoulderFacets(
-                styles: members.reduce(0) { $0 | BoulderStyleFlags.value(of: $1.styles ?? []) },
+                styles: members.reduce(0) { $0 | styles.value(of: $1.styles ?? []) },
                 holdTypes: members.reduce(0) { $0 | holdTypes(of: $1, holds: holdsById) })
         }
         return result

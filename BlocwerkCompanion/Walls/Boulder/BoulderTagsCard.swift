@@ -8,6 +8,9 @@ struct BoulderTagsCard: View {
     let wallId: UUID
     /// The wall's holds by id, for the type the holds suggest.
     let holds: [UUID: HoldsDocumentHold]
+    /// The wall's styles and hold types.
+    var styles = BoulderStyleCatalog.builtIn
+    var holdTypeOptions = BoulderHoldTypeFlags.all
     var canEdit: Bool?
     /// Reads the wall again after a save.
     var reload: () async -> Void = {}
@@ -25,9 +28,12 @@ struct BoulderTagsCard: View {
 
     private var editable: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
-            StyleChips(value: binding(.styles, current: setStyles, save: { try await save(styles: $0) }), isDisabled: edits.isSaving)
             StyleChips(
-                title: "Hold types", options: BoulderHoldTypeFlags.all,
+                options: styles.offered(current: setStyles),
+                value: binding(.styles, current: setStyles, save: { try await save(styles: $0) }),
+                isDisabled: edits.isSaving, kept: styles.unknownNames(in: boulder.styles ?? []))
+            StyleChips(
+                title: "Hold types", options: holdTypeOptions,
                 value: binding(.holdTypes, current: setHoldTypes, save: { try await save(holdTypes: $0) }),
                 inferred: inferred, isDisabled: edits.isSaving)
             if (edits.shown(.holdTypes) ?? setHoldTypes) == 0 {
@@ -42,7 +48,7 @@ struct BoulderTagsCard: View {
 
     @ViewBuilder
     private var readOnly: some View {
-        let types = BoulderHoldTypeFlags.labels(of: BoulderFacetIndex.holdTypes(of: boulder, holds: holds))
+        let types = holdTypeOptions.filter { BoulderFacetIndex.holdTypes(of: boulder, holds: holds) & $0.flag != 0 }.map(\.label)
         if let styles = boulder.styles, !styles.isEmpty {
             section("Styles", styles)
         }
@@ -61,7 +67,7 @@ struct BoulderTagsCard: View {
     }
 
     private var setStyles: Int {
-        BoulderStyleFlags.value(of: boulder.styles ?? [])
+        styles.value(of: boulder.styles ?? [])
     }
 
     private var setHoldTypes: Int {
@@ -80,7 +86,6 @@ struct BoulderTagsCard: View {
         return "None yet. Tap types to set them."
     }
 
-    /// A chip row's value: the tap shows at once and is saved; a refusal puts the old value back and says why.
     /// A chip row's value: the tap shows at once and is saved (see `BoulderTagEdits`).
     private func binding(
         _ field: BoulderTagEdits.Field, current: Int, save: @escaping (Int) async throws -> Void
@@ -96,7 +101,8 @@ struct BoulderTagsCard: View {
     }
 
     private func save(styles: Int) async throws {
-        try await service().setTags(wallId, boulderId: boulder.id, styles: styles, holdTypes: nil)
+        try await service().setTags(
+            wallId, boulderId: boulder.id, styles: BoulderStyleChange(value: styles, known: self.styles.known), holdTypes: nil)
     }
 
     private func save(holdTypes: Int) async throws {

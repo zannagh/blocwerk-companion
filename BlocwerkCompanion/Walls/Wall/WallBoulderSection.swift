@@ -55,10 +55,10 @@ struct WallBoulderSection: View {
             } else if model.browse.up != nil {
                 level {
                     BoulderBrowseBar(browse: model.browse)
-                    BoulderBrowserView(browse: $model.browse, counts: model.browseCounts)
+                    browser(data)
                 }
             } else {
-                BoulderBrowserView(browse: $model.browse, counts: model.browseCounts)
+                browser(data)
             }
         }
     }
@@ -142,5 +142,11 @@ struct WallBoulderSection: View {
             }
             return nil
         }
+    }
+
+    private func browser(_ data: WallData) -> some View {
+        BoulderBrowserView(
+            browse: $model.browse, counts: model.browseCounts, styles: data.styleCatalog.offered(),
+            holdTypes: data.holdTypeOptions)
     }
 }

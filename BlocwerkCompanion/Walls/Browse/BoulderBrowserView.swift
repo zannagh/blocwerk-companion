@@ -5,6 +5,9 @@ import SwiftUI
 struct BoulderBrowserView: View {
     @Binding var browse: BoulderBrowse
     let counts: BoulderBrowseCounts
+    /// The style cards: the wall's styles that are not hidden.
+    var styles = BoulderStyleCatalog.builtIn.offered()
+    var holdTypes = BoulderHoldTypeFlags.all
 
     private let columns = [GridItem(.flexible(), spacing: BWSpace.m), GridItem(.flexible(), spacing: BWSpace.m)]
     private let landingColumns = [GridItem(.flexible(), spacing: BWSpace.xl), GridItem(.flexible(), spacing: BWSpace.xl)]
@@ -12,9 +15,9 @@ struct BoulderBrowserView: View {
     var body: some View {
         switch browse {
         case .holdTypes:
-            page(BoulderHoldTypeFlags.all) { .holdType($0) }
+            page(holdTypes) { .holdType($0) }
         case .styles:
-            page(BoulderStyleFlags.all) { .style($0) }
+            page(styles) { .style($0) }
         default:
             landing
         }

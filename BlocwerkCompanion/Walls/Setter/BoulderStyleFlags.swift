@@ -12,11 +12,12 @@ enum BoulderStyleFlags {
         BoulderStyleOption(flag: 32, label: "Technical", icon: "style-technical", description: "Footwork and precision"),
         BoulderStyleOption(flag: 128, label: "Reachy", icon: "style-reachy", description: "Long moves that need a long wingspan"),
         BoulderStyleOption(flag: 256, label: "Flexy", icon: "style-flexy", description: "High steps and wide positions that need good flexibility"),
+        BoulderStyleOption(flag: 512, label: "Fingery", icon: "style-fingery", description: "Small holds where finger strength decides"),
     ]
 
-    /// The flags of the styles a document names (case-insensitive; unknown names are ignored).
+    /// The flags of the built-in styles a document names (case-insensitive; other names are ignored). A wall's own
+    /// styles are read through its `BoulderStyleCatalog`.
     static func value(of names: [String]) -> Int {
-        let wanted = Set(names.map { $0.lowercased() })
-        return all.filter { wanted.contains($0.label.lowercased()) }.reduce(0) { $0 | $1.flag }
+        BoulderStyleCatalog.builtIn.value(of: names)
     }
 }

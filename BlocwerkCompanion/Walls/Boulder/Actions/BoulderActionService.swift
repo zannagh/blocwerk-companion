@@ -9,6 +9,6 @@ protocol BoulderActionService: Sendable {
     func propose(_ wallId: UUID, boulderId: UUID, grade: String, requestId: UUID) async throws -> GradeProposalState
     func accept(_ wallId: UUID, boulderId: UUID, proposal: GradeProposal) async throws -> GradeProposalState
     func reject(_ wallId: UUID, boulderId: UUID, proposalId: UUID) async throws -> GradeProposalState
-    /// Sets the styles (flags) or the hold types (names; empty lets the holds decide); nil leaves one as it is.
-    func setTags(_ wallId: UUID, boulderId: UUID, styles: Int?, holdTypes: [String]?) async throws
+    /// Sets the styles (flags, with every flag the app knows) or the hold types (names; empty lets the holds decide); nil leaves one as it is.
+    func setTags(_ wallId: UUID, boulderId: UUID, styles: BoulderStyleChange?, holdTypes: [String]?) async throws
 }

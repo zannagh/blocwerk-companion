@@ -1,19 +1,26 @@
 import SwiftUI
 
 /// "Styles" (or "Hold types"): a toggle chip per option, as the web's style and hold-type pickers; the choice is a
-/// set of flags. `inferred` outlines the type the holds suggest while none is set, dashed as on the web.
+/// set of flags. `inferred` outlines the type the holds suggest while none is set, dashed as on the web. `kept` are
+/// names the app cannot read (a newer style): shown as they are, not tappable, and left as they are by a save.
 struct StyleChips: View {
     var title = "Styles"
-    var options = BoulderStyleFlags.all
+    var options = BoulderStyleCatalog.builtIn.offered()
     @Binding var value: Int
     var inferred = 0
     var isDisabled = false
+    var kept: [String] = []
 
     var body: some View {
         BWCard(title: title) {
             FlowRow(spacing: BWSpace.m) {
                 ForEach(options, id: \.flag) { option in
                     chip(option)
+                }
+                ForEach(kept, id: \.self) { name in
+                    BWChip(text: name)
+                        .frame(minHeight: 44)
+                        .accessibilityHint("Set on the web; kept as it is")
                 }
             }
         }
