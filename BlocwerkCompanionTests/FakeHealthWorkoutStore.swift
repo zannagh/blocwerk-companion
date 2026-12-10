@@ -60,7 +60,8 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
         if replacesOlder {
             own.removeAll { $0.sync == draft.sync && $0.version < draft.version }
         }
-        own.append(HealthOwnWorkout(id: UUID(), sync: draft.sync, version: draft.version, start: draft.start, end: draft.end))
+        own.append(HealthOwnWorkout(
+            id: UUID(), sync: draft.sync, version: draft.version, start: draft.start, end: draft.end, device: draft.device))
         isLocked = locksAfterSaving
     }
 

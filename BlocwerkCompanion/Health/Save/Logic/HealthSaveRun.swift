@@ -7,10 +7,13 @@ struct HealthSaveRun: Sendable {
     /// Nothing that began before it is judged.
     let from: Date
     let now: Date
+    /// This device's mark (`HealthDeviceMark`), written on every workout it adds.
+    let device: String?
     let openSessionStart: Date?
-    /// The listed activities this iPhone ended, and the listed ones this instance's own workouts in Health belong to:
-    /// the only ones it writes (only those ended here) or keeps in step. Listed means this account's: the mark carries
-    /// no account, so a workout of an activity the instance does not list is never taken for this account's.
+    /// The listed activities this iPhone ended, and the listed ones its own marked workouts for this instance belong to
+    /// (after a reinstall it no longer knows which it ended): the only ones it writes (only those ended here) or keeps
+    /// in step. Listed means this account's: the sync mark carries no account, so a workout of an activity the
+    /// instance does not list is never taken for this account's.
     let activities: [HealthSyncActivity]
     /// Every activity the instance listed.
     let listed: Set<UUID>
@@ -21,32 +24,43 @@ struct HealthSaveRun: Sendable {
     var own: [HealthOwnWorkout]
 
     static func load(
-        _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date
+        _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date,
+        device: String?
     ) async throws -> HealthSaveRun {
-        let from = try await start(service, store, since: since, state: state, now: now)
+        let from = try await start(service, store, since: since, state: state, now: now, device: device)
         let looked = DateInterval(start: from.addingTimeInterval(-2 * 86_400), end: now.addingTimeInterval(86_400))
         let activities = try await service.activities(since: from.addingTimeInterval(-86_400))
         let own = try await store.ownWorkouts(in: looked)
-        let written = Set(own.filter { $0.sync.instance == service.instanceKey }.map(\.sync.activity))
+        let written = Set(own.filter { isMine($0, service, device) }.map(\.sync.activity))
         return HealthSaveRun(
-            service: service, since: since, from: from, now: now,
+            service: service, since: since, from: from, now: now, device: device,
             openSessionStart: try await service.openSessionStart(),
             activities: activities.filter { state.endedHere($0) || written.contains($0.id) },
             listed: Set(activities.map(\.id)),
             others: duplicates(try await store.otherWorkouts(in: looked)), own: own)
     }
 
+    /// Written by this device (its mark) for this instance (its hash): this device's even after a reinstall, while
+    /// another iPhone or iPad sharing the Health data never takes it for its own.
+    static func isMine(_ workout: HealthOwnWorkout, _ service: any HealthService, _ device: String?) -> Bool {
+        guard let device else {
+            return false
+        }
+        return workout.device == device && workout.sync.instance == service.instanceKey
+    }
+
     /// Where judging starts: the oldest workout noted as written, at most a year back. With none noted (the memory is
-    /// not in backups, so a reinstall or a restored phone starts without it), as far back as this instance's own
-    /// workouts in Health go, so that they are kept in step again.
+    /// not in backups, so a reinstall starts without it), as far back as this device's own workouts for this instance
+    /// go in Health, so that they are kept in step again.
     private static func start(
-        _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date
+        _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date,
+        device: String?
     ) async throws -> Date {
         let year = now.addingTimeInterval(-HealthSaver.longest)
         var oldest = state.records.values.filter { $0.status == .saved }.map(\.start).min()
-        if oldest == nil {
+        if oldest == nil, device != nil {
             let all = try await store.ownWorkouts(in: DateInterval(start: year, end: now.addingTimeInterval(86_400)))
-            oldest = all.filter { $0.sync.instance == service.instanceKey }.map(\.start).min()
+            oldest = all.filter { isMine($0, service, device) }.map(\.start).min()
         }
         return max(min(since, oldest ?? since), year)
     }

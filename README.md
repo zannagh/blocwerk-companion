@@ -48,13 +48,15 @@ climber ended on this iPhone as an indoor climbing workout with its start, end, 
 else, when no climbing workout of another source (a Watch, another app) shares any time with it. Workouts of other
 kinds do not count:
 
-- Only the iPhone that ended a session writes it. Any iPhone or iPad with the switch on keeps in step the Blocwerk
-  workouts it finds in Health (by their mark, this app's own only) for activities the instance lists for that account,
-  as the app's memory is not in backups: after a reinstall or a restored phone the workouts written before still follow
-  edits, overlaps and removals. A workout of an activity the instance no longer lists is then left alone, since the
-  mark does not say which account wrote it. After the instance's address changes, its workouts carry the old address's
-  hash and are no longer followed; *Remove Blocwerk workouts from Health* still deletes them.
-
+- Only the iPhone that ended a session writes it and keeps it in step; another iPhone or iPad on the account never
+  notes, changes or deletes it, whatever Health's sync shows it and in whatever order. Each workout carries the writing
+  iPhone's mark, kept in the Keychain on that device only (it outlives a reinstall and never moves to another device),
+  so after a reinstall the app takes back the workouts with its own mark, for activities the instance lists for that
+  account, and keeps them in step again (its other memory is not in backups). A workout of an activity the instance no
+  longer lists is then left alone, since the sync mark does not say which account wrote it. Workouts written by older
+  builds carry no device mark and are not taken back; a phone restored from a backup onto new hardware has a new mark.
+  After the instance's address changes, its workouts carry the old address's hash and are no longer followed; *Remove
+  Blocwerk workouts from Health* still deletes them.
 - Written from 15 minutes after the end, when the app is open; only sessions from the day of switching on. Not written:
   under 10 minutes, hangboard or pull-ups only, gym imports, sessions closed automatically.
 - A changed length or rating changes the workout for up to a year; a deleted activity, or a climbing workout of another

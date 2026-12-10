@@ -70,9 +70,7 @@ struct HealthSaveGapTests {
         #expect(try await world.saver.status(world.service) == .seesNoOthers)
     }
 
-    /// The account's own workout found in Health is kept in step (after a reinstall this phone does not know it wrote
-    /// it), but nothing is added for a session ended elsewhere.
-    @Test func versionsOfASessionEndedElsewhere_areTidied_notAdded() async throws {
+    @Test func versionsOfASessionEndedElsewhere_areLeftAlone() async throws {
         try world.switchOn()
         let theirs = HealthSaveWorld.session(from: 300, to: 240)
         world.service.list = [theirs]
@@ -80,7 +78,7 @@ struct HealthSaveGapTests {
             HealthOwnWorkout(id: UUID(), sync: world.sync(theirs.id), version: $0, start: theirs.start, end: theirs.end)
         }
         try await world.saver.run(world.service)
-        #expect(store.own.map(\.version) == [2] && store.saves.isEmpty)
+        #expect(store.own.count == 2 && store.saves.isEmpty)
     }
 
     @Test func theMemory_isKeptOutOfBackups() throws {

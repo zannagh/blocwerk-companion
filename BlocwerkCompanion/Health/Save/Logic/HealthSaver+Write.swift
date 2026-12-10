@@ -87,7 +87,7 @@ extension HealthSaver {
 
     private func save(_ activity: HealthSyncActivity, _ span: DateInterval, version: Int, _ run: inout HealthSaveRun) async throws {
         let sync = run.syncID(activity.id)
-        try await store.save(HealthWorkoutDraft(sync: sync, version: version, start: span.start, end: span.end))
+        try await store.save(HealthWorkoutDraft(sync: sync, version: version, start: span.start, end: span.end, device: run.device))
         let stored = try await store.ownWorkouts(in: span).filter { $0.sync == sync }
         // Not readable while the phone is locked: the next run finds it by its mark.
         guard let newest = stored.max(by: { $0.version < $1.version }), newest.version >= version else {

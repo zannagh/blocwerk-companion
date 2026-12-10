@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import Blocwerk
 
-/// After a reinstall or a restored phone the memory is gone (it is not in backups): the workouts written before are
-/// found again by their mark and kept in step, but only for activities the instance lists for this account.
+/// After a reinstall the memory is gone (it is not in backups): the workouts this iPhone wrote before are found again by
+/// its device mark and kept in step, but only for activities the instance lists for this account.
 struct HealthSaveRelinkTests {
     private let world = HealthSaveWorld()
     private var store: FakeHealthWorkoutStore { world.store }
@@ -17,7 +17,7 @@ struct HealthSaveRelinkTests {
         let climb = world.climb(HealthSaveWorld.session(from: 10_000, to: 9_940, effort: effort))
         try await world.saver.run(world.service)
         #expect(store.own.count == 1)
-        let phone = HealthSaveWorld(besides: world)
+        let phone = HealthSaveWorld(besides: world, reinstalled: true)
         try phone.switchOn()
         return (phone, climb)
     }
@@ -69,7 +69,7 @@ struct HealthSaveRelinkTests {
         let (phone, climb) = try await reinstalled()
         let moved = HealthOwnWorkout(
             id: UUID(), sync: HealthSyncID(instance: "there", activity: climb.id), version: 1,
-            start: climb.start, end: climb.end)
+            start: climb.start, end: climb.end, device: world.device)
         store.own.append(moved)
         world.service.list = [HealthSaveWorld.session(climb.id, revision: 2, from: 10_000, to: 9_940, typed: 30)]
 

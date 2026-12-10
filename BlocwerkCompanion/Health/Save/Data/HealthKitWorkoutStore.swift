@@ -5,6 +5,8 @@ import HealthKit
 /// own objects only.
 struct HealthKitWorkoutStore: HealthWorkoutStore {
     private static let effortType = HKQuantityType(.workoutEffortScore)
+    /// The writing device's `HealthDeviceMark`.
+    private static let deviceKey = "BlocwerkDevice"
 
     private let store = HKHealthStore()
 
@@ -49,10 +51,12 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: nil)
         do {
             try await builder.beginCollection(at: draft.start)
-            try await builder.addMetadata([
+            var metadata: [String: Any] = [
                 HKMetadataKeySyncIdentifier: draft.sync.text, HKMetadataKeySyncVersion: draft.version,
                 HKMetadataKeyIndoorWorkout: true, HKMetadataKeyTimeZone: draft.timeZone,
-            ])
+            ]
+            metadata[Self.deviceKey] = draft.device
+            try await builder.addMetadata(metadata)
             try await builder.endCollection(at: draft.end)
         } catch {
             builder.discardWorkout()
@@ -126,6 +130,7 @@ private extension HealthKitWorkoutStore {
         return HealthOwnWorkout(
             id: workout.uuid, sync: sync, version: Self.version(workout), start: workout.startDate, end: workout.endDate,
             effort: mine.last.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) },
+            device: workout.metadata?[Self.deviceKey] as? String,
             hasStrayEfforts: ratings.contains { Self.syncText($0) == text && !kept.contains($0.uuid) })
     }
 

@@ -6,6 +6,8 @@ struct HealthWorkoutDraft: Hashable, Sendable {
     let version: Int
     let start: Date
     let end: Date
+    /// The device that wrote it (`HealthDeviceMark`); nil when it could not be read.
+    var device: String? = nil
     /// Where it was climbed, so Health shows the local time.
     var timeZone = TimeZone.current.identifier
 }
