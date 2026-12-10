@@ -33,6 +33,8 @@ struct PanelViewer: View {
     @State private var showsHeatCounts = DebugLaunch.showsHeat
     @State private var opensFullScreen = DebugLaunch.opensFullScreen
     @AppStorage(BoulderFocusButton.key) private var focuses = false
+    /// The shown photo's width over its height, for the holds' directions in words.
+    @State private var photoAspect = 1.0
 
     private static let space = "panelViewer"
 
@@ -116,6 +118,7 @@ struct PanelViewer: View {
                     }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
                         press.content = $0
+                        photoAspect = $0.width / max($0.height, 1)
                         if let fraction = DebugLaunch.lensAt, press.lens == nil, roles != nil || isFullScreen {
                             press.show(at: fraction)
                         }
@@ -150,6 +153,15 @@ struct PanelViewer: View {
             }
         }
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
+        .accessibilityValue(pullWords(on: shown))
+    }
+
+    /// On a boulder, its holds' pull directions and squeeze axes in words (the photo's own aspect, as drawn).
+    private func pullWords(on shown: WallPanel) -> String {
+        guard let roles else {
+            return ""
+        }
+        return HoldPullWords.summary(holds(on: shown), roles: roles, aspect: photoAspect) ?? ""
     }
 
     /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release (or when the system

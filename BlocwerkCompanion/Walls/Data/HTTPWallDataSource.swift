@@ -43,6 +43,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         WallCaches.documents(for: client.baseURL).removeAll()
         WallCaches.images(partition: cacheIdentity).removeAll()
         WallImageCache.shared.removeAll()
+        HoldProductImages.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(cacheIdentity)")
     }
 
@@ -99,6 +100,12 @@ struct HTTPWallDataSource: DocumentWallDataSource {
             store.save(data, for: key)
         }
         return data
+    }
+
+    /// A hold product's picture; nil on a 404 (none, or not approved yet). The caller keeps it by the product's
+    /// `imageSha`, so it is fetched once per picture.
+    func holdProductImage(_ id: UUID) async throws -> Data? {
+        try await send(WallPaths.holdProductImage(id))
     }
 
     /// The body, or nil on a 404.

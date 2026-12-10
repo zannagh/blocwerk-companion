@@ -25,11 +25,18 @@ struct HoldsDocumentHold: Codable, Hashable, Sendable, Identifiable {
     let shape: [DocumentPoint]?
     let control: [DocumentPoint]?
     let holes: [[DocumentPoint]]?
+    /// The direction a climber pulls on it: the arrow's tip as an offset from the centre (fractions of the photo's width
+    /// and height); only its direction means something. Nil when none is set or the instance is older.
+    var pull: DocumentPoint? = nil
+    /// The shared hold product it is (see the document's `products`), or nil.
+    var product: UUID? = nil
+    /// A pinch's squeeze axis, stored like `pull` but without a direction (`a` and `-a` are the same line), or nil.
+    var squeeze: DocumentPoint? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, panelId, generation, x, y, radius, color, category, handType, onKickboard
         case isVirtual = "virtual"
-        case kept, stackedOn, shape, control, holes
+        case kept, stackedOn, shape, control, holes, pull, product, squeeze
     }
 
     var isFoot: Bool {

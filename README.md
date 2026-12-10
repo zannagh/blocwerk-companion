@@ -129,6 +129,14 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   builds. The tests and the
   debug launch argument `-bwWallFixtures YES` use it.
 
+Hold information set on the web (server 1.2.0) is shown read-only. On a boulder's photo a hold's pull direction is a white
+arrow and a pinch's squeeze axis two amber arrows pointing in, as on the web (`HoldArrowGeometry`: photo fractions scaled
+by the photo's own size); VoiceOver reads them as the photo's value ("Start hold, pulled down"). The boulder page's
+*Holds* card lists the hold products of its holds (picture, manufacturer · name, count, a Buy link for http/https only);
+pictures come from `/api/hold-products/{id}/image` and are kept by product and `imageSha` like the photos. The hold
+editor carries the three fields but its batch never sends them, so the instance keeps them. An older instance without
+them shows nothing new.
+
 ## Panel photos
 
 A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which

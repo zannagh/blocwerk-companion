@@ -33,6 +33,9 @@ protocol WallDataSource: Sendable {
 
     /// A photo rendition (`/a/{sha}/{width}`), as stored bytes.
     func image(wallId: UUID, sha: String, width: Int) async throws -> Data
+
+    /// A hold product's picture (`/api/hold-products/{id}/image`); nil without one or where the source has none.
+    func holdProductImage(_ id: UUID) async throws -> Data?
 }
 
 extension WallDataSource {
@@ -55,6 +58,10 @@ extension WallDataSource {
     }
 
     func galleryPage(_ wallId: UUID, skip: Int, take: Int) async throws -> [GalleryDocumentImage]? {
+        nil
+    }
+
+    func holdProductImage(_ id: UUID) async throws -> Data? {
         nil
     }
 }
