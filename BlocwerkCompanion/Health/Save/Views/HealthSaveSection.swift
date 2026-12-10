@@ -77,6 +77,7 @@ struct HealthSaveSection: View {
             }
         }
         if on {
+            HealthKitWorkoutObserver.shared.startIfAllowed()
             NotificationCenter.default.post(name: .activityEdited, object: nil)
         }
     }

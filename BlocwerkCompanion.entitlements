@@ -6,6 +6,8 @@
   <key>com.apple.developer.kernel.increased-memory-limit</key><true/>
   <!-- Apple Health: climbing workouts are read and, if switched on, written. -->
   <key>com.apple.developer.healthkit</key><true/>
+  <!-- A workout arriving in Health (a Watch syncing later) wakes the app to remove a duplicate of its own. -->
+  <key>com.apple.developer.healthkit.background-delivery</key><true/>
   <!-- Sign in with Apple: the capability is in the App Store profile. -->
   <key>com.apple.developer.applesignin</key>
   <array>

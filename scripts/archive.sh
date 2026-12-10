@@ -36,4 +36,9 @@ if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.develop
   exit 1
 fi
 
+if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.developer.healthkit.background-delivery; then
+  echo "error: the HealthKit background delivery entitlement is missing from the archived app" >&2
+  exit 1
+fi
+
 echo "Archived to $archive"
