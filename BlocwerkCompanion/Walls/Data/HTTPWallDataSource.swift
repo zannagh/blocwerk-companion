@@ -43,6 +43,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         WallCaches.documents(for: client.baseURL).removeAll()
         WallCaches.images(partition: cacheIdentity).removeAll()
         WallImageCache.shared.removeAll()
+        HoldProductImages.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(cacheIdentity)")
     }
 

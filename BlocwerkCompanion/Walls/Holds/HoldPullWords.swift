@@ -40,10 +40,16 @@ enum HoldPullWords {
         return ([name] + marks).joined(separator: ", ")
     }
 
-    /// The labels of the holds that have a pull or squeeze, one sentence each; nil when none has.
-    static func summary(_ holds: [HoldsDocumentHold], roles: [UUID: HoldRole], aspect: Double) -> String? {
+    /// The labels of the holds that have a pull or squeeze, one sentence each, at most `limit` of them and then how many
+    /// more; nil when none has.
+    static func summary(_ holds: [HoldsDocumentHold], roles: [UUID: HoldRole], aspect: Double, limit: Int = 6) -> String? {
         let labels = holds.compactMap { label($0, role: roles[$0.id], aspect: aspect) }
-        return labels.isEmpty ? nil : labels.joined(separator: ". ")
+        guard !labels.isEmpty else {
+            return nil
+        }
+        let shown = labels.prefix(limit).joined(separator: ". ")
+        let more = labels.count - min(limit, labels.count)
+        return more > 0 ? "\(shown). And \(more) more" : shown
     }
 
     /// The eighth of the circle the vector points into on the photo (0 right, 2 down, 4 left, 6 up).

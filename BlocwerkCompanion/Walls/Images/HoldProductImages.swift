@@ -12,6 +12,19 @@ final class HoldProductImages: @unchecked Sendable {
         memory.countLimit = 200
     }
 
+    func removeAll() {
+        memory.removeAllObjects()
+    }
+
+    /// The picture's size fitted into `side` x `side` pixels, keeping its aspect (never larger than it is).
+    static func thumbnailSize(for size: CGSize, side: CGFloat = 144) -> CGSize {
+        guard size.width > 0, size.height > 0 else {
+            return CGSize(width: side, height: side)
+        }
+        let scale = min(side / size.width, side / size.height, 1)
+        return CGSize(width: max((size.width * scale).rounded(), 1), height: max((size.height * scale).rounded(), 1))
+    }
+
     static func key(_ product: HoldsDocumentProduct) -> String? {
         guard let sha = product.imageSha, !sha.isEmpty, sha.allSatisfy({ $0.isLetter || $0.isNumber }) else {
             return nil
@@ -39,7 +52,8 @@ final class HoldProductImages: @unchecked Sendable {
                 disk.save(bytes, for: key)
             }
         }
-        guard let bytes, let image = await UIImage(data: bytes)?.byPreparingThumbnail(ofSize: CGSize(width: 144, height: 144))
+        guard let bytes, let full = UIImage(data: bytes),
+              let image = await full.byPreparingThumbnail(ofSize: Self.thumbnailSize(for: full.size))
         else {
             return nil
         }

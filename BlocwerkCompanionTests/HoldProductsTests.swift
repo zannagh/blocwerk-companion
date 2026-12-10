@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import Blocwerk
@@ -99,5 +100,21 @@ struct HoldProductsTests {
         #expect(HoldPullWords.label(holds[3], role: nil, aspect: 1) == nil)
         #expect(HoldPullWords.summary(Array(holds.prefix(4)), roles: roles, aspect: 1)
             == "Start hold, pulled down. Hold, pinch, squeezed side to side")
+    }
+
+    @Test func aPictureKeepsItsAspectInTheThumbnail() {
+        #expect(HoldProductImages.thumbnailSize(for: CGSize(width: 800, height: 400)) == CGSize(width: 144, height: 72))
+        #expect(HoldProductImages.thumbnailSize(for: CGSize(width: 300, height: 900)) == CGSize(width: 48, height: 144))
+        #expect(HoldProductImages.thumbnailSize(for: CGSize(width: 100, height: 50)) == CGSize(width: 100, height: 50))
+        #expect(HoldProductImages.thumbnailSize(for: .zero) == CGSize(width: 144, height: 144))
+    }
+
+    @Test func aLongSummaryIsCutAfterSixHolds() throws {
+        let marked = try decoded().holds[0]
+        let holds = Array(repeating: marked, count: 9)
+        let summary = try #require(HoldPullWords.summary(holds, roles: [:], aspect: 1))
+        #expect(summary.components(separatedBy: "Hold, pulled down").count - 1 == 6)
+        #expect(summary.hasSuffix("Hold, pulled down. And 3 more"))
+        #expect(HoldPullWords.summary(Array(holds.prefix(6)), roles: [:], aspect: 1)?.contains("more") == false)
     }
 }
