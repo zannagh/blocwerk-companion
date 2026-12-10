@@ -19,6 +19,10 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     var needsReview = false
     /// The revision the hold was read at; nil for an added hold or an instance without revisions.
     var revision: Int?
+    /// Read-only here (set on the web): carried along and never sent, so a save keeps them.
+    private(set) var pull: DocumentPoint?
+    private(set) var productId: UUID?
+    private(set) var squeeze: DocumentPoint?
 
     init(_ hold: PanelHold) {
         id = hold.id
@@ -35,6 +39,9 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         isOnKickboard = hold.isOnKickboard
         needsReview = hold.needsReview
         revision = hold.revision
+        pull = hold.pull
+        productId = hold.productId
+        squeeze = hold.squeeze
     }
 
     /// A new circle at a spot of the photo.

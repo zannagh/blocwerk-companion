@@ -101,6 +101,12 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         return data
     }
 
+    /// A hold product's picture; nil on a 404 (none, or not approved yet). The caller keeps it by the product's
+    /// `imageSha`, so it is fetched once per picture.
+    func holdProductImage(_ id: UUID) async throws -> Data? {
+        try await send(WallPaths.holdProductImage(id))
+    }
+
     /// The body, or nil on a 404.
     private func send(_ path: String) async throws -> Data? {
         do {

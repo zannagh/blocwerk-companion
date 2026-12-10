@@ -27,6 +27,7 @@ struct PanelHoldSource: Sendable {
         PanelHold(
             id: hold.id, x: hold.x, y: hold.y, radius: hold.radius, shapePoints: hold.shape, color: hold.color,
             hasProposedColor: false, category: hold.category, material: nil, handType: hold.handType,
-            isOnKickboard: hold.onKickboard, needsReview: false, isVirtual: hold.isVirtual)
+            isOnKickboard: hold.onKickboard, needsReview: false, isVirtual: hold.isVirtual, pull: hold.pull,
+            productId: hold.product, squeeze: hold.squeeze)
     }
 }
