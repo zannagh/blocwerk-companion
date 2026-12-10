@@ -5,6 +5,7 @@ struct ActivityDetailContent: View {
     let model: ActivityDetailViewModel
     let save: (Int) async -> Void
     let saveEffort: (Int?) async -> Void
+    let saveRating: (Int?) async -> Void
     var reload: () async -> Void = {}
     /// The day the list showed; the title falls back to the start time's day.
     var day: CalendarDay?
@@ -26,6 +27,7 @@ struct ActivityDetailContent: View {
                 HealthActivityCard(detail: detail, reload: reload)
             }
             EffortSection(effort: detail.effort, model: model, save: saveEffort)
+            SessionRatingSection(rating: detail.sessionRating, model: model, save: saveRating)
             if detail.isEmpty {
                 Text("No items recorded for this activity.")
                     .bwFont(.small)

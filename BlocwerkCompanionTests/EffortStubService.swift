@@ -2,25 +2,37 @@ import Foundation
 import Synchronization
 @testable import Blocwerk
 
-/// The fixtures, with effort saves that can be made to fail and an activity that can be made to vanish.
+/// The fixtures, with effort and session-rating saves that can be made to fail and an activity that can be made to
+/// vanish. Every read carries `sessionRating`.
 final class EffortStubService: ActivityService {
     let base: FixtureActivityService
     let failure: APIError?
     let isGone: Bool
+    let sessionRating: SessionRating
     private let saves = Mutex<[Int?]>([])
+    private let ratingSaves = Mutex<[Int?]>([])
     private let reads = Mutex(0)
 
-    init(now: Date, failure: APIError? = nil, isGone: Bool = false) {
+    init(now: Date, failure: APIError? = nil, isGone: Bool = false, sessionRating: SessionRating = .unsupported) {
         base = FixtureActivityService(now: now)
         self.failure = failure
         self.isGone = isGone
+        self.sessionRating = sessionRating
     }
 
     var saved: [Int?] { saves.withLock { $0 } }
+    var savedRatings: [Int?] { ratingSaves.withLock { $0 } }
     var cacheIdentity: String { "effort-stub" }
 
     func setEffort(_ id: UUID, rating: Int?) async throws {
         saves.withLock { $0.append(rating) }
+        if let failure {
+            throw failure
+        }
+    }
+
+    func setSessionRating(_ activityId: UUID, rating: Int?) async throws {
+        ratingSaves.withLock { $0.append(rating) }
         if let failure {
             throw failure
         }
@@ -32,7 +44,11 @@ final class EffortStubService: ActivityService {
             value += 1
             return value
         }
-        return isGone && count > 1 ? nil : try await base.activity(id)
+        guard !(isGone && count > 1), var detail = try await base.activity(id) else {
+            return nil
+        }
+        detail.sessionRating = sessionRating
+        return detail
     }
 
     func progression() async throws -> Progression { try await base.progression() }
