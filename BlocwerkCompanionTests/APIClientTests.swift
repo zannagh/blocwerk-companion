@@ -49,6 +49,17 @@ struct APIClientTests {
         #expect(account.email == nil)
         #expect(account.avatarUrl == "/api/v1/me/avatar")
         #expect(account.keyName == "iPhone: Alex")
+        #expect(account.topLoggerImport == nil)
+        #expect(account.offersTopLoggerImport)
+    }
+
+    @Test func decodesTheTopLoggerImportFlag() async throws {
+        let json = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":null,"avatarUrl":null,"keyName":"k","topLoggerImport":false}"#
+        let (session, base) = StubURLProtocol.session { _ in (200, Data(json.utf8)) }
+        let account = try await APIClient(baseURL: base, session: session).account()
+
+        #expect(account.topLoggerImport == false)
+        #expect(!account.offersTopLoggerImport)
     }
 
     @Test func aQueryStaysAQuery() throws {

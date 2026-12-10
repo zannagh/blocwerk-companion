@@ -11,6 +11,8 @@ struct WallView: View {
     @State private var settings: WallSettings?
     @State private var model: WallViewModel
     @State private var page = DebugLaunch.wallPage ?? .overview
+    /// This page's hold on the swipe back's step (the boulder browser's levels).
+    @State private var backStepOwner = UUID()
 
     init(wallId: UUID, page: WallPage? = nil) {
         _model = State(initialValue: WallViewModel(wallId: wallId))
@@ -39,11 +41,22 @@ struct WallView: View {
         .background(.bwBg)
         // The wall's name once, in the top bar; back is the system's left-edge swipe.
         .bwTopBar(model.data?.wall.name)
+        .onAppear { registerBackStep() }
+        .onChange(of: page) { registerBackStep() }
+        .onDisappear { WallsBackStep.unregister(backStepOwner) }
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             await model.load(from: source)
             if model.data?.wall.underMaintenance == nil {
                 settings = try? await admin?.settings(model.wallId)
             }
+        }
+    }
+
+    /// The swipe back from the boulder list goes up one browser level before it leaves the wall.
+    private func registerBackStep() {
+        let onBoulders = page == .boulders
+        WallsBackStep.register(backStepOwner) { [model] in
+            withAnimation(.easeOut(duration: 0.15)) { model.stepUp(onBoulders: onBoulders) }
         }
     }
 

@@ -37,17 +37,34 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
             return false
         }
         // A page with unsaved changes asks instead of being swiped away (UIKit asks on the main thread).
+        // A page with a level of its own to go back to (the boulder browser) steps back instead.
         let asked = MainActor.assumeIsolated { () -> Bool in
             guard let back = WallsLeaveGuard.back else {
-                return false
+                return WallsBackStep.take()
             }
             back()
             return true
         }
         if asked {
+            // The drag was the swipe back: a paged view under it (the wall's pages) must not turn with it.
+            MainActor.assumeIsolated { Self.cancelPaging(under: gestureRecognizer, in: navigation.view) }
             return false
         }
         return SwipeBackRule.mayBegin(pages: navigation.viewControllers.count, isTransitioning: navigation.transitionCoordinator != nil)
+    }
+
+    /// Drops the current drag of every paging scroll view between the touch and the page: disabling a recognizer
+    /// cancels what it tracks, and it takes the next touch again.
+    @MainActor
+    static func cancelPaging(under recognizer: UIGestureRecognizer, in page: UIView) {
+        var view = page.hitTest(recognizer.location(in: page), with: nil)
+        while let current = view, current !== page {
+            if let scroll = current as? UIScrollView, scroll.isPagingEnabled {
+                scroll.panGestureRecognizer.isEnabled = false
+                scroll.panGestureRecognizer.isEnabled = true
+            }
+            view = current.superview
+        }
     }
 
     func gestureRecognizer(

@@ -10,7 +10,6 @@ struct ToolSection: Identifiable {
     /// The web's Tools page, then its Guides page.
     static let tools = [
         ToolSection(title: "Wall scan", tools: [.wallScan]),
-        ToolSection(title: "Image Stitcher", tools: [.imageStitcher]),
     ]
 
     static let guides = [

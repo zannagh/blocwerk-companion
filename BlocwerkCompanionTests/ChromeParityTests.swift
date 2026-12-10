@@ -80,4 +80,24 @@ struct ChromeParityTests {
         let soon = ToolSection.guides.filter { $0.tools.isEmpty }.map(\.title)
         #expect(soon == ["Training", "Shoes", "Equipment"])
     }
+
+    @Test func theToolsPageHasNoImageStitcher() {
+        #expect(ToolSection.tools.map(\.title) == ["Wall scan"])
+        #expect(AppTool(rawValue: "image-stitcher") == nil)
+    }
+
+    // MARK: Profile tabs
+
+    @Test func theTopLoggerTabShowsUnlessTheInstanceSaysTheImportIsOff() {
+        let off = account(topLoggerImport: false)
+        #expect(ProfileSection.available(for: account(topLoggerImport: true)) == [.app, .account, .topLogger])
+        #expect(ProfileSection.available(for: account(topLoggerImport: nil)) == [.app, .account, .topLogger])
+        #expect(ProfileSection.available(for: off) == [.app, .account])
+        #expect(ProfileSection.topLogger.shown(for: off) == .app)
+        #expect(ProfileSection.account.shown(for: off) == .account)
+    }
+
+    private func account(topLoggerImport: Bool?) -> Account {
+        Account(id: UUID(), displayName: "A", email: nil, avatarUrl: nil, keyName: "k", topLoggerImport: topLoggerImport)
+    }
 }

@@ -27,6 +27,11 @@ struct ProfileSignedIn: View {
         }
     }
 
+    /// The chosen tab, or App when this account does not get it.
+    private var shownSection: Binding<ProfileSection> {
+        Binding(get: { section.shown(for: account) }, set: { section = $0 })
+    }
+
     @ViewBuilder
     private func content(_ model: ProfileViewModel) -> some View {
         switch model.state {
@@ -39,8 +44,8 @@ struct ProfileSignedIn: View {
             }
         case .loaded(let profile):
             ProfileIdentityCard(profile: profile, model: model)
-            ProfileTabChips(selection: $section)
-            switch section {
+            ProfileTabChips(sections: ProfileSection.available(for: account), selection: shownSection)
+            switch shownSection.wrappedValue {
             case .app: ProfileAppSection(profile: profile, model: model)
             case .account: ProfileAccountSection(profile: profile, model: model)
             case .topLogger: ProfileTopLoggerSection()

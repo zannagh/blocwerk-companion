@@ -2,11 +2,12 @@ import SwiftUI
 
 /// The web's profile tabs: pills, the chosen one filled.
 struct ProfileTabChips: View {
+    let sections: [ProfileSection]
     @Binding var selection: ProfileSection
 
     var body: some View {
         HStack(spacing: BWSpace.m) {
-            ForEach(ProfileSection.allCases) { section in
+            ForEach(sections) { section in
                 let isSelected = section == selection
                 Button { selection = section } label: {
                     Text(section.title)
