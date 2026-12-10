@@ -10,6 +10,7 @@ actor StubWallAdminService: WallAdminService {
     private var removed: Set<UUID> = []
     private var scanLists: [UUID: WallScanSettings] = [:]
     private var invites: [UUID: Int] = [:]
+    private var winners: [UUID: LinkedHoldWinner.Cell] = [:]
     /// The runner card's sample, per wall; changes stay in memory.
     var runnerCards: [UUID: WallRunners] = [:]
 
@@ -112,5 +113,24 @@ actor StubWallAdminService: WallAdminService {
         if try await settings(wallId).ownerId == readerId {
             throw WallAdminError.refused("The owner cannot leave the wall. Delete it, or make someone else the owner first.")
         }
+    }
+
+    func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner {
+        let cells = try await source.wall(wallId).wall.panels
+            .map { LinkedHoldWinner.Cell(col: $0.col, row: $0.row) }
+            .sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+        let panels = cells.enumerated().map { LinkedHoldWinner.Panel(col: $1.col, row: $1.row, number: $0 + 1) }
+        let chosen = winners[wallId].flatMap { cells.contains($0) ? $0 : nil }
+        return LinkedHoldWinner(
+            panels: panels, chosen: chosen, defaultPanel: cells.isEmpty ? nil : cells[cells.count / 2],
+            isStored: winners[wallId] != nil)
+    }
+
+    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldWinner.Cell?) async throws -> LinkedHoldWinner {
+        if let panel, try await !linkedHoldWinner(wallId).panels.contains(where: { $0.cell == panel }) {
+            throw WallAdminError.refused("That panel is not part of this wall.")
+        }
+        winners[wallId] = panel
+        return try await linkedHoldWinner(wallId)
     }
 }

@@ -8,6 +8,7 @@ struct WallOverviewPage: View {
     let grid: WallPanelGrid
     let open: (WallPage) -> Void
 
+    @Environment(\.wallDataSource) private var dataSource
     @State private var showsKeptHolds = false
 
     var body: some View {
@@ -37,7 +38,10 @@ struct WallOverviewPage: View {
             }
             View3DLink(wallId: model.wallId)
             if let links = model.facts.links, links.showsHint {
-                PanelLinkCallout(wallId: model.wallId, status: links)
+                PanelLinkCallout(wallId: model.wallId, status: links) { notice in
+                    model.notice = notice
+                    await model.load(from: dataSource)
+                }
             }
         }
     }
