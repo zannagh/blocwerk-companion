@@ -9,4 +9,7 @@ struct HealthOwnWorkout: Hashable, Identifiable, Sendable {
     let end: Date
     /// The rating this app related to it.
     var effort: Int? = nil
+    /// Ratings of the same activity that belong to no version of it but this one's predecessors: HealthKit keeps a
+    /// rating when the workout it belongs to is deleted.
+    var hasStrayEfforts = false
 }

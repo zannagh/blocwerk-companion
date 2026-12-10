@@ -8,7 +8,9 @@ struct HealthSaveRun: Sendable {
     let from: Date
     let now: Date
     let openSessionStart: Date?
-    /// The listed activities this iPhone ended: the only ones it writes or keeps in step.
+    /// The listed activities this iPhone ended, and the listed ones this instance's own workouts in Health belong to:
+    /// the only ones it writes (only those ended here) or keeps in step. Listed means this account's: the mark carries
+    /// no account, so a workout of an activity the instance does not list is never taken for this account's.
     let activities: [HealthSyncActivity]
     /// Every activity the instance listed.
     let listed: Set<UUID>
@@ -21,15 +23,32 @@ struct HealthSaveRun: Sendable {
     static func load(
         _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date
     ) async throws -> HealthSaveRun {
-        let oldest = state.records.values.filter { $0.status == .saved }.map(\.start).min() ?? since
-        let from = max(min(since, oldest), now.addingTimeInterval(-HealthSaver.longest))
+        let from = try await start(service, store, since: since, state: state, now: now)
         let looked = DateInterval(start: from.addingTimeInterval(-2 * 86_400), end: now.addingTimeInterval(86_400))
         let activities = try await service.activities(since: from.addingTimeInterval(-86_400))
+        let own = try await store.ownWorkouts(in: looked)
+        let written = Set(own.filter { $0.sync.instance == service.instanceKey }.map(\.sync.activity))
         return HealthSaveRun(
             service: service, since: since, from: from, now: now,
-            openSessionStart: try await service.openSessionStart(), activities: activities.filter(state.endedHere),
+            openSessionStart: try await service.openSessionStart(),
+            activities: activities.filter { state.endedHere($0) || written.contains($0.id) },
             listed: Set(activities.map(\.id)),
-            others: duplicates(try await store.otherWorkouts(in: looked)), own: try await store.ownWorkouts(in: looked))
+            others: duplicates(try await store.otherWorkouts(in: looked)), own: own)
+    }
+
+    /// Where judging starts: the oldest workout noted as written, at most a year back. With none noted (the memory is
+    /// not in backups, so a reinstall or a restored phone starts without it), as far back as this instance's own
+    /// workouts in Health go, so that they are kept in step again.
+    private static func start(
+        _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date
+    ) async throws -> Date {
+        let year = now.addingTimeInterval(-HealthSaver.longest)
+        var oldest = state.records.values.filter { $0.status == .saved }.map(\.start).min()
+        if oldest == nil {
+            let all = try await store.ownWorkouts(in: DateInterval(start: year, end: now.addingTimeInterval(86_400)))
+            oldest = all.filter { $0.sync.instance == service.instanceKey }.map(\.start).min()
+        }
+        return max(min(since, oldest ?? since), year)
     }
 
     static func duplicates(_ others: [HealthOtherWorkout]) -> [DateInterval] {

@@ -34,6 +34,7 @@ final class SessionEndModel {
         ratingError = await run(service, "save the rating") { try await $0.setSessionRating(activityId, rating: value) }
         if ratingError == nil {
             rating = SessionRating(rating: value)
+            NotificationCenter.default.post(name: .activityEdited, object: nil)
         }
     }
 

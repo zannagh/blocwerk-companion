@@ -19,8 +19,11 @@ protocol HealthWorkoutStore: Sendable {
     func save(_ draft: HealthWorkoutDraft) async throws
     /// Sets, replaces or (nil) removes this app's rating of its own workout.
     func setEffort(_ effort: Int?, of workout: HealthOwnWorkout) async throws
-    /// Deletes one workout and leaves its rating to the version that replaced it.
+    /// Deletes one workout. Its rating stays behind until `deleteStrayEfforts` is called for the version that is kept.
     func delete(_ workout: HealthOwnWorkout) async throws
+    /// Deletes this app's ratings of `workout`'s activity that are not related to `workout` itself. Only allowed while
+    /// ratings may be written.
+    func deleteStrayEfforts(of workout: HealthOwnWorkout) async throws
     /// Deletes every version of a workout and its ratings.
     func deleteAll(_ sync: HealthSyncID) async throws
 }

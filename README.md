@@ -48,13 +48,18 @@ climber ended on this iPhone as an indoor climbing workout with its start, end, 
 else, when no climbing workout of another source (a Watch, another app) shares any time with it. Workouts of other
 kinds do not count:
 
-- Only the iPhone that ended a session writes it and keeps it in step; another iPhone or iPad on the account never does.
+- Only the iPhone that ended a session writes it. Any iPhone or iPad with the switch on keeps in step the Blocwerk
+  workouts it finds in Health (by their mark, this app's own only) for activities the instance lists for that account,
+  as the app's memory is not in backups: after a reinstall or a restored phone the workouts written before still follow
+  edits, overlaps and removals. A workout of an activity the instance no longer lists is then left alone, since the
+  mark does not say which account wrote it. After the instance's address changes, its workouts carry the old address's
+  hash and are no longer followed; *Remove Blocwerk workouts from Health* still deletes them.
 
 - Written from 15 minutes after the end, when the app is open; only sessions from the day of switching on. Not written:
   under 10 minutes, hangboard or pull-ups only, gym imports, sessions closed automatically.
 - A changed length or rating changes the workout for up to a year; a deleted activity, or a climbing workout of another
   source that appears later, removes it. That is looked at when the app opens or comes back to the front; Health's
-  background delivery would need another entitlement and is not used. One the climber deletes in Health is not written again, and a rating deleted there is
+  background delivery would need another entitlement and is not used. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
   written, unless the climber confirms that there are none.

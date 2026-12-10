@@ -8,10 +8,25 @@ extension HealthSaver {
         let mine = Set(run.activities.map { run.syncID($0.id) })
         let versions = Dictionary(grouping: run.own.filter { mine.contains($0.sync) }, by: \.sync)
         for (_, all) in versions where all.count > 1 {
-            let newest = all.max { $0.version < $1.version }
-            for old in all where old.id != newest?.id {
+            guard let newest = all.max(by: { $0.version < $1.version }) else {
+                continue
+            }
+            for old in all where old.id != newest.id {
                 try await store.delete(old)
                 run.own.removeAll { $0.id == old.id }
+            }
+            try await dropStrayEfforts(of: newest)
+        }
+    }
+
+    /// Ratings of an activity that belong to no workout but `kept`. HealthKit lets the app delete them only while it may
+    /// write ratings; until then they stay, and a later run finds them again.
+    func dropStrayEfforts(of kept: HealthOwnWorkout) async throws {
+        do {
+            try await store.deleteStrayEfforts(of: kept)
+        } catch {
+            if store.maySaveEffort {
+                throw error
             }
         }
     }
