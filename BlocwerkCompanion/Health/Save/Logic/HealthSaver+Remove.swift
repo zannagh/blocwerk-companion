@@ -36,7 +36,7 @@ extension HealthSaver {
     func forgetDeleted(_ run: inout HealthSaveRun) async throws {
         let current = run
         let missing = try memory.read(run.service.partition).records.filter { id, record in
-            record.status == .saved && record.start >= current.from && current.workout(id) == nil
+            record.status == .saved && record.start >= current.from && current.workout(id) == nil && current.owns(id)
         }.keys
         guard !missing.isEmpty else {
             return
@@ -50,10 +50,12 @@ extension HealthSaver {
         try await HealthSaveRun.each(Array(missing)) { try await store.deleteAll(current.syncID($0)) }
     }
 
-    /// Activities that are no longer on the instance. Only ones this account wrote, and only once the instance says so.
+    /// Activities that are no longer on the instance. Only ones this iPhone wrote for this account, and only once the
+    /// instance says so.
     func removeGone(_ run: inout HealthSaveRun) async throws {
         let records = try memory.read(run.service.partition).records
-        for (id, record) in records where record.start >= run.from && !run.listed.contains(id) && run.workout(id) != nil {
+        for (id, record) in records
+        where record.start >= run.from && !run.listed.contains(id) && run.workout(id) != nil && run.owns(id) {
             if try await !run.service.hasActivity(id) {
                 try await remove(id, &run)
             }

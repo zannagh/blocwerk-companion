@@ -17,6 +17,8 @@ struct HealthSaveRun: Sendable {
     let activities: [HealthSyncActivity]
     /// Every activity the instance listed.
     let listed: Set<UUID>
+    /// Activities whose ended session this iPhone noted by id, listed or not.
+    let endedHere: Set<UUID>
     /// Other sources' climbing workouts: any time they share with a session makes it a duplicate. Workouts of other
     /// kinds (a walk to the gym, a run before) never count.
     let others: [DateInterval]
@@ -36,7 +38,7 @@ struct HealthSaveRun: Sendable {
             service: service, since: since, from: from, now: now, device: device,
             openSessionStart: try await service.openSessionStart(),
             activities: activities.filter { state.endedHere($0) || written.contains($0.id) },
-            listed: Set(activities.map(\.id)),
+            listed: Set(activities.map(\.id)), endedHere: Set(state.ended.compactMap(\.activity)),
             others: duplicates(try await store.otherWorkouts(in: looked)), own: own)
     }
 
@@ -67,6 +69,16 @@ struct HealthSaveRun: Sendable {
 
     static func duplicates(_ others: [HealthOtherWorkout]) -> [DateInterval] {
         others.filter(\.isClimbing).map(\.interval)
+    }
+
+    /// Whether this iPhone may take a record's activity as its own: one it writes or keeps in step, or, when the
+    /// instance no longer lists it, one it ended or whose workout carries its mark. A record left by a build that kept
+    /// another device's workouts in step is never acted on.
+    func owns(_ activity: UUID) -> Bool {
+        if activities.contains(where: { $0.id == activity }) || endedHere.contains(activity) {
+            return true
+        }
+        return workout(activity).map { Self.isMine($0, service, device) } ?? false
     }
 
     func syncID(_ activity: UUID) -> HealthSyncID {

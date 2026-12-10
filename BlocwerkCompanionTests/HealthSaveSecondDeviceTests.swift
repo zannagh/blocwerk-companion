@@ -80,6 +80,41 @@ struct HealthSaveSecondDeviceTests {
         #expect(store.ratings == [unlinked] && store.efforts == [6])
     }
 
+    /// A build that kept other devices' workouts in step left the iPad a record of the phone's workout.
+    private func leftRecord(_ pad: HealthSaveWorld, _ climb: HealthSyncActivity) throws {
+        try pad.memory.update(pad.service.partition) {
+            $0.records[climb.id] = HealthSaveRecord(status: .saved, version: 1, start: climb.start, effort: 6)
+        }
+    }
+
+    @Test func aLeftRecord_andAGapBetweenTheVersions_deleteNothing() async throws {
+        let (pad, climb) = try await written(effort: 6)
+        try leftRecord(pad, climb)
+        phone.climb(HealthSaveWorld.session(climb.id, revision: 2, typed: 30, effort: 6))
+        try await phone.saver.run(phone.service)
+        let (current, ratings) = (store.own, store.ratings)
+
+        store.own = []
+        try await pad.saver.run(pad.service)
+        store.own = current
+        try await pad.saver.run(pad.service)
+
+        #expect(store.own == current && store.ratings == ratings && ratings.count == 1)
+        #expect(try pad.status(of: climb.id) == .saved)
+    }
+
+    @Test func aLeftRecord_ofAnActivityGoneFromTheInstance_isLeftToTheFirstDevice() async throws {
+        let (pad, climb) = try await written(effort: 6)
+        try leftRecord(pad, climb)
+        phone.service.list = []
+
+        try await pad.saver.run(pad.service)
+        #expect(store.own.count == 1 && store.ratings.count == 1)
+
+        try await phone.saver.run(phone.service)
+        #expect(store.own.isEmpty && store.ratings.isEmpty)
+    }
+
     @Test func theFirstDevice_afterAReinstall_takesItsWorkoutBack() async throws {
         let (pad, climb) = try await written()
         let again = HealthSaveWorld(besides: phone, reinstalled: true)
