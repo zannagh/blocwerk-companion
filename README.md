@@ -62,7 +62,9 @@ kinds do not count:
 - A changed length or rating changes the workout for up to a year; a deleted activity, or a climbing workout of another
   source that appears later, removes it. That is looked at when the app opens or comes back to the front, and,
   through Health's background delivery (immediate), whenever workouts change in Health, also while the app is closed.
-  A background check is skipped with the Face ID lock armed, whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
+  That background check only removes duplicates of the last two days and tells Health it is done within 20 seconds; it
+  reads the stored key without asking the instance anything or signing in, and is skipped with the Face ID lock armed,
+  whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
   written, unless the climber confirms that there are none.

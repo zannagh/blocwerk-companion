@@ -94,6 +94,18 @@ struct AppleSignInTests {
         #expect(apple.hashedNonces.count == 1)
     }
 
+    /// A check the system woke the app for has no window: it reads the key and nothing else.
+    @Test func loadingOnlyTheKey_neverSignsInWithApple() async throws {
+        let (auth, credentials, apple, base) = AppleSignInFixtures.makeStore(handler: AppleSignInFixtures.happy)
+        auth.automaticAppleSignIn = true
+        #expect(await auth.loadKey(instance: base))
+        #expect(auth.state == .signedOut && apple.hashedNonces.isEmpty)
+        #expect(try credentials.key(for: base) == nil)
+
+        await auth.load(instance: base)
+        #expect(apple.hashedNonces.count == 1)
+    }
+
     @Test func withoutFaceIDAMissingKeyStaysSignedOut() async {
         let (auth, _, apple, base) = AppleSignInFixtures.makeStore(handler: AppleSignInFixtures.happy)
         await auth.load(instance: base)

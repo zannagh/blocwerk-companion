@@ -4,7 +4,8 @@ import Foundation
 @MainActor
 enum HealthBackgroundService {
     /// The signed-in account's service. With the Face ID lock armed, only while the app is unlocked: that key is read
-    /// with the check that opens the app, never in the background.
+    /// with the check that opens the app, never in the background. Otherwise the stored key is read without asking
+    /// the instance anything and without Sign in with Apple, and the account is the one last seen on the instance.
     static func current(_ instances: InstanceStore, _ appLock: AppLock) async -> (any HealthService)? {
         guard DebugLaunch.authStub == nil else {
             return nil
@@ -13,11 +14,16 @@ enum HealthBackgroundService {
             return appLock.isLocked ? nil : APIHealthService.current(instances, instances.auth)
         }
         if !instances.auth.state.isSignedIn {
-            await instances.start()
+            await instances.auth.loadKey(instance: instances.active)
         }
-        if case .signedIn(nil) = instances.auth.state {
-            await instances.auth.refreshAccount()
+        if let known = APIHealthService.current(instances, instances.auth) {
+            return known
         }
-        return APIHealthService.current(instances, instances.auth)
+        guard instances.auth.state.isSignedIn, let client = instances.client,
+              let account = HealthBackgroundAccount.account(on: client.baseURL)
+        else {
+            return nil
+        }
+        return APIHealthService(client: client, accountId: account)
     }
 }

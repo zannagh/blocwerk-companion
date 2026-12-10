@@ -61,8 +61,19 @@ final class AuthStore {
 
     /// Picks up the key stored for `instance` (called on launch and when the address changes).
     func load(instance: URL?) async {
-        guard !isStub else {
+        guard await loadKey(instance: instance) else {
             return
+        }
+        await refreshAccount()
+        await signInWithAppleIfNeeded()
+    }
+
+    /// Only the stored key: no network and no Sign in with Apple, for work the system woke the app for without a
+    /// screen. false when another address became active meanwhile, or for a stub.
+    @discardableResult
+    func loadKey(instance: URL?) async -> Bool {
+        guard !isStub else {
+            return false
         }
         self.instance = instance
         notice = nil
@@ -70,12 +81,11 @@ final class AuthStore {
         let loaded = if let instance { await credentials.loadKey(for: instance) } else { String?.none }
         // Another address became active while the key was read: its load is the one that counts.
         guard self.instance == instance else {
-            return
+            return false
         }
         key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
-        await refreshAccount()
-        await signInWithAppleIfNeeded()
+        return true
     }
 
     /// The key stored for `instance`, read from the store at the time it is asked for (with its Face ID check where it
