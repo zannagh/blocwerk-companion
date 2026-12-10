@@ -8,10 +8,25 @@ extension HealthSaver {
         let mine = Set(run.activities.map { run.syncID($0.id) })
         let versions = Dictionary(grouping: run.own.filter { mine.contains($0.sync) }, by: \.sync)
         for (_, all) in versions where all.count > 1 {
-            let newest = all.max { $0.version < $1.version }
-            for old in all where old.id != newest?.id {
+            guard let newest = all.max(by: { $0.version < $1.version }) else {
+                continue
+            }
+            for old in all where old.id != newest.id {
                 try await store.delete(old)
                 run.own.removeAll { $0.id == old.id }
+            }
+            try await dropStrayEfforts(of: newest)
+        }
+    }
+
+    /// Ratings of an activity that belong to no workout but `kept`. HealthKit lets the app delete them only while it may
+    /// write ratings; until then they stay, and a later run finds them again.
+    func dropStrayEfforts(of kept: HealthOwnWorkout) async throws {
+        do {
+            try await store.deleteStrayEfforts(of: kept)
+        } catch {
+            if store.maySaveEffort {
+                throw error
             }
         }
     }
@@ -21,7 +36,7 @@ extension HealthSaver {
     func forgetDeleted(_ run: inout HealthSaveRun) async throws {
         let current = run
         let missing = try memory.read(run.service.partition).records.filter { id, record in
-            record.status == .saved && record.start >= current.from && current.workout(id) == nil
+            record.status == .saved && record.start >= current.from && current.workout(id) == nil && current.owns(id)
         }.keys
         guard !missing.isEmpty else {
             return
@@ -35,10 +50,12 @@ extension HealthSaver {
         try await HealthSaveRun.each(Array(missing)) { try await store.deleteAll(current.syncID($0)) }
     }
 
-    /// Activities that are no longer on the instance. Only ones this account wrote, and only once the instance says so.
+    /// Activities that are no longer on the instance. Only ones this iPhone wrote for this account, and only once the
+    /// instance says so.
     func removeGone(_ run: inout HealthSaveRun) async throws {
         let records = try memory.read(run.service.partition).records
-        for (id, record) in records where record.start >= run.from && !run.listed.contains(id) && run.workout(id) != nil {
+        for (id, record) in records
+        where record.start >= run.from && !run.listed.contains(id) && run.workout(id) != nil && run.owns(id) {
             if try await !run.service.hasActivity(id) {
                 try await remove(id, &run)
             }

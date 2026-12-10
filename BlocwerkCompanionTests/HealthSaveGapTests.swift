@@ -78,7 +78,7 @@ struct HealthSaveGapTests {
             HealthOwnWorkout(id: UUID(), sync: world.sync(theirs.id), version: $0, start: theirs.start, end: theirs.end)
         }
         try await world.saver.run(world.service)
-        #expect(store.own.count == 2)
+        #expect(store.own.count == 2 && store.saves.isEmpty)
     }
 
     @Test func theMemory_isKeptOutOfBackups() throws {

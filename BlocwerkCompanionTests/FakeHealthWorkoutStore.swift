@@ -17,8 +17,10 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     /// Only deleting this workout fails.
     var failsDeletingSync: HealthSyncID?
     var readingRefused = false
-    var others: [DateInterval] = []
+    var others: [HealthOtherWorkout] = []
     var own: [HealthOwnWorkout] = []
+    /// This app's ratings, each related to one workout version; deleting a workout leaves its rating here.
+    var ratings: [FakeHealthRating] = []
     /// Ratings whose workout the climber deleted in Health: they are left behind.
     var leftRatings: Set<HealthSyncID> = []
     private(set) var saves: [HealthWorkoutDraft] = []
@@ -34,7 +36,7 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
         return !readingRefused && !others.isEmpty
     }
 
-    func otherWorkouts(in interval: DateInterval) async throws -> [DateInterval] {
+    func otherWorkouts(in interval: DateInterval) async throws -> [HealthOtherWorkout] {
         try check(isLocked)
         return readingRefused ? [] : others.filter { $0.start < interval.end && $0.end > interval.start }
     }
@@ -42,6 +44,11 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     func ownWorkouts(in interval: DateInterval?) async throws -> [HealthOwnWorkout] {
         try check(isLocked)
         let found = own.filter { workout in interval.map { workout.start < $0.end && workout.end > $0.start } ?? true }
+            .map { workout in
+                var seen = workout
+                seen.hasStrayEfforts = ratings.contains { $0.sync == workout.sync && $0.workout != workout.id }
+                return seen
+            }
         // Lets a second run in, if runs were not kept apart.
         try await Task.sleep(for: .milliseconds(5))
         return found
@@ -53,7 +60,8 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
         if replacesOlder {
             own.removeAll { $0.sync == draft.sync && $0.version < draft.version }
         }
-        own.append(HealthOwnWorkout(id: UUID(), sync: draft.sync, version: draft.version, start: draft.start, end: draft.end))
+        own.append(HealthOwnWorkout(
+            id: UUID(), sync: draft.sync, version: draft.version, start: draft.start, end: draft.end, device: draft.device))
         isLocked = locksAfterSaving
     }
 
@@ -63,6 +71,10 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
         if let index = own.firstIndex(where: { $0.id == workout.id }) {
             own[index].effort = effort
         }
+        ratings.removeAll { $0.sync == workout.sync }
+        if let effort {
+            ratings.append(FakeHealthRating(sync: workout.sync, workout: workout.id, effort: effort))
+        }
     }
 
     func delete(_ workout: HealthOwnWorkout) async throws {
@@ -70,9 +82,15 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
         own.removeAll { $0.id == workout.id }
     }
 
+    func deleteStrayEfforts(of workout: HealthOwnWorkout) async throws {
+        try check(isLocked || failsDeleting || !maySaveEffort)
+        ratings.removeAll { $0.sync == workout.sync && $0.workout != workout.id }
+    }
+
     func deleteAll(_ sync: HealthSyncID) async throws {
         try check(isLocked || failsDeleting || failsDeletingSync == sync)
         own.removeAll { $0.sync == sync }
+        ratings.removeAll { $0.sync == sync }
         leftRatings.remove(sync)
     }
 

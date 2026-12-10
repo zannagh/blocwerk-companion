@@ -5,6 +5,8 @@ import HealthKit
 /// own objects only.
 struct HealthKitWorkoutStore: HealthWorkoutStore {
     private static let effortType = HKQuantityType(.workoutEffortScore)
+    /// The writing device's `HealthDeviceMark`.
+    private static let deviceKey = "BlocwerkDevice"
 
     private let store = HKHealthStore()
 
@@ -22,24 +24,23 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         try await !others(nil, limit: 50).isEmpty
     }
 
-    func otherWorkouts(in interval: DateInterval) async throws -> [DateInterval] {
+    func otherWorkouts(in interval: DateInterval) async throws -> [HealthOtherWorkout] {
         let during = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: [])
-        return try await others(during, limit: nil).map { DateInterval(start: $0.startDate, end: $0.endDate) }
+        return try await others(during, limit: nil).map { workout in
+            HealthOtherWorkout(
+                start: workout.startDate, end: workout.endDate, isClimbing: workout.workoutActivityType == .climbing)
+        }
     }
 
     func ownWorkouts(in interval: DateInterval?) async throws -> [HealthOwnWorkout] {
         let during = interval.map { HKQuery.predicateForSamples(withStart: $0.start, end: $0.end, options: []) }
+        // Every rating of the time, once: the ones no workout here is related to are left by an earlier version.
+        let ratings = try await ownEfforts(during)
         var found: [HealthOwnWorkout] = []
         for workout in try await ownWorkoutObjects(during) {
-            guard let sync = Self.syncText(workout).flatMap(HealthSyncID.init) else {
-                continue
+            if let sync = Self.syncText(workout).flatMap(HealthSyncID.init) {
+                found.append(try await ownWorkout(workout, sync, among: ratings))
             }
-            // Only a rating related to the workout counts: one the climber deleted, or never related, is none.
-            let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
-            let rating = try await ownEfforts(related).last
-            found.append(HealthOwnWorkout(
-                id: workout.uuid, sync: sync, version: Self.version(workout), start: workout.startDate, end: workout.endDate,
-                effort: rating.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) }))
         }
         return found
     }
@@ -50,10 +51,12 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: nil)
         do {
             try await builder.beginCollection(at: draft.start)
-            try await builder.addMetadata([
+            var metadata: [String: Any] = [
                 HKMetadataKeySyncIdentifier: draft.sync.text, HKMetadataKeySyncVersion: draft.version,
                 HKMetadataKeyIndoorWorkout: true, HKMetadataKeyTimeZone: draft.timeZone,
-            ])
+            ]
+            metadata[Self.deviceKey] = draft.device
+            try await builder.addMetadata(metadata)
             try await builder.endCollection(at: draft.end)
         } catch {
             builder.discardWorkout()
@@ -75,6 +78,16 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
 
     func delete(_ workout: HealthOwnWorkout) async throws {
         try await delete(try await ownWorkoutObjects(HKQuery.predicateForObject(with: workout.id)))
+    }
+
+    func deleteStrayEfforts(of workout: HealthOwnWorkout) async throws {
+        guard let object = try await ownWorkoutObjects(HKQuery.predicateForObject(with: workout.id)).first else {
+            return
+        }
+        let related = try await ownEfforts(HKQuery.predicateForWorkoutEffortSamplesRelated(workout: object, activity: nil))
+        let kept = Set(related.map(\.uuid))
+        let marked = try await ownEfforts(Self.marked(Self.effortText(workout.sync)))
+        try await delete(marked.filter { !kept.contains($0.uuid) })
     }
 
     func deleteAll(_ sync: HealthSyncID) async throws {
@@ -104,6 +117,21 @@ private extension HealthKitWorkoutStore {
     func own(_ predicate: NSPredicate?) -> NSPredicate {
         let mine = HKQuery.predicateForObjects(from: HKSource.default())
         return NSCompoundPredicate(andPredicateWithSubpredicates: [mine, predicate].compactMap(\.self))
+    }
+
+    /// Only a rating related to the workout counts: one the climber deleted, or never related, is none.
+    func ownWorkout(
+        _ workout: HKWorkout, _ sync: HealthSyncID, among ratings: [HKQuantitySample]
+    ) async throws -> HealthOwnWorkout {
+        let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
+        let mine = try await ownEfforts(related)
+        let kept = Set(mine.map(\.uuid))
+        let text = Self.effortText(sync)
+        return HealthOwnWorkout(
+            id: workout.uuid, sync: sync, version: Self.version(workout), start: workout.startDate, end: workout.endDate,
+            device: workout.metadata?[Self.deviceKey] as? String,
+            effort: mine.last.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) },
+            hasStrayEfforts: ratings.contains { Self.syncText($0) == text && !kept.contains($0.uuid) })
     }
 
     func ownWorkoutObjects(_ predicate: NSPredicate?) async throws -> [HKWorkout] {
