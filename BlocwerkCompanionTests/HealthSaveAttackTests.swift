@@ -75,6 +75,7 @@ struct HealthSaveAttackTests {
     @Test func ratingDeletedInHealth_notPutBack() async throws {
         let climb = try await written(effort: 6)
         store.own[0].effort = nil
+        store.ratings = []
 
         try await world.saver.run(world.service)
         #expect(store.efforts == [6] && store.own.first?.effort == nil)

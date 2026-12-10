@@ -48,7 +48,8 @@ extension HealthSaver {
             }
             return
         }
-        guard span.start >= run.since, span.start >= run.from, !deleted,
+        // A workout found in Health is kept in step, but only a session ended here is ever added.
+        guard state.endedHere(activity), span.start >= run.since, span.start >= run.from, !deleted,
               !HealthSavePlan.overlaps(span, run.others), !coveredByOwn(span, run)
         else {
             return
@@ -74,6 +75,9 @@ extension HealthSaver {
         // Also takes in a workout whose writing was cut off before it was noted.
         try remember(workout, in: run)
         try await rate(workout, activity, in: run)
+        if workout.hasStrayEfforts {
+            try await dropStrayEfforts(of: workout)
+        }
     }
 
     /// Another session written by this app, for another instance or account, at the same time.
@@ -83,7 +87,7 @@ extension HealthSaver {
 
     private func save(_ activity: HealthSyncActivity, _ span: DateInterval, version: Int, _ run: inout HealthSaveRun) async throws {
         let sync = run.syncID(activity.id)
-        try await store.save(HealthWorkoutDraft(sync: sync, version: version, start: span.start, end: span.end))
+        try await store.save(HealthWorkoutDraft(sync: sync, version: version, start: span.start, end: span.end, device: run.device))
         let stored = try await store.ownWorkouts(in: span).filter { $0.sync == sync }
         // Not readable while the phone is locked: the next run finds it by its mark.
         guard let newest = stored.max(by: { $0.version < $1.version }), newest.version >= version else {
@@ -97,6 +101,8 @@ extension HealthSaver {
             try await store.delete(workout)
         }
         try await rate(newest, activity, in: run)
+        // The earlier version's rating outlives it, also when the rating did not change or may not be written.
+        try await dropStrayEfforts(of: newest)
     }
 
     /// Notes a workout as saved, unless the climber deleted it. The rating noted stays only with its own version.

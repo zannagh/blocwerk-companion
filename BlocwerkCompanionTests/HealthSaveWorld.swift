@@ -7,16 +7,21 @@ final class HealthSaveWorld: Sendable {
     let service: FakeHealthService
     let memory: HealthSaveMemory
     let saver: HealthSaver
+    /// This device's mark on what it writes.
+    let device: String
 
-    /// `phone` shares its Health and instance: a second iPhone or iPad on the same account.
-    init(besides phone: HealthSaveWorld? = nil) {
+    /// `phone` shares its Health and instance: a second iPhone or iPad on the same account, or, with `reinstalled`, the
+    /// same iPhone after the app was deleted and installed again (its memory gone, its device mark kept).
+    init(besides phone: HealthSaveWorld? = nil, reinstalled: Bool = false) {
         let directory = FileManager.default.temporaryDirectory.appending(path: "save-\(UUID().uuidString)", directoryHint: .isDirectory)
         store = phone?.store ?? FakeHealthWorkoutStore()
         service = phone?.service ?? FakeHealthService()
         memory = HealthSaveMemory(directory: directory)
-        saver = HealthSaver(store: store, memory: memory, now: { HealthTestData.now })
+        let device = reinstalled ? (phone?.device ?? UUID().uuidString) : UUID().uuidString
+        self.device = device
+        saver = HealthSaver(store: store, memory: memory, now: { HealthTestData.now }, device: { device })
         if phone == nil {
-            store.others = [DateInterval(start: HealthTestData.ago(50_000), end: HealthTestData.ago(49_900))]
+            store.others = [HealthOtherWorkout(start: HealthTestData.ago(50_000), end: HealthTestData.ago(49_900), isClimbing: true)]
         }
     }
 
@@ -51,8 +56,9 @@ final class HealthSaveWorld: Sendable {
         HealthSyncID(instance: service.instanceKey, activity: activity)
     }
 
-    func watch(from: Double, to: Double) {
-        store.others.append(DateInterval(start: HealthTestData.ago(from), end: HealthTestData.ago(to)))
+    /// Another source's workout, minutes ago: a climbing one unless `climbing` says otherwise.
+    func watch(from: Double, to: Double, climbing: Bool = true) {
+        store.others.append(HealthOtherWorkout(start: HealthTestData.ago(from), end: HealthTestData.ago(to), isClimbing: climbing))
     }
 
     func status(of id: UUID) throws -> HealthSaveRecordStatus? {

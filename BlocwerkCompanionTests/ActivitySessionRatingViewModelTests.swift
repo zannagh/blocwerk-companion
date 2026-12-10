@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Blocwerk
 
@@ -39,6 +40,18 @@ struct ActivitySessionRatingViewModelTests {
         #expect(service.saved.isEmpty)
         #expect(model.ratingError == nil)
         #expect(!model.isSavingRating)
+    }
+
+    @Test func aSavedRating_tellsTheOtherViews() async throws {
+        let service = EffortStubService(now: now, sessionRating: .rated(4))
+        let (model, id) = try await loaded(service)
+        let heard = OSAllocatedUnfairLock(initialState: 0)
+        let observer = NotificationCenter.default.addObserver(forName: .activityEdited, object: nil, queue: nil) { _ in
+            heard.withLock { $0 += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        await model.saveRating(id, rating: 2, to: service)
+        #expect(heard.withLock { $0 } > 0)
     }
 
     @Test func ratesAnUnratedSession_andKeepsTheEffort() async throws {

@@ -14,6 +14,7 @@ extension ActivityDetailViewModel {
         do {
             try await service.setSessionRating(id, rating: rating)
             show(rating: SessionRating(rating: rating), of: id)
+            NotificationCenter.default.post(name: .activityEdited, object: nil)
         } catch is CancellationError {
             return
         } catch APIError.status(404) {

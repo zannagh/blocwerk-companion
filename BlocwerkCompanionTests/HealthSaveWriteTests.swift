@@ -21,7 +21,8 @@ struct HealthSaveWriteTests {
         try await world.saver.run(world.service)
 
         #expect(store.saves == [HealthWorkoutDraft(
-            sync: HealthSyncID(instance: "here", activity: climb.id), version: 1, start: climb.start, end: climb.end)])
+            sync: HealthSyncID(instance: "here", activity: climb.id), version: 1, start: climb.start, end: climb.end,
+            device: world.device)])
         #expect(store.own.map(\.effort) == [7])
         #expect(try world.status(of: climb.id) == .saved)
     }
