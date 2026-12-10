@@ -20,7 +20,7 @@ enum HealthBackgroundService {
             return known
         }
         guard instances.auth.state.isSignedIn, let client = instances.client,
-              let account = HealthBackgroundAccount.account(on: client.baseURL)
+              let account = HealthBackgroundAccount.account(on: client.baseURL, defaults: instances.auth.backgroundAccounts)
         else {
             return nil
         }

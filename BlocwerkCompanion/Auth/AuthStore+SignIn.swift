@@ -44,6 +44,7 @@ extension AuthStore {
                 return
             }
             try credentials.save(issued.token, for: instance)
+            forgetBackgroundAccount(on: instance)
             key = issued.token
             state = .signedIn(nil)
             offersAppleLink = true
@@ -70,6 +71,7 @@ extension AuthStore {
         }
         if let instance {
             try? credentials.delete(for: instance)
+            forgetBackgroundAccount(on: instance)
             WallCaches.clear(for: instance, discardingQueue: true)
             healthMemory.forget(instance: instance)
         }
@@ -106,6 +108,7 @@ extension AuthStore {
         let client = APIClient(baseURL: other, authorizer: BearerAuthorizer(key: storedKey), session: session)
         await revoke(client, of: other)
         try? credentials.delete(for: other)
+        forgetBackgroundAccount(on: other)
         WallCaches.clear(for: other, discardingQueue: true)
         healthMemory.forget(instance: other)
     }

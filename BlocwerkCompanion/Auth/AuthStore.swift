@@ -26,6 +26,8 @@ final class AuthStore {
     /// Forgotten whenever a key is, so the next person to sign in starts with Apple Health off.
     @ObservationIgnored var healthMemory = HealthMemory()
     @ObservationIgnored var healthSync = HealthSync.shared
+    /// Where `HealthBackgroundAccount` keeps the account a background Health check uses.
+    @ObservationIgnored var backgroundAccounts = UserDefaults.standard
     /// Instances that did not take a Health switch-off just now.
     @ObservationIgnored var healthSendFailed: Set<URL> = []
     @ObservationIgnored var key: String?
@@ -104,6 +106,9 @@ final class AuthStore {
         guard let account = try? await client.account(), instance == askedInstance, key == asked else {
             return
         }
+        if let known = HealthBackgroundAccount.account(on: askedInstance, defaults: backgroundAccounts), known != account.id {
+            forgetBackgroundAccount(on: askedInstance)
+        }
         state = .signedIn(account)
     }
 
@@ -114,6 +119,7 @@ final class AuthStore {
             return
         }
         try? credentials.delete(for: instance)
+        forgetBackgroundAccount(on: instance)
         WallCaches.clear(for: instance, discardingQueue: false)
         healthMemory.forget(instance: instance, keepsSaving: true)
         key = nil

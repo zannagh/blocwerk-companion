@@ -63,8 +63,9 @@ kinds do not count:
   source that appears later, removes it. That is looked at when the app opens or comes back to the front, and,
   through Health's background delivery (immediate), whenever workouts change in Health, also while the app is closed.
   That background check only removes duplicates of the last two days and tells Health it is done within 20 seconds; it
-  reads the stored key without asking the instance anything or signing in, and is skipped with the Face ID lock armed,
-  whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
+  reads the stored key without asking the instance anything or signing in, and uses the account last seen there. After
+  a sign-out, a new key or another account it is skipped until the app has opened with that account, and it is
+  skipped with the Face ID lock armed, whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
   written, unless the climber confirms that there are none.

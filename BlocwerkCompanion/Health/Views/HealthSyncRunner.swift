@@ -34,7 +34,7 @@ struct HealthSyncRunner: ViewModifier {
         guard key.ready, let service = APIHealthService.current(instances, auth) else {
             return
         }
-        HealthBackgroundAccount.remember(service.accountId, on: service.client.baseURL)
+        HealthBackgroundAccount.remember(service.accountId, on: service.client.baseURL, defaults: auth.backgroundAccounts)
         if let changed = try? await sync.run(service), changed > 0 {
             NotificationCenter.default.post(name: .healthTimesChanged, object: nil)
         }

@@ -19,6 +19,7 @@ extension AuthStore {
         }
         do {
             try credentials.save(issued.token, for: instance)
+            forgetBackgroundAccount(on: instance)
         } catch {
             throw .keyNotStored
         }
