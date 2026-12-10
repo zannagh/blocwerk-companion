@@ -8,4 +8,11 @@ struct Account: Decodable, Equatable, Sendable {
     /// Relative, for example `/api/v1/me/avatar`; nil when the account has no picture.
     let avatarUrl: String?
     let keyName: String
+    /// Whether the instance offers this account the TopLogger import; nil from an instance that does not say.
+    var topLoggerImport: Bool? = nil
+
+    /// The TopLogger tab shows unless the instance says the import is off for this account.
+    var offersTopLoggerImport: Bool {
+        topLoggerImport ?? true
+    }
 }

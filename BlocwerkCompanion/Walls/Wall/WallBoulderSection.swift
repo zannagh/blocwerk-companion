@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The wall page's boulder list, as the web's: the heading with its count, then the browser's cards (All, By Hold
 /// Type, By Style, own lists), and once a card is chosen its bar, the filter card, the rows and the archive. A level
-/// below the cards goes back up by its bar (or VoiceOver's escape), as the browser's back does on the web.
+/// below the cards goes back up by its bar's back link, the left-edge swipe (`WallsBackStep`) or VoiceOver's escape,
+/// as the browser's back does on the web.
 struct WallBoulderSection: View {
     @Bindable var model: WallViewModel
     @Environment(MarkQueue.self) private var queue
@@ -48,13 +49,13 @@ struct WallBoulderSection: View {
                 rows(data)
             } else if case .list = model.browse {
                 level {
-                    BoulderBrowseBar(browse: model.browse)
+                    BoulderBrowseBar(browse: model.browse, goUp: goUp)
                     BoulderFilterCard(filter: $model.filter, showsMine: data.hasMarks, showsMeta: model.meta != nil)
                     rows(data)
                 }
             } else if model.browse.up != nil {
                 level {
-                    BoulderBrowseBar(browse: model.browse)
+                    BoulderBrowseBar(browse: model.browse, goUp: goUp)
                     browser(data)
                 }
             } else {

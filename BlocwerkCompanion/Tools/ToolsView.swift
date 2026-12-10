@@ -32,7 +32,6 @@ struct ToolsView: View {
         case .wallScan: WallScanView()
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
-        case .imageStitcher: EmptyView()
         }
     }
 }

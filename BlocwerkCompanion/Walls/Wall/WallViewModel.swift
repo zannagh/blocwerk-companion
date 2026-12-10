@@ -49,6 +49,16 @@ final class WallViewModel {
         }
     }
 
+    /// The swipe back on the boulder list: up one browser level, as the web's back does. False on the landing or with
+    /// another page of the wall showing, where the swipe leaves the wall.
+    func stepUp(onBoulders: Bool) -> Bool {
+        guard onBoulders, let up = browse.up else {
+            return false
+        }
+        browse = up
+        return true
+    }
+
     init(wallId: UUID) {
         self.wallId = wallId
         if let browse = DebugLaunch.browse {

@@ -4,7 +4,6 @@ import Foundation
 /// of the instance. Making a web tool native means changing its case in `destination`.
 enum AppTool: String, CaseIterable, Hashable {
     case wallScan = "wall-scan"
-    case imageStitcher = "image-stitcher"
     case volumeCalculator = "volume-calculator"
     case angleWedge = "angle-wedge"
 
@@ -16,7 +15,6 @@ enum AppTool: String, CaseIterable, Hashable {
     var title: String {
         switch self {
         case .wallScan: "Wall scan"
-        case .imageStitcher: "Stitch photos for a wall update"
         case .volumeCalculator: "Volume Calculator"
         case .angleWedge: "Angle Change Wedge"
         }
@@ -25,7 +23,6 @@ enum AppTool: String, CaseIterable, Hashable {
     var symbol: String {
         switch self {
         case .wallScan: "camera.viewfinder"
-        case .imageStitcher: "rectangle.3.group"
         case .volumeCalculator: "triangle"
         case .angleWedge: "righttriangle"
         }
@@ -33,9 +30,7 @@ enum AppTool: String, CaseIterable, Hashable {
 
     var destination: Destination {
         switch self {
-        case .wallScan: .native
-        case .imageStitcher: .web(path: "/tools/image-stitcher")
-        case .volumeCalculator, .angleWedge: .native
+        case .wallScan, .volumeCalculator, .angleWedge: .native
         }
     }
 }

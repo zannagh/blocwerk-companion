@@ -18,6 +18,15 @@ enum BoulderBrowse: Hashable, Sendable {
         }
     }
 
+    /// The name of the level one step up, for the bar's back link (the web's `UpLabel`).
+    var upLabel: String {
+        switch up {
+        case .styles: "Styles"
+        case .holdTypes: "Hold types"
+        default: "Boulders"
+        }
+    }
+
     var title: String {
         switch self {
         case .landing: "Boulders"
