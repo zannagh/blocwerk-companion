@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// One activity's page: loads it and saves its length and effort rating.
+/// One activity's page: loads it and saves its length, effort rating and session rating.
 @MainActor
 @Observable
 final class ActivityDetailViewModel {
@@ -11,6 +11,8 @@ final class ActivityDetailViewModel {
     private(set) var saveError: String?
     var isSavingEffort = false
     var effortError: String?
+    var isSavingRating = false
+    var ratingError: String?
     /// Why the last delete of a training row failed.
     var trainingError: String?
 
@@ -20,6 +22,7 @@ final class ActivityDetailViewModel {
             return
         }
         effortError = nil
+        ratingError = nil
         do {
             state = .loaded(try await service.activity(id))
         } catch is CancellationError {
