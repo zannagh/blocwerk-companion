@@ -12,6 +12,8 @@ struct HealthSaveRun: Sendable {
     let activities: [HealthSyncActivity]
     /// Every activity the instance listed.
     let listed: Set<UUID>
+    /// Other sources' climbing workouts: any time they share with a session makes it a duplicate. Workouts of other
+    /// kinds (a walk to the gym, a run before) never count.
     let others: [DateInterval]
     /// Everything this app wrote in the time looked at, for any account and instance.
     var own: [HealthOwnWorkout]
@@ -27,7 +29,11 @@ struct HealthSaveRun: Sendable {
             service: service, since: since, from: from, now: now,
             openSessionStart: try await service.openSessionStart(), activities: activities.filter(state.endedHere),
             listed: Set(activities.map(\.id)),
-            others: try await store.otherWorkouts(in: looked), own: try await store.ownWorkouts(in: looked))
+            others: duplicates(try await store.otherWorkouts(in: looked)), own: try await store.ownWorkouts(in: looked))
+    }
+
+    static func duplicates(_ others: [HealthOtherWorkout]) -> [DateInterval] {
+        others.filter(\.isClimbing).map(\.interval)
     }
 
     func syncID(_ activity: UUID) -> HealthSyncID {

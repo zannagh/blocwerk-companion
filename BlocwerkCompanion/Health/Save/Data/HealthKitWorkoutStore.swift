@@ -22,9 +22,12 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         try await !others(nil, limit: 50).isEmpty
     }
 
-    func otherWorkouts(in interval: DateInterval) async throws -> [DateInterval] {
+    func otherWorkouts(in interval: DateInterval) async throws -> [HealthOtherWorkout] {
         let during = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: [])
-        return try await others(during, limit: nil).map { DateInterval(start: $0.startDate, end: $0.endDate) }
+        return try await others(during, limit: nil).map { workout in
+            HealthOtherWorkout(
+                start: workout.startDate, end: workout.endDate, isClimbing: workout.workoutActivityType == .climbing)
+        }
     }
 
     func ownWorkouts(in interval: DateInterval?) async throws -> [HealthOwnWorkout] {

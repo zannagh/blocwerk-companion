@@ -17,7 +17,7 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     /// Only deleting this workout fails.
     var failsDeletingSync: HealthSyncID?
     var readingRefused = false
-    var others: [DateInterval] = []
+    var others: [HealthOtherWorkout] = []
     var own: [HealthOwnWorkout] = []
     /// Ratings whose workout the climber deleted in Health: they are left behind.
     var leftRatings: Set<HealthSyncID> = []
@@ -34,7 +34,7 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
         return !readingRefused && !others.isEmpty
     }
 
-    func otherWorkouts(in interval: DateInterval) async throws -> [DateInterval] {
+    func otherWorkouts(in interval: DateInterval) async throws -> [HealthOtherWorkout] {
         try check(isLocked)
         return readingRefused ? [] : others.filter { $0.start < interval.end && $0.end > interval.start }
     }

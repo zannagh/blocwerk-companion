@@ -16,7 +16,7 @@ final class HealthSaveWorld: Sendable {
         memory = HealthSaveMemory(directory: directory)
         saver = HealthSaver(store: store, memory: memory, now: { HealthTestData.now })
         if phone == nil {
-            store.others = [DateInterval(start: HealthTestData.ago(50_000), end: HealthTestData.ago(49_900))]
+            store.others = [HealthOtherWorkout(start: HealthTestData.ago(50_000), end: HealthTestData.ago(49_900), isClimbing: true)]
         }
     }
 
@@ -51,8 +51,9 @@ final class HealthSaveWorld: Sendable {
         HealthSyncID(instance: service.instanceKey, activity: activity)
     }
 
-    func watch(from: Double, to: Double) {
-        store.others.append(DateInterval(start: HealthTestData.ago(from), end: HealthTestData.ago(to)))
+    /// Another source's workout, minutes ago: a climbing one unless `climbing` says otherwise.
+    func watch(from: Double, to: Double, climbing: Bool = true) {
+        store.others.append(HealthOtherWorkout(start: HealthTestData.ago(from), end: HealthTestData.ago(to), isClimbing: climbing))
     }
 
     func status(of id: UUID) throws -> HealthSaveRecordStatus? {

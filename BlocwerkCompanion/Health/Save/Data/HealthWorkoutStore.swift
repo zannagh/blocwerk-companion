@@ -11,8 +11,8 @@ protocol HealthWorkoutStore: Sendable {
     func requestSaveAccess() async throws
     /// Whether Health shows any workout of another source, however old: the only proof that reading is allowed.
     func showsOtherWorkouts() async throws -> Bool
-    /// Other sources' workouts of every kind touching `interval`.
-    func otherWorkouts(in interval: DateInterval) async throws -> [DateInterval]
+    /// Other sources' workouts of every kind touching `interval`, each saying whether it is a climbing workout.
+    func otherWorkouts(in interval: DateInterval) async throws -> [HealthOtherWorkout]
     /// This app's workouts touching `interval`; nil is all of them.
     func ownWorkouts(in interval: DateInterval?) async throws -> [HealthOwnWorkout]
     /// Adds a workout. Whether it replaces an earlier version is not relied on.

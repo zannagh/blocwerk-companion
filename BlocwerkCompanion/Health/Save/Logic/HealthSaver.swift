@@ -1,6 +1,6 @@
 import Foundation
 
-/// Writes ended climbing sessions that no other workout covers to Apple Health, and keeps what it wrote in step with
+/// Writes ended climbing sessions that no other source's climbing workout covers to Apple Health, and keeps what it wrote in step with
 /// the instance. It runs on the same occasions as `HealthSync`; whatever fails is tried again on the next one, because
 /// each run starts from what is really in Health.
 actor HealthSaver {

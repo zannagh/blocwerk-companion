@@ -45,14 +45,16 @@ switching on, at most 14 days back. A workout changed or deleted in Health does 
 
 *Save to Health* is a second switch, also off by default and per account of an instance. It writes a climbing session the
 climber ended on this iPhone as an indoor climbing workout with its start, end, time zone and effort rating, and nothing
-else, when no workout of another source (of any kind) overlaps it:
+else, when no climbing workout of another source (a Watch, another app) shares any time with it. Workouts of other
+kinds do not count:
 
 - Only the iPhone that ended a session writes it and keeps it in step; another iPhone or iPad on the account never does.
 
 - Written from 15 minutes after the end, when the app is open; only sessions from the day of switching on. Not written:
   under 10 minutes, hangboard or pull-ups only, gym imports, sessions closed automatically.
-- A changed length or rating changes the workout for up to a year; a deleted activity, or a workout of another source
-  that appears later, removes it. One the climber deletes in Health is not written again, and a rating deleted there is
+- A changed length or rating changes the workout for up to a year; a deleted activity, or a climbing workout of another
+  source that appears later, removes it. That is looked at when the app opens or comes back to the front; Health's
+  background delivery would need another entitlement and is not used. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
   written, unless the climber confirms that there are none.
