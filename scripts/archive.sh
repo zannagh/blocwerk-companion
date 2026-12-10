@@ -23,9 +23,12 @@ xcodebuild archive -quiet \
   "${settings[@]}"
 
 # An unsigned archive carries no entitlements, and the export only keeps what the app already
-# has. An ad-hoc signature (no certificate, no Keychain) records them.
+# has. An ad-hoc signature (no certificate, no Keychain) records them. codesign does not expand build
+# settings, so the push environment is filled in first (production, as the App Store profile has it).
 app="$archive/Products/Applications/Blocwerk.app"
-codesign --force --sign - --entitlements BlocwerkCompanion.entitlements --generate-entitlement-der "$app"
+entitlements=build/Archive.entitlements
+sed 's/$(APS_ENVIRONMENT)/production/' BlocwerkCompanion.entitlements > "$entitlements"
+codesign --force --sign - --entitlements "$entitlements" --generate-entitlement-der "$app"
 if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q increased-memory-limit; then
   echo "error: the entitlements are missing from the archived app" >&2
   exit 1
@@ -38,6 +41,11 @@ fi
 
 if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.developer.healthkit.background-delivery; then
   echo "error: the HealthKit background delivery entitlement is missing from the archived app" >&2
+  exit 1
+fi
+
+if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -A1 aps-environment | grep -q production; then
+  echo "error: the push entitlement (aps-environment production) is missing from the archived app" >&2
   exit 1
 fi
 

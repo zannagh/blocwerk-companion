@@ -67,6 +67,7 @@ extension AuthStore {
     /// Revokes the key on the instance when it can be reached, and always forgets it here.
     func signOut() async {
         if let instance, let client, key != nil {
+            await beforeSignOut(client, instance)
             await revoke(client, of: instance)
         }
         if let instance {
@@ -106,6 +107,7 @@ extension AuthStore {
             return
         }
         let client = APIClient(baseURL: other, authorizer: BearerAuthorizer(key: storedKey), session: session)
+        await beforeSignOut(client, other)
         await revoke(client, of: other)
         try? credentials.delete(for: other)
         forgetBackgroundAccount(on: other)

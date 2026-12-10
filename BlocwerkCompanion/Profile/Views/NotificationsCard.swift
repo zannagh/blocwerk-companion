@@ -10,10 +10,12 @@ struct NotificationsCard: View {
     var body: some View {
         DisclosureGroup("Notifications", isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: BWSpace.m) {
-                Text("These apply once notifications are enabled on this device. Turn a type off to stop being notified about it.")
+                PushDeviceRow()
+                Text("These apply to this iPhone and to the web's notifications. Turn a type off to stop being notified about it.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
-                ForEach(NotificationOption.allCases) { option in
+                // Only the types this instance knows: an older one refuses a type it has never heard of.
+                ForEach(NotificationOption.allCases.filter { profile.notifications[$0.rawValue] != nil }) { option in
                     Toggle(option.title, isOn: Binding(
                         get: { profile.receives(option) },
                         set: { enabled in Task { await model.setNotification(option, enabled: enabled) } }))

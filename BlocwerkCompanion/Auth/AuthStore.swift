@@ -31,6 +31,8 @@ final class AuthStore {
     /// Instances that did not take a Health switch-off just now.
     @ObservationIgnored var healthSendFailed: Set<URL> = []
     @ObservationIgnored var key: String?
+    /// Called with the instance's client before its key is revoked on sign-out: the app removes its push token there.
+    @ObservationIgnored var beforeSignOut: @MainActor (APIClient, URL) async -> Void = { _, _ in }
     /// Debug screenshots: a fixed state, no Keychain, no network.
     @ObservationIgnored private var isStub = false
 

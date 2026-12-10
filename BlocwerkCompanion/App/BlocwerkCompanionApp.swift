@@ -14,6 +14,9 @@ struct BlocwerkCompanionApp: App {
 
     init() {
         let instances = InstanceStore()
+        instances.auth.beforeSignOut = { client, instance in
+            await PushCenter.shared.unregister(client: client, instance: instance)
+        }
         let appLock = DebugLaunch.makeAppLock()
         _instances = State(initialValue: instances)
         _appLock = State(initialValue: appLock)

@@ -8,6 +8,9 @@
   <key>com.apple.developer.healthkit</key><true/>
   <!-- A workout arriving in Health (a Watch syncing later) wakes the app to remove a duplicate of its own. -->
   <key>com.apple.developer.healthkit.background-delivery</key><true/>
+  <!-- Push notifications: development when run from Xcode, production for TestFlight and the App Store (APS_ENVIRONMENT
+       in Signing.xcconfig). The App Store profile has the capability. -->
+  <key>aps-environment</key><string>$(APS_ENVIRONMENT)</string>
   <!-- Sign in with Apple: the capability is in the App Store profile. -->
   <key>com.apple.developer.applesignin</key>
   <array>

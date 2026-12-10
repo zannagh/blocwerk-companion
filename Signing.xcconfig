@@ -4,6 +4,9 @@ PRODUCT_BUNDLE_IDENTIFIER = me.zannagh.blocwerk.ios
 // Automatic is for running on a device from Xcode. scripts/archive.sh archives unsigned and
 // scripts/upload-testflight.sh signs manually during the export (ExportOptions.plist).
 CODE_SIGN_STYLE = Automatic
+// The push gateway the entitlement names: development for builds run from Xcode, production otherwise.
+APS_ENVIRONMENT = production
+APS_ENVIRONMENT[config=Debug] = development
 MARKETING_VERSION = 0.2
 // App Store Connect accepts each build number once. The upload lets Xcode raise it when needed.
 CURRENT_PROJECT_VERSION = 1

@@ -166,5 +166,8 @@ struct BoulderView: View {
 
     private func enqueue(_ action: MarkAction, on boulder: BouldersDocumentBoulder) {
         queue.add(QueuedMark(wallId: model.wallId, boulderId: boulder.id, action: action))
+        if action.offersNotifications {
+            PushCenter.shared.noteMeaningfulAction()
+        }
     }
 }
