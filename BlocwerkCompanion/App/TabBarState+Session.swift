@@ -49,12 +49,16 @@ extension TabBarState {
     }
 
     /// An instance without `finish` (404) ends whichever session is open, so only while that is this one. Also says
-    /// whether this call closed it, rather than finding it ended elsewhere.
+    /// whether this call closed it, rather than finding it ended elsewhere. An answer lost on the way may hide that the
+    /// instance did end it: a repeat answers the same, and its end time still tells whether this tap closed it.
     private func end(
         _ live: ClimbingSession, with service: any ActivityService
     ) async throws -> (SessionFinish?, HealthEndedSession?) {
         let asked = Date.now
         do {
+            let done = try await service.finishSession(live.id)
+            return (done, HealthEndedSession.closed(by: done, askedAt: asked))
+        } catch is URLError {
             let done = try await service.finishSession(live.id)
             return (done, HealthEndedSession.closed(by: done, askedAt: asked))
         } catch APIError.status(404) {

@@ -10,6 +10,10 @@ struct HealthSaveState: Codable, Equatable, Sendable {
     var records: [UUID: HealthSaveRecord] = [:]
     /// Sessions ended on this iPhone, for as long as their workouts are kept in step.
     var ended: [HealthEndedSession] = []
+    /// What the last run did with each recent activity; nil in the files of older builds.
+    var outcomes: [UUID: HealthSaveEntry]? = nil
+    /// Why the last run did not get everything done.
+    var problem: String? = nil
 
     func endedHere(_ activity: HealthSyncActivity) -> Bool {
         ended.contains { $0.became(activity) }

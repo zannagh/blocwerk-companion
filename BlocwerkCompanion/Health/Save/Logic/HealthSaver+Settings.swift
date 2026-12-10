@@ -22,6 +22,22 @@ extension HealthSaver {
         (try? memory.read(service.partition))?.isOn ?? false
     }
 
+    /// What the last run did with `activity`, while saving is on.
+    nonisolated func outcome(of activity: UUID, _ service: any HealthService) -> HealthSaveOutcome? {
+        guard let state = try? memory.read(service.partition), state.isOn else {
+            return nil
+        }
+        return state.outcomes?[activity]?.outcome
+    }
+
+    /// The last run's outcomes, newest session first, and why it did not get everything done; empty while off.
+    nonisolated func lastRun(_ service: any HealthService) -> (entries: [HealthSaveEntry], problem: String?) {
+        guard let state = try? memory.read(service.partition), state.isOn else {
+            return ([], nil)
+        }
+        return ((state.outcomes ?? [:]).values.sorted { $0.start > $1.start }, state.problem)
+    }
+
     /// Shows Apple's sheet; sessions from today on are written. Already on, the first day stays: the switch may have
     /// shown off only because the status could not be read.
     func switchOn(_ service: any HealthService, calendar: Calendar = .current) async throws {

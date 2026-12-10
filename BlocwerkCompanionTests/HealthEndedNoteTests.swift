@@ -74,10 +74,57 @@ struct HealthEndedNoteTests {
 
     @Test func withoutItsActivity_theFirstItemMustFallInsideTheSession() {
         let ended = HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40))
-        #expect(ended.became(HealthSaveWorld.session(from: 100.9)))
-        #expect(!ended.became(HealthSaveWorld.session(from: 101.1)))
+        #expect(ended.became(HealthSaveWorld.session(from: 100.9, source: "Events")))
+        #expect(!ended.became(HealthSaveWorld.session(from: 101.1, source: "Events")))
         #expect(ended.became(HealthSaveWorld.session(from: 40, to: 20)))
         #expect(!ended.became(HealthSaveWorld.session(from: 39.9, to: 20)))
+    }
+
+    /// An item logged before Start, or an earlier visit the same day, makes the activity begin before the session.
+    @Test func withoutItsActivity_itsSessionTimesSharingTimeWithTheSession_match() {
+        let ended = HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40))
+        #expect(ended.became(HealthSaveWorld.session(from: 160, to: 40)))
+        #expect(ended.became(HealthSaveWorld.session(from: 400, to: 60)))
+        #expect(!ended.became(HealthSaveWorld.session(from: 160, to: 100)))
+        #expect(!ended.became(HealthSaveWorld.session(from: 160, to: 40, source: "Events")))
+        #expect(!HealthEndedSession(start: ended.start, end: ended.end, activity: UUID())
+            .became(HealthSaveWorld.session(from: 160, to: 40)))
+    }
+
+    @Test func aFinishWhoseAnswerWasLost_isAskedAgain_andNoted() async {
+        let live = session()
+        let activity = UUID()
+        let notes = EndedNotes(start: start)
+        let service = SessionStubService(finish: finish(session(endedAt: .now), activity: activity), losesFirstFinish: true)
+        let bar = bar(live)
+        await bar.finish(with: service)
+        #expect(service.calls == ["finish", "finish"])
+        #expect(notes.seen.map(\.activity) == [activity])
+        #expect(bar.endError == nil)
+    }
+
+    /// The session page's "End session": an answer without the activity is still noted, and finds the activity whose
+    /// first item was logged before Start.
+    @Test func theSessionPagesEnd_withoutAnActivityInTheAnswer_findsTheActivityLoggedBeforeStart() async throws {
+        let live = session()
+        let notes = EndedNotes(start: start)
+        await bar(live).finish(with: SessionStubService(finish: SessionFinish(session: session(endedAt: .now), activity: nil)))
+        let noted = try #require(notes.seen.first)
+        let logged = start.addingTimeInterval(-600)
+        let activity = HealthSyncActivity(
+            id: UUID(), revision: 1, startedAt: logged, lastEventAt: noted.end, start: logged, end: noted.end,
+            timeSource: "LiveSession", durationIsManual: false, gymImport: false)
+        #expect(noted.activity == nil)
+        #expect(noted.became(activity))
+    }
+
+    @Test func offline_theFinishFails_andNothingIsNoted() async {
+        let live = session()
+        let notes = EndedNotes(start: start)
+        let bar = bar(live)
+        await bar.finish(with: SessionStubService(isOffline: true))
+        #expect(notes.seen.isEmpty)
+        #expect(bar.endError != nil)
     }
 }
 

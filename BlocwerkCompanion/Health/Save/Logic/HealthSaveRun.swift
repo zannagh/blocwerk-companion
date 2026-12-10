@@ -15,6 +15,8 @@ struct HealthSaveRun: Sendable {
     /// in step. Listed means this account's: the sync mark carries no account, so a workout of an activity the
     /// instance does not list is never taken for this account's.
     let activities: [HealthSyncActivity]
+    /// The listed activities this iPhone neither ended nor keeps in step: shown as not saved, never written.
+    let elsewhere: [HealthSyncActivity]
     /// Every activity the instance listed.
     let listed: Set<UUID>
     /// Activities whose ended session this iPhone noted by id, listed or not.
@@ -24,6 +26,8 @@ struct HealthSaveRun: Sendable {
     let others: [DateInterval]
     /// Everything this app wrote in the time looked at, for any account and instance.
     var own: [HealthOwnWorkout]
+    /// What this run did with each activity, kept for the climber to see.
+    var outcomes: [UUID: HealthSaveOutcome] = [:]
 
     static func load(
         _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date,
@@ -40,10 +44,12 @@ struct HealthSaveRun: Sendable {
         let activities = try await service.activities(since: from.addingTimeInterval(-86_400))
         let own = try await store.ownWorkouts(in: looked)
         let written = Set(own.filter { isMine($0, service, device) }.map(\.sync.activity))
+        let kept = activities.filter { state.endedHere($0) || written.contains($0.id) }
+        let keptIds = Set(kept.map(\.id))
         return HealthSaveRun(
             service: service, since: since, from: from, now: now, device: device,
             openSessionStart: try await service.openSessionStart(),
-            activities: activities.filter { state.endedHere($0) || written.contains($0.id) },
+            activities: kept, elsewhere: activities.filter { !keptIds.contains($0.id) },
             listed: Set(activities.map(\.id)), endedHere: Set(state.ended.compactMap(\.activity)),
             others: duplicates(try await store.otherWorkouts(in: looked)), own: own)
     }
@@ -85,6 +91,17 @@ struct HealthSaveRun: Sendable {
             return true
         }
         return workout(activity).map { Self.isMine($0, service, device) } ?? false
+    }
+
+    /// The outcomes with their activities' starts, as kept.
+    var entries: [UUID: HealthSaveEntry] {
+        var found: [UUID: HealthSaveEntry] = [:]
+        for activity in activities + elsewhere {
+            if let outcome = outcomes[activity.id] {
+                found[activity.id] = HealthSaveEntry(start: activity.start, outcome: outcome)
+            }
+        }
+        return found
     }
 
     func syncID(_ activity: UUID) -> HealthSyncID {

@@ -17,6 +17,7 @@ struct SessionEndSheet: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(subtitle).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
+            HealthSaveBlockedNotice()
             if let model {
                 if model.rating != .unsupported {
                     SessionRatingCard(model: model, service: service)

@@ -26,6 +26,7 @@ struct ActivityDetailContent: View {
             if detail.timeSource != nil {
                 HealthActivityCard(detail: detail, reload: reload)
             }
+            HealthSaveOutcomeNotice(activity: detail.id)
             EffortSection(effort: detail.effort, model: model, save: saveEffort)
             SessionRatingSection(rating: detail.sessionRating, model: model, save: saveRating)
             if detail.isEmpty {

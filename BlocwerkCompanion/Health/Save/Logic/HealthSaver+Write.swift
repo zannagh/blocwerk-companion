@@ -9,9 +9,12 @@ extension HealthSaver {
             do {
                 try await write(activity, &run, &mayAdd)
             } catch {
+                Self.log.error("Writing an activity failed: \(error.localizedDescription, privacy: .public)")
+                run.outcomes[activity.id] = .failed(HealthSaveOutcome.text(for: error))
                 failure = failure ?? error
             }
         }
+        noteElsewhere(&run)
         if let failure {
             throw failure
         }
@@ -30,7 +33,9 @@ extension HealthSaver {
         let span: DateInterval
         switch run.step(activity) {
         case .skip: return
-        case .wait: return
+        case .wait(let due):
+            run.outcomes[activity.id] = .waiting(due)
+            return
         case .write(let found): span = found
         }
         // Signing out or switching off while this runs stops it here.
@@ -43,23 +48,55 @@ extension HealthSaver {
             // A copy of what the climber deleted, left by a cut-off removal: it goes again.
             if deleted {
                 try await remove(activity.id, &run)
+                run.outcomes[activity.id] = .notSaved(.deletedInHealth)
             } else {
                 try await edit(workout, to: span, activity, state, &run)
+                run.outcomes[activity.id] = .saved
             }
             return
         }
         // A workout found in Health is kept in step, but only a session ended here is ever added.
-        guard state.endedHere(activity), span.start >= run.since, span.start >= run.from, !deleted,
-              !HealthSavePlan.overlaps(span, run.others), !coveredByOwn(span, run)
-        else {
+        if let hold = hold(activity, span, state, deleted: deleted, run) {
+            run.outcomes[activity.id] = .notSaved(hold)
             return
         }
         if mayAdd == nil {
             mayAdd = try await seesOverlaps(state)
         }
-        if mayAdd == true {
-            let version = max(activity.revision, (state.records[activity.id]?.version ?? -1) + 1)
-            try await save(activity, span, version: version, &run)
+        guard mayAdd == true else {
+            run.outcomes[activity.id] = .notSaved(.cantSeeOthers)
+            return
+        }
+        let version = max(activity.revision, (state.records[activity.id]?.version ?? -1) + 1)
+        try await save(activity, span, version: version, &run)
+        run.outcomes[activity.id] = .saved
+    }
+
+    /// Why a session with no workout yet is not added, if it is not.
+    private func hold(
+        _ activity: HealthSyncActivity, _ span: DateInterval, _ state: HealthSaveState, deleted: Bool, _ run: HealthSaveRun
+    ) -> HealthSaveHold? {
+        if !state.endedHere(activity) {
+            return .notEndedHere
+        }
+        if span.start < run.since || span.start < run.from {
+            return .beforeSwitchOn
+        }
+        if deleted {
+            return .deletedInHealth
+        }
+        if HealthSavePlan.overlaps(span, run.others) {
+            return .otherWorkout
+        }
+        return coveredByOwn(span, run) ? .ownWorkout : nil
+    }
+
+    /// Sessions another device, the web or a lost answer ended: said, so that their absence is never a mystery.
+    private func noteElsewhere(_ run: inout HealthSaveRun) {
+        for activity in run.elsewhere {
+            if case .write(let span) = run.step(activity), span.start >= run.since {
+                run.outcomes[activity.id] = .notSaved(.notEndedHere)
+            }
         }
     }
 
