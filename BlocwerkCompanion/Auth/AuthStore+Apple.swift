@@ -24,6 +24,7 @@ extension AuthStore {
                 return
             }
             try credentials.save(issued.token, for: instance)
+            forgetBackgroundAccount(on: instance)
             key = issued.token
             state = .signedIn(nil)
             await refreshAccount()

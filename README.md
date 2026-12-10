@@ -60,8 +60,12 @@ kinds do not count:
 - Written from 15 minutes after the end, when the app is open; only sessions from the day of switching on. Not written:
   under 10 minutes, hangboard or pull-ups only, gym imports, sessions closed automatically.
 - A changed length or rating changes the workout for up to a year; a deleted activity, or a climbing workout of another
-  source that appears later, removes it. That is looked at when the app opens or comes back to the front; Health's
-  background delivery would need another entitlement and is not used. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
+  source that appears later, removes it. That is looked at when the app opens or comes back to the front, and,
+  through Health's background delivery (immediate), whenever workouts change in Health, also while the app is closed.
+  That background check only removes duplicates of the last two days and tells Health it is done within 20 seconds; it
+  reads the stored key without asking the instance anything or signing in, and uses the account last seen there. After
+  a sign-out, a new key or another account it is skipped until the app has opened with that account, and it is
+  skipped with the Face ID lock armed, whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
   written, unless the climber confirms that there are none.
@@ -69,7 +73,8 @@ kinds do not count:
   from writing one twice. Only this app's own workouts are ever changed or deleted.
 - *Remove Blocwerk workouts from Health* deletes all of them. Signing out switches off and leaves them; a key that stops working does not switch off.
 
-The App Store profile must contain HealthKit; `scripts/archive.sh` records the entitlement for the export.
+The App Store profile must contain HealthKit with background delivery; `scripts/archive.sh` records both entitlements for
+the export.
 
 ## Signing in
 

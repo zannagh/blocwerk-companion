@@ -27,9 +27,15 @@ struct HealthSaveRun: Sendable {
 
     static func load(
         _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date,
-        device: String?
+        device: String?, recent: TimeInterval? = nil
     ) async throws -> HealthSaveRun {
-        let from = try await start(service, store, since: since, state: state, now: now, device: device)
+        // `recent`: only the last stretch, for a check that must be quick.
+        let from: Date
+        if let recent {
+            from = now.addingTimeInterval(-recent)
+        } else {
+            from = try await start(service, store, since: since, state: state, now: now, device: device)
+        }
         let looked = DateInterval(start: from.addingTimeInterval(-2 * 86_400), end: now.addingTimeInterval(86_400))
         let activities = try await service.activities(since: from.addingTimeInterval(-86_400))
         let own = try await store.ownWorkouts(in: looked)
