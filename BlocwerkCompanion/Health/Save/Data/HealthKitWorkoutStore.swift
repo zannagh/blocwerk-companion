@@ -129,8 +129,8 @@ private extension HealthKitWorkoutStore {
         let text = Self.effortText(sync)
         return HealthOwnWorkout(
             id: workout.uuid, sync: sync, version: Self.version(workout), start: workout.startDate, end: workout.endDate,
-            effort: mine.last.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) },
             device: workout.metadata?[Self.deviceKey] as? String,
+            effort: mine.last.map { Int($0.quantity.doubleValue(for: .appleEffortScore()).rounded()) },
             hasStrayEfforts: ratings.contains { Self.syncText($0) == text && !kept.contains($0.uuid) })
     }
 
