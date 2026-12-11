@@ -41,15 +41,16 @@ final class HoldLinkSuggestionsModel {
     /// Answers Link and returns whether it was linked (the wall's link facts change then).
     @discardableResult
     func link(_ suggestion: HoldLinkSuggestion) async -> Bool {
-        await run { try await source.link(suggestion) }
+        await run(suggestion) { try await source.link(suggestion) }
     }
 
     func reject(_ suggestion: HoldLinkSuggestion) async {
-        await run { try await source.reject(suggestion) }
+        await run(suggestion) { try await source.reject(suggestion) }
     }
 
-    /// One answer at a time: a second tap while one is sent does nothing.
-    private func run(_ call: () async throws -> [HoldLinkSuggestion]) async -> Bool {
+    /// One answer at a time: a second tap while one is sent does nothing. A saved answer whose list the instance did not
+    /// send (nil, its 204) is done: the row goes, and the list is read again when it can be, never failing the answer.
+    private func run(_ answered: HoldLinkSuggestion, _ call: () async throws -> [HoldLinkSuggestion]?) async -> Bool {
         guard !isBusy else {
             return false
         }
@@ -57,7 +58,14 @@ final class HoldLinkSuggestionsModel {
         failure = nil
         defer { isBusy = false }
         do {
-            suggestions = try await call()
+            if let pending = try await call() {
+                suggestions = pending
+            } else {
+                suggestions.removeAll { $0 == answered }
+                if let pending = try? await source.list() {
+                    suggestions = pending
+                }
+            }
             return true
         } catch {
             failure = PanelLinkText.message(for: error)

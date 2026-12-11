@@ -72,11 +72,28 @@ struct HoldLinkSuggestionsTests {
         #expect(!model.showsHint)
     }
 
-    @Test func aSavedAnswerWithoutTheListReadsTheListAgain() async throws {
-        let (session, base) = StubURLProtocol.session { [json] request in request.httpMethod == "POST" ? (204, Data()) : (200, json) }
+    @Test func aSavedAnswerWithoutTheListComesBackAsNil() async throws {
+        let (session, base) = StubURLProtocol.session { _ in (204, Data()) }
         let client = APIClient(baseURL: base, session: session)
-        #expect(try await client.rejectSuggestion(wall, try suggestion()).count == 1)
-        #expect(StubURLProtocol.recorded(for: base).map(\.httpMethod) == ["POST", "GET"])
+        #expect(try await client.rejectSuggestion(wall, try suggestion()) == nil)
+        #expect(StubURLProtocol.recorded(for: base).map(\.httpMethod) == ["POST"])
+    }
+
+    @Test func aSavedLinkIsDoneEvenWhenTheListCannotBeReadAfterIt() async throws {
+        let pair = try suggestion()
+        let reads = Mutex(0)
+        let model = HoldLinkSuggestionsModel(source: HoldLinkSuggestionSource(
+            list: {
+                let read = reads.withLock { $0 += 1; return $0 }
+                guard read == 1 else { throw APIError.status(500) }
+                return [pair]
+            },
+            link: { _ in nil },
+            reject: { _ in nil }))
+        await model.load()
+
+        #expect(await model.link(pair))
+        #expect(model.failure == nil && model.suggestions.isEmpty && reads.withLock { $0 } == 2)
     }
 
     @Test func aSecondTapWhileOneIsSentDoesNothing() async throws {
