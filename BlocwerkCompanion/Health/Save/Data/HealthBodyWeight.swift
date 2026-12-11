@@ -39,9 +39,26 @@ enum HealthBodyWeight {
         defaults.set(true, forKey: askedKey)
     }
 
-    /// A typed weight, with a comma or a point.
-    static func parse(_ text: String) -> Double? {
+    /// Pounds where the locale measures in US units, else kilograms. Kept in kg whatever is shown.
+    static func unit(_ locale: Locale = .current) -> UnitMass {
+        locale.measurementSystem == .us ? .pounds : .kilograms
+    }
+
+    /// A weight typed in `unit`, with a comma or a point, in kg.
+    static func parse(_ text: String, unit: UnitMass = HealthBodyWeight.unit()) -> Double? {
         Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+            .map { Measurement(value: $0, unit: unit).converted(to: .kilograms).value }
             .flatMap { range.contains($0) ? $0 : nil }
+    }
+
+    /// The number to show in a field, in `unit`.
+    static func number(_ kg: Double, unit: UnitMass = HealthBodyWeight.unit()) -> String {
+        Measurement(value: kg, unit: UnitMass.kilograms).converted(to: unit).value
+            .formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    /// The weight with its unit, as in "70 kg" or "154.3 lb".
+    static func label(_ kg: Double, unit: UnitMass = HealthBodyWeight.unit()) -> String {
+        "\(number(kg, unit: unit)) \(unit.symbol)"
     }
 }

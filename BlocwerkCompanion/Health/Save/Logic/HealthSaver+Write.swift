@@ -108,8 +108,10 @@ extension HealthSaver {
         _ workout: HealthOwnWorkout, to span: DateInterval, _ activity: HealthSyncActivity, _ state: HealthSaveState,
         _ run: inout HealthSaveRun
     ) async throws {
-        guard HealthSavePlan.sameTimes(workout, span) else {
-            let used = max(workout.version, state.records[activity.id]?.version ?? 0)
+        // A noted version above the workout's asks for a new one: the climber counted the attempts after it was written.
+        let noted = state.records[activity.id]?.version ?? 0
+        guard HealthSavePlan.sameTimes(workout, span), noted <= workout.version else {
+            let used = max(workout.version, noted)
             try await save(activity, span, version: max(activity.revision, used + 1), &run)
             return
         }
@@ -130,9 +132,17 @@ extension HealthSaver {
     private func save(_ activity: HealthSyncActivity, _ span: DateInterval, version: Int, _ run: inout HealthSaveRun) async throws {
         let sync = run.syncID(activity.id)
         let state = try memory.read(run.service.partition)
-        let kcal = await energy(for: activity, over: span, state)
-        try await store.save(HealthWorkoutDraft(
-            sync: sync, version: version, start: span.start, end: span.end, device: run.device, energy: kcal))
+        let kcal = try await energy(for: activity, over: span, state)
+        do {
+            try await store.save(HealthWorkoutDraft(
+                sync: sync, version: version, start: span.start, end: span.end, device: run.device, energy: kcal))
+        } catch {
+            // HealthKit may have kept the energy of a workout it then dropped: it would replace the kept version's.
+            if kcal != nil {
+                try? await store.deleteEnergy(of: sync, version: version)
+            }
+            throw error
+        }
         let stored = try await store.ownWorkouts(in: span).filter { $0.sync == sync }
         // Not readable while the phone is locked: the next run finds it by its mark.
         guard let newest = stored.max(by: { $0.version < $1.version }), newest.version >= version else {

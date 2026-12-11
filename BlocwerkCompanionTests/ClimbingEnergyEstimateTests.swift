@@ -40,12 +40,22 @@ struct ClimbingEnergyEstimateTests {
         #expect(HealthBodyWeight.resolve(health: nil, entered: nil) == 70)
     }
 
+    @Test func theWeight_isShownAndTypedInTheLocalesUnit_andKeptInKilograms() throws {
+        #expect(HealthBodyWeight.unit(Locale(identifier: "en_US")) == .pounds)
+        #expect(HealthBodyWeight.unit(Locale(identifier: "de_DE")) == .kilograms)
+        let kg = try #require(HealthBodyWeight.parse("154", unit: .pounds))
+        #expect(abs(kg - 69.853) < 0.001)
+        #expect(HealthBodyWeight.parse("70", unit: .kilograms) == 70)
+        #expect(HealthBodyWeight.label(70, unit: .kilograms) == "70 kg")
+        #expect(HealthBodyWeight.label(kg, unit: .pounds) == "154 lb")
+    }
+
     @Test func anEnteredWeight_isKeptAndForgotten() throws {
         let defaults = try #require(UserDefaults(suiteName: "weight-\(UUID().uuidString)"))
         #expect(HealthBodyWeight.entered(defaults) == nil && !HealthBodyWeight.wasAsked(defaults))
-        HealthBodyWeight.enter(HealthBodyWeight.parse("64,5"), defaults)
+        HealthBodyWeight.enter(HealthBodyWeight.parse("64,5", unit: .kilograms), defaults)
         #expect(HealthBodyWeight.entered(defaults) == 64.5 && HealthBodyWeight.wasAsked(defaults))
-        HealthBodyWeight.enter(HealthBodyWeight.parse("7"), defaults)
+        HealthBodyWeight.enter(HealthBodyWeight.parse("7", unit: .kilograms), defaults)
         #expect(HealthBodyWeight.entered(defaults) == nil)
     }
 }

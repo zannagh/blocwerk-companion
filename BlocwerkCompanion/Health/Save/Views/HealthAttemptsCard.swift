@@ -27,10 +27,10 @@ struct HealthAttemptsCard: View {
             BWInputField(title: "Attempts", text: $attempts)
                 .keyboardType(.numberPad)
             if asksWeight {
-                Text("Health has no body weight. Enter yours for a better estimate, or leave it empty to use 70 kg. You can change it in the Health settings.")
+                Text("Health has no body weight. Enter yours for a better estimate, or leave it empty to use \(HealthBodyWeight.label(HealthBodyWeight.fallback)). You can change it in the Health settings.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
-                BWInputField(title: "Weight in kg (optional)", text: $weight)
+                BWInputField(title: "Weight in \(HealthBodyWeight.unit().symbol) (optional)", text: $weight)
                     .keyboardType(.decimalPad)
             }
             if let error {
@@ -70,6 +70,8 @@ struct HealthAttemptsCard: View {
         do {
             if let count = Int(attempts.trimmingCharacters(in: .whitespaces)), count >= 0 {
                 try saver.noteAttempts(count, of: ended, service)
+                // Already saved: written again with the new estimate.
+                NotificationCenter.default.post(name: .activityEdited, object: nil)
             }
             done()
         } catch {

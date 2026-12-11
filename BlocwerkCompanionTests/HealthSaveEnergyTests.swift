@@ -105,6 +105,51 @@ struct HealthSaveEnergyTests {
         #expect(world.saver.energy(of: climb.id, world.service) == Int(kcal(30, minutes: 30).rounded()))
     }
 
+    @Test(arguments: [true, false])
+    func aWorkoutFailingAfterItsEnergy_leavesNoneOfIt_andTheRetryWritesItOnce(healthReplaces: Bool) async throws {
+        store.replacesOlder = healthReplaces
+        let climb = try climbed(in: world, logged: 12, entered: nil)
+        try await world.saver.run(world.service)
+        world.service.list = [HealthSaveWorld.session(climb.id, revision: 2, typed: 30)]
+        store.failsAfterEnergy = true
+
+        _ = try? await world.saver.run(world.service)
+
+        #expect(!store.energy.contains { $0.version == 2 })
+        store.failsAfterEnergy = false
+        try await world.saver.run(world.service)
+        #expect(store.energy.map(\.version) == [2] && store.energy.map(\.kilocalories) == [kcal(12, minutes: 30)])
+    }
+
+    @Test func attemptsCountedAfterTheSave_writeTheWorkoutAgain() async throws {
+        let climb = try climbed(in: world, logged: 12, entered: nil)
+        try await world.saver.run(world.service)
+        #expect(store.energy.map(\.kilocalories) == [kcal(12)])
+        let ended = HealthEndedSession(start: climb.startedAt, end: climb.lastEventAt, activity: climb.id)
+
+        try world.saver.noteAttempts(30, of: ended, world.service)
+        try await world.saver.run(world.service)
+        try await world.saver.run(world.service)
+
+        #expect(store.saves.count == 2 && store.own.count == 1)
+        #expect(store.energy.count == 1 && store.energy.map(\.kilocalories) == [kcal(30)])
+    }
+
+    @Test func healthUnreadableForTheWeight_theWorkoutWaits() async throws {
+        store.failsWeight = true
+        let climb = try climbed(in: world, logged: 12, entered: nil)
+
+        _ = try? await world.saver.run(world.service)
+
+        #expect(store.saves.isEmpty)
+        if case .failed(_)? = world.saver.outcome(of: climb.id, world.service) {} else {
+            Issue.record("expected a failed outcome")
+        }
+        store.failsWeight = false
+        try await world.saver.run(world.service)
+        #expect(store.energy.map(\.kilocalories) == [kcal(12)])
+    }
+
     @Test func removingTheWorkout_removesItsEnergy() async throws {
         try climbed(in: world, logged: 12, entered: nil)
         try await world.saver.run(world.service)

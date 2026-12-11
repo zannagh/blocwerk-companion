@@ -10,7 +10,8 @@ protocol HealthWorkoutStore: Sendable {
 
     /// Shows Apple's sheet for the types not asked about yet; what was answered before stays.
     func requestSaveAccess() async throws
-    /// The newest body weight in Health, in kg; nil when there is none or reading it is not allowed.
+    /// The newest body weight in Health, in kg; nil when there is none or reading it is not allowed. Throws when Health
+    /// cannot be read now (the phone is locked).
     func bodyMass() async throws -> Double?
     /// Whether Health shows any workout of another source, however old: the only proof that reading is allowed.
     func showsOtherWorkouts() async throws -> Bool
@@ -27,6 +28,9 @@ protocol HealthWorkoutStore: Sendable {
     /// Deletes this app's ratings of `workout`'s activity that are not related to `workout` itself. Only allowed while
     /// ratings may be written.
     func deleteStrayEfforts(of workout: HealthOwnWorkout) async throws
+    /// Deletes this app's energy of one version of a workout, or (nil) of all. Not possible while energy may not be
+    /// written.
+    func deleteEnergy(of sync: HealthSyncID, version: Int?) async throws
     /// Deletes every version of a workout, its ratings and its energy.
     func deleteAll(_ sync: HealthSyncID) async throws
 }

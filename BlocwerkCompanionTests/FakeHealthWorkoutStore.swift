@@ -9,6 +9,10 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     var maySaveEnergy = true
     /// The newest body weight in Health, in kg.
     var healthWeight: Double?
+    /// Health cannot be read for the weight now.
+    var failsWeight = false
+    /// The workout fails after its energy was kept, which then stays behind.
+    var failsAfterEnergy = false
     var replacesOlder = false
     /// The phone is locked: nothing can be read or written.
     var isLocked = false
@@ -37,7 +41,7 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     }
 
     func bodyMass() async throws -> Double? {
-        try check(isLocked)
+        try check(isLocked || failsWeight)
         return healthWeight
     }
 
@@ -66,13 +70,16 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
 
     func save(_ draft: HealthWorkoutDraft) async throws {
         try check(isLocked || failsSaving)
+        if let kilocalories = draft.energy {
+            if replacesOlder {
+                energy.removeAll { $0.sync == draft.sync && $0.version < draft.version }
+            }
+            energy.append((draft.sync, draft.version, kilocalories))
+        }
+        try check(failsAfterEnergy)
         saves.append(draft)
         if replacesOlder {
             own.removeAll { $0.sync == draft.sync && $0.version < draft.version }
-            energy.removeAll { $0.sync == draft.sync && $0.version < draft.version }
-        }
-        if let kilocalories = draft.energy {
-            energy.append((draft.sync, draft.version, kilocalories))
         }
         own.append(HealthOwnWorkout(
             id: UUID(), sync: draft.sync, version: draft.version, start: draft.start, end: draft.end, device: draft.device))
@@ -102,6 +109,13 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     func deleteStrayEfforts(of workout: HealthOwnWorkout) async throws {
         try check(isLocked || failsDeleting || !maySaveEffort)
         ratings.removeAll { $0.sync == workout.sync && $0.workout != workout.id }
+    }
+
+    func deleteEnergy(of sync: HealthSyncID, version: Int?) async throws {
+        try check(isLocked || failsDeleting)
+        if maySaveEnergy {
+            energy.removeAll { $0.sync == sync && (version == nil || $0.version == version) }
+        }
     }
 
     func deleteAll(_ sync: HealthSyncID) async throws {

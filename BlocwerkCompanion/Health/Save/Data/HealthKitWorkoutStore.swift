@@ -28,7 +28,12 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         let query = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(.bodyMass))],
             sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
-        return try await query.result(for: store).first?.quantity.doubleValue(for: .gramUnit(with: .kilo))
+        do {
+            return try await query.result(for: store).first?.quantity.doubleValue(for: .gramUnit(with: .kilo))
+        } catch let error as HKError
+            where [.errorNoData, .errorAuthorizationDenied, .errorAuthorizationNotDetermined].contains(error.code) {
+            return nil
+        }
     }
 
     func showsOtherWorkouts() async throws -> Bool {
@@ -111,6 +116,28 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         try await delete(try await ownWorkoutObjects(Self.marked(sync.text)))
         try await delete(ratings)
         try await deleteEnergy(of: sync, version: nil)
+    }
+
+    /// Deleted without reading it, which is not asked for; only while it may be written, as HealthKit refuses
+    /// otherwise.
+    func deleteEnergy(of sync: HealthSyncID, version: Int?) async throws {
+        guard maySaveEnergy else {
+            return
+        }
+        var marks = [Self.marked(Self.energyText(sync))]
+        if let version {
+            marks.append(HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncVersion, allowedValues: [version]))
+        }
+        let predicate = own(NSCompoundPredicate(andPredicateWithSubpredicates: marks))
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            store.deleteObjects(of: Self.energyType, predicate: predicate) { _, _, error in
+                if let error, (error as? HKError)?.code != .errorNoData {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
     }
 }
 
@@ -223,28 +250,6 @@ private extension HealthKitWorkoutStore {
     func delete(_ objects: [HKObject]) async throws {
         if !objects.isEmpty {
             try await store.delete(objects)
-        }
-    }
-
-    /// The energy of one version, or (nil) of all. Deleted without reading it, which is not asked for; only while it
-    /// may be written, as before it none was.
-    func deleteEnergy(of sync: HealthSyncID, version: Int?) async throws {
-        guard maySaveEnergy else {
-            return
-        }
-        var marks = [Self.marked(Self.energyText(sync))]
-        if let version {
-            marks.append(HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncVersion, allowedValues: [version]))
-        }
-        let predicate = own(NSCompoundPredicate(andPredicateWithSubpredicates: marks))
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-            store.deleteObjects(of: Self.energyType, predicate: predicate) { _, _, error in
-                if let error, (error as? HKError)?.code != .errorNoData {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
-                }
-            }
         }
     }
 }

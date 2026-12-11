@@ -5,14 +5,20 @@ extension HealthSaver {
     /// The estimate for `activity` over `span`; nil while Health does not let energy be written. The attempts are the
     /// higher of the ones logged and the climber's own count (`ClimbingEnergyEstimate.attempts`); the boulders listed
     /// are a floor for a session whose logged attempts are not known.
-    func energy(for activity: HealthSyncActivity, over span: DateInterval, _ state: HealthSaveState) async -> Double? {
+    /// Throws when Health cannot say the weight now (the phone is locked): the workout then waits for the next run.
+    func energy(
+        for activity: HealthSyncActivity, over span: DateInterval, _ state: HealthSaveState
+    ) async throws -> Double? {
         guard store.maySaveEnergy else {
             return nil
         }
         let ended = state.ended.last(where: { $0.became(activity) })
         let logged = max(ended?.logged ?? 0, activity.boulderCount ?? 0)
         let attempts = ClimbingEnergyEstimate.attempts(logged: logged, entered: ended?.attempts)
-        let fromHealth = await bodyMassInHealth()
+        var fromHealth: Double?
+        if store.isAvailable {
+            fromHealth = try await store.bodyMass()
+        }
         let kilograms = HealthBodyWeight.resolve(health: fromHealth, entered: weight())
         return ClimbingEnergyEstimate.kilocalories(attempts: attempts, session: span.duration, kilograms: kilograms)
     }
@@ -25,10 +31,14 @@ extension HealthSaver {
     }
 
     /// Keeps the climber's count of attempts with the session it ended here; a later edit's new version uses it too.
+    /// Its workout already saved, the next version noted makes the next run write it again with the new estimate.
     nonisolated func noteAttempts(_ attempts: Int, of session: HealthEndedSession, _ service: any HealthService) throws {
         try memory.update(service.partition) { state in
             if let index = state.ended.lastIndex(where: { $0.isSame(as: session) }) {
                 state.ended[index].attempts = attempts
+            }
+            if let id = session.activity, state.records[id]?.status == .saved {
+                state.records[id]?.version += 1
             }
         }
     }

@@ -40,7 +40,7 @@ struct HealthSaveSection: View {
         .confirmationDialog("Remove Blocwerk workouts?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
             Button("Remove from Health", role: .destructive) { Task { await removeAll() } }
         } message: {
-            Text("Every workout Blocwerk saved to Health is deleted there, for all your instances, and not saved again. Your Blocwerk history stays.")
+            Text("Every workout Blocwerk saved to Health is deleted there, for all your instances, and not saved again. Your Blocwerk history stays. Their estimated energy is deleted too, but only while Blocwerk may write Active Energy in Health.")
         }
     }
 
