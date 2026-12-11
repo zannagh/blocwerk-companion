@@ -13,11 +13,8 @@ struct HealthSaveState: Codable, Equatable, Sendable {
     /// Why the last run did not get everything done.
     var problem: String? = nil
 
-    /// Sharing time decides only when one noted session alone shares time with `activity`; with more, only the one its
-    /// first item falls in (or that names it) matches.
     func endedHere(_ activity: HealthSyncActivity) -> Bool {
-        let byTimes = ended.filter { $0.sharesTime(with: activity) }.count == 1
-        return ended.contains { $0.became(activity, byTimes: byTimes) }
+        ended.contains { $0.became(activity) }
     }
 
     mutating func note(_ session: HealthEndedSession, now: Date) {

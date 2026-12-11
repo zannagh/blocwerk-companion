@@ -89,7 +89,7 @@ struct HealthSaveOutcomeTests {
     @Test func aSessionNotedWithoutItsActivity_whoseFirstItemCameBeforeStart_isWritten() async throws {
         try world.switchOn()
         // Logged 20 minutes before Start; the session's times cover the activity from then on.
-        let climb = HealthSaveWorld.session(from: 120, to: 40)
+        let climb = HealthSaveWorld.session(from: 100, to: 40, firstItem: 120)
         world.service.list = [climb]
         try world.saver.noteEnded(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), world.service)
         try await world.saver.run(world.service)

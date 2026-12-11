@@ -50,7 +50,7 @@ extension HealthSaver {
                 try await edit(workout, to: span, activity, state, &run)
                 run.outcomes[activity.id] = .saved
             } else {
-                run.outcomes[activity.id] = .notSaved(.cantSeeOthers)
+                run.outcomes[activity.id] = .keptNotUpdated
             }
             return
         }

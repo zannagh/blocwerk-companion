@@ -46,7 +46,8 @@ struct HealthSaveNoReadTests {
 
         #expect(store.saves.count == 1)
         #expect(store.own.first?.end == climb.end)
-        #expect(outcome(climb.id) == .notSaved(.cantSeeOthers))
+        #expect(outcome(climb.id) == .keptNotUpdated)
+        #expect(outcome(climb.id)?.isProblem == false)
     }
 
     @Test func aChangedRating_isNotWritten() async throws {

@@ -20,6 +20,8 @@ extension HealthSaveOutcome {
             "Saved to Apple Health once the session is over."
         case .notSaved(let hold):
             "Not saved to Apple Health: \(hold.text)"
+        case .keptNotUpdated:
+            "Saved to Apple Health earlier, but not updated: \(HealthMessage.cantSeeOthers)"
         case .failed(let error):
             "Not saved to Apple Health yet: \(error) Blocwerk tries again when it opens."
         }
@@ -28,7 +30,7 @@ extension HealthSaveOutcome {
     /// Something the climber can act on, or should know went wrong.
     var isProblem: Bool {
         switch self {
-        case .saved, .waiting, .notSaved(.otherWorkout), .notSaved(.deletedInHealth), .notSaved(.beforeSwitchOn),
+        case .saved, .waiting, .keptNotUpdated, .notSaved(.otherWorkout), .notSaved(.deletedInHealth), .notSaved(.beforeSwitchOn),
             .notSaved(.notEndedHere): false
         case .notSaved, .failed: true
         }
