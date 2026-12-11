@@ -17,7 +17,7 @@ extension FakeWallTrainingService {
         if let gate {
             await gate.wait()
         }
-        try change(id, stamp: save.stamp) { labels in
+        return try change(id, stamp: save.stamp) { labels in
             let updated = Dictionary(uniqueKeysWithValues: save.updated.map { ($0.id, $0) })
             labels.holds = labels.holds.filter { !save.deleted.contains($0.id) }.map { hold in
                 guard var edit = updated[hold.id] else { return hold }
@@ -31,7 +31,7 @@ extension FakeWallTrainingService {
         if let gate {
             await gate.wait()
         }
-        try change(id, stamp: save.stamp) { labels in
+        return try change(id, stamp: save.stamp) { labels in
             labels.areas = save.areas
             labels.wholeImageChecked = save.wholeImageChecked
         }
