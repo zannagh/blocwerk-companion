@@ -15,8 +15,8 @@ struct PanelSendCard: View {
     var body: some View {
         BWCard(title: "Prepare the update") {
             if let sentAt = model.draft.sentAt {
-                BWNotice(text: "Sent \(sentAt.formatted(.relative(presentation: .named))). Check and confirm the update on the "
-                    + "website within a day. The photos stay here until you delete them.", kind: .success)
+                BWNotice(text: "Sent \(sentAt.formatted(.relative(presentation: .named))). Review and apply the update from the wall's "
+                    + "overview within a day. The photos stay here until you delete them.", kind: .success)
             }
             ForEach(plan.blockers, id: \.self) { text in
                 Label(text, systemImage: "exclamationmark.circle")
@@ -36,7 +36,7 @@ struct PanelSendCard: View {
             Button(model.draft.sentAt == nil ? "Send \(photoText)" : "Send again", systemImage: "arrow.up.circle") { asksToSend = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 .disabled(!plan.blockers.isEmpty || model.savedAt != nil || model.addsRunning > 0)
-            Text("Nothing changes on the wall yet. You check and confirm the update on the website.")
+            Text("Nothing changes on the wall yet. You review and apply the update from the wall's overview.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if !model.draft.answers.isEmpty {
@@ -53,7 +53,7 @@ struct PanelSendCard: View {
         .confirmationDialog("Delete all photos?", isPresented: $asksToDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: deleteAll)
         } message: {
-            Text("They cannot be brought back. Delete them once the update is confirmed on the website.")
+            Text("They cannot be brought back. Delete them once the update is applied.")
         }
         .confirmationDialog("Send \(photoText)?", isPresented: $asksToSend, titleVisibility: .visible) {
             Button("Send", action: send)
