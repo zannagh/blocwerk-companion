@@ -38,7 +38,9 @@ struct UpdateReviewModelTests {
         #expect(model.board?.item(notFound)?.answer == .gone)
         #expect(model.lastAnswered?.key == notFound)
         await settled(model)
-        #expect(posts(base) == [#"{"answers":[{"key":"\#(notFound)","answer":"gone"}]}"#])
+        let sent = try #require(posts(base).first.map { Data($0.utf8) })
+        #expect(try JSONDecoder().decode([String: [ReviewAnswerItem]].self, from: sent) == ["answers": [ReviewAnswerItem(key: notFound, answer: .gone)]])
+        #expect(posts(base).count == 1)
         #expect(model.pending.isIdle)
     }
 
