@@ -14,7 +14,7 @@ extension HealthSaver {
         }
         let ended = state.ended.last(where: { $0.became(activity) })
         let logged = max(ended?.logged ?? 0, activity.boulderCount ?? 0)
-        let attempts = ClimbingEnergyEstimate.attempts(logged: logged, entered: ended?.attempts)
+        let attempts = ClimbingEnergyEstimate.attempts(logged: logged, entered: state.entered(activity))
         var fromHealth: Double?
         if store.isAvailable {
             fromHealth = try await store.bodyMass()

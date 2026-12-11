@@ -27,6 +27,7 @@ struct ActivityDetailContent: View {
                 HealthActivityCard(detail: detail, reload: reload)
             }
             HealthSaveOutcomeNotice(activity: detail.id)
+            HealthAttemptsRewriteCard(activity: detail.id, logged: detail.boulders.reduce(0) { $0 + $1.attemptCount })
             EffortSection(effort: detail.effort, model: model, save: saveEffort)
             SessionRatingSection(rating: detail.sessionRating, model: model, save: saveRating)
             if detail.isEmpty {
