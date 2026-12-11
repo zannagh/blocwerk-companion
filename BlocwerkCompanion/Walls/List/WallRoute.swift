@@ -20,6 +20,8 @@ enum WallRoute: Hashable {
     case wallDangerZone(UUID)
     /// The per-panel hold editor, for the wall's hold editors.
     case holdEditor(UUID)
+    /// "Link holds across panels", for the wall's hold editors.
+    case panelLinks(UUID)
     /// The wall's 3D view, or with a boulder, its holds in 3D.
     case view3D(wallId: UUID, boulderId: UUID?)
 
@@ -40,7 +42,7 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/revise"
         case .markVariants(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/variants"
-        case .holdEditor(let wallId):
+        case .holdEditor(let wallId), .panelLinks(let wallId):
             "/walls/\(WallPaths.id(wallId))"
         case .wallSettings(let wallId), .wallScan(let wallId), .panelPhotos(let wallId), .wallDangerZone(let wallId):
             "/walls/\(WallPaths.id(wallId))?view=settings"

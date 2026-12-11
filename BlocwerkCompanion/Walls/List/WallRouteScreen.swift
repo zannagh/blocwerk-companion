@@ -32,6 +32,8 @@ struct WallRouteScreen: View {
             WallDangerZoneView(wallId: wallId) { showWallList() }
         case .holdEditor(let wallId):
             HoldEditorPage(wallId: wallId)
+        case .panelLinks(let wallId):
+            PanelLinkPage(wallId: wallId)
         case .view3D(let wallId, let boulderId):
             View3DPage(wallId: wallId, boulderId: boulderId)
         }

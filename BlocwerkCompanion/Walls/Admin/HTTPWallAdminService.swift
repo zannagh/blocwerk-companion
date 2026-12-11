@@ -53,6 +53,14 @@ struct HTTPWallAdminService: WallAdminService {
         try await send("POST", wall(wallId, "leave?deleteBetaVideos=\(!keepBetaVideos)"))
     }
 
+    func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner {
+        try await call("GET", wall(wallId, "linked-hold-winner"))
+    }
+
+    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner {
+        try await call("PUT", wall(wallId, "linked-hold-winner"), body: LinkedHoldWinnerChoice(panel: panel))
+    }
+
     func wall(_ wallId: UUID, _ rest: String) -> String {
         "/api/v1/walls/\(WallPaths.id(wallId))/\(rest)"
     }

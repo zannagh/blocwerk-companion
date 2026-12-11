@@ -8,7 +8,10 @@ struct WallOverviewPage: View {
     let grid: WallPanelGrid
     let open: (WallPage) -> Void
 
+    @Environment(\.wallDataSource) private var dataSource
     @State private var showsKeptHolds = false
+    /// The page was shown before: coming back (from the link tool, say) reads the link facts again.
+    @State private var hasAppeared = false
 
     var body: some View {
         BWPage {
@@ -38,8 +41,17 @@ struct WallOverviewPage: View {
             }
             View3DLink(wallId: model.wallId)
             if let links = model.facts.links, links.showsHint {
-                PanelLinkCallout(wallId: model.wallId, status: links)
+                PanelLinkCallout(wallId: model.wallId, status: links) { notice in
+                    model.notice = notice
+                    await model.load(from: dataSource)
+                }
             }
+        }
+        .onAppear {
+            if hasAppeared {
+                Task { await model.reloadFacts(from: dataSource) }
+            }
+            hasAppeared = true
         }
     }
 }

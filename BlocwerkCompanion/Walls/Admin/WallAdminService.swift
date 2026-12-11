@@ -36,6 +36,11 @@ protocol WallAdminService: Sendable {
 
     /// Approves the kiosk tablet that shows `code` for this wall; the tablet then sets itself up.
     func approveKioskPairing(_ wallId: UUID, code: String) async throws
+
+    /// The wall setting "Panel that wins for linked holds".
+    func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner
+    /// Stores the winning panel (nil: the default); answers the setting as stored.
+    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner
 }
 
 /// An admin service without the runner and kiosk routes says so.
@@ -48,4 +53,8 @@ extension WallAdminService {
         throw WallAdminError.notAvailable
     }
     func approveKioskPairing(_ wallId: UUID, code: String) async throws { throw WallAdminError.notAvailable }
+    func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner { throw WallAdminError.notAvailable }
+    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner {
+        throw WallAdminError.notAvailable
+    }
 }

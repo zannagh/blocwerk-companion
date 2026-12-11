@@ -46,6 +46,7 @@ struct WallSettingsView: View {
                 isOn: settings.underMaintenance
             ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
         }
+        LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
         WallRunnersCard(wallId: model.wallId)
     }
