@@ -97,6 +97,26 @@ struct WallTrainingTests {
         #expect(id != nil && model.failure == nil && service.state.withLock { $0.uploads } == 1)
     }
 
+    @Test func aSecondPickWhileTheFirstIsReadStartsNoSecondUpload() async throws {
+        let service = FakeWallTrainingService()
+        let model = WallTrainingListModel(service: service)
+        await model.load()
+        let png = try #require(Self.photo(width: 400, height: 300))
+        let gate = AsyncGate()
+        let first = Task {
+            await model.uploadPicked {
+                await gate.wait()
+                return png
+            }
+        }
+        await gate.requested()
+        #expect(model.isUploading && !model.canUpload)
+        #expect(await model.uploadPicked { png } == nil)
+        gate.release()
+        #expect(await first.value != nil)
+        #expect(service.state.withLock { $0.uploads } == 1 && !model.isUploading)
+    }
+
     @Test func aPhotoThatCannotBeReadSaysSoAndSendsNothing() async {
         let service = FakeWallTrainingService()
         let model = WallTrainingListModel(service: service)

@@ -32,17 +32,23 @@ final class WallTrainingListModel {
         }
     }
 
-    /// Reads the picked photo (`load`), makes it a JPEG within `TrainingPhoto.maxPixels` and uploads it. A photo that
-    /// cannot be read or turned into a JPEG says so instead.
+    /// Reads the picked photo (`load`), makes it a JPEG within `TrainingPhoto.maxPixels` off the main actor, and uploads
+    /// it. Busy from the start, so a second pick while the first is read cannot start a second upload. A photo that cannot
+    /// be read or turned into a JPEG says so instead.
     func uploadPicked(_ load: @Sendable () async throws -> Data?) async -> UUID? {
         guard canUpload else {
             return nil
         }
-        guard let data = try? await load(), let jpeg = TrainingPhoto.jpeg(from: data) else {
+        isUploading = true
+        failure = nil
+        defer { isUploading = false }
+        guard let data = try? await load(),
+              let jpeg = await Task.detached(priority: .userInitiated, operation: { TrainingPhoto.jpeg(from: data) }).value
+        else {
             failure = TrainingText.unreadablePhoto
             return nil
         }
-        return await upload(jpeg)
+        return await send(jpeg)
     }
 
     /// Uploads the photo and reads the list again; answers the new project, or nil after a refusal (shown).
@@ -53,6 +59,10 @@ final class WallTrainingListModel {
         isUploading = true
         failure = nil
         defer { isUploading = false }
+        return await send(jpeg)
+    }
+
+    private func send(_ jpeg: Data) async -> UUID? {
         do {
             let id = try await service.upload(jpeg)
             await load()
