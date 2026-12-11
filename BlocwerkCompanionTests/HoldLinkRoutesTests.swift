@@ -51,6 +51,8 @@ struct HoldLinkRoutesTests {
         let (client, _) = client(404, Data())
         await #expect(throws: APIError.status(404)) { try await client.finalizeHoldLinks(wall, true) }
         #expect(PanelLinkText.message(for: APIError.status(404)).contains("too old"))
+        // Before the write routes, the instance has only GET at …/hold-links: Link is a 405 there.
+        #expect(PanelLinkText.message(for: APIError.status(405)).contains("too old"))
     }
 
     @Test func theWinnerSettingDecodesAndTheChoiceSendsNullForTheDefault() throws {
