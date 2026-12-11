@@ -9,7 +9,7 @@ enum WallAdmins {
         if let known = services[source.cacheIdentity] {
             return known
         }
-        let made: any WallAdminService = if let http = source as? HTTPWallDataSource {
+        let made: any WallAdminService = if let http = source.instanceSource {
             HTTPWallAdminService(client: http.client)
         } else {
             StubWallAdminService(source: source, readerId: readerId ?? UUID())

@@ -7,6 +7,7 @@ struct WallView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(\.wallAdmin) private var admin
     @Environment(AuthStore.self) private var auth
+    @Environment(\.wallIsReadOnly) private var isReadOnly
     /// The settings, read only for an older server whose wall document does not say update mode.
     @State private var settings: WallSettings?
     @State private var model: WallViewModel
@@ -87,9 +88,15 @@ struct WallView: View {
                 .bwToast(Bindable(model).notice)
         case .details:
             WallDetailsPage(wallId: model.wallId, // The captured fixtures are read as their dev owner, an admin of every wall (debug builds only).
-            isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
+            isAdmin: !isReadOnly && (model.facts.isAdmin == true || DebugLaunch.usesWallFixtures))
+        case .members where isReadOnly:
+            ReadOnlyWallPage(page: .members, message: "The wall's climbers are listed here for its members.", action: "join a wall")
         case .members:
             WallMembersPage(wallId: model.wallId)
+        case .activity where isReadOnly:
+            ReadOnlyWallPage(
+                page: .activity, message: "Ticks, comments and new boulders show here for the wall's climbers.",
+                action: "see your walls' activity")
         case .activity:
             WallActivityPage(wallId: model.wallId, cursor: model.data?.cursor)
         }

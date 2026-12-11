@@ -9,6 +9,34 @@ enum WallCaches {
         return SHA256.hash(data: Data(normalised.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// The cache identity of an instance's demo wall (`demo@host`): its files sit beside, never inside, the folders of
+    /// an account signed in on the same instance.
+    static func demoPartition(for instance: URL) -> String {
+        let host = instance.host()?.lowercased() ?? "instance"
+        return "demo@" + (instance.port.map { "\(host):\($0)" } ?? host)
+    }
+
+    /// A cache folder by name, under the app's caches or (tests) under `root`.
+    static func store(_ name: String, root: URL? = nil) -> ShaFileStore {
+        root.map { ShaFileStore(folder: $0.appending(path: name, directoryHint: .isDirectory)) } ?? ShaFileStore(name: name)
+    }
+
+    /// Forgets what the demo wall of `instance` left: documents, photos and scan files, on disk and in memory. A
+    /// signed-in account's cache stays.
+    static func clearDemo(for instance: URL) {
+        let partition = demoPartition(for: instance)
+        clearDemo(
+            documents: store("wall-documents/\(partition)"), scanFiles: scanFiles(partition: partition), partition: partition)
+    }
+
+    static func clearDemo(documents: ShaFileStore, scanFiles: ShaFileStore, partition: String) {
+        documents.removeAll()
+        images(partition: partition).removeAll()
+        ScanFileGenerations.removeAll(scanFiles)
+        WallImageCache.shared.removeAll()
+        HoldProductImages.shared.removeAll()
+    }
+
     static func documents(for instance: URL) -> ShaFileStore {
         ShaFileStore(name: "wall-documents/\(partition(for: instance))")
     }

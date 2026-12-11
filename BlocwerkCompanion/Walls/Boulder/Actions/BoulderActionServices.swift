@@ -10,7 +10,7 @@ enum BoulderActionServices {
         if let known = services[source.cacheIdentity] {
             return known
         }
-        let made: any BoulderActionService = if let http = source as? HTTPWallDataSource {
+        let made: any BoulderActionService = if let http = source.instanceSource {
             HTTPBoulderActionService(client: http.client)
         } else {
             StubBoulderActionService()

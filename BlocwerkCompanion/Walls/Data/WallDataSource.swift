@@ -36,6 +36,14 @@ protocol WallDataSource: Sendable {
 
     /// A hold product's picture (`/api/hold-products/{id}/image`); nil without one or where the source has none.
     func holdProductImage(_ id: UUID) async throws -> Data?
+
+    /// Whether the reader may only look (a share link, the demo wall): every write control becomes "Sign in to …".
+    var isReadOnly: Bool { get }
+
+    /// The instance reads behind this source, for the services beside it (members, activity, admin); nil over the
+    /// fixtures, where the stubs answer. A share-token source gives its own, which carries no key, so those services
+    /// are refused by the instance rather than answered by a stub.
+    var instanceSource: HTTPWallDataSource? { get }
 }
 
 extension WallDataSource {
@@ -63,5 +71,13 @@ extension WallDataSource {
 
     func holdProductImage(_ id: UUID) async throws -> Data? {
         nil
+    }
+
+    var isReadOnly: Bool {
+        false
+    }
+
+    var instanceSource: HTTPWallDataSource? {
+        self as? HTTPWallDataSource
     }
 }

@@ -10,7 +10,7 @@ enum View3DServices {
         if let known = services[source.cacheIdentity] {
             return known
         }
-        let made: any View3DService = if let http = source as? HTTPWallDataSource {
+        let made: any View3DService = if let http = source.instanceSource {
             HTTPView3DService(client: http.client)
         } else {
             StubView3DService()

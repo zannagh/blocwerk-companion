@@ -20,10 +20,10 @@ enum MarkQueues {
         return made
     }
 
-    /// The queue of a source's instance; the fixtures' is never sent.
+    /// The queue of a source's instance; the fixtures' and a read-only reader's are never sent.
     static func queue(for source: any WallDataSource) -> MarkQueue {
         queue(for: source.cacheIdentity) {
-            guard let http = source as? HTTPWallDataSource else {
+            guard !source.isReadOnly, let http = source.instanceSource else {
                 return UnsentMarkWriter()
             }
             return HTTPMarkWriter(client: http.client)

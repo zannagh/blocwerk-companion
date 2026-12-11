@@ -5,17 +5,22 @@ struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
     @State private var model = WallListModel()
+    @Environment(\.wallIsReadOnly) private var isReadOnly
 
     var body: some View {
         BWPage {
             BWPageTitle(title: "My Walls") {
-                NavigationLink(value: WallRoute.createWall) {
-                    Label("New Wall", systemImage: "plus")
+                if !isReadOnly {
+                    NavigationLink(value: WallRoute.createWall) {
+                        Label("New Wall", systemImage: "plus")
+                    }
+                    .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 }
-                .buttonStyle(BWPrimaryButtonStyle(compact: true))
             }
             content
-            JoinWallCard()
+            if !isReadOnly {
+                JoinWallCard()
+            }
         }
         .refreshable { await model.load(from: source) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {
