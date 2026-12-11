@@ -37,7 +37,10 @@ extension APIClient {
         let body = try JSONEncoder().encode(["decisionsVersion": decisionsVersion])
         let (data, http) = try await response(Self.refreshPath(wallId, runId, "apply"), method: "POST", body: body)
         if http.statusCode == 409, let refusal = try? JSONDecoder().decode(UpdateApplyRefusal.self, from: data) {
-            return .refused(message: refusal.error ?? Self.applyRefused, currentVersion: refusal.currentDecisionsVersion)
+            return .refused(
+                message: refusal.error ?? Self.applyRefused,
+                currentVersion: refusal.currentDecisionsVersion,
+                status: refusal.status)
         }
         _ = try await checked(data, http)
         return .accepted

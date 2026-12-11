@@ -59,7 +59,7 @@ struct UpdateReviewAPITests {
             request.url?.path().hasSuffix("/apply") == true ? (409, Data(refused.utf8)) : (404, Data())
         }
         let outcome = try await client.applyUpdate(wall, runId: run, decisionsVersion: "v-41")
-        #expect(outcome == .refused(message: "The summary changed.", currentVersion: "v-42"))
+        #expect(outcome == .refused(message: "The summary changed.", currentVersion: "v-42", status: 4))
         let body = try #require(StubURLProtocol.recorded(for: base).first?.httpBody)
         #expect(try JSONDecoder().decode([String: String].self, from: body) == ["decisionsVersion": "v-41"])
     }
