@@ -9,6 +9,43 @@ enum WallCaches {
         return SHA256.hash(data: Data(normalised.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// The cache identity of an instance's demo wall (`demo@host`): its files sit beside, never inside, the folders of
+    /// an account signed in on the same instance.
+    static func demoPartition(for instance: URL) -> String {
+        let host = instance.host()?.lowercased() ?? "instance"
+        return "demo@" + (instance.port.map { "\(host):\($0)" } ?? host)
+    }
+
+    /// A cache folder by name, under the app's caches or (tests) under `root`.
+    static func store(_ name: String, root: URL? = nil) -> ShaFileStore {
+        guard let root else {
+            return ShaFileStore(name: name)
+        }
+        return ShaFileStore(folder: root.appending(path: name, directoryHint: .isDirectory))
+    }
+
+    /// The demo wall's folders for `instance`, under the app's caches or (tests) under `root`.
+    static func demoFolders(for instance: URL, root: URL? = nil) -> DemoCacheFolders {
+        let partition = demoPartition(for: instance)
+        return DemoCacheFolders(
+            documents: store("wall-documents/\(partition)", root: root),
+            scanFiles: store("scan-files/\(partition)", root: root),
+            images: store("wall-images/\(partition)", root: root))
+    }
+
+    /// Forgets what the demo wall of `instance` left: documents, photos and scan files, on disk and in memory. A
+    /// signed-in account's cache stays.
+    static func clearDemo(for instance: URL, root: URL? = nil, memory: WallMemoryCaches = .shared) {
+        clearDemo(demoFolders(for: instance, root: root), memory: memory)
+    }
+
+    static func clearDemo(_ folders: DemoCacheFolders, memory: WallMemoryCaches = .shared) {
+        folders.documents.removeAll()
+        folders.images.removeAll()
+        ScanFileGenerations.removeAll(folders.scanFiles)
+        memory.removeAll()
+    }
+
     static func documents(for instance: URL) -> ShaFileStore {
         ShaFileStore(name: "wall-documents/\(partition(for: instance))")
     }

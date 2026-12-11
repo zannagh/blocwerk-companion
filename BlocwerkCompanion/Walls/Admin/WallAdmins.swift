@@ -6,15 +6,15 @@ enum WallAdmins {
     private static var services: [String: any WallAdminService] = [:]
 
     static func service(for source: any WallDataSource, readerId: UUID?) -> any WallAdminService {
-        if let known = services[source.cacheIdentity] {
+        if let known = services[source.serviceIdentity] {
             return known
         }
-        let made: any WallAdminService = if let http = source as? HTTPWallDataSource {
+        let made: any WallAdminService = if let http = source.instanceSource {
             HTTPWallAdminService(client: http.client)
         } else {
             StubWallAdminService(source: source, readerId: readerId ?? UUID())
         }
-        services[source.cacheIdentity] = made
+        services[source.serviceIdentity] = made
         return made
     }
 }

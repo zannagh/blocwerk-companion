@@ -15,6 +15,7 @@ struct BoulderComments: View {
 
     /// How many are shown; "Load more" adds a page (the web's `CommentList`).
     @State private var window = Self.pageSize
+    @Environment(\.wallIsReadOnly) private var isReadOnly
 
     static let pageSize = 10
 
@@ -26,6 +27,8 @@ struct BoulderComments: View {
                 .accessibilityAddTraits(.isHeader)
             if let post {
                 CommentComposer(post: post)
+            } else if isReadOnly {
+                SignInPrompt(action: "comment")
             }
             ForEach(pendingTexts, id: \.self) { text in
                 PendingCommentRow(text: text)

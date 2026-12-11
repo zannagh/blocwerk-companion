@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// The Walls tab: My Walls, and the wall and boulder pages pushed from it (back by the system's left-edge swipe), read from
-/// the active instance with its device key. Signed out, it shows the sign-in card instead. Switching instance starts again from My Walls.
+/// the active instance with its device key. Signed out, it shows the instance's demo wall once one was found
+/// (`DemoWallReader`, read-only, no key), else the sign-in card. Switching instance starts again from My Walls.
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
+    @Environment(DemoWallReader.self) private var demoWall
     @Environment(\.scenePhase) private var phase
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
     @State private var live = WallLiveCenter()
@@ -40,7 +42,9 @@ struct WallsTab: View {
                     live.bumpList()
                 }
                 .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
-                .joinInvites(joinWall) { wallId in WallsLeaveGuard.run { path = [.wall(wallId)] } }
+                .joinInvites(joinWall, canJoin: WallsTabRules.offersInvites(source)) { wallId in
+                    WallsLeaveGuard.run { path = [.wall(wallId)] }
+                }
                 .environment(live)
                 .environment(markQueue(for: source))
                 .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
@@ -95,21 +99,20 @@ struct WallsTab: View {
 
     /// The reader's own rows since the last time, each time the app comes to the foreground.
     private func pollMine(_ source: any WallDataSource) async {
-        guard phase == .active, let feed = source as? any WallFeedSource else {
+        guard let feed = WallsTabRules.feedToPoll(source, isActive: phase == .active) else {
             return
         }
         await MineChangesPoll(feed: feed, partition: source.cacheIdentity).poll(into: live)
     }
 
-    /// Captured fixtures in debug screenshots; else the active instance, once this iPhone is signed in there.
+    /// Captured fixtures in debug screenshots; else the active instance, once this iPhone is signed in there; else the
+    /// demo wall, read with its share token and no account.
     private var source: (any WallDataSource)? {
-        if DebugLaunch.usesWallFixtures {
-            return FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt)
-        }
-        guard auth.state.isSignedIn, let client = instances.client else {
-            return nil
-        }
-        return HTTPWallDataSource(client: client)
+        WallsTabRules.source(
+            fixtures: DebugLaunch.usesWallFixtures
+                ? FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt) : nil,
+            isSignedIn: auth.state.isSignedIn, client: instances.client, active: instances.active,
+            demoInstance: demoWall.instance, demo: demoWall.source)
     }
 
     /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).

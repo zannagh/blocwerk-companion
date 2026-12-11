@@ -20,14 +20,18 @@ enum MarkQueues {
         return made
     }
 
-    /// The queue of a source's instance; the fixtures' is never sent.
+    /// The queue of a source's instance; the fixtures' and a read-only reader's are never sent.
     static func queue(for source: any WallDataSource) -> MarkQueue {
-        queue(for: source.cacheIdentity) {
-            guard let http = source as? HTTPWallDataSource else {
-                return UnsentMarkWriter()
-            }
-            return HTTPMarkWriter(client: http.client)
+        queue(for: source.cacheIdentity) { writer(for: source) }
+    }
+
+    /// Who sends a source's writes: its instance, never for the fixtures or a read-only reader (whose share-token
+    /// client must not be asked to write).
+    static func writer(for source: any WallDataSource) -> any MarkWriter {
+        guard !source.isReadOnly, let http = source.instanceSource else {
+            return UnsentMarkWriter()
         }
+        return HTTPMarkWriter(client: http.client)
     }
 
     /// The queue of `partition` if it was opened (a read, for the connection pill).

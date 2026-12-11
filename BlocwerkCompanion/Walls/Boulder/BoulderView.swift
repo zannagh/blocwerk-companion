@@ -2,11 +2,12 @@ import SwiftUI
 
 /// A boulder's page, read-only, in the web page's order: name, grade and badges; the rule banners; the photo with the
 /// boulder's holds; the rule chips; the reader's marks and log; rating and ascents; comments; variants; styles.
-/// No logging, rating, mark toggles, comment box or editing yet.
+/// A read-only reader (the demo wall) gets "Sign in to …" in place of every write control.
 struct BoulderView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
+    @Environment(\.wallGates) private var gates
     @State private var toast: String?
     /// The boulder's `boulder-meta` entry: who may edit it, its creator and setters; nil when the instance did not say.
     @State private var meta: BoulderMeta?
@@ -59,8 +60,10 @@ struct BoulderView: View {
             OfflineNotice(savedAt: savedAt)
         }
         BoulderNotices(boulder: boulder, holds: holds)
-        BoulderActionsSection(boulder: boulder, wallId: model.wallId, canEdit: canEdit) {
-            await model.load(from: source)
+        if gates.showsBoulderActionsSection {
+            BoulderActionsSection(boulder: boulder, wallId: model.wallId, canEdit: canEdit) {
+                await model.load(from: source)
+            }
         }
         BoulderOutdatedNote(grid: grid, panels: holds.panels)
         PanelViewer(
@@ -70,36 +73,63 @@ struct BoulderView: View {
             // Over the rows below, so the magnifier may hang past the photo.
             .zIndex(1)
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
-        actions(boulder, mine: mine, pending: pending)
-        BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
+        if gates.showsClimberActions {
+            actions(boulder, mine: mine, pending: pending)
+            BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
+        } else {
+            BoulderReadOnlyActions(boulder: boulder)
+        }
+        lower(boulder, data: data, holds: holds, pending: pending)
+    }
+
+    /// Below the climber's actions: comments, variants, tags, hold products, and the log and the activity.
+    @ViewBuilder
+    private func lower(
+        _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
+    ) -> some View {
         BoulderComments(
             comments: model.comments, isSaved: data.comments != nil, pending: pending,
-            post: boulder.isDraft ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) },
+            post: gates.acceptsComments(isDraft: boulder.isDraft)
+                ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
             readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) })
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
-        if !boulder.isDraft {
-            NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: boulder.id)) {
-                Label("Add Variant", systemImage: "plus.square.on.square")
-            }
-            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-        }
-        // As on the web: Mark Variant for who may edit a boulder that is on the wall.
-        if !boulder.isDraft && !boulder.isArchived && !boulder.isHistoric && canEdit != false {
-            NavigationLink(value: WallRoute.markVariants(wallId: model.wallId, boulderId: boulder.id)) {
-                Label("Mark Variant", systemImage: "link")
-            }
-            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-        }
+        variantLinks(boulder)
         BoulderTagsCard(
             boulder: boulder, wallId: model.wallId,
             holds: Dictionary((data.holds?.holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             styles: data.styleCatalog, holdTypes: data.holdTypeCatalog, canEdit: canEdit
         ) { await model.load(from: source) }
         BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
-        BoulderHistory(entries: history(of: boulder)) { entry in
-            deleteGo(entry, on: boulder)
+        if gates.showsHistory {
+            BoulderHistory(entries: history(of: boulder)) { entry in
+                deleteGo(entry, on: boulder)
+            }
+            BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
         }
-        BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
+    }
+
+    /// Add Variant, and Mark Variant for who may edit a boulder that is on the wall, as on the web.
+    @ViewBuilder
+    private func variantLinks(_ boulder: BouldersDocumentBoulder) -> some View {
+        switch gates.variantLink(isDraft: boulder.isDraft) {
+        case .signIn:
+            SignInPrompt(action: "add variants")
+        case .add:
+            NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: boulder.id)) {
+                Label("Add Variant", systemImage: "plus.square.on.square")
+            }
+            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        case .none:
+            EmptyView()
+        }
+        let marksVariant = gates.offersMarkVariant(
+            said: meta?.canEdit, isDraft: boulder.isDraft, isArchived: boulder.isArchived, isHistoric: boulder.isHistoric)
+        if marksVariant {
+            NavigationLink(value: WallRoute.markVariants(wallId: model.wallId, boulderId: boulder.id)) {
+                Label("Mark Variant", systemImage: "link")
+            }
+            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        }
     }
 
     /// The web page's middle: the attempt bar, the rules, the marks, the log and the rating. A draft cannot be
@@ -133,8 +163,9 @@ struct BoulderView: View {
             failure: queue.refusals.first { $0.boulderId == boulder.id }?.message)
     }
 
+    /// A read-only reader edits nothing, whatever the instance said.
     private var canEdit: Bool? {
-        meta?.canEdit
+        gates.canEdit(meta?.canEdit)
     }
 
     private var readerId: UUID? {

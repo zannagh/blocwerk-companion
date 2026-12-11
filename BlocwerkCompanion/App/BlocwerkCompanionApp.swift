@@ -7,6 +7,7 @@ struct BlocwerkCompanionApp: App {
     @State private var instances: InstanceStore
     @State private var capture = CaptureController()
     @State private var joinWall = JoinWallModel()
+    @State private var demoWall = DemoWallReader()
     @State private var appLinks = AppLinkModel()
     @State private var uploads = UploadCenter(seed: DebugLaunch.uploadSamples)
     @State private var scanUploads = ScanUploadCenter()
@@ -34,6 +35,7 @@ struct BlocwerkCompanionApp: App {
                 .environment(instances.auth)
                 .environment(capture)
                 .environment(joinWall)
+                .environment(demoWall)
                 .environment(appLinks)
                 .environment(uploads)
                 .environment(scanUploads)
@@ -43,6 +45,11 @@ struct BlocwerkCompanionApp: App {
                 .task {
                     await ScanStorageSetup.run()
                     _ = await PackageRecovery().recoverAll()
+                }
+                .task {
+                    if let instance = DebugLaunch.demoInstance {
+                        await demoWall.load(instance: instance)
+                    }
                 }
         }
     }

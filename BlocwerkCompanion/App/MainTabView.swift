@@ -48,6 +48,8 @@ struct MainTabView: View {
             WallsLeaveGuard.showWallsThenRun(showWalls) { resets.reset(.walls) }
         }
         .environment(\.openSession) { Task { await openSession() } }
+        // "Sign in to …" on a read-only wall: the sign-in is on Profile.
+        .environment(\.openSignIn) { choose(.tab(.profile)) }
         .environment(\.endSession) { id in
             await bar.finish(shown: id, with: SessionServices.service(for: instances), refresh: refresh)
         }

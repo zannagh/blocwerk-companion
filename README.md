@@ -141,6 +141,15 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   `/api/me/cache-summary` and each wall's documents): the `bwfx-*` files in `Walls/Fixtures`, left out of release
   builds. The tests and the
   debug launch argument `-bwWallFixtures YES` use it.
+- `ShareTokenWallDataSource` reads one wall with its share token and no account: the instance's demo wall, which
+  `DemoWallReader` finds with the anonymous `GET /api/v1/demo` (`{ wallId, name, readToken, updatedAt }`, 404 for
+  none). The token goes as `?token=` on that wall's `/api/walls/{w}/…` routes only (documents, photos, feed); no key or
+  cookie is sent and the reader's marks are not asked. Its files are cached under their own identity
+  (`demo@<host>`), never with a signed-in account's, and the demo opens offline once it was read. The source is
+  read-only: the wall and boulder pages show "Sign in to …" (`SignInPrompt`) in place of every write control, the
+  members and activity pages point to the sign-in, and the services beside the wall (members, activity, admin)
+  are sent to the instance without a key rather than answered by a stub. While signed out the Walls tab shows the
+  demo once `DemoWallReader` has found one; the debug launch argument `-bwDemoWall <instance>` asks for it at launch.
 
 Hold information set on the web (server 1.2.0) is shown read-only. On a boulder's photo a hold's pull direction is a white
 arrow and a pinch's squeeze axis two amber arrows pointing in, as on the web (`HoldArrowGeometry`: photo fractions scaled

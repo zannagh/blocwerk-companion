@@ -5,17 +5,22 @@ struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
     @State private var model = WallListModel()
+    @Environment(\.wallGates) private var gates
 
     var body: some View {
         BWPage {
             BWPageTitle(title: "My Walls") {
-                NavigationLink(value: WallRoute.createWall) {
-                    Label("New Wall", systemImage: "plus")
+                if gates.offersNewWall {
+                    NavigationLink(value: WallRoute.createWall) {
+                        Label("New Wall", systemImage: "plus")
+                    }
+                    .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 }
-                .buttonStyle(BWPrimaryButtonStyle(compact: true))
             }
             content
-            JoinWallCard()
+            if gates.offersJoinCard {
+                JoinWallCard()
+            }
         }
         .refreshable { await model.load(from: source) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {
@@ -28,7 +33,7 @@ struct WallListView: View {
         switch model.state {
         case .loading:
             BWLoadingText()
-        case .loaded(let list) where list.walls.isEmpty:
+        case .loaded(let list) where list.walls.isEmpty && gates.offersNewWall:
             BWEmptyState(message: "No walls yet. Create your first wall or join one with an invite link!") {
                 NavigationLink(value: WallRoute.createWall) {
                     Label("New Wall", systemImage: "plus")
