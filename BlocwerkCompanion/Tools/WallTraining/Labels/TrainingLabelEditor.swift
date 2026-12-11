@@ -17,7 +17,10 @@ struct TrainingLabelEditor: View {
                 } else {
                     editor(draft)
                 }
-            } else if model.failure == nil {
+            } else if let failure = model.failure {
+                // No draft to show: an instance without the app's labelling routes, or the project is gone.
+                BWNotice(text: failure, kind: .info)
+            } else {
                 BWLoadingText()
             }
         }
