@@ -27,6 +27,33 @@ struct HealthSaveState: Codable, Equatable, Sendable {
         counted?[activity.id] ?? ended.last(where: { $0.became(activity) })?.attempts
     }
 
+    /// The climber's own count for the activity `id`, as `entered(_:)` finds it once its ended session is linked.
+    func entered(_ id: UUID) -> Int? {
+        counted?[id] ?? ended.last(where: { $0.activity == id })?.attempts
+    }
+
+    /// Whether `link(_:)` would note anything.
+    func links(_ listed: [HealthSyncActivity]) -> Bool {
+        ended.indices.contains { linked(at: $0, listed) != nil }
+    }
+
+    /// Notes the activity each ended session became, where it is not noted yet and only one listed activity matches.
+    mutating func link(_ listed: [HealthSyncActivity]) {
+        for index in ended.indices {
+            if let id = linked(at: index, listed) {
+                ended[index].activity = id
+            }
+        }
+    }
+
+    private func linked(at index: Int, _ listed: [HealthSyncActivity]) -> UUID? {
+        guard ended[index].activity == nil else {
+            return nil
+        }
+        let matches = listed.filter { ended[index].became($0) }
+        return matches.count == 1 ? matches.first?.id : nil
+    }
+
     mutating func note(_ session: HealthEndedSession, now: Date) {
         ended.removeAll { $0.end < now.addingTimeInterval(-HealthSaver.longest - 2 * 86_400) }
         ended.append(session)

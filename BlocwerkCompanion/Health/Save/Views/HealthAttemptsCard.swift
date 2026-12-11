@@ -14,6 +14,7 @@ struct HealthAttemptsCard: View {
     @State private var weight = ""
     @State private var asksWeight = false
     @State private var error: String?
+    @State private var isSaving = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
@@ -38,6 +39,7 @@ struct HealthAttemptsCard: View {
             }
             Button("Save") { save() }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                .disabled(isSaving)
         }
         .bwCard(padding: BWSpace.xxl)
         .onAppear {
@@ -63,19 +65,23 @@ struct HealthAttemptsCard: View {
         if asksWeight {
             HealthBodyWeight.enter(HealthBodyWeight.parse(weight))
         }
-        guard let service = APIHealthService.current(instances, auth) else {
+        guard let service = APIHealthService.current(instances, auth),
+              let count = Int(attempts.trimmingCharacters(in: .whitespaces)), count >= 0
+        else {
             done()
             return
         }
-        do {
-            if let count = Int(attempts.trimmingCharacters(in: .whitespaces)), count >= 0 {
-                try saver.noteAttempts(count, of: ended, service)
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                try await saver.noteAttempts(count, of: ended, service)
                 // Already saved: written again with the new estimate.
                 NotificationCenter.default.post(name: .activityEdited, object: nil)
+                done()
+            } catch {
+                self.error = "Could not keep the attempts. Try again."
             }
-            done()
-        } catch {
-            self.error = "Could not keep the attempts. Try again."
         }
     }
 }

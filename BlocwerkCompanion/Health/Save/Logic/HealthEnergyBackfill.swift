@@ -29,6 +29,33 @@ enum HealthEnergyBackfill {
         HealthSaveRun.isMine(workout, run.service, run.device) || (workout.device == nil && state.endedHere(activity))
     }
 
+    /// Whether every workout of this iPhone's that may still be written again is known: each has a record (none after
+    /// a reinstall, until a run notes it) and a session that is over. Sessions never written (`skip`) do not count.
+    static func isCovered(_ state: HealthSaveState, _ run: HealthSaveRun) -> Bool {
+        run.activities.allSatisfy { activity in
+            guard let workout = run.workout(activity.id), isThisPhones(workout, activity, state, run) else {
+                return true
+            }
+            switch run.step(activity) {
+            case .skip: return true
+            case .wait: return false
+            case .write: return state.records[activity.id] != nil
+            }
+        }
+    }
+
+    /// Whether the saved workout of `activity` is this iPhone's, as last noted: marked with `device`, or unmarked and
+    /// of a session ended here.
+    static func isThisPhones(_ activity: UUID, _ state: HealthSaveState, _ device: String?) -> Bool {
+        guard let record = state.records[activity], record.status == .saved else {
+            return false
+        }
+        if let mark = record.device {
+            return mark == device
+        }
+        return state.ended.contains { $0.activity == activity }
+    }
+
     /// The attempts known for a session: logged, listed as boulders, or counted by the climber.
     static func attempts(_ activity: HealthSyncActivity, _ state: HealthSaveState) -> Int {
         let logged = state.ended.last(where: { $0.became(activity) })?.logged ?? 0

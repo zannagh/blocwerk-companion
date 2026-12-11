@@ -53,16 +53,18 @@ struct HealthSaveBackfillTests {
         #expect(store.saves.count == 2 && store.energy.count == 1)
     }
 
+    /// A Watch workout during the session (a walk on the way, so the climb is still written) is never written again or
+    /// removed, while the session's own workout beside it is.
     @Test func otherSourcesWorkouts_areLeftAlone() async throws {
-        world.watch(from: 3_000, to: 2_900)
+        world.watch(from: 90, to: 60, climbing: false)
         let before = store.others
-        try await writtenWithoutEnergy()
+        let climb = try await writtenWithoutEnergy()
 
         try await world.saver.run(world.service)
 
         #expect(store.others == before)
-        #expect(store.saves.allSatisfy { $0.sync.instance == world.service.instanceKey })
-        #expect(store.own.count == 1)
+        #expect(store.saves.count == 2 && store.saves.allSatisfy { $0.sync == world.sync(climb.id) })
+        #expect(store.own.count == 1 && store.energy.count == 1)
     }
 
     @Test func aWorkoutWrittenAfterTheBackfill_withoutEnergy_isNotWrittenAgain() async throws {
@@ -85,7 +87,7 @@ struct HealthSaveBackfillTests {
         try await world.saver.run(world.service)
         #expect(world.saver.offersAttempts(of: climb.id, world.service))
 
-        try world.saver.rewrite(climb.id, attempts: 30, world.service)
+        try await world.saver.rewrite(climb.id, attempts: 30, world.service)
         try await world.saver.run(world.service)
         try await world.saver.run(world.service)
 
@@ -100,7 +102,7 @@ struct HealthSaveBackfillTests {
         world.service.list = [climb]
 
         #expect(!world.saver.offersAttempts(of: climb.id, world.service))
-        try world.saver.rewrite(climb.id, attempts: 30, world.service)
+        try await world.saver.rewrite(climb.id, attempts: 30, world.service)
         try await world.saver.run(world.service)
 
         #expect(store.saves.isEmpty)

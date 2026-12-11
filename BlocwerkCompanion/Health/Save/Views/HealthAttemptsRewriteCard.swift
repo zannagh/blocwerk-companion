@@ -13,6 +13,7 @@ struct HealthAttemptsRewriteCard: View {
     @State private var isOffered = false
     @State private var attempts = ""
     @State private var note: String?
+    @State private var isSaving = false
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -43,7 +44,7 @@ struct HealthAttemptsRewriteCard: View {
             }
             Button("Write to Health again") { rewrite() }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-                .disabled(count == nil)
+                .disabled(count == nil || isSaving)
         }
         .bwCard(padding: BWSpace.xxl)
     }
@@ -67,13 +68,17 @@ struct HealthAttemptsRewriteCard: View {
         guard let count, let service = APIHealthService.current(instances, auth) else {
             return
         }
-        do {
-            try saver.rewrite(activity, attempts: count, service)
-            note = "Writing it to Health again."
-            // Runs "Save to Health" now.
-            NotificationCenter.default.post(name: .activityEdited, object: nil)
-        } catch {
-            note = "Could not keep the attempts. Try again."
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                try await saver.rewrite(activity, attempts: count, service)
+                note = "Writing it to Health again."
+                // Runs "Save to Health" now.
+                NotificationCenter.default.post(name: .activityEdited, object: nil)
+            } catch {
+                note = "Could not keep the attempts. Try again."
+            }
         }
     }
 }

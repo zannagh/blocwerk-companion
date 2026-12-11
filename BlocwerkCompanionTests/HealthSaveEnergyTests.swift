@@ -17,14 +17,14 @@ struct HealthSaveEnergyTests {
     @discardableResult
     private func climbed(
         in world: HealthSaveWorld, logged: Int?, entered: Int?, boulders: Int = 3
-    ) throws -> HealthSyncActivity {
+    ) async throws -> HealthSyncActivity {
         try world.switchOn()
         let climb = HealthSaveWorld.session(boulders: boulders)
         world.service.list = [climb]
         let ended = HealthEndedSession(start: climb.startedAt, end: climb.lastEventAt, activity: climb.id, logged: logged)
         try world.saver.noteEnded(ended, world.service)
         if let entered {
-            try world.saver.noteAttempts(entered, of: ended, world.service)
+            try await world.saver.noteAttempts(entered, of: ended, world.service)
         }
         return climb
     }
@@ -32,7 +32,7 @@ struct HealthSaveEnergyTests {
     @Test func theHigherOfLoggedAndEntered_isWritten_andASkipKeepsWhatWasLogged() async throws {
         for (logged, entered, used) in [(12, 30, 30), (40, 10, 40), (12, nil, 12)] as [(Int, Int?, Int)] {
             let world = HealthSaveWorld()
-            let climb = try climbed(in: world, logged: logged, entered: entered)
+            let climb = try await climbed(in: world, logged: logged, entered: entered)
 
             try await world.saver.run(world.service)
 
@@ -42,7 +42,7 @@ struct HealthSaveEnergyTests {
     }
 
     @Test func withNoLoggedCount_theBouldersAreTheFloor() async throws {
-        try climbed(in: world, logged: nil, entered: nil, boulders: 8)
+        try await climbed(in: world, logged: nil, entered: nil, boulders: 8)
         try await world.saver.run(world.service)
         #expect(store.energy.map(\.kilocalories) == [kcal(8)])
     }
@@ -51,7 +51,7 @@ struct HealthSaveEnergyTests {
         for (health, entered, used) in [(82.0, 64.0, 82.0), (nil, 64, 64), (nil, nil, 70)] as [(Double?, Double?, Double)] {
             let world = HealthSaveWorld(weight: entered)
             world.store.healthWeight = health
-            try climbed(in: world, logged: 20, entered: nil)
+            try await climbed(in: world, logged: 20, entered: nil)
 
             try await world.saver.run(world.service)
 
@@ -61,7 +61,7 @@ struct HealthSaveEnergyTests {
 
     @Test func energyNotAllowed_writesTheWorkoutWithout() async throws {
         store.maySaveEnergy = false
-        let climb = try climbed(in: world, logged: 20, entered: nil)
+        let climb = try await climbed(in: world, logged: 20, entered: nil)
 
         try await world.saver.run(world.service)
 
@@ -71,7 +71,7 @@ struct HealthSaveEnergyTests {
 
     @Test func withoutReadAccess_noEnergyIsWritten() async throws {
         store.readingRefused = true
-        try climbed(in: world, logged: 20, entered: 30)
+        try await climbed(in: world, logged: 20, entered: 30)
 
         try await world.saver.run(world.service)
 
@@ -79,7 +79,7 @@ struct HealthSaveEnergyTests {
     }
 
     @Test func withoutReadAccess_anEditLeavesTheEnergyAsItWas() async throws {
-        let climb = try climbed(in: world, logged: 20, entered: nil)
+        let climb = try await climbed(in: world, logged: 20, entered: nil)
         try await world.saver.run(world.service)
         store.readingRefused = true
         world.service.list = [HealthSaveWorld.session(climb.id, revision: 2, typed: 30)]
@@ -93,7 +93,7 @@ struct HealthSaveEnergyTests {
     @Test(arguments: [true, false])
     func anEdit_replacesTheEnergy_withTheEnteredAttempts(healthReplaces: Bool) async throws {
         store.replacesOlder = healthReplaces
-        let climb = try climbed(in: world, logged: 12, entered: 30)
+        let climb = try await climbed(in: world, logged: 12, entered: 30)
         try await world.saver.run(world.service)
         world.service.list = [HealthSaveWorld.session(climb.id, revision: 2, typed: 30)]
 
@@ -108,7 +108,7 @@ struct HealthSaveEnergyTests {
     @Test(arguments: [true, false])
     func aWorkoutFailingAfterItsEnergy_leavesNoneOfIt_andTheRetryWritesItOnce(healthReplaces: Bool) async throws {
         store.replacesOlder = healthReplaces
-        let climb = try climbed(in: world, logged: 12, entered: nil)
+        let climb = try await climbed(in: world, logged: 12, entered: nil)
         try await world.saver.run(world.service)
         world.service.list = [HealthSaveWorld.session(climb.id, revision: 2, typed: 30)]
         store.failsAfterEnergy = true
@@ -122,12 +122,12 @@ struct HealthSaveEnergyTests {
     }
 
     @Test func attemptsCountedAfterTheSave_writeTheWorkoutAgain() async throws {
-        let climb = try climbed(in: world, logged: 12, entered: nil)
+        let climb = try await climbed(in: world, logged: 12, entered: nil)
         try await world.saver.run(world.service)
         #expect(store.energy.map(\.kilocalories) == [kcal(12)])
         let ended = HealthEndedSession(start: climb.startedAt, end: climb.lastEventAt, activity: climb.id)
 
-        try world.saver.noteAttempts(30, of: ended, world.service)
+        try await world.saver.noteAttempts(30, of: ended, world.service)
         try await world.saver.run(world.service)
         try await world.saver.run(world.service)
 
@@ -137,7 +137,7 @@ struct HealthSaveEnergyTests {
 
     @Test func healthUnreadableForTheWeight_theWorkoutWaits() async throws {
         store.failsWeight = true
-        let climb = try climbed(in: world, logged: 12, entered: nil)
+        let climb = try await climbed(in: world, logged: 12, entered: nil)
 
         _ = try? await world.saver.run(world.service)
 
@@ -151,7 +151,7 @@ struct HealthSaveEnergyTests {
     }
 
     @Test func removingTheWorkout_removesItsEnergy() async throws {
-        try climbed(in: world, logged: 12, entered: nil)
+        try await climbed(in: world, logged: 12, entered: nil)
         try await world.saver.run(world.service)
 
         try await world.saver.removeAll(world.service)
