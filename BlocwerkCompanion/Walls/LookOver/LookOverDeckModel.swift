@@ -66,38 +66,43 @@ final class LookOverDeckModel {
     }
 
     func answer(_ f: LookOverFinding, _ answer: LookOverAnswerKind, client: APIClient?) async {
-        await write(client, after: f) {
+        let written = await write(client, after: f) {
             try await $0.answerFinding(self.wallId, findingId: f.id, LookOverAnswerBody(answer: answer, expectedBoulderIds: f.boulders.map(\.id)))
         }
-        lastId = failure == nil ? f.id : lastId
+        if written {
+            lastId = f.id
+        }
     }
 
     func undo(_ f: LookOverFinding, client: APIClient?) async {
-        await write(client, after: nil) { try await $0.undoFinding(self.wallId, findingId: f.id) }
-        lastId = nil
-        currentId = f.id
+        if await write(client, after: nil, { try await $0.undoFinding(self.wallId, findingId: f.id) }) {
+            lastId = nil
+            currentId = f.id
+        }
     }
 
     func finish(client: APIClient?) async {
         let open = openCount
-        await write(client, after: nil) { try await $0.finishLookOver(self.wallId, leaveOpen: open > 0) }
-        isFinished = failure == nil
+        isFinished = await write(client, after: nil) { try await $0.finishLookOver(self.wallId, leaveOpen: open > 0) }
     }
 
     /// One write, then the findings again (after a refusal too: what is open may have changed). The deck turns to the
-    /// finding after the answered one.
-    private func write(_ client: APIClient?, after answered: LookOverFinding?, _ call: (APIClient) async throws -> WallLookOver?) async {
+    /// finding after the answered one. True when the write went through; false when it was refused, or not sent at all
+    /// (signed out, or another write still running).
+    private func write(_ client: APIClient?, after answered: LookOverFinding?, _ call: (APIClient) async throws -> WallLookOver?) async -> Bool {
         guard let client, !isBusy else {
-            return
+            return false
         }
         isBusy = true
         defer { isBusy = false }
         if let answered, let queue = deck?.queue, let at = queue.firstIndex(of: answered) {
             currentId = at + 1 < queue.count ? queue[at + 1].id : at > 0 ? queue[at - 1].id : nil
         }
+        var written = false
         do {
             _ = try await call(client)
             failure = nil
+            written = true
         } catch {
             failure = LookOverGroupsModel.message(for: error)
             currentId = answered?.id ?? currentId
@@ -105,5 +110,6 @@ final class LookOverDeckModel {
         let kept = failure
         await load(client)
         failure = kept ?? failure
+        return written
     }
 }
