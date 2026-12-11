@@ -72,7 +72,7 @@ actor HealthSaver {
         var failure: (any Error)?
         let steps: [(inout HealthSaveRun) async throws -> Void] = [
             { try await self.dropDeleted(deleted, $0) }, tidy, removeGone, removeUnfit, linkEnded,
-            backfillEnergy, write,
+            askNewVersions, backfillEnergy, write,
         ]
         for step in steps {
             do {

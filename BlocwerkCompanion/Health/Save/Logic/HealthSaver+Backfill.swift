@@ -43,6 +43,9 @@ extension HealthSaver {
     }
 
     /// Whether a saved session's page offers its attempts: its workout is this iPhone's and energy may be written.
+    /// While this iPhone's mark cannot be read (`HealthDeviceMark`), a marked workout cannot be told from another
+    /// device's, so it is not offered, even if its session ended here: writing it again could replace the other
+    /// device's, or lose the mark. An unmarked one of a session ended here still is. The page asks again after each run.
     nonisolated func offersAttempts(of activity: UUID, _ service: any HealthService) -> Bool {
         guard store.maySaveEnergy, let state = try? memory.read(service.partition), state.isOn else {
             return false

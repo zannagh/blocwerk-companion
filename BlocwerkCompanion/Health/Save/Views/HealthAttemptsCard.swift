@@ -14,7 +14,6 @@ struct HealthAttemptsCard: View {
     @State private var weight = ""
     @State private var asksWeight = false
     @State private var error: String?
-    @State private var isSaving = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
@@ -39,7 +38,6 @@ struct HealthAttemptsCard: View {
             }
             Button("Save") { save() }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(isSaving)
         }
         .bwCard(padding: BWSpace.xxl)
         .onAppear {
@@ -71,17 +69,21 @@ struct HealthAttemptsCard: View {
             done()
             return
         }
-        isSaving = true
-        Task {
-            defer { isSaving = false }
-            do {
-                try await saver.noteAttempts(count, of: ended, service)
-                // Already saved: written again with the new estimate.
-                NotificationCenter.default.post(name: .activityEdited, object: nil)
-                done()
-            } catch {
-                self.error = "Could not keep the attempts. Try again."
+        do {
+            let asked = try saver.noteAttempts(count, of: ended, service)
+            // The count is kept: the card answers now, not after a run that is still writing.
+            done()
+            Task {
+                // Already saved: written again with the new estimate. Failing, the ask stays noted for the next run.
+                do {
+                    try await asked.value
+                    NotificationCenter.default.post(name: .activityEdited, object: nil)
+                } catch {
+                    HealthSaver.log.error("Could not ask to write the workout again: \(error.localizedDescription, privacy: .public)")
+                }
             }
+        } catch {
+            self.error = "Could not keep the attempts. Try again."
         }
     }
 }
