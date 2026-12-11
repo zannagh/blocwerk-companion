@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Notifications on this iPhone: turn them on (iOS asks), send to iOS Settings when they were refused there, or switch
-/// them off here only (the token is removed from the instance).
+/// them off here only (the token is removed from every instance it went to).
 struct PushDeviceRow: View {
     @Environment(InstanceStore.self) private var instances
     @State private var push = PushCenter.shared
@@ -35,10 +35,10 @@ struct PushDeviceRow: View {
 
     private func setOn(_ on: Bool) {
         push.isOffOnThisDevice = !on
-        guard !on, let client = instances.client, let instance = instances.active else {
+        guard !on else {
             return
         }
-        Task { await push.unregister(client: client, instance: instance) }
+        Task { await push.switchOff(instances: instances.instances, auth: instances.auth) }
     }
 
     private func openSettings() {

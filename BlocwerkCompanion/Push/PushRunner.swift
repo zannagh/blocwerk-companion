@@ -30,21 +30,11 @@ struct PushRunner: ViewModifier {
     }
 
     private func run() async {
-        push.activeInstance = instances.active
-        push.knownInstances = instances.instances
         guard key.ready else {
             return
         }
         await push.refresh()
+        await push.sendPendingDeletes(instances: instances.instances, auth: instances.auth)
         await push.sync(client: instances.client, instance: key.instance, keyTag: key.keyTag)
     }
-}
-
-/// What the registration depends on; a change runs it again.
-struct PushRunKey: Hashable {
-    let instance: URL?
-    let keyTag: String?
-    let token: String?
-    let isOn: Bool
-    let ready: Bool
 }

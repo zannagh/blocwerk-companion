@@ -1,7 +1,8 @@
 import Foundation
 
 /// What was last sent to each instance (token and key), so the token goes again only when one of them changed, or
-/// after a week, and not on every launch. Kept in the app's defaults; forgotten with the key.
+/// after a week, and not on every launch; and which instances still have to hear that the token is gone (notifications
+/// switched off here while one could not be reached). Kept in the app's defaults; forgotten with the key.
 struct PushRegistrationMemory {
     static let resendAfter: TimeInterval = 7 * 24 * 60 * 60
 
@@ -26,7 +27,28 @@ struct PushRegistrationMemory {
         defaults.removeObject(forKey: Self.key(for: instance))
     }
 
+    /// The token was sent to `instance` and not removed since.
+    func wasSent(instance: URL) -> Bool {
+        defaults.dictionary(forKey: Self.key(for: instance)) != nil
+    }
+
+    func hasPendingDelete(instance: URL) -> Bool {
+        defaults.bool(forKey: Self.deleteKey(for: instance))
+    }
+
+    func setPendingDelete(_ pending: Bool, instance: URL) {
+        if pending {
+            defaults.set(true, forKey: Self.deleteKey(for: instance))
+        } else {
+            defaults.removeObject(forKey: Self.deleteKey(for: instance))
+        }
+    }
+
     private static func key(for instance: URL) -> String {
         "pushRegistration.\(KeychainCredentialStore.account(for: instance))"
+    }
+
+    private static func deleteKey(for instance: URL) -> String {
+        "pushPendingDelete.\(KeychainCredentialStore.account(for: instance))"
     }
 }

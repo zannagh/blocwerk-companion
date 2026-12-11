@@ -6,8 +6,9 @@ import UserNotifications
 /// This iPhone's notifications: iOS's permission, the device token, and its registration with the active instance.
 ///
 /// The token is sent (`PUT /api/v1/me/devices/apns`) when notifications are allowed and on for this iPhone, the app is
-/// signed in, and the token or key changed since the last send (or a week passed). Turning them off here or signing out
-/// removes it (`DELETE`). A tapped notification's page lands in `tappedURL` for `RootView` to open.
+/// signed in, and the token or key changed since the last send (or a week passed). Turning them off here removes it
+/// from every instance it went to, signing out from that instance (`DELETE`). A tapped notification lands in `tapped`
+/// for `RootView` to open.
 @MainActor
 @Observable
 final class PushCenter {
@@ -19,8 +20,8 @@ final class PushCenter {
     var authorization: UNAuthorizationStatus = .notDetermined
     /// The current device token in hex, once iOS handed one over.
     var token: String?
-    /// The page of the notification the user tapped, until `RootView` takes it.
-    var tappedURL: URL?
+    /// The notification the user tapped, as sent, until `RootView` takes it (and resolves its instance).
+    var tapped: TappedNotification?
     /// The in-app offer to turn notifications on is showing.
     var offersPermission = false
     /// Turned off for this iPhone in the app, whatever iOS allows.
@@ -28,11 +29,10 @@ final class PushCenter {
         didSet { defaults.set(isOffOnThisDevice, forKey: Self.offKey) }
     }
 
-    /// The active instance and the known ones, for routing a tap; kept up to date by `PushRunner`.
-    @ObservationIgnored var activeInstance: URL?
-    @ObservationIgnored var knownInstances: [URL] = []
     @ObservationIgnored var memory = PushRegistrationMemory()
     @ObservationIgnored var policy = PushPromptPolicy()
+    /// How long sign-out waits for the token's removal; the revoked key stops the instance's pushes anyway.
+    @ObservationIgnored var signOutWait: Duration = .seconds(5)
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -98,19 +98,28 @@ final class PushCenter {
         do {
             try await client.registerPushToken(token, environment: .current, instance: instance)
             memory.remember(instance: instance, token: token, keyTag: keyTag)
+            memory.setPendingDelete(false, instance: instance)
         } catch {
             // Offline or refused: tried again at the next launch or key change.
         }
     }
 
-    /// Removes the token from `instance` (sign-out, or turned off here). Best-effort.
+    /// Sign-out: removes the token from `instance` before its key is revoked, waiting at most `signOutWait`.
+    /// Best-effort.
     func unregister(client: APIClient, instance: URL) async {
         memory.forget(instance: instance)
-        try? await client.unregisterPushToken()
+        memory.setPendingDelete(false, instance: instance)
+        let request = Task { try? await client.unregisterPushToken() }
+        let timer = Task { [signOutWait] in
+            try? await Task.sleep(for: signOutWait)
+            request.cancel()
+        }
+        await request.value
+        timer.cancel()
     }
 
-    /// A tapped notification: its page, on its instance, goes to `tappedURL`.
+    /// A tapped notification, kept as sent: at a cold launch it can arrive before the instances are known.
     func open(path: String?, instance: String?) {
-        tappedURL = NotificationTap.url(path: path, instance: instance, active: activeInstance, known: knownInstances)
+        tapped = TappedNotification(path: path, instance: instance)
     }
 }

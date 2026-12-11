@@ -113,11 +113,25 @@ struct PushTests {
         #expect(url?.absoluteString == "https://other.test/walls/1/boulders/2")
     }
 
-    @Test func aTapFromAnUnknownOrMissingInstanceUsesTheActiveOne() {
-        let fromUnknown = NotificationTap.url(path: "/walls/1", instance: "https://evil.test", active: instance, known: [instance])
+    @Test func aTapWithoutAnInstanceUsesTheActiveOne() {
         let fromNone = NotificationTap.url(path: "/walls/1", instance: nil, active: instance, known: [instance])
-        #expect(fromUnknown?.absoluteString == "https://push.test/walls/1")
+        let fromEmpty = NotificationTap.url(path: "/walls/1", instance: "", active: instance, known: [instance])
         #expect(fromNone?.absoluteString == "https://push.test/walls/1")
+        #expect(fromEmpty?.absoluteString == "https://push.test/walls/1")
+    }
+
+    @Test func aTapFromAnUnknownInstanceOpensNothing() {
+        #expect(NotificationTap.url(path: "/walls/1", instance: "https://evil.test", active: instance, known: [instance]) == nil)
+        #expect(NotificationTap.url(path: "/walls/1", instance: "http://push.test", active: instance, known: [instance]) == nil)
+        #expect(NotificationTap.url(path: "/walls/1", instance: "not a url", active: instance, known: [instance]) == nil)
+    }
+
+    @Test func aTapIsKeptAsSentUntilTheInstancesAreKnown() {
+        let push = PushCenter(defaults: defaults)
+
+        push.open(path: "/walls/1", instance: "https://push.test")
+
+        #expect(push.tapped == TappedNotification(path: "/walls/1", instance: "https://push.test"))
     }
 
     @Test func aTapWithoutAPathOrWithAnotherHostOpensNothing() {

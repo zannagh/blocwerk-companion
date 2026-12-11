@@ -44,8 +44,10 @@ if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.develop
   exit 1
 fi
 
-if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -A1 aps-environment | grep -q production; then
-  echo "error: the push entitlement (aps-environment production) is missing from the archived app" >&2
+# The value, read from the XML form: the plain listing puts key and value on separate lines.
+aps=$(codesign -d --xml --entitlements - "$app" 2>/dev/null | plutil -extract aps-environment raw -o - - 2>/dev/null || true)
+if [[ "$aps" != production ]]; then
+  echo "error: the push entitlement is '${aps:-missing}' in the archived app, not aps-environment production" >&2
   exit 1
 fi
 
