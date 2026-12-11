@@ -36,6 +36,8 @@ struct WallUpdateBanner: View {
 
     private func load() async {
         guard isAdmin, let client else {
+            // No longer an admin (or signed out): the old run's banner and its way in go too.
+            run = nil
             return
         }
         // Another admin's discard, or a role taken away: no banner rather than an error.
