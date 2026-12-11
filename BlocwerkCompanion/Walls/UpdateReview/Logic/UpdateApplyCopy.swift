@@ -40,6 +40,8 @@ enum UpdateApplyCopy {
 
     static let stoppedFollowing = "Lost track of the update: the instance did not answer several times in a row. Pull to read it again."
 
+    static let applyNotPickedUp = "The instance has not started the update yet. Try again later, or pull to read it again."
+
     static let discardQuestion = "Discard this panel update? The panels keep their current photos and holds."
 
     /// After Apply: done, and what was left for the look-over.

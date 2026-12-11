@@ -11,13 +11,15 @@ final class ApplyStubServer: Sendable {
     let paths = Mutex<[String]>([])
     /// Every read fails (503) while set, as when the instance is unreachable.
     let down = Mutex(false)
+    /// An accepted Apply is done at once; while false it stays queued (the run keeps waiting for its review).
+    let picksUp = Mutex(true)
 
     func handle(_ request: URLRequest) -> (Int, Data) {
         let path = request.url?.path() ?? ""
         paths.withLock { $0.append("\(request.httpMethod ?? "GET") \(path)") }
         if path.hasSuffix("/apply") {
             let (code, body) = applies.withLock { $0.isEmpty ? (202, "{}") : $0.removeFirst() }
-            if code == 202 {
+            if code == 202, picksUp.withLock({ $0 }) {
                 status.withLock { $0 = UpdateRunState.done }
             }
             return (code, Data(body.utf8))

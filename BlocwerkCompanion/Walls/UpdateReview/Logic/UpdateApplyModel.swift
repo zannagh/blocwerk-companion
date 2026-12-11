@@ -28,6 +28,8 @@ final class UpdateApplyModel {
     static let backoff: [Duration] = [.seconds(5), .seconds(10), .seconds(20), .seconds(40), .seconds(60), .seconds(60)]
     /// Following stops after this many reads in a row failed, and says so.
     static let followFailureLimit = 5
+    /// Reads of an accepted Apply the background has not picked up, about ten minutes, before following gives up on it.
+    static let applyWaitLimit = 200
 
     init(wallId: UUID, runId: UUID) {
         self.wallId = wallId
@@ -81,12 +83,20 @@ final class UpdateApplyModel {
         isFollowing = true
         defer { isFollowing = false }
         var failures = 0
+        var waits = 0
         while !Task.isCancelled, let run, run.isWorking || run.summaryUpdating || run.check3DPending || waitsForApply(run) {
+            waits += waitsForApply(run) ? 1 : 0
+            if waits > Self.applyWaitLimit {
+                appliedVersion = nil
+                notice = UpdateApplyCopy.applyNotPickedUp
+                return
+            }
             await pause(.seconds(3))
             await load(client)
             failures = failure == nil ? 0 : failures + 1
             if failures >= Self.followFailureLimit, !Task.isCancelled {
                 failure = UpdateApplyCopy.stoppedFollowing
+                appliedVersion = nil
                 return
             }
         }

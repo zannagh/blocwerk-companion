@@ -146,6 +146,31 @@ struct UpdateApplyModelTests {
         #expect(server.paths.withLock { $0.count } == reads)
     }
 
+    @Test func anApplyNeverPickedUpIsGivenUpOnAndMayBeSentAgain() async {
+        let server = ApplyStubServer()
+        server.picksUp.withLock { $0 = false }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        await model.apply(client)
+        #expect(!model.mayApply(writing: false))
+        await model.follow(client)
+        #expect(model.notice == UpdateApplyCopy.applyNotPickedUp)
+        #expect(model.mayApply(writing: false))
+        #expect(server.paths.withLock { $0.count { $0.hasPrefix("GET ") } } == 4 + 2 * UpdateApplyModel.applyWaitLimit)
+    }
+
+    @Test func followingThatStopsOnFailuresLetsApplyBeSentAgain() async {
+        let server = ApplyStubServer()
+        server.picksUp.withLock { $0 = false }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        await model.apply(client)
+        server.down.withLock { $0 = true }
+        await model.follow(client)
+        #expect(model.failure == UpdateApplyCopy.stoppedFollowing)
+        #expect(model.mayApply(writing: false))
+    }
+
     @Test func aPending3DCheckIsStartedOnceAndApplyWaitsForIt() async {
         let server = ApplyStubServer()
         server.check3D.withLock { $0 = true }
