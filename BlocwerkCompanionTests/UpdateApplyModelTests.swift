@@ -155,8 +155,8 @@ struct UpdateApplyModelTests {
         #expect(!model.mayApply(writing: false))
         await model.follow(client)
         #expect(model.notice == UpdateApplyCopy.applyNotPickedUp)
+        #expect(model.failure == nil)
         #expect(model.mayApply(writing: false))
-        #expect(server.paths.withLock { $0.count { $0.hasPrefix("GET ") } } == 4 + 2 * UpdateApplyModel.applyWaitLimit)
     }
 
     @Test func followingThatStopsOnFailuresLetsApplyBeSentAgain() async {

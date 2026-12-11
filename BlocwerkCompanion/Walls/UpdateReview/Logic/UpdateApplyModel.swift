@@ -88,6 +88,7 @@ final class UpdateApplyModel {
             waits += waitsForApply(run) ? 1 : 0
             if waits > Self.applyWaitLimit {
                 appliedVersion = nil
+                failure = nil
                 notice = UpdateApplyCopy.applyNotPickedUp
                 return
             }

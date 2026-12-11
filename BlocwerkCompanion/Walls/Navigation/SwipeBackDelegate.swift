@@ -36,6 +36,10 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
         guard let navigation else {
             return false
         }
+        // During a push or pop the swipe does nothing: it must not change the browse level either.
+        if navigation.transitionCoordinator != nil {
+            return false
+        }
         // A page with unsaved changes asks instead of being swiped away (UIKit asks on the main thread).
         // A page with a level of its own to go back to (the boulder browser) steps back instead.
         let asked = MainActor.assumeIsolated { () -> Bool in
