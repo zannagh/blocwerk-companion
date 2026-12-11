@@ -33,10 +33,21 @@ enum ScanViewAPI {
         return try? DocumentDecoder.decode(ScanViewDocument.self, from: data)
     }
 
-    static func file(_ wallId: UUID, sha: String, source: (any WallDataSource)?) async -> Data? {
+    /// `onMissing` hears of a file the instance no longer has (404): the scan view naming it is out of date.
+    static func file(
+        _ wallId: UUID, sha: String, source: (any WallDataSource)?, onMissing: (@Sendable () async -> Void)? = nil
+    ) async -> Data? {
         guard WallPaths.isSha(sha), let source = source as? any DocumentWallDataSource else {
             return nil
         }
-        return try? await source.fetch(filePath(wallId, sha: sha))
+        do {
+            let data = try await source.fetch(filePath(wallId, sha: sha))
+            if data == nil {
+                await onMissing?()
+            }
+            return data
+        } catch {
+            return nil
+        }
     }
 }

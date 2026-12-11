@@ -34,6 +34,34 @@ struct ShaFileStore: Sendable {
         return names.count { $0.hasPrefix(prefix) }
     }
 
+    /// Marks the file under `key` as just used, for `trim`.
+    func touch(_ key: String) {
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url(for: key).path())
+    }
+
+    /// Removes the least recently used files until the folder holds at most `capBytes`. The file under `keeping` (just
+    /// written) and hidden files (an atomic write still in progress) are never removed.
+    func trim(toBytes capBytes: Int, keeping: String) {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
+        else {
+            return
+        }
+        let files = urls.map { url in
+            let values = try? url.resourceValues(forKeys: keys)
+            return (url: url, used: values?.contentModificationDate ?? .distantPast, bytes: values?.fileSize ?? 0)
+        }
+        var total = files.reduce(0) { $0 + $1.bytes }
+        for file in files.filter({ $0.url.lastPathComponent != keeping }).sorted(by: { $0.used < $1.used }) {
+            guard total > capBytes else {
+                break
+            }
+            try? FileManager.default.removeItem(at: file.url)
+            total -= file.bytes
+        }
+    }
+
     func remove(_ key: String) {
         try? FileManager.default.removeItem(at: url(for: key))
     }

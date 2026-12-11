@@ -17,6 +17,9 @@ enum WallCaches {
         ShaFileStore(name: "wall-images/\(partition)")
     }
 
+    /// What the scan files may take on disk; past it the least recently used go.
+    static let scanFilesCapBytes = 500 * 1024 * 1024
+
     /// The scan zoom tiles, mesh pieces and texture, and the scan view documents.
     static func scanFiles(partition: String) -> ShaFileStore {
         ShaFileStore(name: "scan-files/\(partition)")
@@ -30,7 +33,7 @@ enum WallCaches {
         let partition = partition(for: instance)
         documents(for: instance).removeAll()
         images(partition: partition).removeAll()
-        scanFiles(partition: partition).removeAll()
+        ScanFileGenerations.removeAll(scanFiles(partition: partition))
         WallImageCache.shared.removeAll()
         HoldProductImages.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(partition)")

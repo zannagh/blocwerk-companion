@@ -4,13 +4,15 @@ import Foundation
 /// disk per instance beside the photos, so a panel's zoom loads from the iPhone on the next visit. A file is kept only
 /// once its bytes hash to its sha. The scan view changes with a new scan or photo, so it is kept with its ETag, shown
 /// at once and asked again every time. An answer the server marks `no-store` (a kiosk's or a visitor's) is used but
-/// never kept.
+/// never kept. Past `scanCapBytes` the least recently used files go; a download begun before a sign-out is not kept.
 extension HTTPWallDataSource {
     /// A scan file from disk, else from the instance (checked against its sha, then kept).
     func scanFile(_ path: String, sha: String) async throws -> Data? {
         if let kept = scanStore.data(for: sha) {
+            scanStore.touch(sha)
             return kept
         }
+        let generation = ScanFileGenerations.current(scanStore)
         guard let answer = try await self.answer(path) else {
             return nil
         }
@@ -18,7 +20,7 @@ extension HTTPWallDataSource {
             throw WallDataError.integrity(path)
         }
         if !Self.isNoStore(answer.response) {
-            scanStore.save(answer.data, for: sha)
+            keep(answer.data, as: sha, since: generation)
         }
         return answer.data
     }
@@ -34,6 +36,7 @@ extension HTTPWallDataSource {
             return try await fetch(path)
         }
         let kept = scanStore.data(for: "\(key).json")
+        let generation = ScanFileGenerations.current(scanStore)
         var headers: [String: String] = [:]
         if kept != nil, let tag = scanStore.data(for: "\(key).etag").flatMap({ String(data: $0, encoding: .utf8) }) {
             headers["If-None-Match"] = tag
@@ -58,10 +61,10 @@ extension HTTPWallDataSource {
         }
         forget(key)
         if !Self.isNoStore(answer.response) {
-            scanStore.save(answer.data, for: "\(key).json")
             if let tag = answer.response.value(forHTTPHeaderField: "ETag") {
-                scanStore.save(Data(tag.utf8), for: "\(key).etag")
+                keep(Data(tag.utf8), as: "\(key).etag", since: generation)
             }
+            keep(answer.data, as: "\(key).json", since: generation)
         }
         return answer.data
     }
@@ -86,6 +89,15 @@ extension HTTPWallDataSource {
 
     static func isNoStore(_ response: HTTPURLResponse) -> Bool {
         response.value(forHTTPHeaderField: "Cache-Control")?.lowercased().contains("no-store") ?? false
+    }
+
+    /// Saves unless the folder was cleared since `generation`, then trims it to the cap.
+    private func keep(_ data: Data, as key: String, since generation: Int) {
+        guard ScanFileGenerations.current(scanStore) == generation else {
+            return
+        }
+        scanStore.save(data, for: key)
+        scanStore.trim(toBytes: scanCapBytes, keeping: key)
     }
 
     private func forget(_ key: String) {

@@ -9,11 +9,16 @@ struct HTTPWallDataSource: DocumentWallDataSource {
     let store: ShaFileStore
     /// The scan files and the scan view (`HTTPWallDataSource+ScanFiles`).
     let scanStore: ShaFileStore
+    let scanCapBytes: Int
 
-    init(client: APIClient, store: ShaFileStore? = nil, scanStore: ShaFileStore? = nil) {
+    init(
+        client: APIClient, store: ShaFileStore? = nil, scanStore: ShaFileStore? = nil,
+        scanCapBytes: Int = WallCaches.scanFilesCapBytes
+    ) {
         self.client = client
         self.store = store ?? WallCaches.documents(for: client.baseURL)
         self.scanStore = scanStore ?? WallCaches.scanFiles(partition: WallCaches.partition(for: client.baseURL))
+        self.scanCapBytes = scanCapBytes
     }
 
     var cacheIdentity: String {
@@ -45,7 +50,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
     func clearSaved() {
         WallCaches.documents(for: client.baseURL).removeAll()
         WallCaches.images(partition: cacheIdentity).removeAll()
-        WallCaches.scanFiles(partition: cacheIdentity).removeAll()
+        ScanFileGenerations.removeAll(WallCaches.scanFiles(partition: cacheIdentity))
         WallImageCache.shared.removeAll()
         HoldProductImages.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(cacheIdentity)")
