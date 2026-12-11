@@ -16,16 +16,20 @@ actor HealthSaver {
     let now: @Sendable () -> Date
     /// This device's mark on what it writes.
     let device: @Sendable () -> String?
+    /// The body weight entered in the app (`HealthBodyWeight`).
+    let weight: @Sendable () -> Double?
     private var last: Task<Void, Never>?
 
     init(
         store: any HealthWorkoutStore = HealthKitWorkoutStore(), memory: HealthSaveMemory = HealthMemory().saved,
-        now: @escaping @Sendable () -> Date = { .now }, device: @escaping @Sendable () -> String? = HealthDeviceMark.current
+        now: @escaping @Sendable () -> Date = { .now }, device: @escaping @Sendable () -> String? = HealthDeviceMark.current,
+        weight: @escaping @Sendable () -> Double? = { HealthBodyWeight.entered() }
     ) {
         self.store = store
         self.memory = memory
         self.now = now
         self.device = device
+        self.weight = weight
     }
 
     /// Brings Health in step; returns when a session that is still too fresh can be looked at again.

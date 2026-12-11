@@ -17,11 +17,12 @@ struct HealthSaveSection: View {
                 get: { status.isOn },
                 set: { on in Task { await toggle(on) } }))
                 .tint(.bwAccent)
-            Text("Climbing sessions you end on this device are saved as indoor workouts with their start, end and effort, but only when no climbing workout of your Watch or another app shares any time with them; one that appears later replaces Blocwerk's. To check that, Blocwerk reads the workouts on this device; nothing about them leaves it. Starts with today's sessions.")
+            Text("Climbing sessions you end on this device are saved as indoor workouts with their start, end, effort and estimated energy, but only when no climbing workout of your Watch or another app shares any time with them; one that appears later replaces Blocwerk's. To check that, Blocwerk reads the workouts on this device; nothing about them leaves it. Starts with today's sessions.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             hint
             if status.isOn {
+                HealthWeightRow()
                 HealthSaveLastRun()
             }
             Button("Remove Blocwerk workouts from Health") { confirmsRemoval = true }

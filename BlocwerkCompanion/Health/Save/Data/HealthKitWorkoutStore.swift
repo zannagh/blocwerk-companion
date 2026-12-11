@@ -1,10 +1,13 @@
 import Foundation
 import HealthKit
 
-/// Writes climbing workouts and their effort rating with HealthKit. Every query behind a deletion asks for this app's
-/// own objects only.
+/// Writes climbing workouts, their effort rating and estimated energy with HealthKit. Every query behind a deletion asks
+/// for this app's own objects only.
 struct HealthKitWorkoutStore: HealthWorkoutStore {
     private static let effortType = HKQuantityType(.workoutEffortScore)
+    private static let energyType = HKQuantityType(.activeEnergyBurned)
+    /// Marks energy that Blocwerk estimated rather than measured.
+    private static let estimateKey = "BlocwerkEstimate"
     /// The writing device's `HealthDeviceMark`.
     private static let deviceKey = "BlocwerkDevice"
 
@@ -13,10 +16,19 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
     var maySave: Bool { store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
     var maySaveEffort: Bool { store.authorizationStatus(for: Self.effortType) == .sharingAuthorized }
+    var maySaveEnergy: Bool { store.authorizationStatus(for: Self.energyType) == .sharingAuthorized }
 
     func requestSaveAccess() async throws {
-        let types: Set<HKSampleType> = [.workoutType(), Self.effortType]
-        try await store.requestAuthorization(toShare: types, read: types)
+        let shared: Set<HKSampleType> = [.workoutType(), Self.effortType, Self.energyType]
+        let read: Set<HKObjectType> = [.workoutType(), Self.effortType, HKQuantityType(.bodyMass)]
+        try await store.requestAuthorization(toShare: shared, read: read)
+    }
+
+    func bodyMass() async throws -> Double? {
+        let query = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.bodyMass))],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
+        return try await query.result(for: store).first?.quantity.doubleValue(for: .gramUnit(with: .kilo))
     }
 
     func showsOtherWorkouts() async throws -> Bool {
@@ -57,6 +69,9 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
             ]
             metadata[Self.deviceKey] = draft.device
             try await builder.addMetadata(metadata)
+            if let energy = draft.energy {
+                try await Self.add(Self.energySample(energy, of: draft), to: builder)
+            }
             try await builder.endCollection(at: draft.end)
         } catch {
             builder.discardWorkout()
@@ -78,6 +93,7 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
 
     func delete(_ workout: HealthOwnWorkout) async throws {
         try await delete(try await ownWorkoutObjects(HKQuery.predicateForObject(with: workout.id)))
+        try await deleteEnergy(of: workout.sync, version: workout.version)
     }
 
     func deleteStrayEfforts(of workout: HealthOwnWorkout) async throws {
@@ -94,6 +110,7 @@ struct HealthKitWorkoutStore: HealthWorkoutStore {
         let ratings = try await ownEfforts(Self.marked(Self.effortText(sync)))
         try await delete(try await ownWorkoutObjects(Self.marked(sync.text)))
         try await delete(ratings)
+        try await deleteEnergy(of: sync, version: nil)
     }
 }
 
@@ -104,6 +121,33 @@ private extension HealthKitWorkoutStore {
 
     static func effortText(_ sync: HealthSyncID) -> String {
         "\(sync.text):effort"
+    }
+
+    static func energyText(_ sync: HealthSyncID) -> String {
+        "\(sync.text):energy"
+    }
+
+    static func add(_ sample: HKSample, to builder: HKWorkoutBuilder) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            builder.add([sample]) { added, error in
+                if added {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: error ?? HKError(.errorNoData))
+                }
+            }
+        }
+    }
+
+    /// Over the whole workout, with its version, so that an edit's new version replaces it.
+    static func energySample(_ kilocalories: Double, of draft: HealthWorkoutDraft) -> HKQuantitySample {
+        HKQuantitySample(
+            type: energyType, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kilocalories),
+            start: draft.start, end: draft.end,
+            metadata: [
+                HKMetadataKeySyncIdentifier: energyText(draft.sync), HKMetadataKeySyncVersion: draft.version,
+                estimateKey: true,
+            ])
     }
 
     static func version(_ object: HKObject) -> Int {
@@ -179,6 +223,28 @@ private extension HealthKitWorkoutStore {
     func delete(_ objects: [HKObject]) async throws {
         if !objects.isEmpty {
             try await store.delete(objects)
+        }
+    }
+
+    /// The energy of one version, or (nil) of all. Deleted without reading it, which is not asked for; only while it
+    /// may be written, as before it none was.
+    func deleteEnergy(of sync: HealthSyncID, version: Int?) async throws {
+        guard maySaveEnergy else {
+            return
+        }
+        var marks = [Self.marked(Self.energyText(sync))]
+        if let version {
+            marks.append(HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncVersion, allowedValues: [version]))
+        }
+        let predicate = own(NSCompoundPredicate(andPredicateWithSubpredicates: marks))
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            store.deleteObjects(of: Self.energyType, predicate: predicate) { _, _, error in
+                if let error, (error as? HKError)?.code != .errorNoData {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
         }
     }
 }

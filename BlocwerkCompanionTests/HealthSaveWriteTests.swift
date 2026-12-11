@@ -22,7 +22,7 @@ struct HealthSaveWriteTests {
 
         #expect(store.saves == [HealthWorkoutDraft(
             sync: HealthSyncID(instance: "here", activity: climb.id), version: 1, start: climb.start, end: climb.end,
-            device: world.device)])
+            device: world.device, energy: ClimbingEnergyEstimate.kilocalories(attempts: 3, session: 3_600, kilograms: 70))])
         #expect(store.own.map(\.effort) == [7])
         #expect(try world.status(of: climb.id) == .saved)
     }

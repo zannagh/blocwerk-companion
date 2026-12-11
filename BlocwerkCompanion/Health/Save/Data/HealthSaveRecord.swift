@@ -7,4 +7,6 @@ struct HealthSaveRecord: Codable, Equatable, Sendable {
     var start: Date
     /// The rating this iPhone set on that version: missing from it later, the climber deleted it in Health.
     var effort: Int? = nil
+    /// The estimated kcal written with that version.
+    var energy: Int? = nil
 }

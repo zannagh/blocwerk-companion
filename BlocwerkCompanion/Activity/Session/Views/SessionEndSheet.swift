@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// After a session: how hard it was and how good, both optional.
+/// After a session: how hard it was and how good, both optional, and, for Apple Health, about how many attempts.
 struct SessionEndSheet: View {
     let finish: SessionFinish
     let service: (any ActivityService)?
+    /// The session to ask the attempts of, while "Save to Health" is on and they were not answered yet.
+    var attempts: HealthEndedSession? = nil
+    var answered: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @State private var model: SessionEndModel?
@@ -18,6 +21,9 @@ struct SessionEndSheet: View {
                 Text(subtitle).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
             HealthSaveBlockedNotice()
+            if let attempts {
+                HealthAttemptsCard(ended: attempts, done: answered)
+            }
             if let model {
                 if model.rating != .unsupported {
                     SessionRatingCard(model: model, service: service)

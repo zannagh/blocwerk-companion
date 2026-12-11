@@ -32,8 +32,8 @@
 #endif
   <key>NSFaceIDUsageDescription</key><string>Blocwerk asks for Face ID to open the app and to unlock this device's key for your account.</string>
   <key>NSCameraUsageDescription</key><string>Blocwerk uses the camera and LiDAR scanner to capture your climbing wall.</string>
-  <key>NSHealthShareUsageDescription</key><string>Blocwerk reads your workouts and their effort ratings on this device. With Use workouts from Health, a climbing workout sets the length of the matching climbing activity, and only its start, end and effort are sent to your Blocwerk instance. With Save to Health, Blocwerk checks the climbing workouts of your Watch and other apps so that it never saves a session one of them already covers; nothing about them leaves this device.</string>
-  <key>NSHealthUpdateUsageDescription</key><string>With Save to Health, Blocwerk saves climbing sessions you end on this device that no other climbing workout covers, as indoor climbing workouts with their start, end, time zone and effort rating.</string>
+  <key>NSHealthShareUsageDescription</key><string>Blocwerk reads your workouts and their effort ratings on this device, and your newest body weight for the energy estimate of saved sessions. With Use workouts from Health, a climbing workout sets the length of the matching climbing activity, and only its start, end and effort are sent to your Blocwerk instance. With Save to Health, Blocwerk checks the climbing workouts of your Watch and other apps so that it never saves a session one of them already covers; nothing about them leaves this device.</string>
+  <key>NSHealthUpdateUsageDescription</key><string>With Save to Health, Blocwerk saves climbing sessions you end on this device that no other climbing workout covers, as indoor climbing workouts with their start, end, time zone, effort rating and an estimate of their active energy.</string>
   <!-- There is no capability key for LiDAR: the app checks scene depth support at runtime. -->
   <key>UIRequiredDeviceCapabilities</key>
   <array>

@@ -9,6 +9,8 @@ struct MainTabView: View {
     @State private var bar = TabBarState()
     @State private var navigator = WallNavigator()
     @State private var resets = TabResets()
+    /// A session just ended here, whose attempts "Save to Health" asks for.
+    @State private var asksAttempts: HealthEndedSession?
     /// The bar can be folded away to give the page the whole screen, and stays so (as the web remembers it).
     @AppStorage("tabBarCollapsed") private var isCollapsed = false
     @Environment(JoinWallModel.self) private var joinWall
@@ -16,6 +18,7 @@ struct MainTabView: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.healthSaver) private var saver
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,8 +56,25 @@ struct MainTabView: View {
             selection = .walls
             navigator.request = request
         }
-        .sheet(item: $bar.finished) { finish in
-            SessionEndSheet(finish: finish, service: SessionServices.service(for: instances))
+        // The attempts are asked in the rating sheet when there is one, else on their own; closing it skips them.
+        .sheet(item: Binding(get: { bar.finished }, set: { finished in
+            bar.finished = finished
+            if finished == nil {
+                asksAttempts = nil
+            }
+        })) { finish in
+            SessionEndSheet(finish: finish, service: SessionServices.service(for: instances), attempts: asksAttempts) {
+                asksAttempts = nil
+            }
+        }
+        .sheet(item: Binding(get: { bar.finished == nil ? asksAttempts : nil }, set: { asksAttempts = $0 })) { ended in
+            HealthAttemptsSheet(ended: ended)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .climbingSessionEnded)) { note in
+            if let ended = note.object as? HealthEndedSession, let service = APIHealthService.current(instances, auth),
+               saver.isOn(service) {
+                asksAttempts = ended
+            }
         }
         // A wall or boulder link opened in the app.
         .onChange(of: appLinks.wallRequest, initial: true) { _, request in

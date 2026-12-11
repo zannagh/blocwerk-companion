@@ -12,9 +12,9 @@ struct HealthEndedNoteTests {
         ClimbingSession(id: UUID(), wallId: UUID(), startedAt: start, endedAt: endedAt)
     }
 
-    private func finish(_ session: ClimbingSession, activity: UUID) -> SessionFinish {
+    private func finish(_ session: ClimbingSession, activity: UUID, boulders: [BoulderAttemptSummary] = []) -> SessionFinish {
         SessionFinish(session: session, activity: ActivityDetail(
-            id: activity, startedAt: start, durationMinutes: 40, durationIsManual: false, boulders: [], hangboard: [],
+            id: activity, startedAt: start, durationMinutes: 40, durationIsManual: false, boulders: boulders, hangboard: [],
             pullups: [], wallName: nil, effort: .unrated))
     }
 
@@ -30,6 +30,18 @@ struct HealthEndedNoteTests {
         let notes = EndedNotes(start: start)
         await bar(live).finish(with: SessionStubService(finish: finish(session(endedAt: .now), activity: activity)))
         #expect(notes.seen.map(\.activity) == [activity])
+    }
+
+    /// What the attempts question starts from.
+    @Test func aFinish_notesTheAttemptsLogged() async {
+        let boulders = [
+            BoulderAttemptSummary(boulderName: "A", grade: nil, bestResult: "Send", attemptCount: 4),
+            BoulderAttemptSummary(boulderName: "B", grade: nil, bestResult: "Attempt", attemptCount: 3),
+        ]
+        let notes = EndedNotes(start: start)
+        await bar(session()).finish(with: SessionStubService(
+            finish: finish(session(endedAt: .now), activity: UUID(), boulders: boulders)))
+        #expect(notes.seen.map(\.logged) == [7])
     }
 
     @Test func aRepeatedFinish_forASessionEndedElsewhere_isNotNoted() async {
