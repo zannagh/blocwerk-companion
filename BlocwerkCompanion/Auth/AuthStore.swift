@@ -6,7 +6,13 @@ import Observation
 @MainActor
 @Observable
 final class AuthStore {
-    var state = AuthState.signedOut
+    var state = AuthState.signedOut {
+        didSet {
+            if state.isSignedIn, !oldValue.isSignedIn, let instance {
+                onSignedIn(instance)
+            }
+        }
+    }
     /// Shown on the sign-in screen after a failed or ended sign-in.
     var notice: String?
     private(set) var instance: URL?
@@ -36,6 +42,8 @@ final class AuthStore {
     @ObservationIgnored var key: String?
     /// Called with the instance's client before its key is revoked on sign-out: the app removes its push token there.
     @ObservationIgnored var beforeSignOut: @MainActor (APIClient, URL) async -> Void = { _, _ in }
+    /// Called whenever this iPhone becomes signed in on an instance (also by a key read at launch).
+    @ObservationIgnored var onSignedIn: @MainActor (URL) -> Void = { _ in }
     /// Debug screenshots: a fixed state, no Keychain, no network.
     @ObservationIgnored private var isStub = false
 
@@ -143,6 +151,20 @@ final class AuthStore {
         if state == .confirming || state == .signingIn, let instance {
             pendingLink = .sample(instance: instance)
         }
+        #endif
+    }
+
+    /// Debug stub (UI tests): Continue signs in at once, with no browser, key or network. False for a real store.
+    func finishesStubSignIn() -> Bool {
+        #if DEBUG
+        guard isStub else {
+            return false
+        }
+        pendingLink = nil
+        state = .signedIn(nil)
+        return true
+        #else
+        false
         #endif
     }
 }

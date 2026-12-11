@@ -18,7 +18,7 @@ struct DemoWallOffer: View {
                             .foregroundStyle(.bwTextSecondary)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").foregroundStyle(.bwTextSecondary)
+                    Image(systemName: "chevron.right").foregroundStyle(.bwTextSecondary).accessibilityHidden(true)
                 }
                 .bwCard()
                 .contentShape(.rect)

@@ -24,9 +24,12 @@ struct VisitAPI: Sendable {
         return VisitAPI(origin: link.origin, authorizer: StoredKeyAuthorizer { try await keyFor(instance) })
     }
 
-    /// No shared or stored cookies: the jar handles the instance's own.
-    static func plainSession() -> URLSession {
+    /// No shared or stored cookies: the jar handles the instance's own. `requestTimeout` replaces the system's 60 s.
+    static func plainSession(requestTimeout: TimeInterval? = nil) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
+        if let requestTimeout {
+            configuration.timeoutIntervalForRequest = requestTimeout
+        }
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never

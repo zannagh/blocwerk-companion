@@ -28,6 +28,20 @@ extension DebugLaunch {
 }
 
 extension DebugLaunch {
+    /// `-bwFreshInstall YES`: the instance list and choice are forgotten before the app reads them, as on a fresh
+    /// install (the first-start UI test). Call before the `InstanceStore` is made.
+    @MainActor
+    static func forgetInstancesIfFreshInstall(_ defaults: UserDefaults = .standard) {
+        #if DEBUG
+        guard defaults.bool(forKey: "bwFreshInstall") else {
+            return
+        }
+        for key in InstanceStore.storedKeys {
+            defaults.removeObject(forKey: key)
+        }
+        #endif
+    }
+
     /// `-bwNoWalls YES` (with `-bwWallFixtures YES`): a signed-in reader who has no wall yet.
     static var hidesWalls: Bool {
         #if DEBUG

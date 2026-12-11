@@ -125,7 +125,8 @@ when it can be reached and deletes it here. `InstanceStore` holds the list (in t
 which also takes over the single address older builds stored); code that talks to the active
 instance reads `InstanceStore.active`, `pageURL(_:)` and `client`. A fresh install makes `blocwerk.app` active
 without asking (`isDefaultChoice`, with a hint for self-hosters in the card) and opens on the Walls tab; there is no
-instance prompt. Another instance is chosen here, or by opening a link to a known one.
+instance prompt. Another instance is added and chosen here: a link to an instance not yet on the list opens nothing,
+so a self-hoster adds the address first. Signing in ends the default choice and its hint.
 
 ## Walls (read-only, native)
 

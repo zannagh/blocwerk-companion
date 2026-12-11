@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Settings > Blocwerk instances: the list, which one is active, and adding an address. The app starts on blocwerk.app
-/// without asking; self-hosters choose their own here (or open a link to it).
+/// without asking; self-hosters add their own here. A link opens in the app only for an instance on this list.
 struct InstancesCard: View {
     static let defaultHint =
-        "The app started on blocwerk.app. Running your own Blocwerk? Add its address here, or open a link to it."
+        "The app started on blocwerk.app. Running your own Blocwerk? Add its address here. Links to it open in the app once it is on this list."
 
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth

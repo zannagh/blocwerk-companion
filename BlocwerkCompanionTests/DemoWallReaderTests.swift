@@ -63,7 +63,7 @@ struct DemoWallReaderTests {
         #expect(offline.source?.wallId == DemoAPITests.wallId)
         let fresh = makeReader(OfflineURLProtocol.session(), defaults: Self.defaults())
         await fresh.load(instance: base)
-        #expect(fresh.state == .failed("The demo wall could not be loaded."))
+        #expect(fresh.state == .failed("\(base.host() ?? "") could not be reached."))
         #expect(fresh.source == nil)
     }
 
@@ -138,5 +138,52 @@ struct DemoWallReaderTests {
         #expect(reader.demo == demo)
         #expect(reader.wallSource?.isReadOnly == true)
         #expect(reader.wallSource?.cacheIdentity == "demo-fixtures")
+    }
+
+    @Test func forgetDropsAnAnswerStillOnItsWay() async throws {
+        let defaults = Self.defaults()
+        let (session, base) = HeldURLProtocol.session(answering: DemoAPITests.body)
+        let reader = makeReader(session, defaults: defaults)
+        let asking = Task { await reader.load(instance: base) }
+        while HeldURLProtocol.waiting(at: base) == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        reader.forget()
+        HeldURLProtocol.release(base)
+        await asking.value
+        #expect(reader.state == .idle)
+        #expect(reader.demo == nil)
+        #expect(DemoWallMemory(defaults: defaults).load(for: base) == nil)
+    }
+
+    @Test func retryAsksAgainOnlyWhileFailedAndCountsTheFailures() async throws {
+        let online = Mutex(false)
+        let (session, base) = StubURLProtocol.session { _ in
+            online.withLock { $0 } ? (200, DemoAPITests.body) : (503, Data())
+        }
+        let reader = makeReader(session, defaults: Self.defaults())
+        await reader.retry()
+        #expect(StubURLProtocol.recorded(for: base).isEmpty, "retry asked before anything was asked")
+        await reader.load(instance: base)
+        #expect(reader.failures == 1)
+        #expect(reader.state == .failed(DemoWallReader.failureMessage(APIError.status(503), instance: base)))
+        await reader.retry()
+        #expect(reader.failures == 2)
+        online.withLock { $0 = true }
+        await reader.retry()
+        #expect(reader.failures == 0)
+        #expect(reader.demo?.wallId == DemoAPITests.wallId)
+        let asked = StubURLProtocol.recorded(for: base).count
+        await reader.retry()
+        #expect(StubURLProtocol.recorded(for: base).count == asked, "retry asked again with the demo on screen")
+    }
+
+    @Test func theFailureSaysWhyWithoutRepeatingTheTitle() throws {
+        let instance = try #require(URL(string: "https://blocwerk.app"))
+        let offline = DemoWallReader.failureMessage(URLError(.notConnectedToInternet), instance: instance)
+        #expect(offline == "blocwerk.app could not be reached.")
+        let refused = DemoWallReader.failureMessage(APIError.status(500), instance: instance)
+        #expect(refused.hasPrefix("blocwerk.app"))
+        #expect(!refused.contains(SignedOutWallsView.failedTitle))
     }
 }

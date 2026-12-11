@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The Walls tab signed out while the demo wall is not there to read: "Loading" while it is asked, a Retry and the
-/// sign-in when it could not be (offline on the first start, the instance down), the sign-in card on an instance with
-/// no demo.
+/// sign-in when it could not be (offline on the first start, the instance down; it is also asked again by itself,
+/// `DemoAutoRetry`), the sign-in card on an instance with no demo.
 struct SignedOutWallsView: View {
     static let failedTitle = "The demo wall could not be loaded"
 
@@ -18,7 +18,7 @@ struct SignedOutWallsView: View {
                 BWLoadingText()
             case .failed(let message):
                 BWPageTitle("Walls")
-                BWEmptyState(title: Self.failedTitle, message: "\(message) Check the connection and try again.") {
+                BWEmptyState(title: Self.failedTitle, message: "\(message) Check the connection, or try again.") {
                     Button("Retry", action: retry)
                         .buttonStyle(BWPrimaryButtonStyle(compact: true))
                     if let openSignIn {
@@ -32,6 +32,7 @@ struct SignedOutWallsView: View {
             }
         }
         .bwTopBar()
+        .modifier(DemoAutoRetry())
     }
 
     private func retry() {

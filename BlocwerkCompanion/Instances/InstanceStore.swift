@@ -2,7 +2,8 @@ import Foundation
 import Observation
 
 /// The Blocwerk instances this app knows and the one that is active. A fresh install starts on the first preset
-/// (blocwerk.app) without asking; another instance is chosen in Profile > App settings, or by opening a link to it.
+/// (blocwerk.app) without asking; another instance is added and chosen in Profile > App settings. A link switches only
+/// to an instance already on the list. Signing in makes the active instance the user's choice (`isDefaultChoice`).
 ///
 /// How to talk to the active instance: read `active` for its address, `pageURL(_:)` for a web
 /// page on it, and `client` for an `APIClient` that signs with that instance's key (nil only
@@ -22,6 +23,8 @@ final class InstanceStore {
     private static let defaultChoiceKey = "activeInstanceIsDefault"
     /// The single address older builds stored.
     private static let legacyKey = "instanceURL"
+    /// Everything the store keeps in the defaults (a debug fresh start removes them).
+    static let storedKeys = [listKey, activeKey, defaultChoiceKey, legacyKey]
 
     /// The presets first, then the addresses added by hand.
     private(set) var instances: [URL]
@@ -46,6 +49,9 @@ final class InstanceStore {
         }
         if legacy != nil || chosen == nil {
             save()
+        }
+        auth.onSignedIn = { [weak self] instance in
+            self?.signedIn(on: instance)
         }
     }
 
@@ -91,6 +97,15 @@ final class InstanceStore {
         active = instance
         save()
         await auth.load(instance: instance)
+    }
+
+    /// Signed in on the active instance: it is the user's own choice now, so the self-hoster hint goes.
+    func signedIn(on instance: URL) {
+        guard isDefaultChoice, instance == active else {
+            return
+        }
+        isDefaultChoice = false
+        save()
     }
 
     /// Signs out of `instance` (revokes its key on the server if reachable, then forgets it here)
