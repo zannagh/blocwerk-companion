@@ -8,7 +8,8 @@ actor StubWallAdminService: WallAdminService {
     private var walls: [UUID: WallSettings] = [:]
     private var roles: [UUID: WallRole] = [:]
     private var removed: Set<UUID> = []
-    private var scanLists: [UUID: WallScanSettings] = [:]
+    /// The scan lists per wall; "Process this scan" changes them (StubWallAdminService+Process).
+    var scanLists: [UUID: WallScanSettings] = [:]
     private var invites: [UUID: Int] = [:]
     private var winners: [UUID: LinkedHoldCell] = [:]
     /// The runner card's sample, per wall; changes stay in memory.
@@ -69,27 +70,17 @@ actor StubWallAdminService: WallAdminService {
             return known
         }
         let now = Date.now
-        let made = WallScanSettings(mode: .scan, canSwitchToPanels: true, scans: [
+        let made = WallScanSettings(scans: [
             WallScanSummary(
                 scanId: UUID(), createdAt: now.addingTimeInterval(-3_600), receivedAt: now.addingTimeInterval(-3_000),
-                stage: "Received, waiting for processing", deviceModel: "iPhone 17 Pro", totalBytes: 850_000_000,
-                synthetic: false),
+                stage: nil, deviceModel: "iPhone 17 Pro", totalBytes: 850_000_000, synthetic: false, status: .received,
+                deletesAt: now.addingTimeInterval(14 * 86_400), deletesScan: false),
             WallScanSummary(
                 scanId: UUID(), createdAt: now.addingTimeInterval(-600), receivedAt: nil, stage: nil,
-                deviceModel: "iPhone 17 Pro", totalBytes: 120_000_000, synthetic: true),
+                deviceModel: "iPhone 17 Pro", totalBytes: 120_000_000, synthetic: true, status: .uploading),
         ], mayDeleteScans: true)
         scanLists[wallId] = made
         return made
-    }
-
-    func setScanMode(_ wallId: UUID, _ mode: WallScanMode) async throws -> WallScanSettings {
-        var settings = try await scanSettings(wallId)
-        guard settings.canToggle else {
-            throw WallAdminError.refused(WallScanSettings.lockedMessage)
-        }
-        settings.mode = mode
-        scanLists[wallId] = settings
-        return settings
     }
 
     func deleteScan(_ wallId: UUID, scanId: UUID) async throws {

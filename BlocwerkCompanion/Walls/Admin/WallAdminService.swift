@@ -20,8 +20,12 @@ protocol WallAdminService: Sendable {
     func rotateInvite(_ wallId: UUID) async throws -> WallShareLink
 
     func scanSettings(_ wallId: UUID) async throws -> WallScanSettings
-    func setScanMode(_ wallId: UUID, _ mode: WallScanMode) async throws -> WallScanSettings
     func deleteScan(_ wallId: UUID, scanId: UUID) async throws
+    /// The "Process this scan" panel; `notAvailable` on a server without the route.
+    func scanProcessInfo(_ wallId: UUID, scanId: UUID) async throws -> ScanProcessInfo
+    /// Starts (or retries) processing with these photos, or with the package's own when nil; answers the job.
+    @discardableResult
+    func startProcessing(_ wallId: UUID, scanId: UUID, photos: [ScanPanelPhoto]?) async throws -> UUID?
 
     func deleteWall(_ wallId: UUID, confirmingName name: String) async throws
     /// Leaves the wall; the reader's beta videos on it are deleted unless `keepBetaVideos`.

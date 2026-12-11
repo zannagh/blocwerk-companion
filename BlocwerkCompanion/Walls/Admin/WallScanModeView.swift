@@ -1,20 +1,24 @@
 import SwiftUI
 
-/// "3D scan", as the web's setting: let this app upload scans of the wall, and the scans the wall received.
-/// Once a scan was applied the wall stays on scans (the web's locked message says how to go back).
+/// "3D scans", as the web's list in the wall's settings: each scan with its state, "Process this scan" and Remove. Every
+/// wall takes scans, so the former on/off setting is gone (the server ignores it). An imported scan's update is reviewed
+/// on the wall itself. While a scan is being processed the list is read again every 15 s.
 struct WallScanModeView: View {
     @Environment(\.wallAdmin) private var service
-    @State private var model: WallAdminModel
+    @State private var model: WallScanListModel
 
     init(wallId: UUID) {
-        _model = State(initialValue: WallAdminModel(wallId: wallId))
+        _model = State(initialValue: WallScanListModel(wallId: wallId))
     }
 
     var body: some View {
         BWPage {
-            BWPageTitle("3D scan")
+            BWPageTitle("3D scans")
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
+            }
+            if let notice = model.notice {
+                BWNotice(text: notice, kind: .info)
             }
             if let scans = model.scans {
                 content(scans)
@@ -24,27 +28,26 @@ struct WallScanModeView: View {
         }
         .bwTopBar()
         .disabled(model.isBusy)
-        .task { await model.loadScans(service) }
+        .task { await model.load(service) }
+        .task(id: model.hasScanInProgress) { await model.follow(service) }
+        .sheet(item: $model.processing, onDismiss: { Task { await model.sheetClosed(service) } }) { scan in
+            ScanProcessSheet(wallId: model.wallId, scanId: scan.scanId) {
+                Task { await model.started(service, scan.scanId) }
+            }
+        }
     }
 
     @ViewBuilder
     private func content(_ scans: WallScanSettings) -> some View {
-        BWCard {
-            WallToggleRow(
-                title: "3D scan: update this wall with the Blocwerk Companion app",
-                hint: scans.canSwitchToPanels
-                    ? "Lets admins and moderators upload scans of this wall from the Blocwerk Companion app. Nothing changes for "
-                        + "climbers, and you can switch it off again until a scan has been applied."
-                    : WallScanSettings.lockedMessage,
-                isOn: scans.mode == .scan
-            ) { on in Task { await model.setScanMode(service, on: on) } }
-            .disabled(!scans.canToggle)
-        }
-        if !scans.scans.isEmpty {
+        if scans.scans.isEmpty {
+            BWEmptyState(message: "No scans of this wall yet. Scans taken with the Wall scan tool show up here.")
+        } else {
             BWCard(title: "Scans") {
                 ForEach(scans.scans) { scan in
                     ScanRow(scan: scan, mayDelete: scans.mayDeleteScans) {
-                        Task { await model.deleteScan(service, scan) }
+                        model.processing = scan
+                    } remove: {
+                        Task { await model.delete(service, scan) }
                     }
                 }
             }
