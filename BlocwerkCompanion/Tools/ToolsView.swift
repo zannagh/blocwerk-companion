@@ -25,7 +25,7 @@ struct ToolsView: View {
                     .systemSwipeBack()
             }
         }
-        .onChange(of: resets.count(.tools)) { path = [] }
+        .onChange(of: resets.count(.tools)) { ToolsLeaveGuard.run { path = [] } }
     }
 
     /// Native tools only; web tools never get pushed.

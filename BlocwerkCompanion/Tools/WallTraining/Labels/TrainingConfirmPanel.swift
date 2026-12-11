@@ -54,9 +54,12 @@ struct TrainingConfirmPanel: View {
         }
     }
 
-    /// Confirms, then reads the page again either way: a confirm whose answer was lost may have been taken.
+    /// Confirms, then reads the page again either way (a confirm whose answer was lost may have been taken). The answer
+    /// is shown by the labels model, so it stays when the editor is rebuilt for the project's new state.
     private func confirm() async {
-        _ = await model.confirm(stamp: labels.stamp)
+        let version = await model.confirm(stamp: labels.stamp)
+        let message = model.message
         await changed()
+        labels.showConfirmAnswer(message, taken: version != nil)
     }
 }

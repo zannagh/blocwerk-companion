@@ -85,7 +85,11 @@ struct TrainingLabelCanvas: View {
             }
             .onEnded { _ in
                 if case let (a, b)? = drawing {
-                    model.addArea(from: a, to: b)
+                    if model.mayEdit {
+                        model.addArea(from: a, to: b)
+                    } else {
+                        model.failure = TrainingText.boxDuringSave
+                    }
                 }
                 drawing = nil
                 dragStart = nil

@@ -103,4 +103,15 @@ struct TrainingLabelSafetyTests {
         #expect(TrainingLabelCanvas.point(spot, in: size) == CGPoint(x: 100, y: 225))
         #expect(TrainingLabelCanvas.fraction(.zero, in: .zero) == TrainingAreaPoint(x: 0, y: 0))
     }
+
+    @Test func confirmsAnswerIsShownByTheLabelsAfterThePageIsReadAgain() async {
+        let (_, model) = await setUp()
+        await model.load()
+        model.showConfirmAnswer("Only a draft can be confirmed.", taken: false)
+        #expect(model.failure == "Only a draft can be confirmed.")
+        model.showConfirmAnswer("Version 1 confirmed.", taken: true)
+        #expect(model.notice == "Version 1 confirmed." && model.failure == nil)
+        model.showConfirmAnswer(nil, taken: false)
+        #expect(model.notice == "Version 1 confirmed.")
+    }
 }

@@ -10,6 +10,10 @@ struct WallTrainingProjectView: View {
     @State private var title = ""
     @State private var asksToDelete = false
     @State private var asksToLeave = false
+    /// Where "Discard & leave" goes: back (nil), or what the Tools tab asked for.
+    @State private var leaving: (() -> Void)?
+    /// This page's token for the shared swipe-back guard.
+    @State private var guardToken = UUID()
     @Environment(\.dismiss) private var dismiss
     @Environment(InstanceStore.self) private var instances
     @Environment(\.openURL) private var openURL
@@ -44,11 +48,19 @@ struct WallTrainingProjectView: View {
         // With unsaved holds or areas the swipe back asks first, as the wall hold editor does.
         .onChange(of: labels.hasUnsaved, initial: true) { _, unsaved in armGuard(unsaved) }
         .onAppear { armGuard(labels.hasUnsaved) }
-        .onDisappear { WallsLeaveGuard.back = nil }
+        .onDisappear {
+            WallsLeaveGuard.releaseBack(guardToken)
+            ToolsLeaveGuard.ask = nil
+        }
         .confirmationDialog(TrainingText.leaveQuestion, isPresented: $asksToLeave, titleVisibility: .visible) {
             Button("Discard & leave", role: .destructive) {
                 armGuard(false)
-                dismiss()
+                if let leaving {
+                    self.leaving = nil
+                    leaving()
+                } else {
+                    dismiss()
+                }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -125,6 +137,7 @@ struct WallTrainingProjectView: View {
     }
 
     private func armGuard(_ unsaved: Bool) {
-        WallsLeaveGuard.back = unsaved ? { asksToLeave = true } : nil
+        WallsLeaveGuard.armBack(guardToken, unsaved ? { leaving = nil; asksToLeave = true } : nil)
+        ToolsLeaveGuard.ask = unsaved ? { then in leaving = then; asksToLeave = true } : nil
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Blocwerk
 
@@ -52,5 +53,48 @@ struct WallsLeaveGuardTests {
         #expect(events == ["walls shown", "asked"])
         question.then?()
         #expect(events == ["walls shown", "asked", "stack replaced"])
+    }
+
+    @Test func aTrainingPageLeavingKeepsTheHoldEditorsSwipeBackGuard() {
+        let training = UUID()
+        var editorAsked = false
+        WallsLeaveGuard.armBack(training) {}
+        // The hold editor's page shows (its onAppear) before the training page's onDisappear.
+        WallsLeaveGuard.back = { editorAsked = true }
+        WallsLeaveGuard.releaseBack(training)
+        defer { WallsLeaveGuard.back = nil }
+
+        #expect(WallsLeaveGuard.back != nil)
+        WallsLeaveGuard.back?()
+        #expect(editorAsked)
+    }
+
+    @Test func aPageReleasesOnlyTheGuardItSet() {
+        let mine = UUID()
+        WallsLeaveGuard.armBack(mine) {}
+        WallsLeaveGuard.releaseBack(UUID())
+        #expect(WallsLeaveGuard.back != nil)
+        WallsLeaveGuard.releaseBack(mine)
+        #expect(WallsLeaveGuard.back == nil)
+        // The hold editor's own clearing works as before.
+        WallsLeaveGuard.back = {}
+        WallsLeaveGuard.back = nil
+        #expect(WallsLeaveGuard.back == nil)
+    }
+
+    @Test func theToolsTabTappedAgainAsksWhileLabelsAreUnsaved() {
+        let question = Question()
+        var cleared = false
+        ToolsLeaveGuard.ask = { then in question.then = then }
+        defer { ToolsLeaveGuard.ask = nil }
+        ToolsLeaveGuard.run { cleared = true }
+        #expect(!cleared)
+        question.then?()
+        #expect(cleared)
+
+        ToolsLeaveGuard.ask = nil
+        var direct = false
+        ToolsLeaveGuard.run { direct = true }
+        #expect(direct)
     }
 }

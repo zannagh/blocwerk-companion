@@ -57,6 +57,19 @@ extension TrainingLabelModel {
         }
     }
 
+    /// Confirm's answer, after the page was read again: "Version N confirmed." or the refusal.
+    func showConfirmAnswer(_ message: String?, taken: Bool) {
+        guard let message else {
+            return
+        }
+        if taken {
+            notice = message
+            failure = nil
+        } else {
+            failure = message
+        }
+    }
+
     /// Why Confirm cannot start now: unsaved holds or areas, as the web says it; nil when it may.
     var confirmBlocked: String? {
         if hasChanges {
