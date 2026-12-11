@@ -45,7 +45,7 @@ struct TrainingAreasPanel: View {
             if model.editable {
                 Button("Save areas") { Task { await model.saveAreas() } }
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
-                    .disabled(!model.areasChanged)
+                    .disabled(!model.areasChanged || model.isSaving)
             }
         }
         .bwCard()

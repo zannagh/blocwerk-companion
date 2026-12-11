@@ -17,6 +17,11 @@ final class TrainingConfirmModel {
         self.service = service
     }
 
+    /// The labels changed since the check (a save moved the stamp): its answer no longer holds.
+    func reset() {
+        check = nil
+    }
+
     func runCheck() async {
         await busy {
             check = try await service.check(projectId)
@@ -44,6 +49,8 @@ final class TrainingConfirmModel {
             try await work()
         } catch {
             message = TrainingText.message(for: error)
+            // Whatever was refused, the check before it no longer says what Confirm would do.
+            check = nil
         }
     }
 }

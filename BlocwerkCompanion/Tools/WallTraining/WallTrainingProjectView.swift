@@ -9,7 +9,10 @@ struct WallTrainingProjectView: View {
     @State private var labels: TrainingLabelModel
     @State private var title = ""
     @State private var asksToDelete = false
+    @State private var asksToLeave = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(InstanceStore.self) private var instances
+    @Environment(\.openURL) private var openURL
 
     init(id: UUID, isEnabled: Bool, service: any WallTrainingService) {
         self.service = service
@@ -38,6 +41,17 @@ struct WallTrainingProjectView: View {
                 dismiss()
             }
         }
+        // With unsaved holds or areas the swipe back asks first, as the wall hold editor does.
+        .onChange(of: labels.hasUnsaved, initial: true) { _, unsaved in armGuard(unsaved) }
+        .onAppear { armGuard(labels.hasUnsaved) }
+        .onDisappear { WallsLeaveGuard.back = nil }
+        .confirmationDialog(TrainingText.leaveQuestion, isPresented: $asksToLeave, titleVisibility: .visible) {
+            Button("Discard & leave", role: .destructive) {
+                armGuard(false)
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .confirmationDialog(TrainingText.deleteQuestion, isPresented: $asksToDelete, titleVisibility: .visible) {
             Button("Yes, delete it", role: .destructive) { Task { await model.delete() } }
             Button("Cancel", role: .cancel) {}
@@ -49,6 +63,9 @@ struct WallTrainingProjectView: View {
         BWPageTitle(project.title)
         Text(project.facts).bwFont(.small).foregroundStyle(.bwTextSecondary)
         notices(project)
+        if !project.isWithdrawn, labels.showsFallback {
+            fallback(project)
+        }
         if !project.isWithdrawn {
             TrainingLabelEditor(model: labels) {
                 await model.load()
@@ -90,5 +107,24 @@ struct WallTrainingProjectView: View {
         if !model.isEnabled {
             BWNotice(text: TrainingText.switchedOffProject, kind: .info)
         }
+    }
+
+    /// The photo and the web's editor, while the app's editor cannot be offered (an older instance) or the holds are
+    /// still being detected.
+    private func fallback(_ project: TrainingProject) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            TrainingPreview(id: project.id, service: service)
+                .clipShape(.rect(cornerRadius: BWRadius.card))
+            Button("Label on the web", systemImage: "safari") {
+                if let url = instances.pageURL("/wall-training/\(WallPaths.id(project.id))") {
+                    openURL(url)
+                }
+            }
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        }
+    }
+
+    private func armGuard(_ unsaved: Bool) {
+        WallsLeaveGuard.back = unsaved ? { asksToLeave = true } : nil
     }
 }

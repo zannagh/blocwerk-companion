@@ -18,7 +18,8 @@ final class TrainingLabelModel {
     private(set) var stamp = 0
     var selectedId: UUID?
     var isAdding = false
-    private(set) var isSaving = false
+    /// A save of holds or areas is under way: nothing is edited meanwhile, so no edit is lost when it is read back.
+    var isSaving = false
     /// The labels were saved meanwhile from another page: only "Load the newest labels" goes on.
     private(set) var isStale = false
     var notice: String?
@@ -40,6 +41,25 @@ final class TrainingLabelModel {
         draft?.editable == true && !isStale
     }
 
+    /// Edits are taken: editable, and no save under way.
+    var mayEdit: Bool {
+        editable && !isSaving
+    }
+
+    /// Unsaved holds or areas: leaving asks first.
+    var hasUnsaved: Bool {
+        hasChanges || areasChanged
+    }
+
+    /// No editor to offer (an instance without the app's labelling routes, the labels cannot be read) or the holds are
+    /// still being detected: the page shows the photo and the web's editor instead.
+    var showsFallback: Bool {
+        guard let draft else {
+            return failure != nil
+        }
+        return draft.isDetecting
+    }
+
     var selected: TrainingLabelHold? {
         holds.first { $0.id == selectedId }
     }
@@ -56,10 +76,10 @@ final class TrainingLabelModel {
         !changes.isEmpty
     }
 
-    /// Reads the labels; unsaved changes are dropped.
-    func load() async {
+    /// Reads the labels; unsaved changes are dropped, except drawn areas when `keepingAreas` (a save of holds).
+    func load(keepingAreas: Bool = false) async {
         do {
-            take(try await service.draft(projectId))
+            take(try await service.draft(projectId), keepingAreas: keepingAreas)
             failure = nil
         } catch is CancellationError {
             return
@@ -69,6 +89,9 @@ final class TrainingLabelModel {
     }
 
     func add(x: Double, y: Double) {
+        guard mayEdit else {
+            return
+        }
         let hold = TrainingLabelHold.added(x: x, y: y)
         holds.append(hold)
         selectedId = hold.id
@@ -81,13 +104,16 @@ final class TrainingLabelModel {
     }
 
     func change(_ id: UUID, _ edit: (inout TrainingLabelHold) -> Void) {
-        guard let index = holds.firstIndex(where: { $0.id == id }) else {
+        guard mayEdit, let index = holds.firstIndex(where: { $0.id == id }) else {
             return
         }
         edit(&holds[index])
     }
 
     func delete(_ id: UUID) {
+        guard mayEdit else {
+            return
+        }
         holds.removeAll { $0.id == id }
         if original[id] != nil {
             deleted.append(id)
@@ -122,7 +148,8 @@ final class TrainingLabelModel {
         defer { isSaving = false }
         do {
             stamp = try await service.saveDraft(projectId, save).stamp
-            await load()
+            // Drawn areas not saved yet stay: only the holds were sent.
+            await load(keepingAreas: areasChanged)
             notice = save.count == 1 ? "1 change saved." : "\(save.count) changes saved."
         } catch {
             fail(error)
@@ -145,15 +172,17 @@ final class TrainingLabelModel {
         failure = message
     }
 
-    private func take(_ next: TrainingDraft) {
+    private func take(_ next: TrainingDraft, keepingAreas: Bool = false) {
         draft = next
         stamp = next.stamp
         holds = next.holds
         original = Dictionary(uniqueKeysWithValues: next.holds.map { ($0.id, $0) })
         deleted = []
-        areas = next.areas
-        wholeImageChecked = next.wholeImageChecked
-        areasChanged = false
+        if !keepingAreas {
+            areas = next.areas
+            wholeImageChecked = next.wholeImageChecked
+            areasChanged = false
+        }
         isStale = false
         if let selectedId, !holds.contains(where: { $0.id == selectedId }) {
             self.selectedId = nil

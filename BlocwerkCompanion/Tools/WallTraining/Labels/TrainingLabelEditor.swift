@@ -48,13 +48,17 @@ struct TrainingLabelEditor: View {
         }
         .pickerStyle(.segmented)
         TrainingLabelCanvas(model: model, tab: tab)
-        if tab == .holds {
-            holdsPart
-        } else {
-            TrainingAreasPanel(model: model)
+        Group {
+            if tab == .holds {
+                holdsPart
+            } else {
+                TrainingAreasPanel(model: model)
+            }
         }
+        // While a save is read back, nothing is edited (it would be lost).
+        .disabled(model.isSaving)
         if model.editable {
-            TrainingConfirmPanel(labels: model, confirmed: confirmed)
+            TrainingConfirmPanel(labels: model, changed: confirmed)
         }
     }
 

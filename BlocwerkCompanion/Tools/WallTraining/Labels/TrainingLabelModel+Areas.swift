@@ -6,7 +6,7 @@ extension TrainingLabelModel {
     /// A box from two corners, as the drawn kind (and reason for an ignore area). A box too small to mean anything is
     /// left out.
     func addArea(from a: TrainingAreaPoint, to b: TrainingAreaPoint) {
-        guard abs(a.x - b.x) > 0.005, abs(a.y - b.y) > 0.005 else {
+        guard mayEdit, abs(a.x - b.x) > 0.005, abs(a.y - b.y) > 0.005 else {
             return
         }
         areas.append(.box(drawKind, reason: drawReason, from: a, to: b))
@@ -14,12 +14,15 @@ extension TrainingLabelModel {
     }
 
     func removeArea(_ id: UUID) {
+        guard mayEdit else {
+            return
+        }
         areas.removeAll { $0.id == id }
         areasChanged = true
     }
 
     func recheckArea(_ id: UUID) {
-        guard let index = areas.firstIndex(where: { $0.id == id }) else {
+        guard mayEdit, let index = areas.firstIndex(where: { $0.id == id }) else {
             return
         }
         areas[index].needsCheck = false
@@ -27,6 +30,9 @@ extension TrainingLabelModel {
     }
 
     func setWholeImageChecked(_ checked: Bool) {
+        guard mayEdit else {
+            return
+        }
         wholeImageChecked = checked
         areasChanged = true
     }
@@ -40,6 +46,8 @@ extension TrainingLabelModel {
             failure = "Save or undo the hold changes first."
             return
         }
+        isSaving = true
+        defer { isSaving = false }
         do {
             _ = try await service.saveAreas(projectId, TrainingAreasSave(stamp: stamp, areas: areas, wholeImageChecked: wholeImageChecked))
             await load()

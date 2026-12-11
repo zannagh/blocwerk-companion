@@ -4,13 +4,15 @@ import SwiftUI
 /// Confirm. A confirmed version is read back into the project page.
 struct TrainingConfirmPanel: View {
     let labels: TrainingLabelModel
-    let confirmed: () async -> Void
+    /// After Confirm, whether it was taken or refused: the page reads the project and the labels again.
+    let changed: () async -> Void
 
     @State private var model: TrainingConfirmModel
+    @State private var asksToConfirm = false
 
-    init(labels: TrainingLabelModel, confirmed: @escaping () async -> Void) {
+    init(labels: TrainingLabelModel, changed: @escaping () async -> Void) {
         self.labels = labels
-        self.confirmed = confirmed
+        self.changed = changed
         _model = State(initialValue: TrainingConfirmModel(projectId: labels.projectId, service: labels.service))
     }
 
@@ -29,7 +31,7 @@ struct TrainingConfirmPanel: View {
                 HStack(spacing: BWSpace.m) {
                     Button("Check again") { Task { await model.runCheck() } }
                         .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    Button("Confirm") { Task { await confirm() } }
+                    Button("Confirm") { asksToConfirm = true }
                         .buttonStyle(BWPrimaryButtonStyle(compact: true))
                         .disabled(!check.canConfirm)
                 }
@@ -42,11 +44,19 @@ struct TrainingConfirmPanel: View {
             }
         }
         .disabled(model.isBusy)
+        .onChange(of: labels.stamp) { model.reset() }
+        .confirmationDialog(
+            "Confirm these labels as a version? You can withdraw it later; a model already trained cannot forget it.",
+            isPresented: $asksToConfirm, titleVisibility: .visible
+        ) {
+            Button("Confirm") { Task { await confirm() } }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
+    /// Confirms, then reads the page again either way: a confirm whose answer was lost may have been taken.
     private func confirm() async {
-        if await model.confirm(stamp: labels.stamp) != nil {
-            await confirmed()
-        }
+        _ = await model.confirm(stamp: labels.stamp)
+        await changed()
     }
 }

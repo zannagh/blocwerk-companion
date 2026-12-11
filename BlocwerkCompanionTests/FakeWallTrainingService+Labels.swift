@@ -14,6 +14,9 @@ extension FakeWallTrainingService {
     }
 
     func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved {
+        if let gate {
+            await gate.wait()
+        }
         try change(id, stamp: save.stamp) { labels in
             let updated = Dictionary(uniqueKeysWithValues: save.updated.map { ($0.id, $0) })
             labels.holds = labels.holds.filter { !save.deleted.contains($0.id) }.map { hold in
@@ -25,6 +28,9 @@ extension FakeWallTrainingService {
     }
 
     func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved {
+        if let gate {
+            await gate.wait()
+        }
         try change(id, stamp: save.stamp) { labels in
             labels.areas = save.areas
             labels.wholeImageChecked = save.wholeImageChecked
@@ -58,6 +64,7 @@ extension FakeWallTrainingService {
             guard var labels = s.labels[id] else { throw APIError.status(404) }
             guard labels.stamp == stamp else { throw APIError.rejected(message: Self.stale) }
             edit(&labels)
+            s.saves += 1
             labels.stamp += 1
             s.labels[id] = labels
             return TrainingSaved(stamp: labels.stamp)

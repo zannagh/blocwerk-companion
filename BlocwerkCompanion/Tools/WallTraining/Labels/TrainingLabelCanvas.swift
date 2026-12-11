@@ -57,14 +57,14 @@ struct TrainingLabelCanvas: View {
     }
 
     private func tap(_ point: CGPoint, in size: CGSize) {
-        guard tab == .holds, model.editable else {
+        guard tab == .holds, model.mayEdit else {
             return
         }
-        let (x, y) = (point.x / max(size.width, 1), point.y / max(size.height, 1))
+        let spot = Self.fraction(point, in: size)
         if model.isAdding {
-            model.add(x: x, y: y)
+            model.add(x: spot.x, y: spot.y)
         } else {
-            model.selectedId = model.hold(atX: x, y: y)?.id
+            model.selectedId = model.hold(atX: spot.x, y: spot.y)?.id
         }
     }
 
@@ -72,11 +72,11 @@ struct TrainingLabelCanvas: View {
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
-                guard model.editable else {
+                guard model.mayEdit else {
                     return
                 }
-                let start = TrainingAreaPoint(x: value.startLocation.x / max(size.width, 1), y: value.startLocation.y / max(size.height, 1))
-                let now = TrainingAreaPoint(x: value.location.x / max(size.width, 1), y: value.location.y / max(size.height, 1))
+                let start = Self.fraction(value.startLocation, in: size)
+                let now = Self.fraction(value.location, in: size)
                 if tab == .areas {
                     drawing = (start, now)
                 } else {
@@ -119,9 +119,18 @@ struct TrainingLabelCanvas: View {
         }
     }
 
+    /// A spot on the drawn photo as fractions of it, and back: labels are stored in fractions of the photo.
+    static func fraction(_ point: CGPoint, in size: CGSize) -> TrainingAreaPoint {
+        TrainingAreaPoint(x: point.x / max(size.width, 1), y: point.y / max(size.height, 1))
+    }
+
+    static func point(_ fraction: TrainingAreaPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: fraction.x * size.width, y: fraction.y * size.height)
+    }
+
     static func path(_ points: [TrainingAreaPoint], in size: CGSize) -> Path {
         var path = Path()
-        path.addLines(points.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) })
+        path.addLines(points.map { point($0, in: size) })
         path.closeSubpath()
         return path
     }

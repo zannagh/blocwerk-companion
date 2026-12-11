@@ -8,6 +8,7 @@ enum TrainingText {
     static let switchedOff = "Wall Training is switched off for your account. You can still look at and delete your photos."
     static let switchedOffProject = "Wall Training is switched off for your account. You can still delete this project."
     static let notEnabled = "Wall Training is not switched on for this account."
+    static let leaveQuestion = "Unsaved label changes will be discarded. Leave anyway?"
     static let blurry = "This photo looks blurred. A sharper one trains better."
     static let deleteHint = "Removes the photo and everything labelled on it at once."
     static let deleteQuestion = "Delete this project? The photo and everything labelled on it go at once."
