@@ -7,9 +7,11 @@ import Observation
 @MainActor
 @Observable
 final class WallCreateModel {
+    static let goneMessage = "The wall from the earlier try is no longer there. Tap Create Wall to make it again."
+
     var form = WallCreateForm()
-    /// The wall photo as JPEG, at most `WallCreatePhotoPrep.limit`.
-    private(set) var photo: Data?
+    /// The wall photo as JPEG, at most `WallCreatePhotoPrep.limit`, with its small preview.
+    private(set) var photo: WallCreatePhoto?
     /// Detect the holds on the photo, or leave them to be placed by hand.
     var autoDetect = true
     private(set) var phase = WallCreatePhase.editing
@@ -17,25 +19,29 @@ final class WallCreateModel {
     private(set) var failure: String?
     /// The instance answered that it has no create route: the page offers the web's.
     private(set) var isUnavailable = false
+    /// A create was sent, so a wall may exist (also when its answer was lost): My Walls is read again on leaving.
+    private(set) var mayHaveCreated = false
 
     private(set) var requestId = UUID()
     private let photoRequestId = UUID()
+    /// A create with the current `requestId` reached the instance (any answer but "no such route").
+    private var sentWithRequestId = false
 
     var canSubmit: Bool {
         phase == .editing && form.problem == nil
     }
 
-    func setPhoto(_ jpeg: Data?) {
-        guard let jpeg else {
-            photo = nil
+    func setPhoto(_ photo: WallCreatePhoto?) {
+        guard let photo else {
+            self.photo = nil
             return
         }
-        guard jpeg.count <= WallCreatePhotoPrep.limit else {
+        guard photo.jpeg.count <= WallCreatePhotoPrep.limit else {
             failure = "The photo must be under 10 MB."
             return
         }
         failure = nil
-        photo = jpeg
+        self.photo = photo
     }
 
     func photoFailed(_ message: String) {
@@ -61,6 +67,8 @@ final class WallCreateModel {
             fail(error)
             return
         }
+        sentWithRequestId = true
+        mayHaveCreated = true
         await sendPhoto(service, to: created.wallId)
     }
 
@@ -72,7 +80,7 @@ final class WallCreateModel {
         phase = .sendingPhoto(wallId)
         do {
             _ = try await service.uploadPhoto(
-                wallId, data: photo, contentType: "image/jpeg", autoDetect: autoDetect, requestId: photoRequestId)
+                wallId, data: photo.jpeg, contentType: "image/jpeg", autoDetect: autoDetect, requestId: photoRequestId)
             phase = .created(wallId, photoProblem: nil)
         } catch {
             let reason = (error as? WallAdminError)?.errorDescription ?? "It did not arrive."
@@ -83,10 +91,17 @@ final class WallCreateModel {
     private func fail(_ error: any Error) {
         phase = .editing
         let known = error as? WallAdminError
-        if known == .notAvailable {
+        if known == .notAvailable, sentWithRequestId {
+            // A replay of an earlier create whose wall was deleted since: start a new attempt instead.
+            requestId = UUID()
+            sentWithRequestId = false
+            failure = Self.goneMessage
+        } else if known == .notAvailable {
             isUnavailable = true
             failure = "This instance cannot create walls from the app yet. Create the wall on the web."
         } else {
+            sentWithRequestId = true
+            mayHaveCreated = true
             failure = known?.errorDescription ?? "The wall was not created. Try again."
         }
     }

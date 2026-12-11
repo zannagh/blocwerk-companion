@@ -4,9 +4,10 @@ import SwiftUI
 /// "Wall Photo": one frontal photo from the library or the camera, its preview, and once there is one, whether the
 /// holds are detected or placed by hand.
 struct WallCreatePhotoCard: View {
-    let photo: Data?
+    let photo: WallCreatePhoto?
     @Binding var autoDetect: Bool
     let picked: (Data) -> Void
+    let taken: (UIImage) -> Void
     let remove: () -> Void
 
     @State private var item: PhotosPickerItem?
@@ -14,7 +15,7 @@ struct WallCreatePhotoCard: View {
 
     var body: some View {
         BWCard(title: "Wall Photo") {
-            if let photo, let image = UIImage(data: photo) {
+            if let image = photo?.preview {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
@@ -37,8 +38,8 @@ struct WallCreatePhotoCard: View {
         .fullScreenCover(isPresented: $showsCamera) {
             PanelCamera { image in
                 showsCamera = false
-                if let data = image?.jpegData(compressionQuality: 0.9) {
-                    picked(data)
+                if let image {
+                    taken(image)
                 }
             }
             .ignoresSafeArea()

@@ -1,6 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
+import UIKit
 @testable import Blocwerk
 
 /// "Create Wall" through the HTTP admin service against a stub instance.
@@ -23,7 +24,7 @@ struct WallCreateModelTests {
     private func model(photo: Data? = nil) -> WallCreateModel {
         let model = WallCreateModel()
         model.form = WallCreateForm(name: "Garage", angle: 30)
-        model.setPhoto(photo)
+        model.setPhoto(photo.map { WallCreatePhoto(jpeg: $0, preview: nil) })
         return model
     }
 
@@ -118,7 +119,68 @@ struct WallCreateModelTests {
 
     @Test func aPhotoOver10MBIsRefused() {
         let model = model()
-        model.setPhoto(Data(count: WallCreatePhotoPrep.limit + 1))
+        model.setPhoto(WallCreatePhoto(jpeg: Data(count: WallCreatePhotoPrep.limit + 1), preview: nil))
         #expect(model.photo == nil && model.failure == "The photo must be under 10 MB.")
+    }
+
+    @Test func myWallsIsReadAgainOnlyOnceACreateReachedTheInstance() async {
+        #expect(!model().mayHaveCreated)
+        let (older, _) = service { _ in (404, Data()) }
+        let unavailable = model()
+        await unavailable.submit(older)
+        #expect(!unavailable.mayHaveCreated)
+        let (failing, _) = service { _ in (500, Data()) }
+        let lost = model()
+        await lost.submit(failing)
+        #expect(lost.mayHaveCreated && lost.phase == .editing)
+        let created = created
+        let (photoFails, _) = service { request in request.httpMethod == "POST" ? (200, created) : (500, Data()) }
+        let landed = model(photo: Data([1]))
+        await landed.submit(photoFails)
+        #expect(landed.mayHaveCreated)
+    }
+
+    /// A replay whose wall was deleted since answers a bare 404: that is not an older instance, and the next tap makes a
+    /// new wall with a new request id.
+    @Test func aReplayOfADeletedWallStartsANewAttempt() async throws {
+        let created = created
+        let calls = Mutex(0)
+        let (admin, base) = service { _ in
+            switch calls.withLock({ value -> Int in value += 1; return value }) {
+            case 1: (500, Data())
+            case 2: (404, Data())
+            default: (200, created)
+            }
+        }
+        let model = model()
+        await model.submit(admin)
+        await model.submit(admin)
+        #expect(!model.isUnavailable && model.failure == WallCreateModel.goneMessage && model.phase == .editing)
+        await model.submit(admin)
+        #expect(model.phase == .created(wallId, photoProblem: nil))
+        let ids = try StubURLProtocol.recorded(for: base).map {
+            try JSONDecoder().decode(WallCreateRequest.self, from: $0.httpBody ?? Data()).clientRequestId
+        }
+        #expect(ids.count == 3 && ids[0] == ids[1] && ids[2] != ids[1])
+    }
+
+    @Test func theSettingsPhotoSendsTheDetectionChoice() async throws {
+        let (admin, base) = service { _ in (200, Data(#"{"photoSha":"abc"}"#.utf8)) }
+        let settings = WallAdminModel(wallId: wallId)
+        await settings.uploadPhoto(admin, data: Data([1]), contentType: "image/jpeg", autoDetect: false)
+        let sent = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(sent.url?.query()?.hasSuffix("&autoDetect=false") == true && settings.failure == nil)
+    }
+
+    @Test func thePreviewIsSmall() throws {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 2_000, height: 1_000), format: format).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 2_000, height: 1_000))
+        }
+        let jpeg = try #require(image.jpegData(compressionQuality: 0.8))
+        let preview = try #require(WallCreatePhotoPrep.preview(of: jpeg))
+        #expect(max(preview.size.width, preview.size.height) * preview.scale <= 800)
     }
 }

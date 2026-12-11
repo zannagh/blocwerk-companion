@@ -36,7 +36,8 @@ final class WallAdminModel {
         await run(service) { settings = try await $0.change(wallId, change) }
     }
 
-    func uploadPhoto(_ service: (any WallAdminService)?, data: Data, contentType: String) async {
+    /// Sends the wall's first photo; `autoDetect` false leaves the holds to be placed by hand.
+    func uploadPhoto(_ service: (any WallAdminService)?, data: Data, contentType: String, autoDetect: Bool = true) async {
         guard data.count <= WallSettings.photoLimit else {
             failure = "The photo is larger than 20 MB. Choose a smaller one."
             return
@@ -44,7 +45,7 @@ final class WallAdminModel {
         let requestId = UUID()
         await run(service) { service in
             let sha = try await service.uploadPhoto(
-                wallId, data: data, contentType: contentType, autoDetect: true, requestId: requestId)
+                wallId, data: data, contentType: contentType, autoDetect: autoDetect, requestId: requestId)
             settings?.photoSha = sha
         }
     }
