@@ -8,6 +8,8 @@ struct ScanZoomLayer: View {
     let wallId: UUID
     let panel: ScanViewPanel
     let size: CGSize
+    /// A tile the scan view names is gone from the instance.
+    var onMissingTile: @MainActor @Sendable () -> Void = {}
 
     @Environment(\.zoomViewport) private var viewport
     @Environment(\.displayScale) private var displayScale
@@ -42,8 +44,10 @@ struct ScanZoomLayer: View {
                 return
             }
             if loader == nil {
-                let wallId = wallId, source = source
-                loader = ScanTileLoader { sha in await ScanViewAPI.file(wallId, sha: sha, source: source) }
+                let wallId = wallId, source = source, onMissingTile = onMissingTile
+                loader = ScanTileLoader { sha in
+                    await ScanViewAPI.file(wallId, sha: sha, source: source) { await onMissingTile() }
+                }
             }
             loader?.want(tiles)
         }

@@ -24,7 +24,15 @@ struct APIClient: Sendable {
     func send(
         _ path: String, method: String, body: Data? = nil, contentType: String = "application/json"
     ) async throws -> Data {
-        let (data, http) = try await response(path, method: method, body: body, contentType: contentType)
+        try await checkedResponse(path, method: method, body: body, contentType: contentType).0
+    }
+
+    /// `send`'s checks, with the response's headers kept for the caller.
+    func checkedResponse(
+        _ path: String, method: String, body: Data? = nil, contentType: String = "application/json",
+        headers: [String: String] = [:]
+    ) async throws -> (Data, HTTPURLResponse) {
+        let (data, http) = try await response(path, method: method, body: body, contentType: contentType, headers: headers)
         if http.statusCode == 401 {
             await onUnauthorized()
             throw APIError.unauthorized
@@ -38,16 +46,20 @@ struct APIClient: Sendable {
             }
             throw APIError.status(http.statusCode)
         }
-        return data
+        return (data, http)
     }
 
     /// The answer as it is, whatever its status: for the routes whose refusals carry a message of their own.
     func response(
-        _ path: String, method: String, body: Data? = nil, contentType: String = "application/json"
+        _ path: String, method: String, body: Data? = nil, contentType: String = "application/json",
+        headers: [String: String] = [:]
     ) async throws -> (Data, HTTPURLResponse) {
         var request = URLRequest(url: Self.url(for: path, on: baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        for (field, value) in headers {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
         if let body {
             request.httpBody = body
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")

@@ -4,9 +4,21 @@ import Foundation
 protocol DocumentWallDataSource: WallDataSource {
     /// The body at `path`, or nil when the instance has nothing there (404).
     func fetch(_ path: String) async throws -> Data?
+    /// The last body kept for a route that is asked again on every read (the scan view), or nil.
+    func savedCopy(_ path: String) -> Data?
+    /// The body at such a route, asked again against the kept one.
+    func revalidate(_ path: String) async throws -> Data?
 }
 
 extension DocumentWallDataSource {
+    func savedCopy(_ path: String) -> Data? {
+        nil
+    }
+
+    func revalidate(_ path: String) async throws -> Data? {
+        try await fetch(path)
+    }
+
     /// The walls from the offline client's cache summary, each card read from its documents, by name.
     func wallSummaries() async throws -> [WallSummary] {
         let summary: CacheSummary = try await decoded(WallPaths.cacheSummary)

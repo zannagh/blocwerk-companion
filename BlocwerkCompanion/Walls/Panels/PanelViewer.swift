@@ -23,6 +23,7 @@ struct PanelViewer: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.wallDataSource) private var source
     @State private var scanView: ScanViewDocument?
+    @State private var scanReload = ScanViewReload()
     @State private var panel: WallPanel?
     @State private var showsAllHolds = DebugLaunch.showsAllHolds
     @State private var zoom = DebugLaunch.panelZoom
@@ -82,7 +83,11 @@ struct PanelViewer: View {
             .fullScreenCover(isPresented: $showsFullScreen) {
                 PanelFullScreen(wallId: wallId, grid: grid, start: shown, roles: roles, stepsTo: stepsTo)
             }
-            .task(id: wallId) { scanView = await ScanViewAPI.document(wallId, source: source) }
+            .task(id: wallId) {
+                scanReload.reset()
+                scanView = ScanViewAPI.savedDocument(wallId, source: source)
+                scanView = await ScanViewAPI.document(wallId, source: source)
+            }
         } else {
             Text("No panels to show.")
                 .bwFont(.small)
@@ -105,7 +110,9 @@ struct PanelViewer: View {
                             .colorMultiply(Color(white: isDimmed ? 0.4 : 1))
                             .saturation(isDimmed ? 0.475 : 1)
                         if let scan = scanPanel(for: shown) {
-                            ScanZoomLayer(wallId: wallId, panel: scan, size: size)
+                            // A changed scan view starts a new layer, so no tile of the old one stays under it.
+                            ScanZoomLayer(wallId: wallId, panel: scan, size: size, onMissingTile: { reloadScanView() })
+                                .id(scan)
                         }
                         HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds, showsKept: showsKeptHolds)
                             .frame(width: size.width, height: size.height)
@@ -215,6 +222,14 @@ struct PanelViewer: View {
                 panel = next
                 zoom = 1
             }
+    }
+
+    /// A tile is gone: the scan view is out of date, so it is asked for again (once per visit).
+    private func reloadScanView() {
+        let wallId = wallId, source = source
+        scanReload.tileMissing {
+            scanView = await ScanViewAPI.document(wallId, source: source)
+        }
     }
 
     /// The scan zoom of the shown photo: made for it, or for the original it was cropped from.

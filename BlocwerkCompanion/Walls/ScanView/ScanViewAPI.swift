@@ -14,20 +14,40 @@ enum ScanViewAPI {
         "/api/walls/\(WallPaths.id(wallId))/a/\(sha)"
     }
 
-    /// The wall's scan view, or nil when it has none, may not be seen or cannot be read now (offline).
+    /// The scan view this iPhone kept for the wall, to show while `document` asks the instance again; nil without one.
+    static func savedDocument(_ wallId: UUID, source: (any WallDataSource)?) -> ScanViewDocument? {
+        guard let source = source as? any DocumentWallDataSource, let data = source.savedCopy(path(wallId)) else {
+            return nil
+        }
+        return try? DocumentDecoder.decode(ScanViewDocument.self, from: data)
+    }
+
+    /// The wall's scan view as the instance has it now (the kept one while it cannot be reached), or nil when it has
+    /// none, may not be seen or cannot be read now (offline, nothing kept).
     static func document(_ wallId: UUID, source: (any WallDataSource)?) async -> ScanViewDocument? {
         guard let source = source as? any DocumentWallDataSource,
-              let data = try? await source.fetch(path(wallId))
+              let data = try? await source.revalidate(path(wallId))
         else {
             return nil
         }
         return try? DocumentDecoder.decode(ScanViewDocument.self, from: data)
     }
 
-    static func file(_ wallId: UUID, sha: String, source: (any WallDataSource)?) async -> Data? {
+    /// `onMissing` hears of a file the instance no longer has (404): the scan view naming it is out of date.
+    static func file(
+        _ wallId: UUID, sha: String, source: (any WallDataSource)?, onMissing: (@Sendable () async -> Void)? = nil
+    ) async -> Data? {
         guard WallPaths.isSha(sha), let source = source as? any DocumentWallDataSource else {
             return nil
         }
-        return try? await source.fetch(filePath(wallId, sha: sha))
+        do {
+            let data = try await source.fetch(filePath(wallId, sha: sha))
+            if data == nil {
+                await onMissing?()
+            }
+            return data
+        } catch {
+            return nil
+        }
     }
 }
