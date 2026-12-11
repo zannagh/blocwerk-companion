@@ -31,7 +31,9 @@ enum PanelLinkText {
         switch error {
         case APIError.rejected(let message): message
         case APIError.status(403): "You may not link the holds of this wall."
-        case APIError.status(404): "Holds cannot be linked from the app here: the wall is not one you edit, or the instance is too old for it."
+        // An instance from before the app's link routes answers a bare 404, and 405 for Link (only the read is there).
+        case APIError.status(404), APIError.status(405):
+            "Holds cannot be linked from the app here: the wall is not one you edit, or the instance is too old for it."
         case APIError.rateLimited: "Too many changes at once. Wait a moment and try again."
         default: "The links could not be changed. Check the connection and try again."
         }

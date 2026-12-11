@@ -9,6 +9,8 @@ struct WallOverviewPage: View {
     let open: (WallPage) -> Void
 
     @Environment(\.wallDataSource) private var dataSource
+    @Environment(InstanceStore.self) private var instances
+    @State private var suggestions: HoldLinkSuggestionsModel?
     @State private var showsKeptHolds = false
     /// The page was shown before: coming back (from the link tool, say) reads the link facts again.
     @State private var hasAppeared = false
@@ -46,6 +48,11 @@ struct WallOverviewPage: View {
                     await model.load(from: dataSource)
                 }
             }
+            if let suggestions {
+                HoldLinkSuggestionsHint(wallId: model.wallId, model: suggestions, shas: panelShas) {
+                    await model.load(from: dataSource)
+                }
+            }
         }
         .onAppear {
             if hasAppeared {
@@ -53,5 +60,21 @@ struct WallOverviewPage: View {
             }
             hasAppeared = true
         }
+        // Wall admins only, as on the web; the hint stays hidden where the instance has no suggestions for the app.
+        .task(id: model.facts.isAdmin) { await loadSuggestions() }
+    }
+
+    private var panelShas: [UUID: String] {
+        Dictionary(grid.panels.compactMap { panel in panel.id.flatMap { id in panel.sha.map { (id, $0) } } }) { first, _ in first }
+    }
+
+    private func loadSuggestions() async {
+        guard model.facts.isAdmin == true, !DebugLaunch.usesWallFixtures, let client = instances.client else {
+            suggestions = nil
+            return
+        }
+        let next = HoldLinkSuggestionsModel(source: .instance(client, wallId: model.wallId))
+        await next.load()
+        suggestions = next
     }
 }
