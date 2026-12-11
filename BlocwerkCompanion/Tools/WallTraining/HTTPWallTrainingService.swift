@@ -55,6 +55,30 @@ struct HTTPWallTrainingService: WallTrainingService {
         try await decode(Self.projectPath(id, "/withdraw"), method: "POST")
     }
 
+    func draft(_ id: UUID) async throws -> TrainingDraft {
+        try await decode(Self.projectPath(id, "/draft"), method: "GET")
+    }
+
+    func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved {
+        try await decode(Self.projectPath(id, "/draft"), method: "PUT", body: try JSONEncoder().encode(save))
+    }
+
+    func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved {
+        try await decode(Self.projectPath(id, "/areas"), method: "PUT", body: try JSONEncoder().encode(save))
+    }
+
+    func detectAgain(_ id: UUID) async throws {
+        _ = try await send(Self.projectPath(id, "/detect-again"), method: "POST")
+    }
+
+    func check(_ id: UUID) async throws -> TrainingCheck {
+        try await decode(Self.projectPath(id, "/confirm-check"), method: "GET")
+    }
+
+    func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed {
+        try await decode(Self.projectPath(id, "/confirm"), method: "POST", body: try JSONEncoder().encode(["stamp": stamp]))
+    }
+
     /// The web form's body: one part, `photo`, as a JPEG file.
     static func multipart(_ jpeg: Data, boundary: String) -> Data {
         var body = Data("--\(boundary)\r\n".utf8)

@@ -1,20 +1,20 @@
 import SwiftUI
 
 /// One training project, as the web's page: the photo and its facts, the name and source statement while a draft, the
-/// versions, and deleting it. Labelling the holds stays on the web until the app's editor follows.
+/// versions, deleting it, and labelling its holds and areas with Confirm.
 struct WallTrainingProjectView: View {
     let service: any WallTrainingService
 
     @State private var model: WallTrainingProjectModel
+    @State private var labels: TrainingLabelModel
     @State private var title = ""
     @State private var asksToDelete = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(InstanceStore.self) private var instances
-    @Environment(\.openURL) private var openURL
 
     init(id: UUID, isEnabled: Bool, service: any WallTrainingService) {
         self.service = service
         _model = State(initialValue: WallTrainingProjectModel(id: id, isEnabled: isEnabled, service: service))
+        _labels = State(initialValue: TrainingLabelModel(projectId: id, service: service))
     }
 
     var body: some View {
@@ -47,12 +47,14 @@ struct WallTrainingProjectView: View {
     @ViewBuilder
     private func content(_ project: TrainingProject) -> some View {
         BWPageTitle(project.title)
-        TrainingPreview(id: project.id, service: service)
-            .clipShape(.rect(cornerRadius: BWRadius.card))
         Text(project.facts).bwFont(.small).foregroundStyle(.bwTextSecondary)
         notices(project)
-        if !project.isWithdrawn, project.isDraft {
-            labelling(project)
+        if !project.isWithdrawn {
+            TrainingLabelEditor(model: labels) {
+                await model.load()
+                await labels.load()
+            }
+                .id(project.state)
         }
         if model.isEditable {
             BWCard(title: "Name") {
@@ -87,18 +89,6 @@ struct WallTrainingProjectView: View {
         }
         if !model.isEnabled {
             BWNotice(text: TrainingText.switchedOffProject, kind: .info)
-        }
-    }
-
-    private func labelling(_ project: TrainingProject) -> some View {
-        BWCard(title: "Labels") {
-            Text(TrainingText.labelling).bwFont(.small).foregroundStyle(.bwTextSecondary)
-            Button("Label on the web", systemImage: "safari") {
-                if let url = instances.pageURL("/wall-training/\(WallPaths.id(project.id))") {
-                    openURL(url)
-                }
-            }
-            .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
     }
 }

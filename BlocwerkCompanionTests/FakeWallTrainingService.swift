@@ -10,6 +10,10 @@ final class FakeWallTrainingService: WallTrainingService {
         var versions: [UUID: [TrainingVersion]] = [:]
         var uploads = 0
         var refusal: String?
+        /// The labels of each project, as the instance keeps them.
+        var labels: [UUID: FakeLabels] = [:]
+        var drafts = 0
+        var checkBlocks: [String] = []
     }
 
     let state = Mutex(State())
