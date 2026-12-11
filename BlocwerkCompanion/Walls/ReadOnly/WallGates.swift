@@ -52,6 +52,9 @@ struct WallGates: Equatable, Sendable {
         !isDraft && !isReadOnly
     }
 
+    /// "Sign in to comment" where the comment box would be.
+    var offersCommentSignIn: Bool { isReadOnly }
+
     /// Add Variant on a boulder that is not a draft, or the sign-in prompt in its place.
     func variantLink(isDraft: Bool) -> VariantLink {
         if isDraft {

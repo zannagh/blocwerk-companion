@@ -10,6 +10,9 @@ final class AuthStore {
     /// Shown on the sign-in screen after a failed or ended sign-in.
     var notice: String?
     private(set) var instance: URL?
+    /// The instance whose stored key was read: until it is `instance`, `state` does not yet say whether this iPhone is
+    /// signed in there.
+    private(set) var keyReadFor: URL?
     /// The link being made while `state` is `.confirming` or `.signingIn`; its match code is on screen.
     var pendingLink: DeviceLink?
     /// A key was just made by the web sign-in: the moment the instance lets an Apple ID be linked, so the app offers it
@@ -89,6 +92,7 @@ final class AuthStore {
         }
         key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
+        keyReadFor = instance
         return true
     }
 
@@ -134,6 +138,7 @@ final class AuthStore {
         isStub = true
         self.instance = instance
         self.state = state
+        keyReadFor = instance
         #if DEBUG
         if state == .confirming || state == .signingIn, let instance {
             pendingLink = .sample(instance: instance)

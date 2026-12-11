@@ -69,7 +69,7 @@ struct JoinInviteModifier: ViewModifier {
 }
 
 extension View {
-    func joinInvites(_ model: JoinWallModel, canJoin: Bool = true, openWall: @escaping (UUID) -> Void) -> some View {
+    func joinInvites(_ model: JoinWallModel, canJoin: Bool, openWall: @escaping (UUID) -> Void) -> some View {
         modifier(JoinInviteModifier(model: model, canJoin: canJoin, openWall: openWall))
     }
 }

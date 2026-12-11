@@ -20,11 +20,8 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if instances.active == nil {
-                OnboardingView()
-            } else {
-                MainTabView()
-            }
+            // No instance prompt: a fresh install starts on blocwerk.app (`InstanceStore`) and opens on its demo wall.
+            MainTabView()
         }
         .modifier(HealthSyncRunner())
         .modifier(PushRunner())

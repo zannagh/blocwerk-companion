@@ -1,7 +1,11 @@
 import SwiftUI
 
-/// Settings > Blocwerk instances: the list, which one is active, and adding an address.
+/// Settings > Blocwerk instances: the list, which one is active, and adding an address. The app starts on blocwerk.app
+/// without asking; self-hosters choose their own here (or open a link to it).
 struct InstancesCard: View {
+    static let defaultHint =
+        "The app started on blocwerk.app. Running your own Blocwerk? Add its address here, or open a link to it."
+
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @State private var address = ""
@@ -10,6 +14,11 @@ struct InstancesCard: View {
 
     var body: some View {
         BWCard(title: "Blocwerk instances") {
+            if instances.isDefaultChoice {
+                Text(Self.defaultHint)
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+            }
             ForEach(instances.instances, id: \.self) { instance in
                 InstanceRow(
                     instance: instance,

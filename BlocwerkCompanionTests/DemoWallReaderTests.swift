@@ -113,4 +113,30 @@ struct DemoWallReaderTests {
         #expect(reader.source?.wallId == newWall)
         #expect(isEmpty(folders))
     }
+
+    @Test func aDemoFromAnEarlierRunIsForgottenWithTheFirstWall() async throws {
+        let defaults = Self.defaults()
+        let (session, base) = StubURLProtocol.session { _ in (200, DemoAPITests.body) }
+        await makeReader(session, defaults: defaults).load(instance: base)
+        let folders = saveDemoFiles(for: base)
+        // The next run: nothing asked yet, the saved demo is still on this iPhone.
+        let later = makeReader(session, defaults: defaults)
+        #expect(later.state == .idle)
+        later.forget(on: base)
+        #expect(DemoWallMemory(defaults: defaults).load(for: base) == nil)
+        #expect(isEmpty(folders))
+    }
+
+    @Test func theStubAnswersWithoutTheNetwork() async throws {
+        let (session, base) = StubURLProtocol.session { _ in (500, Data()) }
+        let reader = makeReader(session, defaults: Self.defaults())
+        let demo = DemoWall(wallId: DemoAPITests.wallId, name: "Demo", readToken: "rt_stub", updatedAt: .now)
+        reader.stub = (demo, FixtureWallDataSource(readOnlyWall: demo.wallId))
+        #expect(reader.wallSource == nil)
+        await reader.load(instance: base)
+        #expect(StubURLProtocol.recorded(for: base).isEmpty)
+        #expect(reader.demo == demo)
+        #expect(reader.wallSource?.isReadOnly == true)
+        #expect(reader.wallSource?.cacheIdentity == "demo-fixtures")
+    }
 }

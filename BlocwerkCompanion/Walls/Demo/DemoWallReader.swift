@@ -2,9 +2,9 @@ import Foundation
 import Observation
 
 /// The instance's demo wall for a reader with no account: found with `DemoAPI`, read with `ShareTokenWallDataSource`.
-/// The Walls tab shows it while `source` is set and no account is signed in. When and where the demo is offered (the
-/// card, the banner, the switch once the reader has a wall of their own) is decided by the caller: `load` on start
-/// and on a pull to refresh, `forget` once the demo is no longer shown.
+/// The Walls tab shows it while `wallSource` is set and no account is signed in, or below an empty wall list. When the
+/// demo is offered is decided by the caller (`WallsTabRules`): `load` while it is shown, `forget` once the reader
+/// has a wall of their own.
 @MainActor
 @Observable
 final class DemoWallReader {
@@ -16,6 +16,8 @@ final class DemoWallReader {
     /// Where the demo's files go: the app's caches, or (tests) a folder of their own.
     @ObservationIgnored var cacheRoot: URL?
     @ObservationIgnored var memoryCaches = WallMemoryCaches.shared
+    /// Debug UI tests: the demo and its reader, answered without the network (`DebugLaunch.demoStub`).
+    @ObservationIgnored var stub: (demo: DemoWall, source: any WallDataSource)?
 
     /// The demo wall's reader; nil until one is found.
     var source: ShareTokenWallDataSource? {
@@ -23,6 +25,22 @@ final class DemoWallReader {
             return nil
         }
         return ShareTokenWallDataSource(instance: instance, demo: demo, session: session, root: cacheRoot)
+    }
+
+    /// What the wall screens read the demo through: the share-token source, or the stub's.
+    var wallSource: (any WallDataSource)? {
+        guard case .ready = state else {
+            return nil
+        }
+        return stub?.source ?? source
+    }
+
+    /// The demo wall found, for its card and to know its routes.
+    var demo: DemoWall? {
+        if case .ready(let demo) = state {
+            return demo
+        }
+        return nil
     }
 
     /// Asks `instance` for its demo wall. Unreachable or refusing, the demo last found there is used (its documents
@@ -38,10 +56,14 @@ final class DemoWallReader {
             state = .loading
         }
         let answer: Result<DemoWall?, any Error>
-        do {
-            answer = .success(try await DemoAPI(instance: instance, session: session).demoWall())
-        } catch {
-            answer = .failure(error)
+        if let stub {
+            answer = .success(stub.demo)
+        } else {
+            do {
+                answer = .success(try await DemoAPI(instance: instance, session: session).demoWall())
+            } catch {
+                answer = .failure(error)
+            }
         }
         guard self.instance == instance else {
             return
@@ -49,11 +71,12 @@ final class DemoWallReader {
         apply(answer, for: instance)
     }
 
-    /// Drops the demo and everything it left on this iPhone (the reader now has a wall of their own).
-    func forget() {
-        if let instance {
-            memory.remove(for: instance)
-            clearFiles(of: instance)
+    /// Drops the demo and everything it left on this iPhone (the reader now has a wall of their own), also the files
+    /// of one shown in an earlier run. Nothing to do when nothing was kept.
+    func forget(on instance: URL? = nil) {
+        if let target = instance ?? self.instance, state != .idle || memory.load(for: target) != nil {
+            memory.remove(for: target)
+            clearFiles(of: target)
         }
         state = .idle
     }

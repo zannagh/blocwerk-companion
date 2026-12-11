@@ -2,9 +2,9 @@ import SwiftUI
 
 extension EnvironmentValues {
     /// Whether the wall screens' reader may only look (the demo wall, a share link): every write control gives way to
-    /// "Sign in to …".
+    /// "Sign in to …". Without a source nothing says the reader may write, so they may not.
     var wallIsReadOnly: Bool {
-        wallDataSource?.isReadOnly ?? false
+        wallDataSource?.isReadOnly ?? true
     }
 
     /// The write controls the wall screens show for this reader (`WallGates`).

@@ -6,9 +6,18 @@ struct FixtureWallDataSource: DocumentWallDataSource {
     var bundle: Bundle = .main
     /// Debug screenshots of the offline state: every read reports it was saved at this time.
     var savedAt: Date?
+    /// The demo wall in UI tests: only this wall is listed, and the reader may only look.
+    var readOnlyWall: UUID?
+    /// A signed-in reader with no wall yet, in UI tests: the list is empty, the walls still open.
+    var hidesWalls = false
 
     func wallList() async throws -> WallList {
-        WallList(walls: try await wallSummaries(), savedAt: savedAt)
+        let walls = hidesWalls ? [] : try await wallSummaries().filter { readOnlyWall == nil || $0.id == readOnlyWall }
+        return WallList(walls: walls, savedAt: savedAt)
+    }
+
+    var isReadOnly: Bool {
+        readOnlyWall != nil
     }
 
     func wall(_ id: UUID) async throws -> WallData {
@@ -18,7 +27,7 @@ struct FixtureWallDataSource: DocumentWallDataSource {
     }
 
     var cacheIdentity: String {
-        "fixtures"
+        readOnlyWall == nil ? "fixtures" : "demo-fixtures"
     }
 
     /// The captured galleries are empty; the screenshots get a sample made of the captured photos.

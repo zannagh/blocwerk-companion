@@ -32,7 +32,6 @@ struct InstanceStoreTests {
 
     @Test func addsNormalisedAddressesOnce() async {
         let (store, _) = makeStore()
-        #expect(store.active == nil)
 
         #expect(await store.add("  Climb.example/ ")?.absoluteString == "https://climb.example")
         #expect(await store.add("https://climb.example") != nil)
@@ -43,6 +42,30 @@ struct InstanceStoreTests {
         #expect(store.active?.absoluteString == "https://blocwerk.app")
         #expect(store.pageURL("/walls")?.absoluteString == "https://blocwerk.app/walls")
         #expect(InstanceStore(defaults: defaults).instances.count == 3)
+    }
+
+    @Test func aFreshInstallStartsOnBlocwerkAppWithoutAsking() async {
+        let (store, _) = makeStore()
+        #expect(store.active == InstanceStore.presets[0])
+        #expect(store.active?.absoluteString == "https://blocwerk.app")
+        #expect(store.isDefaultChoice)
+        #expect(defaults.string(forKey: "activeInstance") == "https://blocwerk.app")
+        #expect(InstanceStore(defaults: defaults).isDefaultChoice)
+
+        // Choosing it again keeps it a default; choosing another is the user's choice from then on.
+        await store.activate(InstanceStore.presets[0])
+        #expect(store.isDefaultChoice)
+        await store.activate(InstanceStore.presets[1])
+        #expect(!store.isDefaultChoice)
+        #expect(!InstanceStore(defaults: defaults).isDefaultChoice)
+        #expect(InstanceStore(defaults: defaults).active == InstanceStore.presets[1])
+    }
+
+    @Test func anInstanceChosenBeforeIsNoDefault() {
+        defaults.set("https://climb.example", forKey: "activeInstance")
+        let (store, _) = makeStore()
+        #expect(store.active?.absoluteString == "https://climb.example")
+        #expect(!store.isDefaultChoice)
     }
 
     @Test func activatingSwitchesToThatInstancesKey() async throws {

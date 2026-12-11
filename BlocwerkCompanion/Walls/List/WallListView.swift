@@ -1,15 +1,22 @@
 import SwiftUI
 
 /// My Walls: "+ New Wall", the reader's walls as cards, then what this iPhone saved for offline, and the invite box.
+/// With no wall yet, the instance's demo wall is offered below; it goes (with its files) with the first wall of one's
+/// own. Signed out, the demo is the list, under the hint to sign in.
 struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
     @State private var model = WallListModel()
     @Environment(\.wallGates) private var gates
+    @Environment(DemoWallReader.self) private var demoWall
+    @Environment(InstanceStore.self) private var instances
 
     var body: some View {
         BWPage {
-            BWPageTitle(title: "My Walls") {
+            if gates.isReadOnly {
+                SignInBanner()
+            }
+            BWPageTitle(title: gates.isReadOnly ? "Walls" : "My Walls") {
                 if gates.offersNewWall {
                     NavigationLink(value: WallRoute.createWall) {
                         Label("New Wall", systemImage: "plus")
@@ -21,10 +28,31 @@ struct WallListView: View {
             if gates.offersJoinCard {
                 JoinWallCard()
             }
+            if WallsTabRules.demoSwitch(isReadOnly: gates.isReadOnly, list: model.state) == .offer {
+                DemoWallOffer()
+            }
         }
         .refreshable { await model.load(from: source) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {
             await model.load(from: source)
+        }
+        .task(id: model.state) { await switchDemo() }
+    }
+
+    /// Offers the demo below an empty list, and forgets it once the reader has a wall of their own.
+    private func switchDemo() async {
+        guard let active = instances.active else {
+            return
+        }
+        switch WallsTabRules.demoSwitch(isReadOnly: gates.isReadOnly, list: model.state) {
+        case .offer:
+            if demoWall.demo == nil || demoWall.instance != active {
+                await demoWall.load(instance: active)
+            }
+        case .forget:
+            demoWall.forget(on: active)
+        case .keep:
+            break
         }
     }
 
