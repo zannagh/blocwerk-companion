@@ -108,8 +108,10 @@ extension HealthSaver {
         _ workout: HealthOwnWorkout, to span: DateInterval, _ activity: HealthSyncActivity, _ state: HealthSaveState,
         _ run: inout HealthSaveRun
     ) async throws {
-        guard HealthSavePlan.sameTimes(workout, span) else {
-            let used = max(workout.version, state.records[activity.id]?.version ?? 0)
+        // A noted version above the workout's asks for a new one: the climber counted the attempts after it was written.
+        let noted = state.records[activity.id]?.version ?? 0
+        guard HealthSavePlan.sameTimes(workout, span), noted <= workout.version else {
+            let used = max(workout.version, noted)
             try await save(activity, span, version: max(activity.revision, used + 1), &run)
             return
         }
@@ -126,15 +128,30 @@ extension HealthSaver {
         HealthSavePlan.overlaps(span, run.own.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
     }
 
+    /// A new version gets the energy estimated now; the old version's goes with it.
     private func save(_ activity: HealthSyncActivity, _ span: DateInterval, version: Int, _ run: inout HealthSaveRun) async throws {
         let sync = run.syncID(activity.id)
-        try await store.save(HealthWorkoutDraft(sync: sync, version: version, start: span.start, end: span.end, device: run.device))
+        let state = try memory.read(run.service.partition)
+        let kcal = try await energy(for: activity, over: span, state)
+        do {
+            try await store.save(HealthWorkoutDraft(
+                sync: sync, version: version, start: span.start, end: span.end, device: run.device, energy: kcal))
+        } catch {
+            // HealthKit may have kept the energy of a workout it then dropped: it would replace the kept version's.
+            if kcal != nil {
+                try? await store.deleteEnergy(of: sync, version: version)
+            }
+            throw error
+        }
         let stored = try await store.ownWorkouts(in: span).filter { $0.sync == sync }
         // Not readable while the phone is locked: the next run finds it by its mark.
         guard let newest = stored.max(by: { $0.version < $1.version }), newest.version >= version else {
             return
         }
         try remember(newest, in: run)
+        if newest.version == version, let kcal {
+            try memory.update(run.service.partition) { $0.records[activity.id]?.energy = Int(kcal.rounded()) }
+        }
         let old = run.own.filter { $0.sync == sync && $0.id != newest.id }
         run.forget(activity.id)
         run.own.append(newest)
@@ -146,15 +163,18 @@ extension HealthSaver {
         try await dropStrayEfforts(of: newest)
     }
 
-    /// Notes a workout as saved, unless the climber deleted it. The rating noted stays only with its own version.
+    /// Notes a workout as saved, unless the climber deleted it. The rating and energy noted stay only with their own
+    /// version.
     private func remember(_ workout: HealthOwnWorkout, in run: HealthSaveRun) throws {
         let id = workout.sync.activity
         let known = try memory.read(run.service.partition).records[id]
         guard known?.status != .deletedByUser else {
             return
         }
-        let effort = known?.version == workout.version ? known?.effort : nil
-        let record = HealthSaveRecord(status: .saved, version: workout.version, start: workout.start, effort: effort)
+        let same = known?.version == workout.version
+        let record = HealthSaveRecord(
+            status: .saved, version: workout.version, start: workout.start, effort: same ? known?.effort : nil,
+            energy: same ? known?.energy : nil)
         if known != record {
             try memory.update(run.service.partition) { $0.records[id] = record }
         }

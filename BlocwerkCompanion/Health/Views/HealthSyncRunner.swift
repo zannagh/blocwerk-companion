@@ -38,6 +38,8 @@ struct HealthSyncRunner: ViewModifier {
         if let changed = try? await sync.run(service), changed > 0 {
             NotificationCenter.default.post(name: .healthTimesChanged, object: nil)
         }
+        // Saving switched on by an earlier build: energy and body weight are asked for once, here.
+        try? await saver.askForNewTypes(service)
         // While the app stays open: once the wait for a Watch workout is over, look again.
         while !Task.isCancelled, let due = await save(service) {
             try? await Task.sleep(for: .seconds(max(30, due.timeIntervalSinceNow + 1)))

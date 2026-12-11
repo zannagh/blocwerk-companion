@@ -1,0 +1,62 @@
+import Foundation
+
+/// The estimated energy written with a workout, so that a session counts toward the Move ring.
+extension HealthSaver {
+    /// The estimate for `activity` over `span`; nil while Health does not let energy be written. The attempts are the
+    /// higher of the ones logged and the climber's own count (`ClimbingEnergyEstimate.attempts`); the boulders listed
+    /// are a floor for a session whose logged attempts are not known.
+    /// Throws when Health cannot say the weight now (the phone is locked): the workout then waits for the next run.
+    func energy(
+        for activity: HealthSyncActivity, over span: DateInterval, _ state: HealthSaveState
+    ) async throws -> Double? {
+        guard store.maySaveEnergy else {
+            return nil
+        }
+        let ended = state.ended.last(where: { $0.became(activity) })
+        let logged = max(ended?.logged ?? 0, activity.boulderCount ?? 0)
+        let attempts = ClimbingEnergyEstimate.attempts(logged: logged, entered: ended?.attempts)
+        var fromHealth: Double?
+        if store.isAvailable {
+            fromHealth = try await store.bodyMass()
+        }
+        let kilograms = HealthBodyWeight.resolve(health: fromHealth, entered: weight())
+        return ClimbingEnergyEstimate.kilocalories(attempts: attempts, session: span.duration, kilograms: kilograms)
+    }
+
+    nonisolated func bodyMassInHealth() async -> Double? {
+        guard store.isAvailable else {
+            return nil
+        }
+        return try? await store.bodyMass()
+    }
+
+    /// Keeps the climber's count of attempts with the session it ended here; a later edit's new version uses it too.
+    /// Its workout already saved, the next version noted makes the next run write it again with the new estimate.
+    nonisolated func noteAttempts(_ attempts: Int, of session: HealthEndedSession, _ service: any HealthService) throws {
+        try memory.update(service.partition) { state in
+            if let index = state.ended.lastIndex(where: { $0.isSame(as: session) }) {
+                state.ended[index].attempts = attempts
+            }
+            if let id = session.activity, state.records[id]?.status == .saved {
+                state.records[id]?.version += 1
+            }
+        }
+    }
+
+    /// The kcal written with `activity`'s workout, while it is saved.
+    nonisolated func energy(of activity: UUID, _ service: any HealthService) -> Int? {
+        guard let record = (try? memory.read(service.partition))?.records[activity], record.status == .saved else {
+            return nil
+        }
+        return record.energy
+    }
+
+    /// Asks for the types a newer build added (energy, body weight) while saving is on; Apple's sheet shows only
+    /// those, and what was answered before stays.
+    func askForNewTypes(_ service: any HealthService) async throws {
+        guard store.isAvailable, isOn(service) else {
+            return
+        }
+        try await store.requestSaveAccess()
+    }
+}

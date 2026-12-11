@@ -7,6 +7,10 @@ struct HealthEndedSession: Codable, Equatable, Sendable {
     let end: Date
     /// The activity it became, when the instance said.
     var activity: UUID? = nil
+    /// The attempts logged in it, when the instance said.
+    var logged: Int? = nil
+    /// The climber's own count of attempts, asked for when it ended; nil when skipped.
+    var attempts: Int? = nil
 
     /// Whether `activity` is this session: by its id, or by its first logged item falling inside it, or by its times
     /// lying inside this session's. An item logged before Start makes the activity begin before the session, which the
@@ -43,7 +47,14 @@ extension HealthEndedSession {
         guard let endedAt = done.session.endedAt, endedAt >= askedAt.addingTimeInterval(-clockSlack) else {
             return nil
         }
-        return HealthEndedSession(start: done.session.startedAt, end: endedAt, activity: done.activity?.id)
+        return HealthEndedSession(
+            start: done.session.startedAt, end: endedAt, activity: done.activity?.id,
+            logged: done.activity.map { $0.boulders.reduce(0) { $0 + $1.attemptCount } })
+    }
+
+    /// The same session, whatever was learnt about it since.
+    func isSame(as other: HealthEndedSession) -> Bool {
+        start == other.start && end == other.end
     }
 
     /// Tells "Save to Health" that this iPhone closed a session.
@@ -51,6 +62,10 @@ extension HealthEndedSession {
     func post() {
         NotificationCenter.default.post(name: .climbingSessionEnded, object: self)
     }
+}
+
+extension HealthEndedSession: Identifiable {
+    var id: Date { end }
 }
 
 extension Notification.Name {

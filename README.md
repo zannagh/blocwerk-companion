@@ -44,8 +44,8 @@ switching on, at most 14 days back. A workout changed or deleted in Health does 
 - The settings say how many activities take their length from Health.
 
 *Save to Health* is a second switch, also off by default and per account of an instance. It writes a climbing session the
-climber ended on this iPhone as an indoor climbing workout with its start, end, time zone and effort rating, and nothing
-else, when no climbing workout of another source (a Watch, another app) shares any time with it. Workouts of other
+climber ended on this iPhone as an indoor climbing workout with its start, end, time zone, effort rating and estimated
+active energy, and nothing else, when no climbing workout of another source (a Watch, another app) shares any time with it. Workouts of other
 kinds do not count:
 
 - Only the iPhone that ended a session writes it and keeps it in step; another iPhone or iPad on the account never
@@ -67,6 +67,11 @@ kinds do not count:
   a sign-out, a new key or another account it is skipped until the app has opened with that account, and it is
   skipped with the Face ID lock armed, whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
+- The energy counts toward the Move ring and is marked as an estimate: attempts × 40 s at 8.8 MET ("rock climbing, free
+  boulder", 2024 Adult Compendium of Physical Activities), the rest of the session at 1.8 MET, less 1 MET resting over
+  the whole session, as Active Energy leaves resting energy out; kcal = MET × kg × hours. The attempts are the higher of
+  the ones logged and the climber's own count, asked for when the session ends here; the weight is Health's newest,
+  else one entered in the app, else 70 kg. A new workout version gets a new estimate, which replaces the old one.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing is
   written, neither added nor edited; the settings and the screen after a session say so, with how to allow reading.
 - Each recent session says what became of it, on its activity page and in the settings: saved, waiting (and until
