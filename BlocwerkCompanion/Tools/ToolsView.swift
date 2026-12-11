@@ -4,6 +4,7 @@ import SwiftUI
 struct ToolsView: View {
     @State private var path: [AppTool] = DebugLaunch.tool.map { [$0] } ?? []
     @Environment(TabResets.self) private var resets
+    @Environment(InstanceStore.self) private var instances
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -11,6 +12,8 @@ struct ToolsView: View {
                 BWPageTitle("Tools")
                 ForEach(ToolSection.tools) { ToolSectionCard(section: $0) }
                 BWPageTitle("Guides")
+                // Only for an account that sees Wall Training, as on the web.
+                WallTrainingCard()
                 ForEach(ToolSection.guides) { ToolSectionCard(section: $0) }
             }
             .bwTopBar()
@@ -32,6 +35,12 @@ struct ToolsView: View {
         case .wallScan: WallScanView()
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
+        case .wallTraining:
+            if let client = instances.client {
+                WallTrainingListView(service: HTTPWallTrainingService(client: client))
+            } else {
+                BWPage { BWNotice(text: "Sign in to use Wall Training.", kind: .info) }
+            }
         }
     }
 }

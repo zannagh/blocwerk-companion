@@ -1,0 +1,26 @@
+import Foundation
+
+/// The Wall Training pages' sentences, as the web's pages word them.
+enum TrainingText {
+    static let title = "Wall Training"
+    static let intro = "Photos you label here help train the hold detector. They are not walls, and only you see them."
+    static let newPhotoHint = "A sharp photo of a climbing wall, without people."
+    static let switchedOff = "Wall Training is switched off for your account. You can still look at and delete your photos."
+    static let switchedOffProject = "Wall Training is switched off for your account. You can still delete this project."
+    static let notEnabled = "Wall Training is not switched on for this account."
+    static let blurry = "This photo looks blurred. A sharper one trains better."
+    static let deleteHint = "Removes the photo and everything labelled on it at once."
+    static let deleteQuestion = "Delete this project? The photo and everything labelled on it go at once."
+    static let withdrawQuestion = "Withdraw for good? The photo and every version are removed now and left out of later downloads."
+    static let withdrawn = "Withdrawn. The photo and its versions are gone and leave every later download."
+    static let labelling = "Labelling the holds comes to the app soon; until then, label this photo on the web."
+
+    static func message(for error: any Error) -> String {
+        switch error {
+        case APIError.rejected(let message): message
+        case APIError.status(404): "Wall Training is not available from the app on this instance, or the project is gone."
+        case APIError.rateLimited: "Too many changes at once. Wait a moment and try again."
+        default: "Wall Training could not be reached. Check the connection and try again."
+        }
+    }
+}

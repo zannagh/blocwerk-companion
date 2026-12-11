@@ -1,0 +1,18 @@
+import Foundation
+
+/// What the Wall Training pages read and change (`/api/v1/me/wall-training`). A refusal throws `APIError.rejected` with
+/// the instance's sentence; `TrainingText.message(for:)` words the rest.
+protocol WallTrainingService: Sendable {
+    func overview() async throws -> TrainingOverview
+    /// Uploads a photo (JPEG) as a new project; answers its id.
+    func upload(_ jpeg: Data) async throws -> UUID
+    func project(_ id: UUID) async throws -> TrainingProject
+    func rename(_ id: UUID, title: String) async throws -> TrainingProject
+    func saveRights(_ id: UUID, _ rights: TrainingRights) async throws -> TrainingProject
+    func delete(_ id: UUID) async throws
+    /// The preview JPEG, people already grey.
+    func preview(_ id: UUID) async throws -> Data
+    func versions(_ id: UUID) async throws -> [TrainingVersion]
+    func editAgain(_ id: UUID) async throws -> TrainingProject
+    func withdraw(_ id: UUID) async throws -> TrainingProject
+}

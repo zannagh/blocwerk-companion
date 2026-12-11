@@ -1,0 +1,88 @@
+import Foundation
+
+/// Wall Training over the device-key routes, signed by the instance's API client. The upload is the web form's
+/// multipart body with the photo in `photo`.
+struct HTTPWallTrainingService: WallTrainingService {
+    let client: APIClient
+
+    static let root = "/api/v1/me/wall-training"
+
+    static func projectPath(_ id: UUID, _ rest: String = "") -> String {
+        "\(root)/projects/\(WallPaths.id(id))\(rest)"
+    }
+
+    func overview() async throws -> TrainingOverview {
+        try await decode(Self.root, method: "GET")
+    }
+
+    func upload(_ jpeg: Data) async throws -> UUID {
+        let boundary = MultipartBody.newBoundary()
+        let created: TrainingCreated = try await decode(
+            "\(Self.root)/projects", method: "POST", body: Self.multipart(jpeg, boundary: boundary),
+            contentType: "multipart/form-data; boundary=\(boundary)")
+        return created.id
+    }
+
+    func project(_ id: UUID) async throws -> TrainingProject {
+        try await decode(Self.projectPath(id), method: "GET")
+    }
+
+    func rename(_ id: UUID, title: String) async throws -> TrainingProject {
+        try await decode(Self.projectPath(id), method: "PATCH", body: try JSONEncoder().encode(["title": title]))
+    }
+
+    func saveRights(_ id: UUID, _ rights: TrainingRights) async throws -> TrainingProject {
+        try await decode(Self.projectPath(id, "/rights"), method: "PUT", body: try JSONEncoder().encode(rights))
+    }
+
+    func delete(_ id: UUID) async throws {
+        _ = try await send(Self.projectPath(id), method: "DELETE")
+    }
+
+    func preview(_ id: UUID) async throws -> Data {
+        try await send(Self.projectPath(id, "/preview"), method: "GET")
+    }
+
+    func versions(_ id: UUID) async throws -> [TrainingVersion] {
+        try await decode(Self.projectPath(id, "/versions"), method: "GET")
+    }
+
+    func editAgain(_ id: UUID) async throws -> TrainingProject {
+        try await decode(Self.projectPath(id, "/edit-again"), method: "POST")
+    }
+
+    func withdraw(_ id: UUID) async throws -> TrainingProject {
+        try await decode(Self.projectPath(id, "/withdraw"), method: "POST")
+    }
+
+    /// The web form's body: one part, `photo`, as a JPEG file.
+    static func multipart(_ jpeg: Data, boundary: String) -> Data {
+        var body = Data("--\(boundary)\r\n".utf8)
+        body.append(Data("Content-Disposition: form-data; name=\"photo\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".utf8))
+        body.append(jpeg)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        return body
+    }
+
+    private func decode<T: Decodable>(
+        _ path: String, method: String, body: Data? = nil, contentType: String = "application/json"
+    ) async throws -> T {
+        try DocumentDecoder.decode(T.self, from: try await send(path, method: method, body: body, contentType: contentType))
+    }
+
+    /// The answer's bytes, or the instance's `{ message }` as `APIError.rejected` (400, 403, 409).
+    private func send(_ path: String, method: String, body: Data? = nil, contentType: String = "application/json") async throws -> Data {
+        let (data, http) = try await client.response(path, method: method, body: body, contentType: contentType)
+        if http.statusCode == 401 {
+            await client.onUnauthorized()
+            throw APIError.unauthorized
+        }
+        if (200..<300).contains(http.statusCode) {
+            return data
+        }
+        if let message = RefusalMessage.read(from: data) {
+            throw APIError.rejected(message: message)
+        }
+        throw APIError.status(http.statusCode)
+    }
+}

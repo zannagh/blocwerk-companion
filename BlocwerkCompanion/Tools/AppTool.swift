@@ -6,6 +6,7 @@ enum AppTool: String, CaseIterable, Hashable {
     case wallScan = "wall-scan"
     case volumeCalculator = "volume-calculator"
     case angleWedge = "angle-wedge"
+    case wallTraining = "wall-training"
 
     enum Destination {
         case native
@@ -17,6 +18,7 @@ enum AppTool: String, CaseIterable, Hashable {
         case .wallScan: "Wall scan"
         case .volumeCalculator: "Volume Calculator"
         case .angleWedge: "Angle Change Wedge"
+        case .wallTraining: "Wall Training"
         }
     }
 
@@ -25,12 +27,13 @@ enum AppTool: String, CaseIterable, Hashable {
         case .wallScan: "camera.viewfinder"
         case .volumeCalculator: "triangle"
         case .angleWedge: "righttriangle"
+        case .wallTraining: "photo.badge.checkmark"
         }
     }
 
     var destination: Destination {
         switch self {
-        case .wallScan, .volumeCalculator, .angleWedge: .native
+        case .wallScan, .volumeCalculator, .angleWedge, .wallTraining: .native
         }
     }
 }
