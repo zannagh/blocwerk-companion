@@ -1,3 +1,5 @@
+import Foundation
+
 /// A Walls page with unsaved changes asks before it is left. `back`: while the page shows, the swipe back does not
 /// start and asks instead. `ask`: while the page is anywhere in the Walls stack (also with another tab showing), clearing
 /// or replacing that stack (the Walls tab tapped again, Blocwerk or "All walls", Home, a wall link, an invite) runs `then`
