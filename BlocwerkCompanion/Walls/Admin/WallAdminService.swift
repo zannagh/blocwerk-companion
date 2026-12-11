@@ -6,8 +6,11 @@ protocol WallAdminService: Sendable {
     func settings(_ wallId: UUID) async throws -> WallSettings
     func change(_ wallId: UUID, _ change: WallSettingsChange) async throws -> WallSettings
     /// Replaces the single wall photo; answers its new sha.
-    /// `requestId` makes a retry of the same upload count once.
-    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, requestId: UUID) async throws -> String
+    /// `requestId` makes a retry of the same upload count once; `autoDetect` false stores it without detecting holds.
+    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, autoDetect: Bool, requestId: UUID) async throws -> String
+
+    /// "+ New Wall": makes a wall the reader owns. A retry with the same `clientRequestId` answers the same wall.
+    func createWall(_ request: WallCreateRequest) async throws -> WallCreated
 
     /// The member list and the current invite link come from `WallMembersService` (`GET …/members`,
     /// `POST …/invite-link`); these are the admin's changes to them.
@@ -43,8 +46,9 @@ protocol WallAdminService: Sendable {
     func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner
 }
 
-/// An admin service without the runner and kiosk routes says so.
+/// An admin service without the runner, kiosk and create routes says so.
 extension WallAdminService {
+    func createWall(_ request: WallCreateRequest) async throws -> WallCreated { throw WallAdminError.notAvailable }
     func runners(_ wallId: UUID) async throws -> WallRunners { throw WallAdminError.notAvailable }
     func setRunnerApproval(_ wallId: UUID, runnerId: UUID, approved: Bool) async throws { throw WallAdminError.notAvailable }
     func revokeRunner(_ runnerId: UUID) async throws { throw WallAdminError.notAvailable }

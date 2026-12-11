@@ -32,8 +32,8 @@ struct WallSettingsView: View {
         WallDetailsCard(settings: settings) { name, description in
             Task { await model.change(service, WallSettingsChange(name: name, description: description ?? "")) }
         }
-        WallPhotoCard(wallId: model.wallId, settings: settings) { data, type in
-            Task { await model.uploadPhoto(service, data: data, contentType: type) }
+        WallPhotoCard(wallId: model.wallId, settings: settings) { data, type, autoDetect in
+            Task { await model.uploadPhoto(service, data: data, contentType: type, autoDetect: autoDetect) }
         }
         WallAngleCard(angle: settings.angle) { angle in
             Task { await model.change(service, WallSettingsChange(angle: angle)) }

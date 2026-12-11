@@ -4,7 +4,15 @@ import UIKit
 /// 20 MB. The instance strips location and other metadata itself.
 enum PhotoUploadPrep {
     static func prepare(_ data: Data, maxBytes: Int64 = UploadLimits.maxPhotoBytes) throws -> Data {
-        guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else {
+        guard let image = UIImage(data: data) else {
+            throw UploadPrepareError.notAnImage
+        }
+        return try prepare(image: image, maxBytes: maxBytes)
+    }
+
+    /// A photo already decoded (the camera's), shrunk and encoded the same way.
+    static func prepare(image: UIImage, maxBytes: Int64 = UploadLimits.maxPhotoBytes) throws -> Data {
+        guard image.size.width > 0, image.size.height > 0 else {
             throw UploadPrepareError.notAnImage
         }
         var longSide = min(UploadLimits.photoLongSide, max(image.size.width, image.size.height))

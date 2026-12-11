@@ -45,7 +45,7 @@ actor StubWallAdminService: WallAdminService {
         return settings
     }
 
-    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, requestId: UUID) async throws -> String {
+    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, autoDetect: Bool, requestId: UUID) async throws -> String {
         HTTPWallDataSource.sha256(data)
     }
 

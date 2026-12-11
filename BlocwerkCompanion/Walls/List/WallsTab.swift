@@ -35,6 +35,10 @@ struct WallsTab: View {
                     path = []
                     live.bumpList()
                 }
+                .environment(\.showWallRoutes) { routes in
+                    path = routes
+                    live.bumpList()
+                }
                 .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
                 .joinInvites(joinWall) { wallId in WallsLeaveGuard.run { path = [.wall(wallId)] } }
                 .environment(live)
