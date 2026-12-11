@@ -3,9 +3,10 @@ import Synchronization
 
 /// Holds every request until the test releases it, then answers 200 with the session's body: an instance that answers
 /// late. One host per session, so tests running side by side never release each other's requests.
-/// Unchecked: the held requests are only touched behind the mutex, and answered once.
-final class HeldURLProtocol: URLProtocol, @unchecked Sendable {
-    private static let held = Mutex<[String: [HeldURLProtocol]]>([:])
+/// The held requests sit behind a lock (not a `Mutex`, which will not take a request still owned by the loading system).
+final class HeldURLProtocol: URLProtocol {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var held: [String: [HeldURLProtocol]] = [:]
     private static let bodies = Mutex<[String: Data]>([:])
 
     static func session(answering body: Data) -> (URLSession, URL) {
@@ -18,13 +19,13 @@ final class HeldURLProtocol: URLProtocol, @unchecked Sendable {
 
     /// How many requests to `base` are waiting.
     static func waiting(at base: URL) -> Int {
-        held.withLock { $0[base.host() ?? ""]?.count ?? 0 }
+        lock.withLock { held[base.host() ?? ""]?.count ?? 0 }
     }
 
     /// Answers every request to `base` that is waiting.
     static func release(_ base: URL) {
         let host = base.host() ?? ""
-        let waiting = held.withLock { $0.removeValue(forKey: host) ?? [] }
+        let waiting = lock.withLock { held.removeValue(forKey: host) ?? [] }
         let body = bodies.withLock { $0[host] ?? Data() }
         for request in waiting {
             request.answer(body)
@@ -41,9 +42,7 @@ final class HeldURLProtocol: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         let host = request.url?.host() ?? ""
-        // Handed to the mutex: the loading system keeps no other use of it until it is answered.
-        nonisolated(unsafe) let waiting = self
-        Self.held.withLock { $0[host, default: []].append(waiting) }
+        Self.lock.withLock { Self.held[host, default: []].append(self) }
     }
 
     override func stopLoading() {}
