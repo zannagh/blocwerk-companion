@@ -224,7 +224,6 @@ struct PanelViewer: View {
             }
     }
 
-    /// The scan zoom of the shown photo: made for it, or for the original it was cropped from.
     /// A tile is gone: the scan view is out of date, so it is asked for again (once per visit).
     private func reloadScanView() {
         let wallId = wallId, source = source
@@ -233,6 +232,7 @@ struct PanelViewer: View {
         }
     }
 
+    /// The scan zoom of the shown photo: made for it, or for the original it was cropped from.
     private func scanPanel(for shown: WallPanel) -> ScanViewPanel? {
         scanView?.panels.first { $0.panelId == shown.id && ($0.crop != nil || $0.photoSha == shown.sha) }
     }

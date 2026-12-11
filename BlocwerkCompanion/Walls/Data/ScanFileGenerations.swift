@@ -14,5 +14,6 @@ enum ScanFileGenerations {
     static func removeAll(_ store: ShaFileStore) {
         counts.withLock { $0[store.folder.path(), default: 0] += 1 }
         store.removeAll()
+        ScanFileBudget.cleared(store)
     }
 }

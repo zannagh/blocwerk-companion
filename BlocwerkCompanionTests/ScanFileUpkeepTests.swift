@@ -58,6 +58,38 @@ struct ScanFileUpkeepTests {
         #expect(store.data(for: sha) == Self.tiles[0])
     }
 
+    @Test func savesUnderTheCapDoNotListTheFolder() async throws {
+        let store = ShaFileStore(folder: Self.temporaryFolder())
+        let http = source(scanStore: store, Self.serveTiles)
+        for tile in Self.tiles {
+            #expect(await ScanViewAPI.file(UUID(), sha: HTTPWallDataSource.sha256(tile), source: http) == tile)
+        }
+        // One listing counts the folder at the first save; the others only add to the count.
+        #expect(ScanFileBudget.listingCount(of: store) == 1)
+    }
+
+    @Test func anUnchangedScanViewIsMarkedAsUsed() async throws {
+        let store = ShaFileStore(folder: Self.temporaryFolder())
+        let wallId = UUID()
+        let path = ScanViewAPI.path(wallId)
+        let status = Mutex(200)
+        let (session, base) = StubURLProtocol.session(headers: ["ETag": "\"t1\""]) { _ in
+            (status.withLock { $0 }, Data(#"{"scan":"a"}"#.utf8))
+        }
+        let client = APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_test"), session: session)
+        let http = HTTPWallDataSource(client: client, store: ShaFileStore(folder: Self.temporaryFolder()), scanStore: store)
+        _ = try await http.revalidate(path)
+        let key = try #require(HTTPWallDataSource.revalidatedKey(for: path))
+        try Self.setUsed(store, "\(key).json", secondsAgo: 1000)
+        try Self.setUsed(store, "\(key).etag", secondsAgo: 1000)
+        status.withLock { $0 = 304 }
+        #expect(try await http.revalidate(path) == Data(#"{"scan":"a"}"#.utf8))
+        for name in ["\(key).json", "\(key).etag"] {
+            let used = try FileManager.default.attributesOfItem(atPath: store.folder.appending(path: name).path())[.modificationDate]
+            #expect(try #require(used as? Date).timeIntervalSinceNow > -60)
+        }
+    }
+
     @Test func keepsNothingFromADownloadThatOutlivedASignOut() async throws {
         let store = ShaFileStore(folder: Self.temporaryFolder())
         let http = source(scanStore: store) { request in

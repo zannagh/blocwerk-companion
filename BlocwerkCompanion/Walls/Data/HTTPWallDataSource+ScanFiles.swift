@@ -6,7 +6,9 @@ import Foundation
 /// at once and asked again every time. An answer the server marks `no-store` (a kiosk's or a visitor's) is used but
 /// never kept. Past `scanCapBytes` the least recently used files go; a download begun before a sign-out is not kept.
 extension HTTPWallDataSource {
-    /// A scan file from disk, else from the instance (checked against its sha, then kept).
+    /// A scan file from disk, else from the instance (checked against its sha, then kept). Off the main actor: it reads
+    /// and writes files.
+    @concurrent
     func scanFile(_ path: String, sha: String) async throws -> Data? {
         if let kept = scanStore.data(for: sha) {
             scanStore.touch(sha)
@@ -29,12 +31,18 @@ extension HTTPWallDataSource {
         Self.revalidatedKey(for: path).flatMap { scanStore.data(for: "\($0).json") }
     }
 
-    /// The document from the instance, asked with the kept one's ETag: unchanged (304), the kept one; changed, the new
-    /// one in its place; gone, nil and the kept one dropped. While the instance cannot be reached, the kept one.
     func revalidate(_ path: String) async throws -> Data? {
         guard let key = Self.revalidatedKey(for: path) else {
             return try await fetch(path)
         }
+        return try await revalidated(path, key: key)
+    }
+
+    /// The document from the instance, asked with the kept one's ETag: unchanged (304), the kept one; changed, the new
+    /// one in its place; gone, nil and the kept one dropped. While the instance cannot be reached, the kept one. A kept
+    /// one served is marked as used, so the cap does not drop it before the tiles it names.
+    @concurrent
+    private func revalidated(_ path: String, key: String) async throws -> Data? {
         let kept = scanStore.data(for: "\(key).json")
         let generation = ScanFileGenerations.current(scanStore)
         var headers: [String: String] = [:]
@@ -45,6 +53,7 @@ extension HTTPWallDataSource {
         do {
             answer = try await self.answer(path, headers: headers)
         } catch WallDataError.http(304) {
+            touchSaved(key)
             return kept
         } catch WallDataError.notFound(let refused) {
             forget(key)
@@ -53,6 +62,7 @@ extension HTTPWallDataSource {
             guard let kept else {
                 throw error
             }
+            touchSaved(key)
             return kept
         }
         guard let answer else {
@@ -91,13 +101,18 @@ extension HTTPWallDataSource {
         response.value(forHTTPHeaderField: "Cache-Control")?.lowercased().contains("no-store") ?? false
     }
 
-    /// Saves unless the folder was cleared since `generation`, then trims it to the cap.
+    /// Saves unless the folder was cleared since `generation`; past the cap the folder is trimmed.
     private func keep(_ data: Data, as key: String, since generation: Int) {
         guard ScanFileGenerations.current(scanStore) == generation else {
             return
         }
         scanStore.save(data, for: key)
-        scanStore.trim(toBytes: scanCapBytes, keeping: key)
+        ScanFileBudget.saved(data.count, in: scanStore, capBytes: scanCapBytes, keeping: key)
+    }
+
+    private func touchSaved(_ key: String) {
+        scanStore.touch("\(key).json")
+        scanStore.touch("\(key).etag")
     }
 
     private func forget(_ key: String) {
