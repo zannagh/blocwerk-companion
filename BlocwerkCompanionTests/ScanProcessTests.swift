@@ -136,14 +136,16 @@ struct ScanProcessTests {
     /// A start whose answer was lost may still have queued the scan: closing the sheet reads the list, and the poll
     /// then has something to follow.
     @Test func closingTheSheetReadsTheListAgain() async {
-        let (admin, base) = service { _ in (200, list(12)) }
+        let queued = list(12)
+        let (admin, base) = service { _ in (200, queued) }
         let model = WallScanListModel(wallId: wallId)
         await model.sheetClosed(admin)
         #expect(model.processing == nil && model.hasScanInProgress && StubURLProtocol.recorded(for: base).count == 1)
     }
 
     @Test func leavingThePageStopsThePoll() async {
-        let (admin, base) = service { _ in (200, list(12)) }
+        let queued = list(12)
+        let (admin, base) = service { _ in (200, queued) }
         let model = WallScanListModel(wallId: wallId)
         model.pause = { _ in try await Task.sleep(for: .seconds(60)) }
         await model.load(admin)
