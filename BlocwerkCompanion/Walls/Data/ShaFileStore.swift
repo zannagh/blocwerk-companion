@@ -34,6 +34,10 @@ struct ShaFileStore: Sendable {
         return names.count { $0.hasPrefix(prefix) }
     }
 
+    func remove(_ key: String) {
+        try? FileManager.default.removeItem(at: url(for: key))
+    }
+
     func removeAll() {
         try? FileManager.default.removeItem(at: folder)
     }

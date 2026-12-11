@@ -7,10 +7,13 @@ import Foundation
 struct HTTPWallDataSource: DocumentWallDataSource {
     let client: APIClient
     let store: ShaFileStore
+    /// The scan files and the scan view (`HTTPWallDataSource+ScanFiles`).
+    let scanStore: ShaFileStore
 
-    init(client: APIClient, store: ShaFileStore? = nil) {
+    init(client: APIClient, store: ShaFileStore? = nil, scanStore: ShaFileStore? = nil) {
         self.client = client
         self.store = store ?? WallCaches.documents(for: client.baseURL)
+        self.scanStore = scanStore ?? WallCaches.scanFiles(partition: WallCaches.partition(for: client.baseURL))
     }
 
     var cacheIdentity: String {
@@ -38,10 +41,11 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         return data
     }
 
-    /// Clears the saved documents, photos and cursor; the mark queue stays (the reader is still signed in).
+    /// Clears the saved documents, photos, scan files and cursor; the mark queue stays (the reader is still signed in).
     func clearSaved() {
         WallCaches.documents(for: client.baseURL).removeAll()
         WallCaches.images(partition: cacheIdentity).removeAll()
+        WallCaches.scanFiles(partition: cacheIdentity).removeAll()
         WallImageCache.shared.removeAll()
         HoldProductImages.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(cacheIdentity)")
@@ -75,6 +79,9 @@ struct HTTPWallDataSource: DocumentWallDataSource {
     /// list, an index and the marks change, so they always go to the instance; the last answer is kept and used
     /// while the instance cannot be reached.
     func fetch(_ path: String) async throws -> Data? {
+        if let sha = Self.scanFileSha(of: path) {
+            return try await scanFile(path, sha: sha)
+        }
         let key = Self.storeKey(for: path)
         if let key, let stored = store.data(for: key) {
             return stored
@@ -110,8 +117,16 @@ struct HTTPWallDataSource: DocumentWallDataSource {
 
     /// The body, or nil on a 404.
     private func send(_ path: String) async throws -> Data? {
+        try await answer(path)?.data
+    }
+
+    /// The body with its response, or nil on a 404.
+    func answer(
+        _ path: String, headers: [String: String] = [:]
+    ) async throws -> (data: Data, response: HTTPURLResponse)? {
         do {
-            return try await client.send(path, method: "GET")
+            let (data, response) = try await client.checkedResponse(path, method: "GET", headers: headers)
+            return (data, response)
         } catch let error as APIError {
             switch error {
             case .status(404): return nil
