@@ -1,3 +1,5 @@
+import Foundation
+
 /// A Walls page with unsaved changes asks before it is left. `back`: while the page shows, the swipe back does not
 /// start and asks instead. `ask`: while the page is anywhere in the Walls stack (also with another tab showing), clearing
 /// or replacing that stack (the Walls tab tapped again, Blocwerk or "All walls", Home, a wall link, an invite) runs `then`
@@ -5,7 +7,32 @@
 @MainActor
 enum WallsLeaveGuard {
     static var ask: ((@escaping () -> Void) -> Void)?
-    static var back: (() -> Void)?
+    /// Set directly (the Walls pages), it belongs to no page token: a page that armed it before cannot clear it.
+    static var back: (() -> Void)? {
+        didSet {
+            if !isArming {
+                backOwner = nil
+            }
+        }
+    }
+
+    private static var backOwner: UUID?
+    private static var isArming = false
+
+    /// Sets `back` for the page `owner` (a page outside the Walls stack, such as Wall Training's project page).
+    static func armBack(_ owner: UUID, _ back: (() -> Void)?) {
+        isArming = true
+        self.back = back
+        isArming = false
+        backOwner = back == nil ? nil : owner
+    }
+
+    /// Clears `back` only while it is still the one `owner` set: a page shown since keeps its own.
+    static func releaseBack(_ owner: UUID) {
+        if backOwner == owner {
+            armBack(owner, nil)
+        }
+    }
 
     /// Runs `then`, after the page's question when one has unsaved changes.
     static func run(_ then: @escaping () -> Void) {

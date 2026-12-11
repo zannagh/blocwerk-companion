@@ -1,13 +1,19 @@
 import SwiftUI
 
 /// One training project, as the web's page: the photo and its facts, the name and source statement while a draft, the
-/// versions, and deleting it. Labelling the holds stays on the web until the app's editor follows.
+/// versions, deleting it, and labelling its holds and areas with Confirm.
 struct WallTrainingProjectView: View {
     let service: any WallTrainingService
 
     @State private var model: WallTrainingProjectModel
+    @State private var labels: TrainingLabelModel
     @State private var title = ""
     @State private var asksToDelete = false
+    @State private var asksToLeave = false
+    /// Where "Discard & leave" goes: back (nil), or what the Tools tab asked for.
+    @State private var leaving: (() -> Void)?
+    /// This page's token for the shared swipe-back guard.
+    @State private var guardToken = UUID()
     @Environment(\.dismiss) private var dismiss
     @Environment(InstanceStore.self) private var instances
     @Environment(\.openURL) private var openURL
@@ -15,6 +21,7 @@ struct WallTrainingProjectView: View {
     init(id: UUID, isEnabled: Bool, service: any WallTrainingService) {
         self.service = service
         _model = State(initialValue: WallTrainingProjectModel(id: id, isEnabled: isEnabled, service: service))
+        _labels = State(initialValue: TrainingLabelModel(projectId: id, service: service))
     }
 
     var body: some View {
@@ -38,6 +45,25 @@ struct WallTrainingProjectView: View {
                 dismiss()
             }
         }
+        // With unsaved holds or areas the swipe back asks first, as the wall hold editor does.
+        .onChange(of: labels.hasUnsaved, initial: true) { _, unsaved in armGuard(unsaved) }
+        .onAppear { armGuard(labels.hasUnsaved) }
+        .onDisappear {
+            WallsLeaveGuard.releaseBack(guardToken)
+            ToolsLeaveGuard.ask = nil
+        }
+        .confirmationDialog(TrainingText.leaveQuestion, isPresented: $asksToLeave, titleVisibility: .visible) {
+            Button("Discard & leave", role: .destructive) {
+                armGuard(false)
+                if let leaving {
+                    self.leaving = nil
+                    leaving()
+                } else {
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .confirmationDialog(TrainingText.deleteQuestion, isPresented: $asksToDelete, titleVisibility: .visible) {
             Button("Yes, delete it", role: .destructive) { Task { await model.delete() } }
             Button("Cancel", role: .cancel) {}
@@ -47,12 +73,17 @@ struct WallTrainingProjectView: View {
     @ViewBuilder
     private func content(_ project: TrainingProject) -> some View {
         BWPageTitle(project.title)
-        TrainingPreview(id: project.id, service: service)
-            .clipShape(.rect(cornerRadius: BWRadius.card))
         Text(project.facts).bwFont(.small).foregroundStyle(.bwTextSecondary)
         notices(project)
-        if !project.isWithdrawn, project.isDraft {
-            labelling(project)
+        if !project.isWithdrawn, labels.showsFallback {
+            fallback(project)
+        }
+        if !project.isWithdrawn {
+            TrainingLabelEditor(model: labels) {
+                await model.load()
+                await labels.load()
+            }
+                .id(project.state)
         }
         if model.isEditable {
             BWCard(title: "Name") {
@@ -90,9 +121,12 @@ struct WallTrainingProjectView: View {
         }
     }
 
-    private func labelling(_ project: TrainingProject) -> some View {
-        BWCard(title: "Labels") {
-            Text(TrainingText.labelling).bwFont(.small).foregroundStyle(.bwTextSecondary)
+    /// The photo and the web's editor, while the app's editor cannot be offered (an older instance) or the holds are
+    /// still being detected.
+    private func fallback(_ project: TrainingProject) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            TrainingPreview(id: project.id, service: service)
+                .clipShape(.rect(cornerRadius: BWRadius.card))
             Button("Label on the web", systemImage: "safari") {
                 if let url = instances.pageURL("/wall-training/\(WallPaths.id(project.id))") {
                     openURL(url)
@@ -100,5 +134,10 @@ struct WallTrainingProjectView: View {
             }
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
+    }
+
+    private func armGuard(_ unsaved: Bool) {
+        WallsLeaveGuard.armBack(guardToken, unsaved ? { leaving = nil; asksToLeave = true } : nil)
+        ToolsLeaveGuard.ask = unsaved ? { then in leaving = then; asksToLeave = true } : nil
     }
 }

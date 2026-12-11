@@ -15,4 +15,13 @@ protocol WallTrainingService: Sendable {
     func versions(_ id: UUID) async throws -> [TrainingVersion]
     func editAgain(_ id: UUID) async throws -> TrainingProject
     func withdraw(_ id: UUID) async throws -> TrainingProject
+
+    /// The labels as the editor opens them.
+    func draft(_ id: UUID) async throws -> TrainingDraft
+    /// One editor save; a save from another page meanwhile throws the instance's 409 sentence.
+    func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved
+    func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved
+    func detectAgain(_ id: UUID) async throws
+    func check(_ id: UUID) async throws -> TrainingCheck
+    func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed
 }

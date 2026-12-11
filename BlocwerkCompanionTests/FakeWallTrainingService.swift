@@ -10,9 +10,20 @@ final class FakeWallTrainingService: WallTrainingService {
         var versions: [UUID: [TrainingVersion]] = [:]
         var uploads = 0
         var refusal: String?
+        /// The labels of each project, as the instance keeps them.
+        var labels: [UUID: FakeLabels] = [:]
+        var drafts = 0
+        var checkBlocks: [String] = []
+        var saves = 0
     }
 
     let state = Mutex(State())
+    /// Holds each save of labels or areas until released, when set.
+    let gate: AsyncGate?
+
+    init(gate: AsyncGate? = nil) {
+        self.gate = gate
+    }
 
     static func project(_ id: UUID, title: String = "Spraywall", state: String = "Draft", rights: TrainingRights = .empty) -> TrainingProject {
         TrainingProject(
