@@ -21,6 +21,8 @@ final class UpdateApplyModel {
     private var askedRecheck = false
     private var isFollowing = false
     private var asked: AsyncStream<Void>.Continuation?
+    /// The version an accepted Apply named, until following sees the run apply it (or go back to its review).
+    private var appliedVersion: String?
     /// Waits between reads; tests pass one that does not sleep.
     var pause: @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     static let backoff: [Duration] = [.seconds(5), .seconds(10), .seconds(20), .seconds(40), .seconds(60), .seconds(60)]
@@ -49,7 +51,7 @@ final class UpdateApplyModel {
             return false
         }
         return read.canApply && read.decisionsVersion != nil && run.waitsForReview && !run.summaryUpdating
-            && !run.check3DPending && !writing && !isApplying && !isDiscarding
+            && !run.check3DPending && !writing && !isApplying && !isDiscarding && appliedVersion == nil
     }
 
     func load(_ client: APIClient?) async {
@@ -79,7 +81,7 @@ final class UpdateApplyModel {
         isFollowing = true
         defer { isFollowing = false }
         var failures = 0
-        while !Task.isCancelled, let run, run.isWorking || run.summaryUpdating || run.check3DPending {
+        while !Task.isCancelled, let run, run.isWorking || run.summaryUpdating || run.check3DPending || waitsForApply(run) {
             await pause(.seconds(3))
             await load(client)
             failures = failure == nil ? 0 : failures + 1
@@ -87,6 +89,9 @@ final class UpdateApplyModel {
                 failure = UpdateApplyCopy.stoppedFollowing
                 return
             }
+        }
+        if !Task.isCancelled {
+            settleApply()
         }
     }
 
@@ -121,17 +126,22 @@ final class UpdateApplyModel {
             await pause(wait)
             switch await send(client, version) {
             case .accepted:
-                await settleAfterApply(client, version)
+                // Followed to done on the page's task, which ends when the page closes.
+                appliedVersion = version
+                notice = nil
+                await load(client)
+                askToFollow()
                 return
             case .refused(let message, let current, let status)
-                where status == UpdateRunState.readyToApply && (current == nil || current == version):
+                where status == UpdateRunState.readyToApply && current == version:
                 // The wall is held by another step (the 3D re-check): the same version, a moment later.
                 notice = message
             case .refused(let message, _, _):
-                // The summary changed, or the run moved on (applied on another device, discarded): read where it is.
+                // The summary changed, the run moved on (applied on another device, discarded), or the refusal names
+                // no version (the wall's current run may be another one): read where it is.
                 notice = message
                 await load(client)
-                await follow(client)
+                askToFollow()
                 return
             case nil:
                 await settleAfterLostApply(client)
@@ -164,33 +174,30 @@ final class UpdateApplyModel {
     }
 
     /// The Apply got no answer (a timeout, a lost connection) but may have reached the instance: read where the run is
-    /// and follow it. Still waiting for its review means it did not arrive, and the error stays shown.
+    /// and let the page follow it. Still waiting for its review means it did not arrive, and the error stays shown.
     private func settleAfterLostApply(_ client: APIClient) async {
         let lost = failure
         await load(client)
-        await follow(client)
         if run?.waitsForReview == true, failure == nil {
             failure = lost
         }
+        askToFollow()
     }
 
-    /// Follows the background apply. Back at "ready to apply" means the decisions changed before it ran: nothing was
+    /// An accepted Apply the background has not picked up yet: the run still waits, on the version that was applied.
+    private func waitsForApply(_ run: UpdateRunState) -> Bool {
+        appliedVersion != nil && run.waitsForReview && read?.decisionsVersion == appliedVersion
+    }
+
+    /// After an accepted Apply settled. Back at "ready to apply" means the decisions changed before it ran: nothing was
     /// promoted, and the new summary is shown to be checked again.
-    private func settleAfterApply(_ client: APIClient, _ version: String) async {
-        notice = nil
-        await load(client)
-        // At most about ten minutes; the run stays readable from the wall's banner after that.
-        for _ in 0..<200 {
-            guard !Task.isCancelled, let run,
-                  run.status == UpdateRunState.applying || (run.waitsForReview && read?.decisionsVersion == version)
-            else {
-                break
-            }
-            await pause(.seconds(3))
-            await load(client)
+    private func settleApply() {
+        guard appliedVersion != nil, let run else {
+            return
         }
-        if run?.waitsForReview == true {
-            notice = run?.error ?? APIClient.applyRefused
+        appliedVersion = nil
+        if run.waitsForReview {
+            notice = run.error ?? APIClient.applyRefused
         }
     }
 }

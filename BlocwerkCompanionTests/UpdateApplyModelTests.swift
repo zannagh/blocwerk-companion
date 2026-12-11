@@ -60,6 +60,36 @@ struct UpdateApplyModelTests {
         #expect(model.isFinished)
     }
 
+    @Test func aRefusalWithoutAVersionIsReadAgainNotTriedAgain() async {
+        let server = ApplyStubServer()
+        let other = #"{"error":"The update is being checked against the new 3D model. Try again in a moment.","status":4}"#
+        server.applies.withLock { $0 = [(409, other)] }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        await model.apply(client)
+        #expect(server.paths.withLock { $0.count { $0.hasSuffix("/apply") } } == 1)
+        #expect(server.paths.withLock { $0.count { $0.hasPrefix("GET ") } } == 4)
+        #expect(model.run?.status == UpdateRunState.readyToApply)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aSecondDiscardWhileOneRunsSendsNothing() async {
+        let server = ApplyStubServer()
+        let (session, base) = StubURLProtocol.session { request in
+            Thread.sleep(forTimeInterval: 0.3)
+            return server.handle(request)
+        }
+        let client = APIClient(baseURL: base, session: session)
+        let model = UpdateApplyModel(wallId: UpdateReviewFixture.wallId, runId: UpdateReviewFixture.runId)
+        let first = Task { await model.discard(client) }
+        while !model.isDiscarding {
+            await Task.yield()
+        }
+        await model.discard(client)
+        await first.value
+        #expect(model.isDiscarded)
+        #expect(server.paths.withLock { $0.count { $0.hasPrefix("DELETE ") } } == 1)
+    }
+
     @Test func anApplyWithoutAnAnswerIsReadAgainAndFollowed() async {
         let server = ApplyStubServer()
         server.applies.withLock { $0 = [(504, "")] }
@@ -70,6 +100,10 @@ struct UpdateApplyModelTests {
             server.status.withLock { $0 = $0 == UpdateRunState.readyToApply ? UpdateRunState.applying : UpdateRunState.done }
         }
         await model.apply(client)
+        // Apply reads once and leaves the following to the page's task.
+        #expect(model.run?.status == UpdateRunState.applying)
+        #expect(server.paths.withLock { $0.count { $0.hasPrefix("GET ") } } == 4)
+        await model.follow(client)
         #expect(model.isFinished)
         #expect(model.failure == nil)
         #expect(server.paths.withLock { $0.count { $0.hasSuffix("/apply") } } == 1)
