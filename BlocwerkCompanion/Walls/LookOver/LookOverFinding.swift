@@ -1,6 +1,7 @@
 import Foundation
 
-/// One finding of `GET /api/walls/{w}/look-over/findings`, the parts the group actions need.
+/// One finding of `GET /api/walls/{w}/look-over/findings`: what the group actions need, and in `details` what its card
+/// shows and answers.
 struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
     let id: UUID
     let kind: LookOverKind
@@ -18,6 +19,7 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
     var panelId: UUID?
     var spotX = 0.0
     var spotY = 0.0
+    var details = LookOverAnswerDetails()
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, status, otherHoldId, confidence, boulders, holdKept, keptAtUpdate, covered, overlap, looksUnchanged, lookPending, panelId, spotX, spotY
@@ -61,6 +63,7 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
         panelId = try c.decodeIfPresent(UUID.self, forKey: .panelId)
         spotX = try c.decodeIfPresent(Double.self, forKey: .spotX) ?? 0
         spotY = try c.decodeIfPresent(Double.self, forKey: .spotY) ?? 0
+        details = try LookOverAnswerDetails(from: decoder)
     }
 
     var isOpen: Bool {
