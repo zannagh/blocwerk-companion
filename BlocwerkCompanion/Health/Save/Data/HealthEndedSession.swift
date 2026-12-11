@@ -11,6 +11,9 @@ struct HealthEndedSession: Codable, Equatable, Sendable {
     var logged: Int? = nil
     /// The climber's own count of attempts, asked for when it ended; nil when skipped.
     var attempts: Int? = nil
+    /// Whether the count was given after its workout may have been written, and the new version that writes it again
+    /// is still to be asked for; noted with the count, so that the ask outlives the app being closed. Nil once asked.
+    var rewriteAsked: Bool? = nil
 
     /// Whether `activity` is this session: by its id, or by its first logged item falling inside it, or by its times
     /// lying inside this session's. An item logged before Start makes the activity begin before the session, which the

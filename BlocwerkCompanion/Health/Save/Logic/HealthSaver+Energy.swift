@@ -49,7 +49,8 @@ extension HealthSaver {
     /// Keeps the climber's count of attempts with the session it ended here, at once; a later edit's new version uses
     /// it too. Its workout already saved, the next version noted makes the next run write it again with the new
     /// estimate. That version is asked for in the returned task, which waits for a run that is writing (its noted version
-    /// would cover this one), so the caller need not.
+    /// would cover this one), so the caller need not; the ask is noted with the count, so that a task cut off by the app
+    /// being closed, or failing, leaves it to the next run.
     @discardableResult
     nonisolated func noteAttempts(
         _ attempts: Int, of session: HealthEndedSession, _ service: any HealthService
@@ -57,17 +58,29 @@ extension HealthSaver {
         try memory.update(service.partition) { state in
             if let index = state.ended.lastIndex(where: { $0.isSame(as: session) }) {
                 state.ended[index].attempts = attempts
+                state.ended[index].rewriteAsked = true
             }
         }
-        return Task { try await self.askNewVersion(of: session, service) }
+        return Task { try await self.alone { try self.takeUpRewrites(service) } }
     }
 
-    private func askNewVersion(of session: HealthEndedSession, _ service: any HealthService) async throws {
-        try await alone {
-            try self.memory.update(service.partition) { state in
-                if let id = session.activity, state.records[id]?.status == .saved {
+    /// The run's step for the asks `noteAttempts` noted and its task did not take up.
+    func askNewVersions(_ run: inout HealthSaveRun) async throws {
+        try takeUpRewrites(run.service)
+    }
+
+    /// Notes the next version of each saved workout whose count was given after it may have been written, and clears the
+    /// asks; one not saved yet is written with the count anyway. Called alone: within a run, or after one.
+    private nonisolated func takeUpRewrites(_ service: any HealthService) throws {
+        guard try memory.read(service.partition).ended.contains(where: { $0.rewriteAsked == true }) else {
+            return
+        }
+        try memory.update(service.partition) { state in
+            for index in state.ended.indices where state.ended[index].rewriteAsked == true {
+                if let id = state.ended[index].activity, state.records[id]?.status == .saved {
                     state.records[id]?.version += 1
                 }
+                state.ended[index].rewriteAsked = nil
             }
         }
     }

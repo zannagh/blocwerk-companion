@@ -6,9 +6,9 @@ import Testing
 struct ScanFileBudgetTests {
     private let store = ShaFileStore(folder: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
 
-    private func save(_ key: String, bytes: Int = 10, cap: Int = 100, duringListing: () -> Void = {}) {
+    private func save(_ key: String, bytes: Int = 10, cap: Int = 100, afterTrim: () -> Void = {}) {
         store.save(Data(count: bytes), for: key)
-        ScanFileBudget.saved(bytes, in: store, capBytes: cap, keeping: key, duringListing: duringListing)
+        ScanFileBudget.saved(bytes, in: store, capBytes: cap, keeping: key, afterTrim: afterTrim)
     }
 
     private func setUsed(_ key: String, secondsAgo: TimeInterval) throws {

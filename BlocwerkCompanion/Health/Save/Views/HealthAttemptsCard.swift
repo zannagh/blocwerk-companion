@@ -74,9 +74,13 @@ struct HealthAttemptsCard: View {
             // The count is kept: the card answers now, not after a run that is still writing.
             done()
             Task {
-                // Already saved: written again with the new estimate.
-                _ = await asked.result
-                NotificationCenter.default.post(name: .activityEdited, object: nil)
+                // Already saved: written again with the new estimate. Failing, the ask stays noted for the next run.
+                do {
+                    try await asked.value
+                    NotificationCenter.default.post(name: .activityEdited, object: nil)
+                } catch {
+                    HealthSaver.log.error("Could not ask to write the workout again: \(error.localizedDescription, privacy: .public)")
+                }
             }
         } catch {
             self.error = "Could not keep the attempts. Try again."

@@ -12,9 +12,9 @@ enum ScanFileBudget {
     private static let trimming = Mutex(false)
 
     /// Counts `bytes` just written to `store` under `key`, trimming the folder when the count is unknown or past the cap.
-    /// `duringListing` runs between the listing and its result being counted (tests).
+    /// `afterTrim` runs after the trim, before what it left is counted (tests).
     static func saved(
-        _ bytes: Int, in store: ShaFileStore, capBytes: Int, keeping key: String, duringListing: () -> Void = {}
+        _ bytes: Int, in store: ShaFileStore, capBytes: Int, keeping key: String, afterTrim: () -> Void = {}
     ) {
         let path = store.folder.path()
         let (isCounted, total) = totals.withLock { totals in
@@ -29,7 +29,7 @@ enum ScanFileBudget {
             listings.withLock { $0[path, default: 0] += 1 }
             let before = totals.withLock { $0[path, default: 0] }
             let left = store.trim(toBytes: capBytes, keeping: key)
-            duringListing()
+            afterTrim()
             // `before - left` is what was evicted, plus whatever the count was too high by.
             totals.withLock { $0[path, default: 0] -= before - left }
         }
