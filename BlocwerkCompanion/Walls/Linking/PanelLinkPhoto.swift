@@ -5,7 +5,7 @@ import SwiftUI
 /// under it; the picked hold and the shown link are drawn thicker.
 struct PanelLinkPhoto: View {
     let wallId: UUID
-    let side: PanelLinkModel.Side
+    let side: PanelLinkSide
     let model: PanelLinkModel
 
     @State private var zoom: CGFloat = 1
@@ -69,7 +69,7 @@ struct PanelLinkPhoto: View {
         }
     }
 
-    static func color(_ state: PanelLinkOverview.State) -> Color {
+    static func color(_ state: PanelLinkState) -> Color {
         switch state {
         case .unlinked: .bwInfoText
         case .linked: .bwSuccessText

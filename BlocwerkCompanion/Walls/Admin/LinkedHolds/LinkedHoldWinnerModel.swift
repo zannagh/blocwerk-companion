@@ -32,7 +32,7 @@ final class LinkedHoldWinnerModel {
     }
 
     /// Stores `cell` (nil: the default) unless it is what is stored already.
-    func choose(_ cell: LinkedHoldWinner.Cell?, _ service: (any WallAdminService)?) async {
+    func choose(_ cell: LinkedHoldCell?, _ service: (any WallAdminService)?) async {
         guard let service, cell != setting?.chosen || (cell == nil && setting?.isStored == true) else {
             return
         }

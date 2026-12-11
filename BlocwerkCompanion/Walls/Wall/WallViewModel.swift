@@ -97,6 +97,14 @@ final class WallViewModel {
         }
     }
 
+    /// Reads the member count and link facts again (after the link tool changed links or finalized them).
+    func reloadFacts(from source: (any WallDataSource)?) async {
+        guard let source else {
+            return
+        }
+        facts = await source.facts(wallId)
+    }
+
     func show(_ wall: WallData) {
         data = wall
         grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)

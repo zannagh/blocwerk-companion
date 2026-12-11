@@ -10,6 +10,8 @@ struct WallOverviewPage: View {
 
     @Environment(\.wallDataSource) private var dataSource
     @State private var showsKeptHolds = false
+    /// The page was shown before: coming back (from the link tool, say) reads the link facts again.
+    @State private var hasAppeared = false
 
     var body: some View {
         BWPage {
@@ -43,6 +45,12 @@ struct WallOverviewPage: View {
                     await model.load(from: dataSource)
                 }
             }
+        }
+        .onAppear {
+            if hasAppeared {
+                Task { await model.reloadFacts(from: dataSource) }
+            }
+            hasAppeared = true
         }
     }
 }

@@ -56,7 +56,7 @@ struct HoldLinkRoutesTests {
     @Test func theWinnerSettingDecodesAndTheChoiceSendsNullForTheDefault() throws {
         let json = #"{"panels":[{"col":0,"row":0,"number":1},{"col":1,"row":0,"number":2}],"chosen":{"col":1,"row":0},"default":{"col":0,"row":0},"isStored":true}"#
         let setting = try JSONDecoder().decode(LinkedHoldWinner.self, from: Data(json.utf8))
-        #expect(setting.defaultPanel == LinkedHoldWinner.Cell(col: 0, row: 0))
+        #expect(setting.defaultPanel == LinkedHoldCell(col: 0, row: 0))
         #expect(setting.currentLabel == "Panel 2/2")
         #expect(setting.defaultLabel == "Default: the centre panel (Panel 1/2)")
         let again = try JSONDecoder().decode(LinkedHoldWinner.self, from: JSONEncoder().encode(setting))

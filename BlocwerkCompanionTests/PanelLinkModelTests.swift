@@ -82,4 +82,46 @@ struct PanelLinkModelTests {
         await model.load()
         #expect(model.isLoaded && model.panels.count == 1 && model.panel(.left) == nil)
     }
+
+    @Test func aPanelWhoseHoldsCannotBeReadIsNotShown() async throws {
+        let panel = { (col: Int) in WallPanel(id: UUID(), col: col, row: 0, sha: nil, isOutdated: false) }
+        let (first, second, third) = (panel(0), panel(1), panel(2))
+        let hold = { (x: Double) in
+            PanelHold(id: UUID(), x: x, y: 0.5, radius: 0.02, shapePoints: nil, color: nil, hasProposedColor: false,
+                      category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false)
+        }
+        let held = [first.id!: [hold(0.1)], second.id!: [hold(0.2)]]
+        let model = PanelLinkModel(panels: [first, second, third], source: HoldLinkSource(
+            holds: { id in
+                guard let holds = held[id] else { throw APIError.status(500) }
+                return holds
+            },
+            links: { HoldLinksResponse(panelCount: 3, linkCount: 0, linksFinalized: false, pairs: []) },
+            link: { _, _ in throw APIError.notHTTP }, unlink: { _, _ in throw APIError.notHTTP }, finalize: { _ in throw APIError.notHTTP }))
+        await model.load()
+        let shown = try #require(model.holds(.right).first?.id)
+        model.tap(shown, on: .right)
+
+        await model.choose(third, on: .right)
+
+        #expect(model.panel(.right) == second && model.holds(.right).map(\.id) == [shown])
+        #expect(model.pick(.right) == shown && model.failure != nil)
+    }
+
+    @Test func linksKeepTheirNumberWhenTheInstanceSortsItsAnswer() {
+        let ids = (1...4).map { UUID(uuidString: "7E000000-0000-4000-8000-00000000000\($0)")! }
+        let first = HoldLinkPair(a: ids[2], b: ids[3])
+        let later = HoldLinkPair(a: ids[0], b: ids[1])
+        // The instance answers sorted by hold id: the later link comes first there.
+        let merged = PanelLinkModel.merged(known: [first], fresh: [later, HoldLinkPair(a: ids[3], b: ids[2])])
+        #expect(merged == [first, later])
+        #expect(PanelLinkModel.merged(known: merged, fresh: [later]) == [later])
+    }
+
+    @Test func theStubsDefaultIsTheServersCentrePanel() {
+        let cells = [LinkedHoldCell(col: 1, row: 0), LinkedHoldCell(col: 0, row: 0)]
+        #expect(StubWallAdminService.centre(cells) == LinkedHoldCell(col: 0, row: 0))
+        #expect(StubWallAdminService.centre([.init(col: 0, row: 1), .init(col: 1, row: 0)]) == LinkedHoldCell(col: 1, row: 0))
+        #expect(StubWallAdminService.centre([]) == nil)
+    }
 }

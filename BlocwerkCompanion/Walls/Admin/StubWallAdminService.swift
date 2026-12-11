@@ -10,7 +10,7 @@ actor StubWallAdminService: WallAdminService {
     private var removed: Set<UUID> = []
     private var scanLists: [UUID: WallScanSettings] = [:]
     private var invites: [UUID: Int] = [:]
-    private var winners: [UUID: LinkedHoldWinner.Cell] = [:]
+    private var winners: [UUID: LinkedHoldCell] = [:]
     /// The runner card's sample, per wall; changes stay in memory.
     var runnerCards: [UUID: WallRunners] = [:]
 
@@ -117,20 +117,25 @@ actor StubWallAdminService: WallAdminService {
 
     func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner {
         let cells = try await source.wall(wallId).wall.panels
-            .map { LinkedHoldWinner.Cell(col: $0.col, row: $0.row) }
+            .map { LinkedHoldCell(col: $0.col, row: $0.row) }
             .sorted { ($0.row, $0.col) < ($1.row, $1.col) }
-        let panels = cells.enumerated().map { LinkedHoldWinner.Panel(col: $1.col, row: $1.row, number: $0 + 1) }
+        let panels = cells.enumerated().map { LinkedHoldPanel(col: $1.col, row: $1.row, number: $0 + 1) }
         let chosen = winners[wallId].flatMap { cells.contains($0) ? $0 : nil }
         return LinkedHoldWinner(
-            panels: panels, chosen: chosen, defaultPanel: cells.isEmpty ? nil : cells[cells.count / 2],
+            panels: panels, chosen: chosen, defaultPanel: Self.centre(cells),
             isStored: winners[wallId] != nil)
     }
 
-    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldWinner.Cell?) async throws -> LinkedHoldWinner {
+    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner {
         if let panel, try await !linkedHoldWinner(wallId).panels.contains(where: { $0.cell == panel }) {
             throw WallAdminError.refused("That panel is not part of this wall.")
         }
         winners[wallId] = panel
         return try await linkedHoldWinner(wallId)
+    }
+
+    /// The server's default winner: the cell nearest (0, 0) by |col| + |row|, then by row, then by column.
+    static func centre(_ cells: [LinkedHoldCell]) -> LinkedHoldCell? {
+        cells.min { (abs($0.col) + abs($0.row), $0.row, $0.col) < (abs($1.col) + abs($1.row), $1.row, $1.col) }
     }
 }

@@ -11,7 +11,7 @@ struct PanelLinkPicker: View {
         }
     }
 
-    private func row(_ title: String, side: PanelLinkModel.Side) -> some View {
+    private func row(_ title: String, side: PanelLinkSide) -> some View {
         let other = model.panel(side == .left ? .right : .left)?.id
         return HStack(spacing: BWSpace.m) {
             Text(title).bwFont(.small).foregroundStyle(.bwTextSecondary)

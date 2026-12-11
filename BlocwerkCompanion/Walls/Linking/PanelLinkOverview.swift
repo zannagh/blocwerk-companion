@@ -4,12 +4,6 @@ import Foundation
 /// (blue), linked (green, with a mark), or linked to more than one hold of the other photo (red, dashed). A hold is the
 /// same as only one hold there, so a red one has a wrong link to break.
 enum PanelLinkOverview {
-    enum State: Equatable {
-        case unlinked
-        case linked
-        case double
-    }
-
     /// The mark of a linked hold whose links all go to photos other than the one shown next to it.
     static let linkedElsewhereMark = "↗"
 
@@ -28,7 +22,7 @@ enum PanelLinkOverview {
         return result
     }
 
-    static func state(_ hold: UUID, links: [HoldLinkPair], doubles: Set<UUID>) -> State {
+    static func state(_ hold: UUID, links: [HoldLinkPair], doubles: Set<UUID>) -> PanelLinkState {
         if doubles.contains(hold) {
             return .double
         }

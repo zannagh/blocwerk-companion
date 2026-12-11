@@ -63,7 +63,7 @@ struct LinkedHoldWinnerCard: View {
         }
     }
 
-    private func choose(_ cell: LinkedHoldWinner.Cell?) {
+    private func choose(_ cell: LinkedHoldCell?) {
         Task { await model.choose(cell, service) }
     }
 }

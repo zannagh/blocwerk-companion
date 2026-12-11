@@ -24,6 +24,8 @@ struct WallAdminLinks: View {
             }
             if mayEditHolds {
                 link("Edit holds", symbol: "hand.point.up.left", route: .holdEditor(wallId))
+                // Always reachable for editors: the overview's reminder hides once the links are finalized.
+                link(PanelLinkText.title, symbol: "link", route: .panelLinks(wallId))
             }
             if !model.isAdmin, hasPanelPhotos {
                 // Offline the role is not known; what was prepared here can still be continued.

@@ -57,7 +57,7 @@ struct HTTPWallAdminService: WallAdminService {
         try await call("GET", wall(wallId, "linked-hold-winner"))
     }
 
-    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldWinner.Cell?) async throws -> LinkedHoldWinner {
+    func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner {
         try await call("PUT", wall(wallId, "linked-hold-winner"), body: LinkedHoldWinnerChoice(panel: panel))
     }
 
