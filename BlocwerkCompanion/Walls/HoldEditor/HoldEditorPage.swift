@@ -25,6 +25,8 @@ struct HoldEditorPage: View {
     @State private var tools: HoldToolsModel?
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
+    /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
+    @State private var guardToken = UUID()
 
     var body: some View {
         BWPage {
@@ -54,7 +56,7 @@ struct HoldEditorPage: View {
         .onAppear { armGuard(model?.hasChanges ?? false) }
         // Off screen (another tab, a pushed page) the swipe back is not this page's; the question for clearing the stack
         // stays until the editor leaves the Walls stack (WallsTab ends it then).
-        .onDisappear { WallsLeaveGuard.back = nil }
+        .onDisappear { WallsLeaveGuard.releaseBack(guardToken) }
         .accessibilityAction(.escape) {
             leave(then: nil)
         }
@@ -127,7 +129,7 @@ struct HoldEditorPage: View {
 
     /// While the panel has unsaved changes, the swipe back and clearing the Walls stack ask first.
     private func armGuard(_ unsaved: Bool) {
-        WallsLeaveGuard.back = unsaved ? { leave(then: nil) } : nil
+        WallsLeaveGuard.armBack(guardToken, unsaved ? { leave(then: nil) } : nil, walls: true)
         WallsLeaveGuard.ask = unsaved ? { then in leave(then: then) } : nil
     }
 
