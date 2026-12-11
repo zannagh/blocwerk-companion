@@ -41,7 +41,9 @@ final class HeldURLProtocol: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         let host = request.url?.host() ?? ""
-        Self.held.withLock { $0[host, default: []].append(self) }
+        // Handed to the mutex: the loading system keeps no other use of it until it is answered.
+        nonisolated(unsafe) let waiting = self
+        Self.held.withLock { $0[host, default: []].append(waiting) }
     }
 
     override func stopLoading() {}
