@@ -34,4 +34,14 @@ struct ShareTokenAuthorizerTests {
         #expect(ShareTokenAuthorizer.isWallRoute("/blocwerk/api/walls/\(WallPaths.id(wallId))/docs", wallId: wallId))
         #expect(!ShareTokenAuthorizer.isWallRoute("/api/walls/\(WallPaths.id(wallId))", wallId: wallId))
     }
+
+    @Test func refusesEveryWrite() async throws {
+        for method in ["POST", "PUT", "PATCH", "DELETE"] {
+            var request = URLRequest(url: APIClient.url(for: WallPaths.index(wallId), on: base))
+            request.httpMethod = method
+            await #expect(throws: APIError.status(405)) {
+                try await ShareTokenAuthorizer(wallId: wallId, token: "t").authorize(request)
+            }
+        }
+    }
 }

@@ -1,12 +1,16 @@
 import Foundation
 
 /// Reads one wall with its share token, as a share link does: the token goes as `?token=` on that wall's own routes
-/// (`/api/walls/{w}/…`: the documents, assets, manifest and feed) and nowhere else. No key and no cookie is ever sent.
+/// (`/api/walls/{w}/…`: the documents, assets, manifest and feed) and nowhere else. No key and no cookie is ever sent,
+/// and only reads leave: any other method is refused here, before it reaches the instance.
 struct ShareTokenAuthorizer: RequestAuthorizing {
     let wallId: UUID
     let token: String
 
     func authorize(_ request: URLRequest) async throws -> URLRequest {
+        guard ["GET", "HEAD"].contains(request.httpMethod ?? "GET") else {
+            throw APIError.status(405)
+        }
         var request = request
         request.setValue(nil, forHTTPHeaderField: "Authorization")
         request.setValue(nil, forHTTPHeaderField: "Cookie")

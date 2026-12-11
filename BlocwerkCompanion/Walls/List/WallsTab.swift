@@ -110,7 +110,8 @@ struct WallsTab: View {
             return FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt)
         }
         guard auth.state.isSignedIn, let client = instances.client else {
-            return demoWall.source
+            // The demo of the instance in use; another instance's waits until it is asked there.
+            return instances.active == nil || demoWall.instance == instances.active ? demoWall.source : nil
         }
         return HTTPWallDataSource(client: client)
     }

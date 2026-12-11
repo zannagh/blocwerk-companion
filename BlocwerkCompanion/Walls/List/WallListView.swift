@@ -33,7 +33,7 @@ struct WallListView: View {
         switch model.state {
         case .loading:
             BWLoadingText()
-        case .loaded(let list) where list.walls.isEmpty:
+        case .loaded(let list) where list.walls.isEmpty && !isReadOnly:
             BWEmptyState(message: "No walls yet. Create your first wall or join one with an invite link!") {
                 NavigationLink(value: WallRoute.createWall) {
                     Label("New Wall", systemImage: "plus")

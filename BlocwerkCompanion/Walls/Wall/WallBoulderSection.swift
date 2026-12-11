@@ -124,7 +124,7 @@ struct WallBoulderSection: View {
             boulder: boulder, route: .boulder(wallId: model.wallId, boulderId: boulder.id),
             family: model.families[boulder.id], mine: data.mine,
             needsReview: model.meta?[boulder.id]?.needsReview == true,
-            restore: WallViewModel.offersRestore(boulder, meta: model.meta?[boulder.id]) ? { restore(boulder) } : nil,
+            restore: !isReadOnly && WallViewModel.offersRestore(boulder, meta: model.meta?[boulder.id]) ? { restore(boulder) } : nil,
             isRestoring: model.restoring.contains(boulder.id))
     }
 
