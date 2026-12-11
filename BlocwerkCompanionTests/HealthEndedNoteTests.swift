@@ -80,14 +80,14 @@ struct HealthEndedNoteTests {
         #expect(!ended.became(HealthSaveWorld.session(from: 39.9, to: 20)))
     }
 
-    /// An item logged before Start, or an earlier visit the same day, makes the activity begin before the session.
-    @Test func withoutItsActivity_itsSessionTimesSharingTimeWithTheSession_match() {
+    /// An item logged before Start makes the activity begin before the session.
+    @Test func withoutItsActivity_itsSessionTimesInsideTheSession_match() {
         let ended = HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40))
         #expect(ended.became(HealthSaveWorld.session(from: 101, to: 40, firstItem: 160)))
         #expect(ended.became(HealthSaveWorld.session(from: 100, to: 39, firstItem: 160)))
         #expect(!ended.became(HealthSaveWorld.session(from: 160, to: 40, firstItem: 160)))
         #expect(!ended.became(HealthSaveWorld.session(from: 101.1, to: 40, firstItem: 160)))
-        #expect(!ended.became(HealthSaveWorld.session(from: 100, to: 38.9, firstItem: 160)))
+        #expect(!ended.became(HealthSaveWorld.session(from: 100, to: 34.9, firstItem: 160)))
         #expect(!ended.became(HealthSaveWorld.session(from: 101, to: 40, firstItem: 160, source: "Events")))
         #expect(!HealthEndedSession(start: ended.start, end: ended.end, activity: UUID())
             .became(HealthSaveWorld.session(from: 101, to: 40, firstItem: 160)))
@@ -95,7 +95,7 @@ struct HealthEndedNoteTests {
 
     /// A morning and an evening session one activity took on: its times lie inside neither, so only the one its first item
     /// falls in matches.
-    @Test func twoNotedSessionsSharingTimeWithOneActivity_matchOnlyByTheFirstItem() {
+    @Test func twoNotedSessions_withOneActivityInsideNeither_matchOnlyByTheFirstItem() {
         var state = HealthSaveState()
         state.note(HealthEndedSession(start: HealthTestData.ago(300), end: HealthTestData.ago(240)), now: HealthTestData.now)
         state.note(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), now: HealthTestData.now)
@@ -105,6 +105,13 @@ struct HealthEndedNoteTests {
         var evening = HealthSaveState()
         evening.note(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), now: HealthTestData.now)
         #expect(!evening.endedHere(HealthSaveWorld.session(from: 320, to: 40)))
+    }
+
+    /// The server's clock may run minutes ahead of the iPhone's: an end 3 minutes after the note's still matches, 6 does not.
+    @Test func anActivityEndingAfterTheNote_byClockSkew_matchesWithinFiveMinutes() {
+        let ended = HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40))
+        #expect(ended.became(HealthSaveWorld.session(from: 100, to: 37, firstItem: 160)))
+        #expect(!ended.became(HealthSaveWorld.session(from: 100, to: 34, firstItem: 160)))
     }
 
     /// One session, one activity with a boulder logged just before Start: the server sets its times to the session's.
@@ -125,8 +132,8 @@ struct HealthEndedNoteTests {
         }
     }
 
-    /// Each activity is judged by the notes sharing time with it: one noted session two activities took on matches both.
-    @Test func oneNotedSessionSharingTimeWithTwoActivities_matchesBoth() {
+    /// Each activity is judged by the notes it lies inside: one noted session two activities took on matches both.
+    @Test func oneNotedSession_twoActivitiesInsideIt_matchesBoth() {
         var state = HealthSaveState()
         state.note(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), now: HealthTestData.now)
         #expect(state.endedHere(HealthSaveWorld.session(from: 100, to: 70, firstItem: 160)))

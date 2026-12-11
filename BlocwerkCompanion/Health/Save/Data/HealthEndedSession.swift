@@ -22,14 +22,18 @@ struct HealthEndedSession: Codable, Equatable, Sendable {
         return startedInside || holds(activity)
     }
 
-    /// Whether the times of the ended sessions `activity` took on lie inside this one, give or take a minute.
+    /// Whether the times of the ended sessions `activity` took on lie inside this one, give or take a minute at the start
+    /// and `endSlack` at the end, as the activity's end is the server's clock and this one's the iPhone's.
     func holds(_ activity: HealthSyncActivity) -> Bool {
         activity.timeSource == "LiveSession" && activity.start >= start.addingTimeInterval(-60)
-            && activity.end <= end.addingTimeInterval(60)
+            && activity.end <= end.addingTimeInterval(Self.endSlack)
     }
 }
 
 extension HealthEndedSession {
+    /// How far the server's clock may run ahead of this iPhone's when matching an activity's end to a noted session's.
+    static let endSlack: TimeInterval = 300
+
     /// How far the server's clock may run behind this iPhone's.
     static let clockSlack: TimeInterval = 30
 
