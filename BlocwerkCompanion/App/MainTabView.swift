@@ -1,9 +1,8 @@
 import SwiftUI
 
 struct MainTabView: View {
-    /// The tab shown first. The web app opens on Walls; that page is still web-only here, so the
-    /// app opens on Tools, where the native features are.
-    @State private var selection = DebugLaunch.tab ?? .tools
+    /// The tab shown first: Walls, as on the web app (signed out, the instance's demo wall).
+    @State private var selection = DebugLaunch.tab ?? .walls
     /// Home while it is what opened the Walls tab; nil otherwise.
     @State private var opened: BarItem?
     @State private var bar = TabBarState()

@@ -6,7 +6,8 @@ An iOS companion app for the Blocwerk web app. Used for health data upload and e
 
 First scaffold:
 
-- Onboarding, and a list of Blocwerk instances under *Profile > App settings* (see *Instances*).
+- No onboarding: the app starts on `blocwerk.app` and opens on its demo wall; the list of Blocwerk instances is under
+  *Profile > App settings* (see *Instances*).
 - Sign-in to the instance from *Profile* (see *Signing in*).
 - The web app's look: its colours, type and phone layout (see *Styling*).
 - LiDAR capture: 4K video with per-frame data, depth and the ARKit mesh, exported as one `.bwscan` file.
@@ -122,7 +123,10 @@ plus any HTTPS address added by hand. One is active; tapping another switches at
 its own key and signed-in state. *Remove* (or *Sign out* on a preset) revokes that instance's key
 when it can be reached and deletes it here. `InstanceStore` holds the list (in the app's defaults,
 which also takes over the single address older builds stored); code that talks to the active
-instance reads `InstanceStore.active`, `pageURL(_:)` and `client`.
+instance reads `InstanceStore.active`, `pageURL(_:)` and `client`. A fresh install makes `blocwerk.app` active
+without asking (`isDefaultChoice`, with a hint for self-hosters in the card) and opens on the Walls tab; there is no
+instance prompt. Another instance is added and chosen here: a link to an instance not yet on the list opens nothing,
+so a self-hoster adds the address first. Signing in ends the default choice and its hint.
 
 ## Walls (read-only, native)
 
@@ -148,8 +152,13 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   (`demo@<host>`), never with a signed-in account's, and the demo opens offline once it was read. The source is
   read-only: the wall and boulder pages show "Sign in to …" (`SignInPrompt`) in place of every write control, the
   members and activity pages point to the sign-in, and the services beside the wall (members, activity, admin)
-  are sent to the instance without a key rather than answered by a stub. While signed out the Walls tab shows the
-  demo once `DemoWallReader` has found one; the debug launch argument `-bwDemoWall <instance>` asks for it at launch.
+  are sent to the instance without a key rather than answered by a stub. Which list the Walls tab shows (`WallsTabRules`):
+  signed out, the active instance's demo under the sign-in banner (`SignInBanner`), "Loading" while it is asked, and
+  Retry with Sign in when it cannot be asked and none was saved (an instance without a demo shows the sign-in card);
+  signed in with no wall yet, the demo below *New Wall* and the join card, its pages read through the demo's own
+  source; with a wall of one's own, no demo, and its files are removed. It comes back after leaving the last wall or
+  signing out. `-bwDemoStub YES` answers the demo from the fixtures (the UI tests), `-bwNoWalls YES` empties the
+  fixture list.
 
 Hold information set on the web (server 1.2.0) is shown read-only. On a boulder's photo a hold's pull direction is a white
 arrow and a pinch's squeeze axis two amber arrows pointing in, as on the web (`HoldArrowGeometry`: photo fractions scaled

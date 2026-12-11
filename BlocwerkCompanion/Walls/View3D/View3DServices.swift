@@ -3,20 +3,17 @@ import SwiftUI
 /// One 3D service per source, and what each wall answered, so swiping the carousel does not ask again.
 @MainActor
 enum View3DServices {
-    private static var services: [String: any View3DService] = [:]
+    private static var shelf = ServiceShelf<any View3DService>()
     private static var statuses: [String: View3DStatus] = [:]
 
     static func service(for source: any WallDataSource) -> any View3DService {
-        if let known = services[source.serviceIdentity] {
-            return known
+        shelf.service(for: source) {
+            if let http = source.instanceSource {
+                HTTPView3DService(client: http.client)
+            } else {
+                StubView3DService()
+            }
         }
-        let made: any View3DService = if let http = source.instanceSource {
-            HTTPView3DService(client: http.client)
-        } else {
-            StubView3DService()
-        }
-        services[source.serviceIdentity] = made
-        return made
     }
 
     /// The wall's status, asked once per app run; nil when it could not be asked (offline, an older instance).
@@ -28,6 +25,7 @@ enum View3DServices {
         guard let status = try? await service(for: source).status(wallId) else {
             return nil
         }
+        statuses = statuses.filter { !ServiceShelf<View3DStatus>.isStale($0.key, for: source) }
         statuses[key] = status
         return status
     }

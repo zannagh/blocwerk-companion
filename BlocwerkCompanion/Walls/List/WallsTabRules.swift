@@ -31,4 +31,52 @@ enum WallsTabRules {
     static func offersInvites(_ source: any WallDataSource) -> Bool {
         !source.isReadOnly
     }
+
+    /// Whether the Walls tab asks the active instance for its demo: once this iPhone's key there was read, and no
+    /// account is signed in. Signed in, the wall list asks (`demoSwitch`).
+    static func loadsDemo(isSignedIn: Bool, keyRead: Bool) -> Bool {
+        keyRead && !isSignedIn
+    }
+
+    /// What the list does with the demo once the reader's own walls are read: offered below an empty list, gone (with
+    /// its files) with the first wall of their own. Nothing while the demo itself is the list, or the list is not read.
+    static func demoSwitch(isReadOnly: Bool, list: WallListState) -> DemoSwitch {
+        guard !isReadOnly, case .loaded(let walls) = list else {
+            return .keep
+        }
+        return walls.walls.isEmpty ? .offer : .forget
+    }
+
+    /// The source a pushed page reads: the demo's own for the demo wall offered below an empty list, else the tab's.
+    static func routeSource(
+        _ route: WallRoute, base: any WallDataSource, demo: (any WallDataSource)?, demoWallId: UUID?
+    ) -> any WallDataSource {
+        guard let demo, let demoWallId, !base.isReadOnly, route.wallId == demoWallId else {
+            return base
+        }
+        return demo
+    }
+
+    /// What the Walls tab shows signed out while the demo is not there to read.
+    static func signedOutScreen(_ state: DemoWallState) -> SignedOutWalls {
+        switch state {
+        case .idle, .loading, .ready: .loading
+        case .failed(let message): .failed(message)
+        case .missing: .signIn
+        }
+    }
+
+    enum DemoSwitch: Equatable {
+        case keep
+        case offer
+        case forget
+    }
+
+    enum SignedOutWalls: Equatable {
+        case loading
+        /// The instance could not be asked and no demo was saved: Retry, or sign in.
+        case failed(String)
+        /// The instance has no demo: the sign-in card, as before.
+        case signIn
+    }
 }

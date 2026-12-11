@@ -6,10 +6,19 @@ import Observation
 @MainActor
 @Observable
 final class AuthStore {
-    var state = AuthState.signedOut
+    var state = AuthState.signedOut {
+        didSet {
+            if state.isSignedIn, !oldValue.isSignedIn, let instance {
+                onSignedIn(instance)
+            }
+        }
+    }
     /// Shown on the sign-in screen after a failed or ended sign-in.
     var notice: String?
     private(set) var instance: URL?
+    /// The instance whose stored key was read: until it is `instance`, `state` does not yet say whether this iPhone is
+    /// signed in there.
+    private(set) var keyReadFor: URL?
     /// The link being made while `state` is `.confirming` or `.signingIn`; its match code is on screen.
     var pendingLink: DeviceLink?
     /// A key was just made by the web sign-in: the moment the instance lets an Apple ID be linked, so the app offers it
@@ -33,6 +42,8 @@ final class AuthStore {
     @ObservationIgnored var key: String?
     /// Called with the instance's client before its key is revoked on sign-out: the app removes its push token there.
     @ObservationIgnored var beforeSignOut: @MainActor (APIClient, URL) async -> Void = { _, _ in }
+    /// Called whenever this iPhone becomes signed in on an instance (also by a key read at launch).
+    @ObservationIgnored var onSignedIn: @MainActor (URL) -> Void = { _ in }
     /// Debug screenshots: a fixed state, no Keychain, no network.
     @ObservationIgnored private var isStub = false
 
@@ -89,6 +100,7 @@ final class AuthStore {
         }
         key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
+        keyReadFor = instance
         return true
     }
 
@@ -134,10 +146,25 @@ final class AuthStore {
         isStub = true
         self.instance = instance
         self.state = state
+        keyReadFor = instance
         #if DEBUG
         if state == .confirming || state == .signingIn, let instance {
             pendingLink = .sample(instance: instance)
         }
+        #endif
+    }
+
+    /// Debug stub (UI tests): Continue signs in at once, with no browser, key or network. False for a real store.
+    func finishesStubSignIn() -> Bool {
+        #if DEBUG
+        guard isStub else {
+            return false
+        }
+        pendingLink = nil
+        state = .signedIn(nil)
+        return true
+        #else
+        false
         #endif
     }
 }

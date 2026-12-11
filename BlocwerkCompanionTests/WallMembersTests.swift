@@ -151,7 +151,7 @@ struct WallMembersTests {
         #expect(try await service.preview(token: "abcdefgh12") == nil)
         let model = JoinWallModel()
         model.pending = PendingInvite(token: "abcdefgh12")
-        await model.loadPreview(service: service)
+        await model.loadPreview(service: service, canJoin: true)
         #expect(model.preview == nil)
     }
 

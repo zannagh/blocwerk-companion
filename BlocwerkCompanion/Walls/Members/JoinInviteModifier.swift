@@ -2,18 +2,22 @@ import SwiftUI
 
 /// Asks before joining a wall from an invite link opened in the app: names the wall (when the instance says) and the
 /// instance, switches instance first when the link is for another known one, then opens the wall. While the reader
-/// cannot join (the demo wall, read with no account) the invite stays pending and is offered after the sign-in.
+/// cannot join (the demo wall, read with no account) the invite stays pending and is offered after the sign-in, once the
+/// Walls tab is back on screen.
 struct JoinInviteModifier: ViewModifier {
     let model: JoinWallModel
     let canJoin: Bool
     let openWall: (UUID) -> Void
 
     @Environment(InstanceStore.self) private var instances
+    @State private var isOnScreen = false
 
     func body(content: Content) -> some View {
         content
+            // Offered only while the Walls tab is on screen: an alert asked for on the hidden tab (signed in on Profile)
+            // is not shown, and SwiftUI's reset of the binding would drop the invite.
             .alert(title, isPresented: Binding(
-                get: { model.offered(canJoin: canJoin) != nil },
+                get: { model.offered(canJoin: asks) != nil },
                 set: { if !$0 { model.dismissPending() } })
             ) {
                 Button(model.pending?.switchTo == nil ? "Join" : "Switch and join") { confirm() }
@@ -21,9 +25,16 @@ struct JoinInviteModifier: ViewModifier {
             } message: {
                 Text(message)
             }
-            .task(id: model.offered(canJoin: canJoin)) {
-                await model.loadPreview(service: WallMembersServices.current(instances: instances), canJoin: canJoin)
+            .task(id: model.offered(canJoin: asks)) {
+                await model.loadPreview(service: WallMembersServices.current(instances: instances), canJoin: asks)
             }
+            .onAppear { isOnScreen = true }
+            .onDisappear { isOnScreen = false }
+    }
+
+    /// The invite is asked about now: the reader can join, and the Walls tab is the one showing.
+    private var asks: Bool {
+        canJoin && isOnScreen
     }
 
     private var title: String {
@@ -69,7 +80,7 @@ struct JoinInviteModifier: ViewModifier {
 }
 
 extension View {
-    func joinInvites(_ model: JoinWallModel, canJoin: Bool = true, openWall: @escaping (UUID) -> Void) -> some View {
+    func joinInvites(_ model: JoinWallModel, canJoin: Bool, openWall: @escaping (UUID) -> Void) -> some View {
         modifier(JoinInviteModifier(model: model, canJoin: canJoin, openWall: openWall))
     }
 }

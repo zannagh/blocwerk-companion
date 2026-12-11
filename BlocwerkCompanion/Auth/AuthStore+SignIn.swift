@@ -22,7 +22,7 @@ extension AuthStore {
 
     /// Runs the prepared device link: consent page in the browser, then the code for a key.
     func signIn() async {
-        guard state == .confirming, let link = pendingLink else {
+        guard state == .confirming, let link = pendingLink, !finishesStubSignIn() else {
             return
         }
         let instance = link.instance

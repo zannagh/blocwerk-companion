@@ -54,4 +54,17 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/3d" + (boulderId.map { "?boulder=\(WallPaths.id($0))" } ?? "")
         }
     }
+    /// The wall the page belongs to; nil for pages of no wall (a profile, "+ New Wall").
+    var wallId: UUID? {
+        switch self {
+        case .wall(let id), .wallSettings(let id), .wallScan(let id), .panelPhotos(let id), .wallDangerZone(let id),
+             .holdEditor(let id), .panelLinks(let id):
+            id
+        case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
+             .markVariants(let id, _), .view3D(let id, _):
+            id
+        case .member, .createWall:
+            nil
+        }
+    }
 }

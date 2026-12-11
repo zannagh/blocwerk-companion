@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The Walls tab: My Walls, and the wall and boulder pages pushed from it (back by the system's left-edge swipe), read from
-/// the active instance with its device key. Signed out, it shows the instance's demo wall once one was found
-/// (`DemoWallReader`, read-only, no key), else the sign-in card. Switching instance starts again from My Walls.
+/// the active instance with its device key. Signed out, it shows the instance's demo wall (`DemoWallReader`, read-only,
+/// no key), while it is asked "Loading", when it cannot be asked a Retry, and for an instance without one the sign-in
+/// card. Signed in with no wall yet, the demo is offered below the empty list. Switching instance starts again.
 struct WallsTab: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
@@ -17,45 +18,9 @@ struct WallsTab: View {
     var body: some View {
         Group {
             if let source {
-                NavigationStack(path: $path) {
-                    WallListView()
-                        .bwTopBar()
-                        .systemSwipeBack()
-                        .toolbarVisibility(.hidden, for: .navigationBar)
-                        .navigationDestination(for: WallRoute.self) { route in
-                            WallRouteScreen(route: route)
-                                .toolbarVisibility(.hidden, for: .navigationBar)
-                                .systemSwipeBack()
-                                // With the back arrows gone, VoiceOver's escape (two-finger scrub) goes back.
-                                .accessibilityElement(children: .contain)
-                                .accessibilityAction(.escape) { path.removeLast() }
-                        }
-                }
-                .environment(\.wallDataSource, source)
-                .environment(\.openWall) { path = [.wall($0)] }
-                .environment(\.showWallList) {
-                    path = []
-                    live.bumpList()
-                }
-                .environment(\.showWallRoutes) { routes in
-                    path = routes
-                    live.bumpList()
-                }
-                .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
-                .joinInvites(joinWall, canJoin: WallsTabRules.offersInvites(source)) { wallId in
-                    WallsLeaveGuard.run { path = [.wall(wallId)] }
-                }
-                .environment(live)
-                .environment(markQueue(for: source))
-                .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
-                    await pollMine(source)
-                }
+                stack(source)
             } else {
-                BWPage {
-                    BWPageTitle("My Walls")
-                    SignInCard()
-                }
-                .bwTopBar()
+                SignedOutWallsView()
             }
         }
         .onChange(of: instances.active) {
@@ -73,6 +38,12 @@ struct WallsTab: View {
             }
         }
         .onChange(of: auth.state.isSignedIn) { path = [] }
+        // Signed out, the instance's demo wall is the list: asked on each start and after signing out.
+        .task(id: DemoLoadKey(instance: instances.active, loads: loadsDemo)) {
+            if loadsDemo, let active = instances.active {
+                await demoWall.load(instance: active)
+            }
+        }
         // The bottom bar's Home item and the session page open a wall here.
         .onChange(of: navigator.request) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
@@ -80,6 +51,52 @@ struct WallsTab: View {
             WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
         }
         .onAppear { openRequestedWall() }
+    }
+
+    private func stack(_ source: any WallDataSource) -> some View {
+        NavigationStack(path: $path) {
+            WallListView()
+                .bwTopBar()
+                .systemSwipeBack()
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationDestination(for: WallRoute.self) { route in
+                    WallRouteScreen(route: route)
+                        .toolbarVisibility(.hidden, for: .navigationBar)
+                        .systemSwipeBack()
+                        // With the back arrows gone, VoiceOver's escape (two-finger scrub) goes back.
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAction(.escape) { path.removeLast() }
+                        .modifier(WallSourceEnvironment(source: routeSource(route, base: source), readerId: reader))
+                }
+        }
+        .modifier(WallSourceEnvironment(source: source, readerId: reader))
+        .environment(\.openWall) { path = [.wall($0)] }
+        .environment(\.showWallList) {
+            path = []
+            live.bumpList()
+        }
+        .environment(\.showWallRoutes) { routes in
+            path = routes
+            live.bumpList()
+        }
+        .joinInvites(joinWall, canJoin: WallsTabRules.offersInvites(source)) { wallId in
+            WallsLeaveGuard.run { path = [.wall(wallId)] }
+        }
+        .environment(live)
+        .environment(markQueue(for: source))
+        .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
+            await pollMine(source)
+        }
+    }
+
+    /// Whether the demo is asked for now (`WallsTabRules.loadsDemo`).
+    private var loadsDemo: Bool {
+        WallsTabRules.loadsDemo(isSignedIn: auth.state.isSignedIn, keyRead: auth.keyReadFor == instances.active)
+    }
+
+    /// The demo wall offered below an empty list reads through the demo's own source.
+    private func routeSource(_ route: WallRoute, base: any WallDataSource) -> any WallDataSource {
+        WallsTabRules.routeSource(route, base: base, demo: demoWall.wallSource, demoWallId: demoWall.demo?.wallId)
     }
 
     /// The signed-in account, whose writes the queue sends.
@@ -110,9 +127,11 @@ struct WallsTab: View {
     private var source: (any WallDataSource)? {
         WallsTabRules.source(
             fixtures: DebugLaunch.usesWallFixtures
-                ? FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt) : nil,
+                ? FixtureWallDataSource(
+                    bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt, hidesWalls: DebugLaunch.hidesWalls)
+                : nil,
             isSignedIn: auth.state.isSignedIn, client: instances.client, active: instances.active,
-            demoInstance: demoWall.instance, demo: demoWall.source)
+            demoInstance: demoWall.instance, demo: demoWall.wallSource)
     }
 
     /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).
@@ -123,5 +142,10 @@ struct WallsTab: View {
             // The tab is being shown for this request: ask once it is on screen.
             Task { @MainActor in WallsLeaveGuard.run { path = request.routes } }
         }
+    }
+
+    private struct DemoLoadKey: Equatable {
+        let instance: URL?
+        let loads: Bool
     }
 }

@@ -73,7 +73,7 @@ final class JoinWallModel {
         canJoin ? pending : nil
     }
 
-    func loadPreview(service: (any WallMembersService)?, canJoin: Bool = true) async {
+    func loadPreview(service: (any WallMembersService)?, canJoin: Bool) async {
         preview = nil
         guard canJoin, let token = pending?.token, pending?.switchTo == nil, let service else {
             return
