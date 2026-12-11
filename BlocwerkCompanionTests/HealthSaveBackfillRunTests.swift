@@ -150,7 +150,7 @@ struct HealthSaveBackfillRunTests {
         world.service.list = [climb]
         let ended = HealthEndedSession(start: climb.startedAt, end: climb.lastEventAt)
         try world.saver.noteEnded(ended, world.service)
-        try await world.saver.noteAttempts(30, of: ended, world.service)
+        try await world.saver.noteAttempts(30, of: ended, world.service).value
         #expect(world.saver.counted(climb.id, world.service) == nil)
 
         try await world.saver.run(world.service)

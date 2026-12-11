@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Blocwerk
 
@@ -131,19 +132,31 @@ struct UpdateApplyModelTests {
         #expect(server.paths.withLock { $0.count { $0.hasPrefix("GET ") } } == 2 + UpdateApplyModel.followFailureLimit)
     }
 
-    @Test(.timeLimit(.minutes(1))) func followingEndsWhenTheViewsTaskIsCancelled() async throws {
+    @Test(.timeLimit(.minutes(1))) func followingEndsWhenTheViewsTaskIsCancelled() async {
         let server = ApplyStubServer()
         server.status.withLock { $0 = UpdateRunState.applying }
         let (model, client) = setUp(server)
-        model.pause = { _ in try? await Task.sleep(for: .milliseconds(5)) }
+        let pauses = Mutex(0)
+        let (thirdPause, reached) = AsyncStream.makeStream(of: Void.self)
+        // The third wait lasts until the task is cancelled.
+        model.pause = { _ in
+            let count = pauses.withLock { count in
+                count += 1
+                return count
+            }
+            if count == 3 {
+                reached.yield()
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
         await model.load(client)
         let task = Task { await model.followWhenAsked(client) }
-        try await Task.sleep(for: .milliseconds(50))
+        for await _ in thirdPause {
+            break
+        }
         task.cancel()
         await task.value
-        let reads = server.paths.withLock { $0.count }
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(server.paths.withLock { $0.count } == reads)
+        #expect(pauses.withLock { $0 } == 3)
     }
 
     @Test func anApplyNeverPickedUpIsGivenUpOnAndMayBeSentAgain() async {

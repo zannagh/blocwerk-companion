@@ -24,7 +24,7 @@ struct HealthSaveEnergyTests {
         let ended = HealthEndedSession(start: climb.startedAt, end: climb.lastEventAt, activity: climb.id, logged: logged)
         try world.saver.noteEnded(ended, world.service)
         if let entered {
-            try await world.saver.noteAttempts(entered, of: ended, world.service)
+            try await world.saver.noteAttempts(entered, of: ended, world.service).value
         }
         return climb
     }
@@ -127,7 +127,7 @@ struct HealthSaveEnergyTests {
         #expect(store.energy.map(\.kilocalories) == [kcal(12)])
         let ended = HealthEndedSession(start: climb.startedAt, end: climb.lastEventAt, activity: climb.id)
 
-        try await world.saver.noteAttempts(30, of: ended, world.service)
+        try await world.saver.noteAttempts(30, of: ended, world.service).value
         try await world.saver.run(world.service)
         try await world.saver.run(world.service)
 
