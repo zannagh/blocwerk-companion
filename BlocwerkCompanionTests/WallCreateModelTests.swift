@@ -118,7 +118,7 @@ struct WallCreateModelTests {
 
     @Test func aPhotoOver10MBIsRefused() {
         let model = model()
-        model.setPhoto(Data(count: WallCreateModel.photoLimit + 1))
+        model.setPhoto(Data(count: WallCreatePhotoPrep.limit + 1))
         #expect(model.photo == nil && model.failure == "The photo must be under 10 MB.")
     }
 }

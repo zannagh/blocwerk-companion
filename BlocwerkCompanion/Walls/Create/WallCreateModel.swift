@@ -7,10 +7,8 @@ import Observation
 @MainActor
 @Observable
 final class WallCreateModel {
-    static let photoLimit = 10 * 1024 * 1024
-
     var form = WallCreateForm()
-    /// The wall photo as JPEG, at most `photoLimit`.
+    /// The wall photo as JPEG, at most `WallCreatePhotoPrep.limit`.
     private(set) var photo: Data?
     /// Detect the holds on the photo, or leave them to be placed by hand.
     var autoDetect = true
@@ -32,7 +30,7 @@ final class WallCreateModel {
             photo = nil
             return
         }
-        guard jpeg.count <= Self.photoLimit else {
+        guard jpeg.count <= WallCreatePhotoPrep.limit else {
             failure = "The photo must be under 10 MB."
             return
         }
