@@ -15,6 +15,7 @@ struct WallOverviewPage: View {
             if let savedAt = data.savedAt {
                 OfflineNotice(savedAt: savedAt)
             }
+            WallUpdateBanner(wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
             WallLookOverBanner(wallId: model.wallId)
             VStack(alignment: .leading, spacing: BWSpace.xl) {
                 if let description = data.wall.description, !description.isEmpty {

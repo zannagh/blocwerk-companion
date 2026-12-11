@@ -1,6 +1,6 @@
 import Foundation
 
-/// The instance's panel update. Nothing it does changes the wall: the update waits for a confirm on the website.
+/// The instance's panel update. Nothing it does changes the wall: the update waits for its review and Apply.
 protocol PanelUpdateService: Sendable {
     /// Opens a run, or answers the one that is open.
     func begin(_ wallId: UUID) async throws -> PanelUpdateRun
