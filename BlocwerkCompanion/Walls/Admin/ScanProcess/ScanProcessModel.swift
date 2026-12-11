@@ -12,7 +12,7 @@ final class ScanProcessModel {
     let wallId: UUID
     let scanId: UUID
     private(set) var info: ScanProcessInfo?
-    var photos: [ScanPhotoChoice] = []
+    var photos: [ScanProcessPhoto] = []
     /// The panel's route is missing: the start sends no photos.
     private(set) var isOlderServer = false
     private(set) var isLoading = true
@@ -38,7 +38,7 @@ final class ScanProcessModel {
         do {
             let info = try await service.scanProcessInfo(wallId, scanId: scanId)
             self.info = info
-            photos = info.photos.map(ScanPhotoChoice.init)
+            photos = info.photos.map(ScanProcessPhoto.init)
         } catch WallAdminError.notAvailable {
             isOlderServer = true
         } catch {

@@ -50,9 +50,9 @@ struct ScanStateTests {
     }
 
     @Test func aPhotoIsTickedWhenTheManifestGivesItAPanel() {
-        let known = ScanPhotoChoice(ScanPanelPhoto(file: "a.jpg", col: -1, row: 2))
+        let known = ScanProcessPhoto(ScanPanelPhoto(file: "a.jpg", col: -1, row: 2))
         #expect(known.use && known.sent == ScanPanelPhoto(file: "a.jpg", col: -1, row: 2))
-        let unknown = ScanPhotoChoice(ScanPanelPhoto(file: "b.jpg", col: nil, row: nil))
+        let unknown = ScanProcessPhoto(ScanPanelPhoto(file: "b.jpg", col: nil, row: nil))
         #expect(!unknown.use && unknown.col == 0 && unknown.row == 0)
     }
 }

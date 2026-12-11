@@ -1,7 +1,7 @@
 import Foundation
 
 /// One photo of the package in the panel: whether it goes with the processing, and its panel.
-struct ScanPhotoChoice: Identifiable, Hashable, Sendable {
+struct ScanProcessPhoto: Identifiable, Hashable, Sendable {
     static let panelRange = -100...100
 
     let file: String

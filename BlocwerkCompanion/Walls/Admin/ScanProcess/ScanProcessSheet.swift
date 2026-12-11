@@ -38,7 +38,7 @@ struct ScanProcessSheet: View {
                 BWNotice(text: "This scan has no panel photos; it cannot become an update.", kind: .warning)
             }
             ForEach($model.photos) { $choice in
-                ScanPhotoChoiceRow(choice: $choice)
+                ScanProcessPhotoRow(choice: $choice)
             }
             .disabled(model.isBusy)
             Text("(0, 0) is the wall's centre panel; columns count to the right, rows downwards.")
