@@ -94,6 +94,9 @@ struct BoulderEditorView: View {
         let action: MarkAction = model.isRevise
             ? .reviseBoulder(draft, original: model.original, requestId: UUID()) : .createBoulder(draft, requestId: UUID())
         queue.add(QueuedMark(wallId: model.wallId, boulderId: draft.id, action: action))
+        if action.offersNotifications {
+            PushCenter.shared.noteMeaningfulAction()
+        }
         dismiss()
     }
 }

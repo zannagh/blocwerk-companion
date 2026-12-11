@@ -67,6 +67,7 @@ extension AuthStore {
     /// Revokes the key on the instance when it can be reached, and always forgets it here.
     func signOut() async {
         if let instance, let client, key != nil {
+            await removePushToken(client, instance)
             await revoke(client, of: instance)
         }
         if let instance {
@@ -78,6 +79,14 @@ extension AuthStore {
         key = nil
         state = .signedOut
         notice = nil
+    }
+
+    /// Not for an instance that has just failed to answer ("Sign out anyway"): sign-out would wait for it again, and the
+    /// revoked key stops its pushes anyway.
+    private func removePushToken(_ client: APIClient, _ instance: URL) async {
+        if !healthSendFailed.contains(instance) {
+            await beforeSignOut(client, instance)
+        }
     }
 
     private func exchange(code: String, link: DeviceLink) async throws(DeviceLinkError) -> IssuedKey {
@@ -106,6 +115,7 @@ extension AuthStore {
             return
         }
         let client = APIClient(baseURL: other, authorizer: BearerAuthorizer(key: storedKey), session: session)
+        await removePushToken(client, other)
         await revoke(client, of: other)
         try? credentials.delete(for: other)
         forgetBackgroundAccount(on: other)

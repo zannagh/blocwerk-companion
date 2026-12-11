@@ -16,6 +16,7 @@ struct RootView: View {
     @State private var heldLink: URL?
     @Environment(AuthStore.self) private var auth
     @State private var lockWindow: LockWindowPresenter?
+    @State private var push = PushCenter.shared
 
     var body: some View {
         Group {
@@ -26,9 +27,22 @@ struct RootView: View {
             }
         }
         .modifier(HealthSyncRunner())
+        .modifier(PushRunner())
         .tint(.bwAccent)
         .offersAppleLink()
         .onOpenURL(perform: receive)
+        // A tapped notification opens its page like a link (held until the app is unlocked and the keys are read). Its
+        // instance is looked up here, from the stored list, so a tap that launched the app is not lost.
+        .onChange(of: push.tapped, initial: true) { _, tap in
+            guard let tap else {
+                return
+            }
+            push.tapped = nil
+            let url = NotificationTap.url(path: tap.path, instance: tap.instance, active: instances.active, known: instances.instances)
+            if let url {
+                receive(url)
+            }
+        }
         .modifier(AppLinkPresenter(model: appLinks))
         .onChange(of: settings.appearance, initial: true) { _, appearance in
             appearance.apply()

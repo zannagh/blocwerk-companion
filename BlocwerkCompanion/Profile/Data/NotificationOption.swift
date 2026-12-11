@@ -10,6 +10,7 @@ enum NotificationOption: String, CaseIterable, Identifiable, Sendable {
     case betaOnYourBoulder = "BetaOnYourBoulder"
     case memberJoined = "MemberJoined"
     case wallModelReady = "WallModelReady"
+    case wallUpdateReady = "WallUpdateReady"
 
     var id: String { rawValue }
 
@@ -23,6 +24,7 @@ enum NotificationOption: String, CaseIterable, Identifiable, Sendable {
         case .betaOnYourBoulder: "Someone adds a beta video to a boulder you set"
         case .memberJoined: "Someone joins your wall"
         case .wallModelReady: "A 3D wall model you started is ready"
+        case .wallUpdateReady: "An update of a wall you administer is ready to review"
         }
     }
 }
