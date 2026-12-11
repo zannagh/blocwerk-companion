@@ -67,7 +67,9 @@ final class DemoFirstStartUITests: XCTestCase {
         let app = launch(["-bwAuthStub", "signedIn", "-bwWallFixtures", "YES", "-bwDemoStub", "YES"], instance: instance)
         XCTAssertTrue(element(in: app, labelled: "Wide").waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["New Wall"].exists)
-        XCTAssertFalse(app.descendants(matching: .any)["demoWallOffer"].exists, "the demo stayed with walls of one's own")
+        // The wait also gives the list time to forget the demo before the app is ended.
+        XCTAssertFalse(
+            app.descendants(matching: .any)["demoWallOffer"].waitForExistence(timeout: 3), "the demo stayed with walls of one's own")
         XCTAssertFalse(app.staticTexts[Self.banner].exists)
         app.terminate()
 

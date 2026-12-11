@@ -3,7 +3,8 @@ import Synchronization
 
 /// Holds every request until the test releases it, then answers 200 with the session's body: an instance that answers
 /// late. One host per session, so tests running side by side never release each other's requests.
-final class HeldURLProtocol: URLProtocol {
+/// Unchecked: the held requests are only touched behind the mutex, and answered once.
+final class HeldURLProtocol: URLProtocol, @unchecked Sendable {
     private static let held = Mutex<[String: [HeldURLProtocol]]>([:])
     private static let bodies = Mutex<[String: Data]>([:])
 
