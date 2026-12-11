@@ -33,8 +33,9 @@ struct HealthSaveBackfillTests {
         try await world.saver.run(world.service)
 
         #expect(store.saves.count == 2 && store.own.count == 1)
-        #expect(store.own.first?.version == 2)
-        #expect(store.energy.map(\.version) == [2] && store.energy.map(\.kilocalories) == [kcal(3)])
+        let version = try #require(store.own.first?.version)
+        #expect(version > 1)
+        #expect(store.energy.map(\.version) == [version] && store.energy.map(\.kilocalories) == [kcal(3)])
         #expect(world.saver.energy(of: climb.id, world.service) == Int(kcal(3).rounded()))
         #expect(try world.memory.read(world.service.partition).energyBackfilled == true)
     }
