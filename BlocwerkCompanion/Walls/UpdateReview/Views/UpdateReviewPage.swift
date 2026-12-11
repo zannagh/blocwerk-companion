@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Review the update": the web's one review of a prepared wall update, native. Panel and group pills, the shown group's
-/// items one at a time, Undo of the last answer, and "answer all" per group, asked first.
+/// items one at a time, Undo of the last answer, "answer all" per group, and Apply below; then the run to done.
 struct UpdateReviewPage: View {
     let wallId: UUID
     let runId: UUID
@@ -9,12 +9,14 @@ struct UpdateReviewPage: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(\.dismiss) private var dismiss
     @State private var model: UpdateReviewModel
+    @State private var apply: UpdateApplyModel
     @State private var asksAll = false
 
     init(wallId: UUID, runId: UUID) {
         self.wallId = wallId
         self.runId = runId
         _model = State(initialValue: UpdateReviewModel(wallId: wallId, runId: runId))
+        _apply = State(initialValue: UpdateApplyModel(wallId: wallId, runId: runId))
     }
 
     var body: some View {
@@ -29,8 +31,16 @@ struct UpdateReviewPage: View {
                     Button("Retry") { model.retry(client: client) }
                         .buttonStyle(BWSecondaryButtonStyle(compact: true))
                 }
-                if let board = model.board {
+                if let failure = apply.failure {
+                    BWNotice(text: failure, kind: .danger)
+                }
+                if apply.isDiscarded || apply.isFinished || apply.run?.isWorking == true {
+                    UpdateRunStatusCard(apply: apply)
+                } else if let board = model.board {
                     content(board)
+                    UpdateApplyPanel(
+                        apply: apply, counts: board.counts, unsaved: model.pending.unsaved.count, writing: model.isWriting,
+                        onApply: { Task { await apply.apply(client) } }, onDiscard: { Task { await apply.discard(client) } })
                 } else if model.failure == nil {
                     BWLoadingText()
                 }
@@ -41,7 +51,16 @@ struct UpdateReviewPage: View {
             }
         }
         .accessibilityAction(.escape) { dismiss() }
-        .task { await reload() }
+        .task {
+            model.onAnswered = {
+                Task {
+                    await apply.load(client)
+                    await apply.follow(client)
+                }
+            }
+            await reload()
+            await apply.follow(client)
+        }
         .confirmationDialog(allLabel, isPresented: $asksAll, titleVisibility: .visible) {
             Button("Yes, answer all") { Task { await model.acceptAll(client: client) } }
         } message: {
@@ -78,7 +97,10 @@ struct UpdateReviewPage: View {
     }
 
     private func reload() async {
-        await model.load(client)
+        await apply.load(client)
+        if apply.run?.waitsForReview != false {
+            await model.load(client)
+        }
     }
 
     private var allLabel: String {
