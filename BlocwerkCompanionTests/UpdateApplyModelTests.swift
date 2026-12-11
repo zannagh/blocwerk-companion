@@ -47,6 +47,71 @@ struct UpdateApplyModelTests {
         #expect(model.run?.status == UpdateRunState.done)
     }
 
+    @Test func aRunThatMovedOnIsReadAgainNotTriedAgain() async {
+        let server = ApplyStubServer()
+        let applied = #"{"error":"There is nothing to apply yet.","status":6,"currentDecisionsVersion":"v-41"}"#
+        server.applies.withLock { $0 = [(409, applied)] }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        server.status.withLock { $0 = UpdateRunState.done }
+        await model.apply(client)
+        #expect(server.paths.withLock { $0.count { $0.hasSuffix("/apply") } } == 1)
+        #expect(model.notice == "There is nothing to apply yet.")
+        #expect(model.isFinished)
+    }
+
+    @Test func anApplyWithoutAnAnswerIsReadAgainAndFollowed() async {
+        let server = ApplyStubServer()
+        server.applies.withLock { $0 = [(504, "")] }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        // The Apply arrived despite the lost answer: applying at the next read, done at the one after.
+        model.pause = { _ in
+            server.status.withLock { $0 = $0 == UpdateRunState.readyToApply ? UpdateRunState.applying : UpdateRunState.done }
+        }
+        await model.apply(client)
+        #expect(model.isFinished)
+        #expect(model.failure == nil)
+        #expect(server.paths.withLock { $0.count { $0.hasSuffix("/apply") } } == 1)
+    }
+
+    @Test func anApplyThatDidNotArriveKeepsItsError() async {
+        let server = ApplyStubServer()
+        server.applies.withLock { $0 = [(504, "")] }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        await model.apply(client)
+        #expect(model.run?.waitsForReview == true)
+        #expect(model.failure != nil)
+        #expect(server.paths.withLock { $0.count { $0.hasSuffix("/apply") } } == 1)
+    }
+
+    @Test func followingStopsAfterReadsFailInARow() async {
+        let server = ApplyStubServer()
+        server.status.withLock { $0 = UpdateRunState.applying }
+        let (model, client) = setUp(server)
+        await model.load(client)
+        server.down.withLock { $0 = true }
+        await model.follow(client)
+        #expect(model.failure == UpdateApplyCopy.stoppedFollowing)
+        #expect(server.paths.withLock { $0.count { $0.hasPrefix("GET ") } } == 2 + UpdateApplyModel.followFailureLimit)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func followingEndsWhenTheViewsTaskIsCancelled() async throws {
+        let server = ApplyStubServer()
+        server.status.withLock { $0 = UpdateRunState.applying }
+        let (model, client) = setUp(server)
+        model.pause = { _ in try? await Task.sleep(for: .milliseconds(5)) }
+        await model.load(client)
+        let task = Task { await model.followWhenAsked(client) }
+        try await Task.sleep(for: .milliseconds(50))
+        task.cancel()
+        await task.value
+        let reads = server.paths.withLock { $0.count }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(server.paths.withLock { $0.count } == reads)
+    }
+
     @Test func aPending3DCheckIsStartedOnceAndApplyWaitsForIt() async {
         let server = ApplyStubServer()
         server.check3D.withLock { $0 = true }

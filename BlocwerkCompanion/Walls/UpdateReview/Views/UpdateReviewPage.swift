@@ -45,21 +45,20 @@ struct UpdateReviewPage: View {
                     BWLoadingText()
                 }
             }
-            .refreshable { await reload() }
+            .refreshable {
+                await reload()
+                apply.askToFollow()
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
         }
         .accessibilityAction(.escape) { dismiss() }
         .task {
-            model.onAnswered = {
-                Task {
-                    await apply.load(client)
-                    await apply.follow(client)
-                }
-            }
+            // Answers ask this task to read the run again; it ends, and stops following, when the page goes away.
+            model.onAnswered = { apply.askToFollow() }
             await reload()
-            await apply.follow(client)
+            await apply.followWhenAsked(client)
         }
         .confirmationDialog(allLabel, isPresented: $asksAll, titleVisibility: .visible) {
             Button("Yes, answer all") { Task { await model.acceptAll(client: client) } }

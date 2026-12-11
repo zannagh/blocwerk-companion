@@ -3,8 +3,9 @@ import Observation
 
 /// Apply and the run around it: reads what Apply would do, waits while a step works (the summary made again, the check
 /// against the new 3D model, the apply itself), applies exactly the version that was read, and follows the run to done.
-/// A refusal that names the same version is a step still holding the wall: tried again with backoff. Another version
-/// means the update changed: read again and shown, never applied blind.
+/// A refusal while the run still waits for its review, naming the same version, is a step still holding the wall: tried
+/// again with backoff. Another version, or a run that moved on (applied elsewhere, discarded), is read again and shown,
+/// never applied blind.
 @MainActor
 @Observable
 final class UpdateApplyModel {
@@ -16,11 +17,15 @@ final class UpdateApplyModel {
     private(set) var notice: String?
     private(set) var failure: String?
     private(set) var isDiscarded = false
+    private(set) var isDiscarding = false
     private var askedRecheck = false
     private var isFollowing = false
+    private var asked: AsyncStream<Void>.Continuation?
     /// Waits between reads; tests pass one that does not sleep.
     var pause: @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     static let backoff: [Duration] = [.seconds(5), .seconds(10), .seconds(20), .seconds(40), .seconds(60), .seconds(60)]
+    /// Following stops after this many reads in a row failed, and says so.
+    static let followFailureLimit = 5
 
     init(wallId: UUID, runId: UUID) {
         self.wallId = wallId
@@ -44,7 +49,7 @@ final class UpdateApplyModel {
             return false
         }
         return read.canApply && read.decisionsVersion != nil && run.waitsForReview && !run.summaryUpdating
-            && !run.check3DPending && !writing && !isApplying
+            && !run.check3DPending && !writing && !isApplying && !isDiscarding
     }
 
     func load(_ client: APIClient?) async {
@@ -66,17 +71,43 @@ final class UpdateApplyModel {
         }
     }
 
-    /// Reads again while a step is working, until the run settles (or the view goes away).
+    /// Reads again while a step is working, until the run settles, the view goes away, or too many reads in a row failed.
     func follow(_ client: APIClient?) async {
         guard !isFollowing else {
             return
         }
         isFollowing = true
         defer { isFollowing = false }
+        var failures = 0
         while !Task.isCancelled, let run, run.isWorking || run.summaryUpdating || run.check3DPending {
             await pause(.seconds(3))
             await load(client)
+            failures = failure == nil ? 0 : failures + 1
+            if failures >= Self.followFailureLimit, !Task.isCancelled {
+                failure = UpdateApplyCopy.stoppedFollowing
+                return
+            }
         }
+    }
+
+    /// The view's task: follows now, then again each time `askToFollow` is called, until the task is cancelled.
+    func followWhenAsked(_ client: APIClient?) async {
+        let (asks, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        asked = continuation
+        defer {
+            continuation.finish()
+            asked = nil
+        }
+        await follow(client)
+        for await _ in asks {
+            await load(client)
+            await follow(client)
+        }
+    }
+
+    /// Read the run again and follow it, on the view's task (an answer was saved, or the page was pulled).
+    func askToFollow() {
+        asked?.yield()
     }
 
     func apply(_ client: APIClient?) async {
@@ -92,23 +123,29 @@ final class UpdateApplyModel {
             case .accepted:
                 await settleAfterApply(client, version)
                 return
-            case .refused(let message, let current) where current == nil || current == version:
+            case .refused(let message, let current, let status)
+                where status == UpdateRunState.readyToApply && (current == nil || current == version):
                 // The wall is held by another step (the 3D re-check): the same version, a moment later.
                 notice = message
-            case .refused(let message, _):
+            case .refused(let message, _, _):
+                // The summary changed, or the run moved on (applied on another device, discarded): read where it is.
                 notice = message
                 await load(client)
+                await follow(client)
                 return
             case nil:
+                await settleAfterLostApply(client)
                 return
             }
         }
     }
 
     func discard(_ client: APIClient?) async {
-        guard let client else {
+        guard let client, !isDiscarding else {
             return
         }
+        isDiscarding = true
+        defer { isDiscarding = false }
         do {
             try await client.discardUpdate(wallId, runId: runId)
             isDiscarded = true
@@ -123,6 +160,17 @@ final class UpdateApplyModel {
         } catch {
             failure = UpdateReviewErrors.message(for: error)
             return nil
+        }
+    }
+
+    /// The Apply got no answer (a timeout, a lost connection) but may have reached the instance: read where the run is
+    /// and follow it. Still waiting for its review means it did not arrive, and the error stays shown.
+    private func settleAfterLostApply(_ client: APIClient) async {
+        let lost = failure
+        await load(client)
+        await follow(client)
+        if run?.waitsForReview == true, failure == nil {
+            failure = lost
         }
     }
 

@@ -36,7 +36,7 @@ struct UpdateApplyPanel: View {
                 applyButton(summary)
                 Button("Discard this update", role: .destructive) { asksDiscard = true }
                     .bwFont(.compactButton).foregroundStyle(.bwDangerText).frame(minHeight: 44)
-                    .disabled(apply.isApplying)
+                    .disabled(apply.isApplying || apply.isDiscarding || writing)
             }
             .confirmationDialog(UpdateApplyCopy.applyLabel(summary), isPresented: $asksApply, titleVisibility: .visible) {
                 Button(UpdateApplyCopy.applyLabel(summary), role: summary.fullRevision == nil ? nil : .destructive, action: onApply)

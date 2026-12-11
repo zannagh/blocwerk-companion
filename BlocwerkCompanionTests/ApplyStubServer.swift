@@ -9,6 +9,8 @@ final class ApplyStubServer: Sendable {
     let version = Mutex("v-41")
     let applies = Mutex<[(Int, String)]>([])
     let paths = Mutex<[String]>([])
+    /// Every read fails (503) while set, as when the instance is unreachable.
+    let down = Mutex(false)
 
     func handle(_ request: URLRequest) -> (Int, Data) {
         let path = request.url?.path() ?? ""
@@ -19,6 +21,9 @@ final class ApplyStubServer: Sendable {
                 status.withLock { $0 = UpdateRunState.done }
             }
             return (code, Data(body.utf8))
+        }
+        if down.withLock({ $0 }) {
+            return (503, Data())
         }
         if path.hasSuffix("/recheck") {
             check3D.withLock { $0 = false }
