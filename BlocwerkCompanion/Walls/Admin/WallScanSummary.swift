@@ -1,6 +1,7 @@
 import Foundation
 
-/// One scan of the wall, as the settings list it (the server's `WallScanSummary`).
+/// One scan of the wall, as the settings list it (the server's `WallScanSummary`). The processing and retention fields are
+/// optional, so an older server's list still reads.
 struct WallScanSummary: Codable, Hashable, Sendable, Identifiable {
     let scanId: UUID
     let createdAt: Date
@@ -10,6 +11,13 @@ struct WallScanSummary: Codable, Hashable, Sendable, Identifiable {
     let deviceModel: String?
     let totalBytes: Int
     let synthetic: Bool
+    var status: ScanState?
+    /// When retention deletes something of it; nil when nothing is scheduled.
+    var deletesAt: Date?
+    /// True when the whole scan goes then, false when only its raw files.
+    var deletesScan: Bool?
+    var rawRemovedAt: Date?
+    var rawRemoving: Bool?
 
     var id: UUID { scanId }
 
@@ -17,6 +25,7 @@ struct WallScanSummary: Codable, Hashable, Sendable, Identifiable {
     var line: String {
         let when = createdAt.formatted(.dateTime.day().month(.abbreviated).year().hour().minute()
             .locale(Locale(identifier: "en_GB")))
-        return "Scan of \(when) · \(deviceModel ?? "device") · \(totalBytes / (1024 * 1024)) MB: \(stage ?? "Uploading")"
+        let state = stage ?? status?.label ?? "Uploading"
+        return "Scan of \(when) · \(deviceModel ?? "device") · \(totalBytes / (1024 * 1024)) MB: \(state)"
     }
 }

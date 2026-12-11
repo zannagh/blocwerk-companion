@@ -8,7 +8,6 @@ import Observation
 final class WallAdminModel {
     let wallId: UUID
     private(set) var settings: WallSettings?
-    private(set) var scans: WallScanSettings?
     /// The invite link made by the last "New invite link".
     private(set) var newInvite: WallShareLink?
     private(set) var failure: String?
@@ -26,10 +25,6 @@ final class WallAdminModel {
 
     func loadSettings(_ service: (any WallAdminService)?) async {
         await run(service) { settings = try await $0.settings(wallId) }
-    }
-
-    func loadScans(_ service: (any WallAdminService)?) async {
-        await run(service) { scans = try await $0.scanSettings(wallId) }
     }
 
     func change(_ service: (any WallAdminService)?, _ change: WallSettingsChange) async {
@@ -62,17 +57,6 @@ final class WallAdminModel {
 
     func rotateInvite(_ service: (any WallAdminService)?) async {
         await run(service) { newInvite = try await $0.rotateInvite(wallId) }
-    }
-
-    func setScanMode(_ service: (any WallAdminService)?, on: Bool) async {
-        await run(service) { scans = try await $0.setScanMode(wallId, on ? .scan : .panels) }
-    }
-
-    func deleteScan(_ service: (any WallAdminService)?, _ scan: WallScanSummary) async {
-        await run(service) { service in
-            try await service.deleteScan(wallId, scanId: scan.scanId)
-            scans?.scans.removeAll { $0.scanId == scan.scanId }
-        }
     }
 
     func deleteWall(_ service: (any WallAdminService)?, confirmingName name: String) async {

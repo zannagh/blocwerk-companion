@@ -47,21 +47,6 @@ struct WallAdminTests {
         #expect(model.failure == WallAdminError.notAvailable.errorDescription)
     }
 
-    @Test func scanModeLocksOnceApplied() async throws {
-        let model = WallAdminModel(wallId: wide)
-        let stub = StubWallAdminService(source: FixtureWallDataSource())
-        await model.loadScans(stub)
-        let scans = try #require(model.scans)
-        #expect(scans.mode == .scan && scans.canToggle && scans.scans.count == 2)
-        await model.setScanMode(stub, on: false)
-        #expect(model.scans?.mode == .panels)
-        let locked = WallScanSettings(mode: .scan, canSwitchToPanels: false, scans: [], mayDeleteScans: false)
-        #expect(!locked.canToggle)
-        let received = try #require(scans.scans.first { $0.receivedAt != nil })
-        await model.deleteScan(stub, received)
-        #expect(model.scans?.scans.count == 1)
-    }
-
     @Test func callsTheProposedRoutes() async throws {
         let (session, base) = StubURLProtocol.session { request in
             switch (request.httpMethod ?? "", request.url?.path() ?? "") {

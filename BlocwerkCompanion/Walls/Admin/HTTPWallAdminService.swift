@@ -41,10 +41,6 @@ struct HTTPWallAdminService: WallAdminService {
         try await call("GET", wall(wallId, "scan-mode"))
     }
 
-    func setScanMode(_ wallId: UUID, _ mode: WallScanMode) async throws -> WallScanSettings {
-        try await call("PUT", wall(wallId, "scan-mode"), body: ["mode": mode.rawValue])
-    }
-
     func deleteScan(_ wallId: UUID, scanId: UUID) async throws {
         try await send("DELETE", wall(wallId, "scans/\(WallPaths.id(scanId))"))
     }
@@ -111,14 +107,13 @@ struct HTTPWallAdminService: WallAdminService {
         case 401:
             await client.onUnauthorized()
             throw WallAdminError.refused("This device was signed out. Sign in again.")
-        case 404 where (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message == nil, 405:
+        case 404 where AdminRefusalText.read(from: data) == nil, 405:
             throw WallAdminError.notAvailable
         case 429:
             let wait = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After")
             throw WallAdminError.refused(RetryAfterText.refusal(RefusalMessage.read(from: data), header: wait))
         default:
-            let message = (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message
-            throw WallAdminError.refused(message ?? "The instance refused this (\(status)).")
+            throw WallAdminError.refused(AdminRefusalText.read(from: data) ?? "The instance refused this (\(status)).")
         }
     }
 }
