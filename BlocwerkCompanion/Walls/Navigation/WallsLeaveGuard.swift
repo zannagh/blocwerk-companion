@@ -23,9 +23,13 @@ enum WallsLeaveGuard {
     private static var backIsWalls = true
     private static var isArming = false
 
-    /// Sets `back` for the page `owner`; `walls` for a page of the Walls stack (the hold editor), false for one
+    /// Sets `back` for the page `owner` (clearing it, `nil`, leaves a guard another page holds); `walls` for a page of the Walls stack (the hold editor), false for one
     /// elsewhere (Wall Training's project page on the Tools tab), whose guard a change of the Walls stack leaves alone.
     static func armBack(_ owner: UUID, _ back: (() -> Void)?, walls: Bool = false) {
+        // Clearing is the page's own business: another page's guard stays, e.g. a save finishing off screen.
+        if back == nil, let held = backOwner, held != owner {
+            return
+        }
         isArming = true
         self.back = back
         isArming = false

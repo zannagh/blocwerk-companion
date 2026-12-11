@@ -69,6 +69,19 @@ struct WallsLeaveGuardTests {
         #expect(editorAsked)
     }
 
+    @Test func aClearFromAnotherPageLeavesTheGuardOfTheOneHoldingIt() {
+        let (training, editor) = (UUID(), UUID())
+        WallsLeaveGuard.armBack(training) {}
+        defer { WallsLeaveGuard.releaseBack(training) }
+        // The hold editor's save finishes off screen and clears its own guard, which it no longer holds.
+        WallsLeaveGuard.armBack(editor, nil, walls: true)
+        #expect(WallsLeaveGuard.back != nil)
+        // With no other page holding the guard, the editor still clears its own.
+        WallsLeaveGuard.armBack(editor, {}, walls: true)
+        WallsLeaveGuard.armBack(editor, nil, walls: true)
+        #expect(WallsLeaveGuard.back == nil)
+    }
+
     @Test func aPageReleasesOnlyTheGuardItSet() {
         let mine = UUID()
         WallsLeaveGuard.armBack(mine) {}

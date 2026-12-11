@@ -16,10 +16,12 @@ final class BoulderBrowseBackUITests: XCTestCase {
 
         UITestSwipes.edgeBack(in: app, at: 0.5)
         XCTAssertTrue(app.buttons["Back to Boulders"].waitForExistence(timeout: 5), "the swipe did not open By Style")
+        assertCarouselStayedOnBoulders(in: app)
 
         UITestSwipes.edgeBack(in: app, at: 0.5)
         let all = landingCard(in: app)
         XCTAssertTrue(all.waitForExistence(timeout: 5), "the swipe did not return to the landing")
+        assertCarouselStayedOnBoulders(in: app)
 
         UITestSwipes.edgeBack(in: app, at: 0.5)
         XCTAssertTrue(all.waitForNonExistence(timeout: 5), "the swipe from the landing did not leave the wall")
@@ -43,6 +45,13 @@ final class BoulderBrowseBackUITests: XCTestCase {
 
         UITestSwipes.edgeBack(in: app, at: 0.5)
         XCTAssertTrue(landingCard(in: app).waitForExistence(timeout: 5), "the swipe did not return to the landing")
+        assertCarouselStayedOnBoulders(in: app)
+    }
+
+    /// The swipe was the back step: the wall's page carousel under it did not turn with it.
+    private func assertCarouselStayedOnBoulders(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let dot = app.buttons["Boulders"]
+        XCTAssertTrue(dot.exists && dot.isSelected, "the wall's carousel turned with the swipe", file: file, line: line)
     }
 
     private func landingCard(in app: XCUIApplication) -> XCUIElement {
