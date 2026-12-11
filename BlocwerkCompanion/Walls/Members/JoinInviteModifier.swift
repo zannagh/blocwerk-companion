@@ -12,10 +12,9 @@ struct JoinInviteModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert(title, isPresented: Binding(
-                get: { model.offered(canJoin: canJoin) != nil },
-                set: { if !$0 { model.dismissPending() } })
-            ) {
+            // Only the buttons drop the invite: SwiftUI also resets the binding when the alert cannot be shown (signed
+            // in on Profile while this tab is hidden), and the invite has to wait for the Walls tab then.
+            .alert(title, isPresented: Binding(get: { model.offered(canJoin: canJoin) != nil }, set: { _ in })) {
                 Button(model.pending?.switchTo == nil ? "Join" : "Switch and join") { confirm() }
                 Button("Cancel", role: .cancel) { model.dismissPending() }
             } message: {
