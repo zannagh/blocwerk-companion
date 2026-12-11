@@ -66,14 +66,14 @@ final class HealthSaveWorld: Sendable {
     }
 
     static func session(
-        _ id: UUID = UUID(), revision: Int = 1, from: Double = 100, to: Double = 40, source: String = "LiveSession",
+        _ id: UUID = UUID(), revision: Int = 1, from: Double = 100, to: Double = 40, firstItem: Double? = nil, source: String = "LiveSession",
         gym: Bool = false, typed: Int? = nil, effort: Int? = nil, effortSource: String? = "User",
         boulders: Int? = 3, hangboard: Int? = 0, pullups: Int? = 0
     ) -> HealthSyncActivity {
         let start = HealthTestData.ago(from)
         let end = HealthTestData.ago(to)
         return HealthSyncActivity(
-            id: id, revision: revision, startedAt: start, lastEventAt: end, start: start, end: end, timeSource: source,
+            id: id, revision: revision, startedAt: firstItem.map(HealthTestData.ago) ?? start, lastEventAt: end, start: start, end: end, timeSource: source,
             durationIsManual: typed != nil, gymImport: gym, effort: effort, effortSource: effort == nil ? nil : effortSource,
             durationMinutes: typed ?? Int(from - to), boulderCount: boulders, hangboardCount: hangboard, pullupCount: pullups)
     }

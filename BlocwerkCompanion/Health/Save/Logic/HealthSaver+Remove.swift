@@ -32,22 +32,25 @@ extension HealthSaver {
     }
 
     /// Written, and no longer in Health: the climber deleted it there. All are noted before anything is cleaned up, so
-    /// a failed clean-up cannot leave one looking written.
-    func forgetDeleted(_ run: inout HealthSaveRun) async throws {
-        let current = run
+    /// a failed clean-up cannot leave one looking written. Returns them, for `dropDeleted`.
+    func noteDeleted(_ run: HealthSaveRun) throws -> [UUID] {
         let missing = try memory.read(run.service.partition).records.filter { id, record in
-            record.status == .saved && record.start >= current.from && current.workout(id) == nil && current.owns(id)
+            record.status == .saved && record.start >= run.from && run.workout(id) == nil && run.owns(id)
         }.keys
         guard !missing.isEmpty else {
-            return
+            return []
         }
         try memory.update(run.service.partition) { state in
             for id in missing {
                 state.records[id]?.status = .deletedByUser
             }
         }
-        // The rating can outlive the workout.
-        try await HealthSaveRun.each(Array(missing)) { try await store.deleteAll(current.syncID($0)) }
+        return Array(missing)
+    }
+
+    /// The rating can outlive the workout the climber deleted.
+    func dropDeleted(_ ids: [UUID], _ run: HealthSaveRun) async throws {
+        try await HealthSaveRun.each(ids) { try await store.deleteAll(run.syncID($0)) }
     }
 
     /// Activities that are no longer on the instance. Only ones this iPhone wrote for this account, and only once the

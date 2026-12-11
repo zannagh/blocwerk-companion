@@ -56,11 +56,10 @@ struct HealthSaveGapTests {
         #expect(store.saves.isEmpty)
     }
 
-    @Test func switchingOff_isKept_andForgetsNoOtherWorkouts() async throws {
+    @Test func switchingOff_isKept() async throws {
         try world.switchOn()
         world.climb()
         store.readingRefused = true
-        try await world.saver.confirmNoOtherWorkouts(world.service)
         try await world.saver.switchOff(world.service)
 
         #expect(try !world.memory.read(world.service.partition).isOn)

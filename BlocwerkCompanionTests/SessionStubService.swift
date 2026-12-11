@@ -9,17 +9,24 @@ final class SessionStubService: ActivityService {
     let finish: SessionFinish?
     let failure: APIError?
     let isOffline: Bool
+    /// The first finish reaches the instance, but its answer is lost on the way back.
+    let losesFirstFinish: Bool
+    /// How the first finish fails, with `losesFirstFinish`.
+    let firstFinishError: URLError.Code
     private let asked = Mutex<[String]>([])
 
     init(
         active: ClimbingSession? = nil, answer: ClimbingSession? = nil, finish: SessionFinish? = nil,
-        failure: APIError? = nil, isOffline: Bool = false
+        failure: APIError? = nil, isOffline: Bool = false, losesFirstFinish: Bool = false,
+        firstFinishError: URLError.Code = .networkConnectionLost
     ) {
         self.active = active
         self.answer = answer
         self.finish = finish
         self.failure = failure
         self.isOffline = isOffline
+        self.losesFirstFinish = losesFirstFinish
+        self.firstFinishError = firstFinishError
     }
 
     var calls: [String] { asked.withLock { $0 } }
@@ -43,6 +50,9 @@ final class SessionStubService: ActivityService {
 
     func finishSession(_ id: UUID) async throws -> SessionFinish {
         try note("finish")
+        if losesFirstFinish, calls.filter({ $0 == "finish" }).count == 1 {
+            throw URLError(firstFinishError)
+        }
         guard let finish else { throw failure ?? APIError.status(404) }
         return finish
     }

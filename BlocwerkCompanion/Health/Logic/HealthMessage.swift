@@ -14,6 +14,9 @@ enum HealthMessage {
         }
     }
 
+    /// "Save to Health" adds nothing while Health shows no workout of another source: it could not rule out a duplicate.
+    static let cantSeeOthers = "Blocwerk can't see your other workouts, so it can't avoid duplicates. Allow reading workouts: open the Health app, tap Sharing, then Apps > Blocwerk, and turn on Workouts under reading. Then open Blocwerk again."
+
     /// Before a sign-out while the instance has not heard of a switch-off.
     static let leftOnInstance = "Your instance could not be reached and still holds the Health times you switched off. They are deleted if you sign in to this account on this device again."
 

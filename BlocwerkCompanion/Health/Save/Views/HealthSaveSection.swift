@@ -21,6 +21,9 @@ struct HealthSaveSection: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             hint
+            if status.isOn {
+                HealthSaveLastRun()
+            }
             Button("Remove Blocwerk workouts from Health") { confirmsRemoval = true }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
             if let message {
@@ -32,6 +35,7 @@ struct HealthSaveSection: View {
         }
         .disabled(isWorking)
         .task(id: service?.partition) { await refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: .healthSaveChanged)) { _ in Task { await refresh() } }
         .confirmationDialog("Remove Blocwerk workouts?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
             Button("Remove from Health", role: .destructive) { Task { await removeAll() } }
         } message: {
@@ -44,9 +48,7 @@ struct HealthSaveSection: View {
         case .notAllowed:
             caption("Health does not let Blocwerk save workouts. Allow it in Health > Sharing > Apps > Blocwerk.")
         case .seesNoOthers:
-            caption("No new sessions are saved: Blocwerk sees no other workouts in Health, so it could save one twice. If you do record workouts, allow reading them in Health > Sharing > Apps > Blocwerk.")
-            Button("I record no other workouts") { Task { await confirmNoOthers() } }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            BWNotice(text: HealthSaveBlockedNotice.text, kind: .danger)
         case .unavailable, .off, .on:
             EmptyView()
         }
@@ -80,11 +82,6 @@ struct HealthSaveSection: View {
             HealthKitWorkoutObserver.shared.startIfAllowed()
             NotificationCenter.default.post(name: .activityEdited, object: nil)
         }
-    }
-
-    private func confirmNoOthers() async {
-        await change("save to Health") { try await saver.confirmNoOtherWorkouts($0) }
-        NotificationCenter.default.post(name: .activityEdited, object: nil)
     }
 
     private func removeAll() async {
