@@ -27,7 +27,14 @@ struct WallTrainingListView: View {
         }
         .bwTopBar()
         .task { await model.load() }
-        .task(id: picked) { await upload() }
+        // Not a task on `picked`: clearing it would cancel the upload under way.
+        .onChange(of: picked) { _, item in
+            guard let item else {
+                return
+            }
+            picked = nil
+            Task { await upload(item) }
+        }
         .navigationDestination(item: $opened) { item in
             WallTrainingProjectView(id: item.id, isEnabled: model.overview?.enabled == true, service: service)
                 .toolbarVisibility(.hidden, for: .navigationBar)
@@ -87,16 +94,11 @@ struct WallTrainingListView: View {
         .bwCard(padding: BWSpace.l)
     }
 
-    /// Sends the picked photo as JPEG and opens the new project.
-    private func upload() async {
-        guard let picked, let data = try? await picked.loadTransferable(type: Data.self),
-              let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.92)
-        else {
-            return
-        }
-        self.picked = nil
-        if let id = await model.upload(jpeg), let item = model.overview?.projects.first(where: { $0.id == id }) {
-            opened = item
+    /// Sends the picked photo and opens the new project.
+    private func upload(_ item: PhotosPickerItem) async {
+        if let id = await model.uploadPicked({ try await item.loadTransferable(type: Data.self) }),
+           let project = model.overview?.projects.first(where: { $0.id == id }) {
+            opened = project
         }
     }
 }

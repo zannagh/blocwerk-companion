@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Blocwerk
 
 /// Wall Training's list and project pages: what they allow, and how a refusal reads.
@@ -85,5 +86,43 @@ struct WallTrainingTests {
         #expect(version(false, true, false) == "not used for training")
         #expect(version(true, false, true) == "withdrawn")
         #expect(TrainingUsage(projects: 1, maxProjects: 100, bytes: 3_145_728, maxBytes: 2_147_483_648).text == "1 of 100 projects, 3 of 2048 MB")
+    }
+
+    @Test func aPickedPhotoIsUploadedAsAJPEGWithinThePixelLimit() async throws {
+        let service = FakeWallTrainingService()
+        let model = WallTrainingListModel(service: service)
+        await model.load()
+        let png = try #require(Self.photo(width: 400, height: 300))
+        let id = await model.uploadPicked { png }
+        #expect(id != nil && model.failure == nil && service.state.withLock { $0.uploads } == 1)
+    }
+
+    @Test func aPhotoThatCannotBeReadSaysSoAndSendsNothing() async {
+        let service = FakeWallTrainingService()
+        let model = WallTrainingListModel(service: service)
+        await model.load()
+        #expect(await model.uploadPicked { nil } == nil)
+        #expect(await model.uploadPicked { Data("not a photo".utf8) } == nil)
+        #expect(model.failure == TrainingText.unreadablePhoto && service.state.withLock { $0.uploads } == 0)
+    }
+
+    @Test func aLargePhotoIsDownscaledOnThePhone() throws {
+        let png = try #require(Self.photo(width: 400, height: 300))
+        let jpeg = try #require(TrainingPhoto.jpeg(from: png, maxPixels: 30_000))
+        let image = try #require(UIImage(data: jpeg)?.cgImage)
+        #expect(image.width * image.height <= 30_000 && image.width == 200)
+        #expect(TrainingPhoto.longestEdge(width: 8000, height: 6000, maxPixels: 24_000_000) == 5656)
+        #expect(TrainingPhoto.longestEdge(width: 4032, height: 3024, maxPixels: 24_000_000) == 4032)
+    }
+
+    private static func photo(width: Int, height: Int) -> Data? {
+        UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return format
+        }()).pngData { context in
+            UIColor.orange.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }
     }
 }

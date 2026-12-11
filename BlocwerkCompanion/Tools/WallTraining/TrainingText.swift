@@ -13,6 +13,7 @@ enum TrainingText {
     static let deleteQuestion = "Delete this project? The photo and everything labelled on it go at once."
     static let withdrawQuestion = "Withdraw for good? The photo and every version are removed now and left out of later downloads."
     static let withdrawn = "Withdrawn. The photo and its versions are gone and leave every later download."
+    static let unreadablePhoto = "This photo could not be read. Choose another one."
     static let labelling = "Labelling the holds comes to the app soon; until then, label this photo on the web."
 
     static func message(for error: any Error) -> String {

@@ -63,6 +63,9 @@ struct WallTrainingRoutesTests {
         await #expect(throws: APIError.rejected(message: "Wall Training is not switched on for this account.")) {
             try await service.upload(Data())
         }
+        let (busy, _) = client(429, Data())
+        await #expect(throws: APIError.rateLimited(retryAfter: nil)) { _ = try await busy.overview() }
+        #expect(TrainingText.message(for: APIError.rateLimited(retryAfter: 3)) == "Too many changes at once. Wait a moment and try again.")
         let (gone, _) = client(404, Data())
         await #expect(throws: APIError.status(404)) { try await gone.delete(id) }
     }

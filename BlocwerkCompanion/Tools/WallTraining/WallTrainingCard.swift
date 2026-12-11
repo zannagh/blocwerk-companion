@@ -30,7 +30,15 @@ struct WallTrainingCard: View {
                 visible = false
                 return
             }
-            visible = (try? await HTTPWallTrainingService(client: client).overview())?.visible ?? false
+            // The last answer for this instance shows at once; the read then confirms or hides it.
+            visible = Self.known[client.baseURL] ?? false
+            if let overview = try? await HTTPWallTrainingService(client: client).overview() {
+                visible = overview.visible
+                Self.known[client.baseURL] = overview.visible
+            }
         }
     }
+
+    /// The last visibility answer per instance, for this run of the app.
+    @MainActor private static var known: [URL: Bool] = [:]
 }

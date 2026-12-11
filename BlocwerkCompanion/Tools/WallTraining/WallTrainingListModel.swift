@@ -32,6 +32,19 @@ final class WallTrainingListModel {
         }
     }
 
+    /// Reads the picked photo (`load`), makes it a JPEG within `TrainingPhoto.maxPixels` and uploads it. A photo that
+    /// cannot be read or turned into a JPEG says so instead.
+    func uploadPicked(_ load: @Sendable () async throws -> Data?) async -> UUID? {
+        guard canUpload else {
+            return nil
+        }
+        guard let data = try? await load(), let jpeg = TrainingPhoto.jpeg(from: data) else {
+            failure = TrainingText.unreadablePhoto
+            return nil
+        }
+        return await upload(jpeg)
+    }
+
     /// Uploads the photo and reads the list again; answers the new project, or nil after a refusal (shown).
     func upload(_ jpeg: Data) async -> UUID? {
         guard canUpload else {
