@@ -19,6 +19,10 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     /// The phone locks as the workout is finished: saved, but nothing can be read any more.
     var locksAfterSaving = false
     var failsSaving = false
+    /// Saves that still succeed before every later one fails; nil for no limit.
+    var savesLeft: Int?
+    /// Called as a workout is being saved, while the run waits on Health.
+    var duringSave: (() -> Void)?
     var failsEffort = false
     var failsDeleting = false
     /// Only deleting this workout fails.
@@ -35,12 +39,15 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     /// This app's energy samples, each written with one workout version.
     private(set) var energy: [(sync: HealthSyncID, version: Int, kilocalories: Double)] = []
     private(set) var accessRequests = 0
+    /// How often the body weight was read.
+    private(set) var weightReads = 0
 
     func requestSaveAccess() async throws {
         accessRequests += 1
     }
 
     func bodyMass() async throws -> Double? {
+        weightReads += 1
         try check(isLocked || failsWeight)
         return healthWeight
     }
@@ -69,7 +76,12 @@ final class FakeHealthWorkoutStore: HealthWorkoutStore, @unchecked Sendable {
     }
 
     func save(_ draft: HealthWorkoutDraft) async throws {
-        try check(isLocked || failsSaving)
+        if let duringSave {
+            duringSave()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try check(isLocked || failsSaving || savesLeft == 0)
+        savesLeft = savesLeft.map { $0 - 1 }
         if let kilocalories = draft.energy {
             if replacesOlder {
                 energy.removeAll { $0.sync == draft.sync && $0.version < draft.version }

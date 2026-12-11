@@ -28,6 +28,8 @@ struct HealthSaveRun: Sendable {
     var own: [HealthOwnWorkout]
     /// What this run did with each activity, kept for the climber to see.
     var outcomes: [UUID: HealthSaveOutcome] = [:]
+    /// The newest body weight in Health, once read in this run (`.some(nil)`: none there).
+    var bodyMass: Double?? = nil
 
     static func load(
         _ service: any HealthService, _ store: any HealthWorkoutStore, since: Date, state: HealthSaveState, now: Date,

@@ -132,7 +132,7 @@ extension HealthSaver {
     private func save(_ activity: HealthSyncActivity, _ span: DateInterval, version: Int, _ run: inout HealthSaveRun) async throws {
         let sync = run.syncID(activity.id)
         let state = try memory.read(run.service.partition)
-        let kcal = try await energy(for: activity, over: span, state)
+        let kcal = try await energy(for: activity, over: span, state, &run)
         do {
             try await store.save(HealthWorkoutDraft(
                 sync: sync, version: version, start: span.start, end: span.end, device: run.device, energy: kcal))
@@ -149,8 +149,13 @@ extension HealthSaver {
             return
         }
         try remember(newest, in: run)
+        // Not when a newer version was asked for meanwhile: its estimate is still to be written.
         if newest.version == version, let kcal {
-            try memory.update(run.service.partition) { $0.records[activity.id]?.energy = Int(kcal.rounded()) }
+            try memory.update(run.service.partition) { state in
+                if state.records[activity.id]?.version == version {
+                    state.records[activity.id]?.energy = Int(kcal.rounded())
+                }
+            }
         }
         let old = run.own.filter { $0.sync == sync && $0.id != newest.id }
         run.forget(activity.id)
@@ -164,20 +169,30 @@ extension HealthSaver {
     }
 
     /// Notes a workout as saved, unless the climber deleted it. The rating and energy noted stay only with their own
-    /// version.
+    /// version. A higher version noted is kept: the climber's count asked for it after this one was begun.
     private func remember(_ workout: HealthOwnWorkout, in run: HealthSaveRun) throws {
         let id = workout.sync.activity
         let known = try memory.read(run.service.partition).records[id]
-        guard known?.status != .deletedByUser else {
+        guard Self.remembered(workout, known) != known else {
             return
         }
-        let same = known?.version == workout.version
-        let record = HealthSaveRecord(
-            status: .saved, version: workout.version, start: workout.start, effort: same ? known?.effort : nil,
-            energy: same ? known?.energy : nil)
-        if known != record {
-            try memory.update(run.service.partition) { $0.records[id] = record }
+        try memory.update(run.service.partition) { state in
+            if let record = Self.remembered(workout, state.records[id]) {
+                state.records[id] = record
+            }
         }
+    }
+
+    /// The record noting `workout` over `known`; `known` itself when the climber deleted it.
+    static func remembered(_ workout: HealthOwnWorkout, _ known: HealthSaveRecord?) -> HealthSaveRecord? {
+        guard known?.status != .deletedByUser else {
+            return known
+        }
+        let same = known?.version == workout.version
+        let version = max(workout.version, known?.status == .saved ? known?.version ?? 0 : 0)
+        return HealthSaveRecord(
+            status: .saved, version: version, start: workout.start, effort: same ? known?.effort : nil,
+            energy: same ? known?.energy : nil, device: workout.device)
     }
 
     /// Sets the climber's rating. One this iPhone set that is gone from the workout was deleted in Health: it comes back

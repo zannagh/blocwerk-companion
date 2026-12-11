@@ -9,4 +9,6 @@ struct HealthSaveRecord: Codable, Equatable, Sendable {
     var effort: Int? = nil
     /// The estimated kcal written with that version.
     var energy: Int? = nil
+    /// The device mark on that version (`HealthDeviceMark`); nil for an unmarked one or in the files of older builds.
+    var device: String? = nil
 }
