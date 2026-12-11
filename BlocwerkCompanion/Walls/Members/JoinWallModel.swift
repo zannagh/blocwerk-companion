@@ -68,9 +68,14 @@ final class JoinWallModel {
         }
     }
 
-    func loadPreview(service: (any WallMembersService)?) async {
+    /// The invite to ask about now: none while the reader cannot join (no account), so it waits across the sign-in.
+    func offered(canJoin: Bool) -> PendingInvite? {
+        canJoin ? pending : nil
+    }
+
+    func loadPreview(service: (any WallMembersService)?, canJoin: Bool = true) async {
         preview = nil
-        guard let token = pending?.token, pending?.switchTo == nil, let service else {
+        guard canJoin, let token = pending?.token, pending?.switchTo == nil, let service else {
             return
         }
         preview = try? await service.preview(token: token)

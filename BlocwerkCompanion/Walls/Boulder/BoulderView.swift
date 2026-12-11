@@ -7,7 +7,7 @@ struct BoulderView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
     @State private var toast: String?
     /// The boulder's `boulder-meta` entry: who may edit it, its creator and setters; nil when the instance did not say.
     @State private var meta: BoulderMeta?
@@ -60,7 +60,7 @@ struct BoulderView: View {
             OfflineNotice(savedAt: savedAt)
         }
         BoulderNotices(boulder: boulder, holds: holds)
-        if !isReadOnly {
+        if gates.showsBoulderActionsSection {
             BoulderActionsSection(boulder: boulder, wallId: model.wallId, canEdit: canEdit) {
                 await model.load(from: source)
             }
@@ -73,15 +73,24 @@ struct BoulderView: View {
             // Over the rows below, so the magnifier may hang past the photo.
             .zIndex(1)
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
-        if isReadOnly {
-            BoulderReadOnlyActions(boulder: boulder)
-        } else {
+        if gates.showsClimberActions {
             actions(boulder, mine: mine, pending: pending)
             BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
+        } else {
+            BoulderReadOnlyActions(boulder: boulder)
         }
+        lower(boulder, data: data, holds: holds, pending: pending)
+    }
+
+    /// Below the climber's actions: comments, variants, tags, hold products, and the log and the activity.
+    @ViewBuilder
+    private func lower(
+        _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
+    ) -> some View {
         BoulderComments(
             comments: model.comments, isSaved: data.comments != nil, pending: pending,
-            post: boulder.isDraft || isReadOnly ? nil : { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) },
+            post: gates.acceptsComments(isDraft: boulder.isDraft)
+                ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
             readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) })
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         variantLinks(boulder)
@@ -91,8 +100,7 @@ struct BoulderView: View {
             styles: data.styleCatalog, holdTypes: data.holdTypeCatalog, canEdit: canEdit
         ) { await model.load(from: source) }
         BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
-        // The log and the activity are a climber's; a read-only reader has neither.
-        if !isReadOnly {
+        if gates.showsHistory {
             BoulderHistory(entries: history(of: boulder)) { entry in
                 deleteGo(entry, on: boulder)
             }
@@ -103,15 +111,20 @@ struct BoulderView: View {
     /// Add Variant, and Mark Variant for who may edit a boulder that is on the wall, as on the web.
     @ViewBuilder
     private func variantLinks(_ boulder: BouldersDocumentBoulder) -> some View {
-        if !boulder.isDraft && isReadOnly {
+        switch gates.variantLink(isDraft: boulder.isDraft) {
+        case .signIn:
             SignInPrompt(action: "add variants")
-        } else if !boulder.isDraft {
+        case .add:
             NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: boulder.id)) {
                 Label("Add Variant", systemImage: "plus.square.on.square")
             }
             .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        case .none:
+            EmptyView()
         }
-        if !boulder.isDraft && !boulder.isArchived && !boulder.isHistoric && canEdit != false {
+        let marksVariant = gates.offersMarkVariant(
+            said: meta?.canEdit, isDraft: boulder.isDraft, isArchived: boulder.isArchived, isHistoric: boulder.isHistoric)
+        if marksVariant {
             NavigationLink(value: WallRoute.markVariants(wallId: model.wallId, boulderId: boulder.id)) {
                 Label("Mark Variant", systemImage: "link")
             }
@@ -152,7 +165,7 @@ struct BoulderView: View {
 
     /// A read-only reader edits nothing, whatever the instance said.
     private var canEdit: Bool? {
-        isReadOnly ? false : meta?.canEdit
+        gates.canEdit(meta?.canEdit)
     }
 
     private var readerId: UUID? {

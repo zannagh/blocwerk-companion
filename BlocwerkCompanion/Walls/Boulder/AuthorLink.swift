@@ -6,10 +6,10 @@ struct AuthorLink<Label: View>: View {
     @ViewBuilder var label: Label
 
     /// A read-only reader has no account to open profiles with.
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
 
     var body: some View {
-        if let id = author.id, !isReadOnly {
+        if let id = author.id, gates.linksProfiles {
             NavigationLink(value: WallRoute.member(id)) { label }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens their profile")

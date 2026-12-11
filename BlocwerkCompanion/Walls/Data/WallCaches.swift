@@ -24,21 +24,26 @@ enum WallCaches {
         return ShaFileStore(folder: root.appending(path: name, directoryHint: .isDirectory))
     }
 
-    /// Forgets what the demo wall of `instance` left: documents, photos and scan files, on disk and in memory. A
-    /// signed-in account's cache stays.
-    static func clearDemo(for instance: URL) {
+    /// The demo wall's folders for `instance`, under the app's caches or (tests) under `root`.
+    static func demoFolders(for instance: URL, root: URL? = nil) -> DemoCacheFolders {
         let partition = demoPartition(for: instance)
-        clearDemo(
-            documents: store("wall-documents/\(partition)"), scanFiles: scanFiles(partition: partition),
-            partition: partition)
+        return DemoCacheFolders(
+            documents: store("wall-documents/\(partition)", root: root),
+            scanFiles: store("scan-files/\(partition)", root: root),
+            images: store("wall-images/\(partition)", root: root))
     }
 
-    static func clearDemo(documents: ShaFileStore, scanFiles: ShaFileStore, partition: String) {
-        documents.removeAll()
-        images(partition: partition).removeAll()
-        ScanFileGenerations.removeAll(scanFiles)
-        WallImageCache.shared.removeAll()
-        HoldProductImages.shared.removeAll()
+    /// Forgets what the demo wall of `instance` left: documents, photos and scan files, on disk and in memory. A
+    /// signed-in account's cache stays.
+    static func clearDemo(for instance: URL, root: URL? = nil, memory: WallMemoryCaches = .shared) {
+        clearDemo(demoFolders(for: instance, root: root), memory: memory)
+    }
+
+    static func clearDemo(_ folders: DemoCacheFolders, memory: WallMemoryCaches = .shared) {
+        folders.documents.removeAll()
+        folders.images.removeAll()
+        ScanFileGenerations.removeAll(folders.scanFiles)
+        memory.removeAll()
     }
 
     static func documents(for instance: URL) -> ShaFileStore {

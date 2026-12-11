@@ -7,7 +7,7 @@ enum BoulderActionServices {
     private static var services: [String: any BoulderActionService] = [:]
 
     static func service(for source: any WallDataSource) -> any BoulderActionService {
-        if let known = services[source.cacheIdentity] {
+        if let known = services[source.serviceIdentity] {
             return known
         }
         let made: any BoulderActionService = if let http = source.instanceSource {
@@ -15,7 +15,7 @@ enum BoulderActionServices {
         } else {
             StubBoulderActionService()
         }
-        services[source.cacheIdentity] = made
+        services[source.serviceIdentity] = made
         return made
     }
 }

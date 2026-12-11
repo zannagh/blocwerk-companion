@@ -5,12 +5,12 @@ struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
     @State private var model = WallListModel()
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
 
     var body: some View {
         BWPage {
             BWPageTitle(title: "My Walls") {
-                if !isReadOnly {
+                if gates.offersNewWall {
                     NavigationLink(value: WallRoute.createWall) {
                         Label("New Wall", systemImage: "plus")
                     }
@@ -18,7 +18,7 @@ struct WallListView: View {
                 }
             }
             content
-            if !isReadOnly {
+            if gates.offersJoinCard {
                 JoinWallCard()
             }
         }
@@ -33,7 +33,7 @@ struct WallListView: View {
         switch model.state {
         case .loading:
             BWLoadingText()
-        case .loaded(let list) where list.walls.isEmpty && !isReadOnly:
+        case .loaded(let list) where list.walls.isEmpty && gates.offersNewWall:
             BWEmptyState(message: "No walls yet. Create your first wall or join one with an invite link!") {
                 NavigationLink(value: WallRoute.createWall) {
                     Label("New Wall", systemImage: "plus")

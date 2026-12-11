@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// Asks before joining a wall from an invite link opened in the app: names the wall (when the instance says) and the
-/// instance, switches instance first when the link is for another known one, then opens the wall.
+/// instance, switches instance first when the link is for another known one, then opens the wall. While the reader
+/// cannot join (the demo wall, read with no account) the invite stays pending and is offered after the sign-in.
 struct JoinInviteModifier: ViewModifier {
     let model: JoinWallModel
+    let canJoin: Bool
     let openWall: (UUID) -> Void
 
     @Environment(InstanceStore.self) private var instances
@@ -11,7 +13,7 @@ struct JoinInviteModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(title, isPresented: Binding(
-                get: { model.pending != nil },
+                get: { model.offered(canJoin: canJoin) != nil },
                 set: { if !$0 { model.dismissPending() } })
             ) {
                 Button(model.pending?.switchTo == nil ? "Join" : "Switch and join") { confirm() }
@@ -19,7 +21,9 @@ struct JoinInviteModifier: ViewModifier {
             } message: {
                 Text(message)
             }
-            .task(id: model.pending) { await model.loadPreview(service: WallMembersServices.current(instances: instances)) }
+            .task(id: model.offered(canJoin: canJoin)) {
+                await model.loadPreview(service: WallMembersServices.current(instances: instances), canJoin: canJoin)
+            }
     }
 
     private var title: String {
@@ -65,7 +69,7 @@ struct JoinInviteModifier: ViewModifier {
 }
 
 extension View {
-    func joinInvites(_ model: JoinWallModel, openWall: @escaping (UUID) -> Void) -> some View {
-        modifier(JoinInviteModifier(model: model, openWall: openWall))
+    func joinInvites(_ model: JoinWallModel, canJoin: Bool = true, openWall: @escaping (UUID) -> Void) -> some View {
+        modifier(JoinInviteModifier(model: model, canJoin: canJoin, openWall: openWall))
     }
 }

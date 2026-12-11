@@ -42,7 +42,9 @@ struct WallsTab: View {
                     live.bumpList()
                 }
                 .environment(\.wallAdmin, WallAdmins.service(for: source, readerId: reader))
-                .joinInvites(joinWall) { wallId in WallsLeaveGuard.run { path = [.wall(wallId)] } }
+                .joinInvites(joinWall, canJoin: WallsTabRules.offersInvites(source)) { wallId in
+                    WallsLeaveGuard.run { path = [.wall(wallId)] }
+                }
                 .environment(live)
                 .environment(markQueue(for: source))
                 .task(id: FollowKey(identity: source.cacheIdentity, isActive: phase == .active, isLoaded: true)) {
@@ -97,7 +99,7 @@ struct WallsTab: View {
 
     /// The reader's own rows since the last time, each time the app comes to the foreground.
     private func pollMine(_ source: any WallDataSource) async {
-        guard phase == .active, !source.isReadOnly, let feed = source as? any WallFeedSource else {
+        guard let feed = WallsTabRules.feedToPoll(source, isActive: phase == .active) else {
             return
         }
         await MineChangesPoll(feed: feed, partition: source.cacheIdentity).poll(into: live)
@@ -106,14 +108,11 @@ struct WallsTab: View {
     /// Captured fixtures in debug screenshots; else the active instance, once this iPhone is signed in there; else the
     /// demo wall, read with its share token and no account.
     private var source: (any WallDataSource)? {
-        if DebugLaunch.usesWallFixtures {
-            return FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt)
-        }
-        guard auth.state.isSignedIn, let client = instances.client else {
-            // The demo of the instance in use; another instance's waits until it is asked there.
-            return instances.active == nil || demoWall.instance == instances.active ? demoWall.source : nil
-        }
-        return HTTPWallDataSource(client: client)
+        WallsTabRules.source(
+            fixtures: DebugLaunch.usesWallFixtures
+                ? FixtureWallDataSource(bundle: DebugLaunch.fixtureBundle, savedAt: DebugLaunch.fixturesSavedAt) : nil,
+            isSignedIn: auth.state.isSignedIn, client: instances.client, active: instances.active,
+            demoInstance: demoWall.instance, demo: demoWall.source)
     }
 
     /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).

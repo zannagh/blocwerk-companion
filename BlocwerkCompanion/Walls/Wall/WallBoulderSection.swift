@@ -9,7 +9,7 @@ struct WallBoulderSection: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @Environment(\.wallDataSource) private var source
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
     @State private var isArchiveOpen = DebugLaunch.archiveOpen
 
     var body: some View {
@@ -33,7 +33,7 @@ struct WallBoulderSection: View {
                 .background(.bwBgSurfaceAlt, in: .capsule)
             Spacer(minLength: 0)
             // As on the web, a boulder needs holds to be made of.
-            if hasHolds && !isReadOnly {
+            if gates.offersNewBoulder(hasHolds: hasHolds) {
                 NavigationLink(value: WallRoute.newBoulder(wallId: model.wallId, variantOf: nil)) {
                     Label("New", systemImage: "plus")
                 }
@@ -124,7 +124,8 @@ struct WallBoulderSection: View {
             boulder: boulder, route: .boulder(wallId: model.wallId, boulderId: boulder.id),
             family: model.families[boulder.id], mine: data.mine,
             needsReview: model.meta?[boulder.id]?.needsReview == true,
-            restore: !isReadOnly && WallViewModel.offersRestore(boulder, meta: model.meta?[boulder.id]) ? { restore(boulder) } : nil,
+            restore: gates.offersRestore(WallViewModel.offersRestore(boulder, meta: model.meta?[boulder.id]))
+                ? { restore(boulder) } : nil,
             isRestoring: model.restoring.contains(boulder.id))
     }
 

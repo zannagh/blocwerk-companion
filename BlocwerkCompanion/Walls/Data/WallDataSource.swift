@@ -44,6 +44,10 @@ protocol WallDataSource: Sendable {
     /// fixtures, where the stubs answer. A share-token source gives its own, which carries no key, so those services
     /// are refused by the instance rather than answered by a stub.
     var instanceSource: HTTPWallDataSource? { get }
+
+    /// What the services beside this source (admin, boulder actions, 3D) are kept by: its cache identity, and for a
+    /// share-token source also its wall and token, so a new token or demo wall gets services with the new one.
+    var serviceIdentity: String { get }
 }
 
 extension WallDataSource {
@@ -79,5 +83,9 @@ extension WallDataSource {
 
     var instanceSource: HTTPWallDataSource? {
         self as? HTTPWallDataSource
+    }
+
+    var serviceIdentity: String {
+        cacheIdentity
     }
 }

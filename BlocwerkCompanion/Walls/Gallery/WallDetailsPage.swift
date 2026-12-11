@@ -5,14 +5,14 @@ struct WallDetailsPage: View {
     let wallId: UUID
     var isAdmin = false
 
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
 
     var body: some View {
         BWPage {
             BWPageTitle(WallPage.details.title)
             GalleryCard(wallId: wallId, isAdmin: isAdmin)
             // The temperature is read for the wall's climbers only.
-            if !isReadOnly {
+            if gates.showsTemperature {
                 WallTemperatureCard(wallId: wallId)
             }
         }

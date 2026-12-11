@@ -7,6 +7,11 @@ extension EnvironmentValues {
         wallDataSource?.isReadOnly ?? false
     }
 
+    /// The write controls the wall screens show for this reader (`WallGates`).
+    var wallGates: WallGates {
+        WallGates(isReadOnly: wallIsReadOnly)
+    }
+
     /// Takes the reader to the sign-in (the Profile tab); nil where there is no way there.
     @Entry var openSignIn: (() -> Void)?
 }

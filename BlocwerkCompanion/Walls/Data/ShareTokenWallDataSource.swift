@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Reads one wall through its share token, with no account: the instance's demo wall now, other people's share links
@@ -12,6 +13,10 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
     let name: String
     /// The document, asset and feed reads, keyed to this source's own folders.
     let http: HTTPWallDataSource
+    /// The demo's photo files (`WallCaches.images(partition:)`, or under the tests' root).
+    let images: ShaFileStore
+    /// The wall and a digest of the token: the services beside it are made again when either changes.
+    let serviceIdentity: String
 
     init(instance: URL, wallId: UUID, name: String, token: String, session: URLSession? = nil, root: URL? = nil) {
         self.instance = instance
@@ -21,13 +26,16 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
             baseURL: instance, authorizer: ShareTokenAuthorizer(wallId: wallId, token: token),
             session: session ?? Self.session)
         let partition = WallCaches.demoPartition(for: instance)
-        http = HTTPWallDataSource(
-            client: client, store: WallCaches.store("wall-documents/\(partition)", root: root),
-            scanStore: WallCaches.store("scan-files/\(partition)", root: root))
+        let folders = WallCaches.demoFolders(for: instance, root: root)
+        http = HTTPWallDataSource(client: client, store: folders.documents, scanStore: folders.scanFiles)
+        images = folders.images
+        let digest = SHA256.hash(data: Data(token.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        serviceIdentity = "\(partition)|\(WallPaths.id(wallId))|\(digest)"
     }
 
-    init(instance: URL, demo: DemoWall, session: URLSession? = nil) {
-        self.init(instance: instance, wallId: demo.wallId, name: demo.name, token: demo.readToken, session: session)
+    init(instance: URL, demo: DemoWall, session: URLSession? = nil, root: URL? = nil) {
+        self.init(
+            instance: instance, wallId: demo.wallId, name: demo.name, token: demo.readToken, session: session, root: root)
     }
 
     /// No shared or stored cookies: the token is the only thing that names the reader. One for the app's lifetime.
@@ -95,7 +103,7 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
 
     /// Forgets the demo's documents, photos and scan files; a signed-in account's cache is not touched.
     func clearSaved() {
-        WallCaches.clearDemo(documents: http.store, scanFiles: http.scanStore, partition: cacheIdentity)
+        WallCaches.clearDemo(DemoCacheFolders(documents: http.store, scanFiles: http.scanStore, images: images))
     }
 
     private func reads(_ path: String) -> Bool {

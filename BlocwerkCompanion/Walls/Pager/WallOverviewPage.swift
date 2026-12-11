@@ -10,7 +10,7 @@ struct WallOverviewPage: View {
 
     @Environment(\.wallDataSource) private var dataSource
     @Environment(InstanceStore.self) private var instances
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
     @State private var suggestions: HoldLinkSuggestionsModel?
     @State private var showsKeptHolds = false
     /// The page was shown before: coming back (from the link tool, say) reads the link facts again.
@@ -22,7 +22,7 @@ struct WallOverviewPage: View {
                 OfflineNotice(savedAt: savedAt)
             }
             WallUpdateBanner(wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
-            if !isReadOnly {
+            if gates.showsLookOverBanner {
                 WallLookOverBanner(wallId: model.wallId)
             }
             VStack(alignment: .leading, spacing: BWSpace.xl) {
@@ -37,10 +37,10 @@ struct WallOverviewPage: View {
             .zIndex(1)
             WallStatsBar(
                 holds: model.holdCount, boulders: model.boulderCount, members: model.facts.memberCount, open: open)
-            if isReadOnly {
-                SignInPrompt(action: "invite climbers")
-            } else {
+            if gates.showsInviteRow {
                 WallActionsRow(wallId: model.wallId)
+            } else {
+                SignInPrompt(action: "invite climbers")
             }
             if model.facts.mayEditHolds == true || DebugLaunch.usesWallFixtures, let kept = model.keptHoldCount, kept > 0 {
                 Toggle("Show holds the last update did not find (\(kept))", isOn: $showsKeptHolds)

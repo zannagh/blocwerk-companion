@@ -70,14 +70,25 @@ struct ShareTokenWallDataSourceTests {
         await #expect(throws: URLError.self) { try await offline.wall(WallFixtureIDs.wide) }
     }
 
-    @Test func keepsItsCacheApartFromAnAccount() {
-        let instance = URL(string: "https://blocwerk.app")!
-        let demo = source(root: Self.folder(), session: .shared)
-        #expect(demo.cacheIdentity == "demo@blocwerk.app")
-        #expect(demo.cacheIdentity != WallCaches.partition(for: instance))
-        #expect(WallCaches.demoPartition(for: URL(string: "http://LOCALHOST:5080")!) == "demo@localhost:5080")
+    @Test func keepsItsCacheApartFromAnAccount() async throws {
+        let root = Self.folder()
+        let (session, base) = served(try await WallFixtureResponses.documents(for: WallFixtureIDs.wide))
+        let account = Self.account(root: root, base: base)
+        let index = WallPaths.index(WallFixtureIDs.wide)
+        // The account on the same instance has its own copy of a document the demo reads too.
+        account.store.save(Data("account".utf8), for: "index-account")
+        let demo = source(root: root, session: session, base: base)
+        _ = try await demo.wall(WallFixtureIDs.wide)
+        #expect(demo.savedWallCount() == 1)
+        #expect(demo.savedCopy(index) != nil)
+        // What the demo read is not in the account's cache, and clearing the demo leaves the account's.
+        #expect(account.savedWallCount() == 1)
+        #expect(account.savedCopy(index) == nil)
+        demo.clearSaved()
+        #expect(demo.savedWallCount() == 0)
+        #expect(account.store.data(for: "index-account") == Data("account".utf8))
         #expect(demo.isReadOnly)
-        #expect(!HTTPWallDataSource(client: APIClient(baseURL: instance)).isReadOnly)
+        #expect(!account.isReadOnly)
     }
 
     @MainActor
@@ -88,6 +99,15 @@ struct ShareTokenWallDataSourceTests {
         #expect(VariantServices.service(for: demo) is HTTPVariantService)
         #expect(WallCards.service(for: demo) is HTTPWallCardsService)
         #expect(FixtureWallDataSource().instanceSource == nil)
+    }
+
+    /// An account signed in on `base`, its cache under `root` beside the demo's.
+    private static func account(root: URL, base: URL) -> HTTPWallDataSource {
+        let partition = WallCaches.partition(for: base)
+        return HTTPWallDataSource(
+            client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_x"), session: OfflineURLProtocol.session()),
+            store: WallCaches.store("wall-documents/\(partition)", root: root),
+            scanStore: WallCaches.store("scan-files/\(partition)", root: root))
     }
 
     private static func folder() -> URL {

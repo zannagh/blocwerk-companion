@@ -7,7 +7,7 @@ enum View3DServices {
     private static var statuses: [String: View3DStatus] = [:]
 
     static func service(for source: any WallDataSource) -> any View3DService {
-        if let known = services[source.cacheIdentity] {
+        if let known = services[source.serviceIdentity] {
             return known
         }
         let made: any View3DService = if let http = source.instanceSource {
@@ -15,13 +15,13 @@ enum View3DServices {
         } else {
             StubView3DService()
         }
-        services[source.cacheIdentity] = made
+        services[source.serviceIdentity] = made
         return made
     }
 
     /// The wall's status, asked once per app run; nil when it could not be asked (offline, an older instance).
     static func status(of wallId: UUID, in source: any WallDataSource) async -> View3DStatus? {
-        let key = "\(source.cacheIdentity)|\(wallId)"
+        let key = "\(source.serviceIdentity)|\(wallId)"
         if let known = statuses[key] {
             return known
         }

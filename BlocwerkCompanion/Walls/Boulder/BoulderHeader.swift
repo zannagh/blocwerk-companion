@@ -11,7 +11,7 @@ struct BoulderHeader: View {
     var meta: BoulderMeta?
 
     @Environment(InstanceStore.self) private var instances
-    @Environment(\.wallIsReadOnly) private var isReadOnly
+    @Environment(\.wallGates) private var gates
     @State private var members: [WallMember]?
 
     var body: some View {
@@ -28,7 +28,7 @@ struct BoulderHeader: View {
                 BoulderMarkIcon(boulderId: boulder.id, mine: mine)
                 Spacer(minLength: 0)
                 // As on the web: a historic boulder is revised from its notice instead.
-                if meta?.canEdit != false && !boulder.isHistoric && !isReadOnly {
+                if gates.offersEdit(said: meta?.canEdit, isHistoric: boulder.isHistoric) {
                     NavigationLink(value: WallRoute.editBoulder(wallId: wallId, boulderId: boulder.id)) {
                         Image(systemName: "square.and.pencil")
                     }
