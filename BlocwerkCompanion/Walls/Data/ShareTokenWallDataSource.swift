@@ -30,8 +30,8 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
         self.init(instance: instance, wallId: demo.wallId, name: demo.name, token: demo.readToken, session: session)
     }
 
-    /// No shared or stored cookies: the token is the only thing that names the reader.
-    private static let session = VisitAPI.plainSession()
+    /// No shared or stored cookies: the token is the only thing that names the reader. One for the app's lifetime.
+    static let session = VisitAPI.plainSession()
 
     var cacheIdentity: String {
         WallCaches.demoPartition(for: instance)

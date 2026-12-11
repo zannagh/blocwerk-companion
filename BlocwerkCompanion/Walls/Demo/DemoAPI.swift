@@ -8,7 +8,8 @@ struct DemoAPI: Sendable {
     let client: APIClient
 
     init(instance: URL, session: URLSession? = nil) {
-        client = APIClient(baseURL: instance, authorizer: AnonymousAuthorizer(), session: session ?? VisitAPI.plainSession())
+        client = APIClient(
+            baseURL: instance, authorizer: AnonymousAuthorizer(), session: session ?? ShareTokenWallDataSource.session)
     }
 
     /// The demo wall; nil when the instance has none (404). Throws `APIError` for other statuses (429 included) and

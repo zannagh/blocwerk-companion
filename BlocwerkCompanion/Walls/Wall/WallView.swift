@@ -90,7 +90,8 @@ struct WallView: View {
             WallDetailsPage(wallId: model.wallId, // The captured fixtures are read as their dev owner, an admin of every wall (debug builds only).
             isAdmin: !isReadOnly && (model.facts.isAdmin == true || DebugLaunch.usesWallFixtures))
         case .members where isReadOnly:
-            ReadOnlyWallPage(page: .members, message: "The wall's climbers are listed here for its members.", action: "join a wall")
+            ReadOnlyWallPage(
+                page: .members, message: "The wall's climbers are listed here for its members.", action: "join a wall")
         case .members:
             WallMembersPage(wallId: model.wallId)
         case .activity where isReadOnly:

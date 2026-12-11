@@ -18,7 +18,10 @@ enum WallCaches {
 
     /// A cache folder by name, under the app's caches or (tests) under `root`.
     static func store(_ name: String, root: URL? = nil) -> ShaFileStore {
-        root.map { ShaFileStore(folder: $0.appending(path: name, directoryHint: .isDirectory)) } ?? ShaFileStore(name: name)
+        guard let root else {
+            return ShaFileStore(name: name)
+        }
+        return ShaFileStore(folder: root.appending(path: name, directoryHint: .isDirectory))
     }
 
     /// Forgets what the demo wall of `instance` left: documents, photos and scan files, on disk and in memory. A
@@ -26,7 +29,8 @@ enum WallCaches {
     static func clearDemo(for instance: URL) {
         let partition = demoPartition(for: instance)
         clearDemo(
-            documents: store("wall-documents/\(partition)"), scanFiles: scanFiles(partition: partition), partition: partition)
+            documents: store("wall-documents/\(partition)"), scanFiles: scanFiles(partition: partition),
+            partition: partition)
     }
 
     static func clearDemo(documents: ShaFileStore, scanFiles: ShaFileStore, partition: String) {

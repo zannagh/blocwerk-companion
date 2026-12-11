@@ -4,7 +4,8 @@ import SwiftUI
 /// (`WallUpdateBanner`), with the way to sign in.
 struct SignInBanner: View {
     static let title = "Sign in to use Blocwerk with all features"
-    static let hint = "This wall can only be looked at. With an account you log ticks, rate and comment, and see your own walls."
+    static let hint =
+        "This wall can only be looked at. With an account you log ticks, rate and comment, and see your own walls."
 
     @Environment(\.openSignIn) private var openSignIn
 
