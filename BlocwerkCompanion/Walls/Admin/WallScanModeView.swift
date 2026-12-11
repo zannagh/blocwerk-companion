@@ -30,7 +30,7 @@ struct WallScanModeView: View {
         .disabled(model.isBusy)
         .task { await model.load(service) }
         .task(id: model.hasScanInProgress) { await model.follow(service) }
-        .sheet(item: $model.processing) { scan in
+        .sheet(item: $model.processing, onDismiss: { Task { await model.sheetClosed(service) } }) { scan in
             ScanProcessSheet(wallId: model.wallId, scanId: scan.scanId) {
                 Task { await model.started(service, scan.scanId) }
             }

@@ -7,6 +7,8 @@ import Observation
 @Observable
 final class WallScanListModel {
     static let pollInterval = Duration.seconds(15)
+    /// The poll gives up after this many failed reads in a row; the last error stays on the page.
+    static let pollFailureLimit = 3
     static let queuedMessage = "Processing queued. The wall's 3D runner takes it when it is online."
     static let importingMessage = "Preparing the update from the kept result. This takes some minutes."
 
@@ -30,16 +32,20 @@ final class WallScanListModel {
         scans?.scans.contains { $0.status?.isBusy == true } ?? false
     }
 
-    func load(_ service: (any WallAdminService)?) async {
+    /// Reads the list; false when it could not (the reason is in `failure`).
+    @discardableResult
+    func load(_ service: (any WallAdminService)?) async -> Bool {
         guard let service else {
             failure = WallAdminError.notAvailable.errorDescription
-            return
+            return false
         }
         do {
             scans = try await service.scanSettings(wallId)
             failure = nil
+            return true
         } catch {
             failure = Self.text(error)
+            return false
         }
     }
 
@@ -58,6 +64,13 @@ final class WallScanListModel {
         }
     }
 
+    /// The panel closed, started or not: a start whose answer was lost may still have queued the scan, so the list is read
+    /// again (and the poll begins if it did).
+    func sheetClosed(_ service: (any WallAdminService)?) async {
+        processing = nil
+        await load(service)
+    }
+
     /// The panel started the scan: the list is read again and says what happens next, as the web does.
     func started(_ service: (any WallAdminService)?, _ scanId: UUID) async {
         processing = nil
@@ -66,15 +79,20 @@ final class WallScanListModel {
         notice = status == .importing ? Self.importingMessage : Self.queuedMessage
     }
 
-    /// Reads the list again every `pollInterval` until no scan is in progress or the page goes away.
+    /// Reads the list again every `pollInterval` until no scan is in progress, the page goes away, or
+    /// `pollFailureLimit` reads in a row failed.
     func follow(_ service: (any WallAdminService)?) async {
-        while hasScanInProgress && !Task.isCancelled {
+        var failures = 0
+        while hasScanInProgress && !Task.isCancelled && failures < Self.pollFailureLimit {
             do {
                 try await pause(Self.pollInterval)
             } catch {
                 return
             }
-            await load(service)
+            guard !Task.isCancelled else {
+                return
+            }
+            failures = await load(service) ? 0 : failures + 1
         }
     }
 

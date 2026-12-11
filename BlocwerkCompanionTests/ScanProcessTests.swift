@@ -107,6 +107,52 @@ struct ScanProcessTests {
         #expect(pauses.withLock { $0 } == 2 && calls.withLock { $0 } == 3)
     }
 
+    @Test func thePollGivesUpAfterThreeFailedReadsInARow() async {
+        let queued = list(12)
+        let calls = Mutex(0)
+        let (admin, _) = service { _ in
+            calls.withLock { value -> Int in value += 1; return value } == 1 ? (200, queued) : (500, Data())
+        }
+        let pauses = Mutex(0)
+        let model = WallScanListModel(wallId: wallId)
+        model.pause = { _ in pauses.withLock { $0 += 1 } }
+        await model.load(admin)
+        await model.follow(admin)
+        #expect(pauses.withLock { $0 } == WallScanListModel.pollFailureLimit && calls.withLock { $0 } == 4)
+        #expect(model.failure == "The instance refused this (500)." && model.hasScanInProgress)
+    }
+
+    @Test func aFailedReadBetweenGoodOnesDoesNotStopThePoll() async {
+        let answers: [(Int, Data)] = [(200, list(12)), (500, Data()), (500, Data()), (200, list(13)), (500, Data()), (200, list(15))]
+        let calls = Mutex(0)
+        let (admin, _) = service { _ in answers[min(calls.withLock { value -> Int in value += 1; return value } - 1, 5)] }
+        let model = WallScanListModel(wallId: wallId)
+        model.pause = { _ in }
+        await model.load(admin)
+        await model.follow(admin)
+        #expect(model.scans?.scans.first?.status == .imported && model.failure == nil && calls.withLock { $0 } == 6)
+    }
+
+    /// A start whose answer was lost may still have queued the scan: closing the sheet reads the list, and the poll
+    /// then has something to follow.
+    @Test func closingTheSheetReadsTheListAgain() async {
+        let (admin, base) = service { _ in (200, list(12)) }
+        let model = WallScanListModel(wallId: wallId)
+        await model.sheetClosed(admin)
+        #expect(model.processing == nil && model.hasScanInProgress && StubURLProtocol.recorded(for: base).count == 1)
+    }
+
+    @Test func leavingThePageStopsThePoll() async {
+        let (admin, base) = service { _ in (200, list(12)) }
+        let model = WallScanListModel(wallId: wallId)
+        model.pause = { _ in try await Task.sleep(for: .seconds(60)) }
+        await model.load(admin)
+        let poll = Task { await model.follow(admin) }
+        poll.cancel()
+        await poll.value
+        #expect(StubURLProtocol.recorded(for: base).count == 1)
+    }
+
     @Test func theStubQueuesAScan() async throws {
         let stub = StubWallAdminService(source: FixtureWallDataSource())
         let wall = WallFixtureIDs.wide
