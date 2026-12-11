@@ -49,7 +49,7 @@ struct HoldLinkSuggestionsTests {
     @Test func theHintCountsLinksAndSaysWhyALinkWasRefused() async throws {
         let pair = try suggestion()
         let pending = Mutex([pair])
-        let model = HoldLinkSuggestionsModel(source: .init(
+        let model = HoldLinkSuggestionsModel(source: HoldLinkSuggestionSource(
             list: { pending.withLock { $0 } },
             link: { _ in throw APIError.rejected(message: "This suggestion is out of date. Close the list and open it again.") },
             reject: { done in pending.withLock { $0.removeAll { $0 == done }; return $0 } }))
@@ -64,11 +64,40 @@ struct HoldLinkSuggestionsTests {
     }
 
     @Test func anInstanceWithoutTheRouteShowsNoHint() async {
-        let model = HoldLinkSuggestionsModel(source: .init(
+        let model = HoldLinkSuggestionsModel(source: HoldLinkSuggestionSource(
             list: { throw APIError.status(404) }, link: { _ in [] }, reject: { _ in [] }))
         await model.load()
         #expect(!model.showsHint)
         model.isDismissed = true
         #expect(!model.showsHint)
+    }
+
+    @Test func aSavedAnswerWithoutTheListReadsTheListAgain() async throws {
+        let (session, base) = StubURLProtocol.session { [json] request in request.httpMethod == "POST" ? (204, Data()) : (200, json) }
+        let client = APIClient(baseURL: base, session: session)
+        #expect(try await client.rejectSuggestion(wall, try suggestion()).count == 1)
+        #expect(StubURLProtocol.recorded(for: base).map(\.httpMethod) == ["POST", "GET"])
+    }
+
+    @Test func aSecondTapWhileOneIsSentDoesNothing() async throws {
+        let pair = try suggestion()
+        let calls = Mutex(0)
+        let gate = AsyncGate()
+        let model = HoldLinkSuggestionsModel(source: HoldLinkSuggestionSource(
+            list: { [pair] },
+            link: { _ in
+                calls.withLock { $0 += 1 }
+                await gate.wait()
+                return []
+            },
+            reject: { _ in [] }))
+        await model.load()
+        let first = Task { await model.link(pair) }
+        await gate.requested()
+        #expect(model.isBusy)
+        #expect(await model.link(pair) == false)
+        gate.release()
+        #expect(await first.value)
+        #expect(calls.withLock { $0 } == 1)
     }
 }

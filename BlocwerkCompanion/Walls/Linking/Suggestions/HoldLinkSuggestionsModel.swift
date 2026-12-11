@@ -6,21 +6,7 @@ import Observation
 @MainActor
 @Observable
 final class HoldLinkSuggestionsModel {
-    /// Where the suggestions are read and answered; each call answers the ones still pending.
-    struct Source: Sendable {
-        let list: @Sendable () async throws -> [HoldLinkSuggestion]
-        let link: @Sendable (HoldLinkSuggestion) async throws -> [HoldLinkSuggestion]
-        let reject: @Sendable (HoldLinkSuggestion) async throws -> [HoldLinkSuggestion]
-
-        static func instance(_ client: APIClient, wallId: UUID) -> Source {
-            Source(
-                list: { try await client.holdLinkSuggestions(wallId) },
-                link: { try await client.linkSuggestion(wallId, $0) },
-                reject: { try await client.rejectSuggestion(wallId, $0) })
-        }
-    }
-
-    private let source: Source
+    private let source: HoldLinkSuggestionSource
     private(set) var suggestions: [HoldLinkSuggestion] = []
     private(set) var isBusy = false
     private(set) var failure: String?
@@ -28,7 +14,7 @@ final class HoldLinkSuggestionsModel {
     /// Hidden until the wall is opened again (the hint's ×).
     var isDismissed = false
 
-    init(source: Source) {
+    init(source: HoldLinkSuggestionSource) {
         self.source = source
     }
 
@@ -62,7 +48,11 @@ final class HoldLinkSuggestionsModel {
         await run { try await source.reject(suggestion) }
     }
 
+    /// One answer at a time: a second tap while one is sent does nothing.
     private func run(_ call: () async throws -> [HoldLinkSuggestion]) async -> Bool {
+        guard !isBusy else {
+            return false
+        }
         isBusy = true
         failure = nil
         defer { isBusy = false }

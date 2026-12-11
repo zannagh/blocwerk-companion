@@ -3,7 +3,7 @@ import SwiftUI
 /// One hold of a suggestion: its panel photo cropped around it, with a ring in the hold's colour, as the web's thumbnail.
 struct HoldLinkSuggestionThumb: View {
     let wallId: UUID
-    let side: HoldLinkSuggestion.Side
+    let side: HoldLinkSuggestionSide
     let sha: String?
 
     /// The crop spans this many hold radii, as on the web.
