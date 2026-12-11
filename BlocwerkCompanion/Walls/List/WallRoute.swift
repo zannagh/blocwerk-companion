@@ -7,6 +7,8 @@ enum WallRoute: Hashable {
     case wallPage(wallId: UUID, page: WallPage)
     case boulder(wallId: UUID, boulderId: UUID)
     case member(UUID)
+    /// "+ New Wall".
+    case createWall
     /// The setter form: a new boulder, or a variant of one.
     case newBoulder(wallId: UUID, variantOf: UUID?)
     /// The setter form for an existing boulder (revise, or edit a draft).
@@ -36,6 +38,8 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
         case .member(let userId):
             "/profile/\(WallPaths.id(userId))"
+        case .createWall:
+            "/walls/create"
         case .newBoulder(let wallId, let origin):
             "/walls/\(WallPaths.id(wallId))/boulders/create" + (origin.map { "?variantOf=\(WallPaths.id($0))" } ?? "")
         case .editBoulder(let wallId, let boulderId):

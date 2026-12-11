@@ -102,10 +102,11 @@ struct WallAdminTests {
         #expect(left.httpMethod == "POST" && left.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))/leave")
         #expect(left.url?.query() == "deleteBetaVideos=false")
         let upload = UUID()
-        #expect(try await admin.uploadPhoto(wide, data: Data([1, 2]), contentType: "image/jpeg", requestId: upload) == "abc")
+        #expect(try await admin.uploadPhoto(
+            wide, data: Data([1, 2]), contentType: "image/jpeg", autoDetect: false, requestId: upload) == "abc")
         let photo = try #require(StubURLProtocol.recorded(for: base).last)
         #expect(photo.httpMethod == "PUT" && photo.url?.path() == "/api/v1/walls/\(WallPaths.id(wide))/photo")
-        #expect(photo.url?.query() == "clientRequestId=\(WallPaths.id(upload))")
+        #expect(photo.url?.query() == "clientRequestId=\(WallPaths.id(upload))&autoDetect=false")
         #expect(photo.value(forHTTPHeaderField: "Content-Type") == "image/jpeg")
     }
 

@@ -8,11 +8,13 @@ final class StubURLProtocol: URLProtocol {
 
     private static let handlers = Mutex<[String: Handler]>([:])
     private static let requests = Mutex<[String: [URLRequest]]>([:])
+    private static let headers = Mutex<[String: [String: String]]>([:])
 
-    /// A session whose requests to a fresh host are answered by `handler`; returns the base URL.
-    static func session(_ handler: @escaping Handler) -> (URLSession, URL) {
+    /// A session whose requests to a fresh host are answered by `handler`, each with `headers`; returns the base URL.
+    static func session(headers: [String: String] = [:], _ handler: @escaping Handler) -> (URLSession, URL) {
         let host = "\(UUID().uuidString.lowercased()).test"
         handlers.withLock { $0[host] = handler }
+        Self.headers.withLock { $0[host] = headers }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         return (URLSession(configuration: configuration), URL(string: "https://\(host)")!)
@@ -39,7 +41,8 @@ final class StubURLProtocol: URLProtocol {
         Self.requests.withLock { $0[host, default: []].append(recorded) }
         let handler = Self.handlers.withLock { $0[host] }
         let (status, data) = handler?(recorded) ?? (404, Data())
-        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        let fields = Self.headers.withLock { $0[host] }
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: fields)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)

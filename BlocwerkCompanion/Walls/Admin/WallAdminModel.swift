@@ -43,7 +43,8 @@ final class WallAdminModel {
         }
         let requestId = UUID()
         await run(service) { service in
-            let sha = try await service.uploadPhoto(wallId, data: data, contentType: contentType, requestId: requestId)
+            let sha = try await service.uploadPhoto(
+                wallId, data: data, contentType: contentType, autoDetect: true, requestId: requestId)
             settings?.photoSha = sha
         }
     }

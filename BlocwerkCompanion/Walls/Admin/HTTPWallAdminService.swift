@@ -1,8 +1,9 @@
 import Foundation
 
 /// The admin pages over the device-key routes (`/api/v1/walls/{w}/settings`, `photo`, `members/…`, `leave`,
-/// `invite-link/rotate`, `scan-mode`, `scans/…`, and `DELETE /api/v1/walls/{w}`), signed by the instance's API client. A refusal's
-/// `{ message }` is shown as it is; a 404 on a route this instance lacks says the app cannot change walls yet.
+/// `invite-link/rotate`, `scan-mode`, `scans/…`, `POST` and `DELETE /api/v1/walls`), signed by the instance's API client. A
+/// refusal's `{ message }` is shown as it is; a 404 or 405 on a route this instance lacks says the app cannot do that yet, and a
+/// 429 adds when to try again.
 struct HTTPWallAdminService: WallAdminService {
     let client: APIClient
 
@@ -14,10 +15,14 @@ struct HTTPWallAdminService: WallAdminService {
         try await call("PATCH", wall(wallId, "settings"), body: change)
     }
 
-    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, requestId: UUID) async throws -> String {
-        let path = wall(wallId, "photo?clientRequestId=\(WallPaths.id(requestId))")
+    func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, autoDetect: Bool, requestId: UUID) async throws -> String {
+        let path = wall(wallId, "photo?clientRequestId=\(WallPaths.id(requestId))&autoDetect=\(autoDetect)")
         let answer: PhotoAnswer = try await call("PUT", path, raw: data, contentType: contentType)
         return answer.photoSha
+    }
+
+    func createWall(_ request: WallCreateRequest) async throws -> WallCreated {
+        try await call("POST", "/api/v1/walls", body: request)
     }
 
     func setRole(_ wallId: UUID, userId: UUID, role: WallRole) async throws {
@@ -106,8 +111,11 @@ struct HTTPWallAdminService: WallAdminService {
         case 401:
             await client.onUnauthorized()
             throw WallAdminError.refused("This device was signed out. Sign in again.")
-        case 404 where (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message == nil:
+        case 404 where (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message == nil, 405:
             throw WallAdminError.notAvailable
+        case 429:
+            let wait = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After")
+            throw WallAdminError.refused(RetryAfterText.refusal(RefusalMessage.read(from: data), header: wait))
         default:
             let message = (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.message
             throw WallAdminError.refused(message ?? "The instance refused this (\(status)).")

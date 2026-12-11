@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// My Walls: the reader's walls as cards, then what this iPhone saved for offline. Read-only, so no "New Wall" and
-/// no join box (those stay on the web).
+/// My Walls: "+ New Wall", the reader's walls as cards, then what this iPhone saved for offline, and the invite box.
 struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
@@ -9,7 +8,12 @@ struct WallListView: View {
 
     var body: some View {
         BWPage {
-            BWPageTitle("My Walls")
+            BWPageTitle(title: "My Walls") {
+                NavigationLink(value: WallRoute.createWall) {
+                    Label("New Wall", systemImage: "plus")
+                }
+                .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            }
             content
             JoinWallCard()
         }
@@ -25,9 +29,12 @@ struct WallListView: View {
         case .loading:
             BWLoadingText()
         case .loaded(let list) where list.walls.isEmpty:
-            WebPageCard(
-                path: AppTab.walls.webPath,
-                message: "You are not on any wall yet. Create or join one on the web.")
+            BWEmptyState(message: "No walls yet. Create your first wall or join one with an invite link!") {
+                NavigationLink(value: WallRoute.createWall) {
+                    Label("New Wall", systemImage: "plus")
+                }
+                .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            }
         case .loaded(let list):
             if let savedAt = list.savedAt {
                 OfflineNotice(savedAt: savedAt)
