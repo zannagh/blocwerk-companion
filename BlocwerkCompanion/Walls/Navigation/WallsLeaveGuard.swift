@@ -7,24 +7,30 @@ import Foundation
 @MainActor
 enum WallsLeaveGuard {
     static var ask: ((@escaping () -> Void) -> Void)?
-    /// Set directly (the Walls pages), it belongs to no page token: a page that armed it before cannot clear it.
+    /// Set directly, it belongs to no page: a page that armed it before cannot clear it, and a change of the Walls
+    /// stack clears it.
     static var back: (() -> Void)? {
         didSet {
             if !isArming {
                 backOwner = nil
+                backIsWalls = true
             }
         }
     }
 
     private static var backOwner: UUID?
+    /// The guard belongs to a page of the Walls stack (or to no page): a change of that stack may clear it.
+    private static var backIsWalls = true
     private static var isArming = false
 
-    /// Sets `back` for the page `owner` (a page outside the Walls stack, such as Wall Training's project page).
-    static func armBack(_ owner: UUID, _ back: (() -> Void)?) {
+    /// Sets `back` for the page `owner`; `walls` for a page of the Walls stack (the hold editor), false for one
+    /// elsewhere (Wall Training's project page on the Tools tab), whose guard a change of the Walls stack leaves alone.
+    static func armBack(_ owner: UUID, _ back: (() -> Void)?, walls: Bool = false) {
         isArming = true
         self.back = back
         isArming = false
         backOwner = back == nil ? nil : owner
+        backIsWalls = back == nil || walls
     }
 
     /// Clears `back` only while it is still the one `owner` set: a page shown since keeps its own.
@@ -45,9 +51,12 @@ enum WallsLeaveGuard {
 
     /// The Walls stack changed: a page that is no longer in it asks nothing any more.
     static func stackChanged(containsGuardedPage: Bool) {
+        // Only the Walls stack's own guard: a page on another tab keeps its question.
         if !containsGuardedPage {
             ask = nil
-            back = nil
+            if backIsWalls {
+                back = nil
+            }
         }
     }
 

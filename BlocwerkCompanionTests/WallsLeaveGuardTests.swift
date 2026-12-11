@@ -97,4 +97,47 @@ struct WallsLeaveGuardTests {
         ToolsLeaveGuard.run { direct = true }
         #expect(direct)
     }
+
+    @Test func theHoldEditorLeavingKeepsTheTrainingPagesGuard() {
+        let (editor, training) = (UUID(), UUID())
+        var trainingAsked = false
+        WallsLeaveGuard.armBack(editor, {}, walls: true)
+        // Walls to Tools: the training page shows (its onAppear) before the hold editor's onDisappear.
+        WallsLeaveGuard.armBack(training) { trainingAsked = true }
+        WallsLeaveGuard.releaseBack(editor)
+        defer { WallsLeaveGuard.releaseBack(training) }
+
+        #expect(WallsLeaveGuard.back != nil)
+        WallsLeaveGuard.back?()
+        #expect(trainingAsked)
+    }
+
+    @Test func aChangeOfTheWallsStackLeavesTheTrainingPagesGuard() {
+        let training = UUID()
+        WallsLeaveGuard.ask = { _ in }
+        WallsLeaveGuard.armBack(training) {}
+        WallsLeaveGuard.stackChanged(containsGuardedPage: false)
+        #expect(WallsLeaveGuard.ask == nil && WallsLeaveGuard.back != nil)
+        WallsLeaveGuard.releaseBack(training)
+        #expect(WallsLeaveGuard.back == nil)
+    }
+
+    @Test func theHoldEditorsOwnGuardBehavesAsBefore() {
+        let editor = UUID()
+        WallsLeaveGuard.armBack(editor, {}, walls: true)
+        WallsLeaveGuard.releaseBack(editor)
+        #expect(WallsLeaveGuard.back == nil)
+
+        // Still in the stack: the guard stays; out of it: it goes.
+        WallsLeaveGuard.armBack(editor, {}, walls: true)
+        WallsLeaveGuard.stackChanged(containsGuardedPage: true)
+        #expect(WallsLeaveGuard.back != nil)
+        WallsLeaveGuard.stackChanged(containsGuardedPage: false)
+        #expect(WallsLeaveGuard.back == nil)
+
+        // Saved: armed with nothing, the guard is gone.
+        WallsLeaveGuard.armBack(editor, {}, walls: true)
+        WallsLeaveGuard.armBack(editor, nil, walls: true)
+        #expect(WallsLeaveGuard.back == nil)
+    }
 }
