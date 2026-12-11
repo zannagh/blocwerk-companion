@@ -33,6 +33,7 @@ struct HealthSaveOutcomeTests {
         world.service.list = [climb]
         try await world.saver.run(world.service)
         #expect(outcome(climb.id) == .notSaved(.notEndedHere))
+        #expect(outcome(climb.id)?.isProblem == false)
         #expect(store.saves.isEmpty)
     }
 
@@ -101,6 +102,18 @@ struct HealthSaveOutcomeTests {
         let climb = world.climb()
         try await world.saver.run(world.service)
         try await world.saver.switchOff(world.service)
+        #expect(outcome(climb.id) == nil)
+        #expect(world.saver.lastRun(world.service).entries.isEmpty)
+    }
+
+    @Test func writingWithdrawn_forgetsWhatTheLastRunSaid() async throws {
+        try world.switchOn()
+        let climb = world.climb()
+        try await world.saver.run(world.service)
+        #expect(outcome(climb.id) == .saved)
+
+        store.maySave = false
+        try await world.saver.run(world.service)
         #expect(outcome(climb.id) == nil)
         #expect(world.saver.lastRun(world.service).entries.isEmpty)
     }

@@ -67,9 +67,8 @@ kinds do not count:
   a sign-out, a new key or another account it is skipped until the app has opened with that account, and it is
   skipped with the Face ID lock armed, whose key is read only when the app is opened. A rating goes with the workout version it belongs to. One the climber deletes in Health is not written again, and a rating deleted there is
   set again only when it changes in Blocwerk.
-- Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing new is
-  written, unless the climber confirms that there are none; the settings and the screen after a session say so, with
-  how to allow reading.
+- Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing is
+  written, neither added nor edited; the settings and the screen after a session say so, with how to allow reading.
 - Each recent session says what became of it, on its activity page and in the settings: saved, waiting (and until
   when), not saved and why (not ended on this iPhone, another source's climbing workout, deleted in Health, Health
   shows no other workouts), or the error of the last try. A clean-up that fails (an older version, a removal) is

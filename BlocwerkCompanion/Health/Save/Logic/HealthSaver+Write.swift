@@ -21,12 +21,9 @@ extension HealthSaver {
     }
 
     /// Whether overlaps would be seen: Apple does not say if reading was refused, so without any other workout in
-    /// Health nothing is added unless the climber said there are none.
-    func seesOverlaps(_ state: HealthSaveState) async throws -> Bool {
-        if state.hasNoOtherWorkouts {
-            return true
-        }
-        return try await store.showsOtherWorkouts()
+    /// Health nothing is written at all, neither added nor edited.
+    func seesOverlaps() async throws -> Bool {
+        try await store.showsOtherWorkouts()
     }
 
     private func write(_ activity: HealthSyncActivity, _ run: inout HealthSaveRun, _ mayAdd: inout Bool?) async throws {
@@ -49,9 +46,11 @@ extension HealthSaver {
             if deleted {
                 try await remove(activity.id, &run)
                 run.outcomes[activity.id] = .notSaved(.deletedInHealth)
-            } else {
+            } else if try await mayWrite(&mayAdd) {
                 try await edit(workout, to: span, activity, state, &run)
                 run.outcomes[activity.id] = .saved
+            } else {
+                run.outcomes[activity.id] = .notSaved(.cantSeeOthers)
             }
             return
         }
@@ -60,16 +59,21 @@ extension HealthSaver {
             run.outcomes[activity.id] = .notSaved(hold)
             return
         }
-        if mayAdd == nil {
-            mayAdd = try await seesOverlaps(state)
-        }
-        guard mayAdd == true else {
+        guard try await mayWrite(&mayAdd) else {
             run.outcomes[activity.id] = .notSaved(.cantSeeOthers)
             return
         }
         let version = max(activity.revision, (state.records[activity.id]?.version ?? -1) + 1)
         try await save(activity, span, version: version, &run)
         run.outcomes[activity.id] = .saved
+    }
+
+    /// Asked once per run, before anything is written.
+    private func mayWrite(_ mayAdd: inout Bool?) async throws -> Bool {
+        if mayAdd == nil {
+            mayAdd = try await seesOverlaps()
+        }
+        return mayAdd == true
     }
 
     /// Why a session with no workout yet is not added, if it is not.

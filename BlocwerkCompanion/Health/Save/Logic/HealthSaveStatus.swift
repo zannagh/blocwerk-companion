@@ -7,7 +7,7 @@ enum HealthSaveStatus: Equatable, Sendable {
     case on
     /// Switched on, but Health does not let the app write workouts.
     case notAllowed
-    /// Switched on, but Health shows no other workout: there are none, or reading is not allowed. Nothing new is written.
+    /// Switched on, but Health shows no other workout: there are none, or reading is not allowed. Nothing is written.
     case seesNoOthers
 
     var isOn: Bool { self == .on || self == .notAllowed || self == .seesNoOthers }

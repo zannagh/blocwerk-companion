@@ -91,6 +91,29 @@ struct HealthEndedNoteTests {
             .became(HealthSaveWorld.session(from: 160, to: 40)))
     }
 
+    /// A morning and an evening session one activity took on: sharing time picks neither, so only the one its first item
+    /// falls in matches.
+    @Test func twoNotedSessionsSharingTimeWithOneActivity_matchOnlyByTheFirstItem() {
+        var state = HealthSaveState()
+        state.note(HealthEndedSession(start: HealthTestData.ago(300), end: HealthTestData.ago(240)), now: HealthTestData.now)
+        state.note(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), now: HealthTestData.now)
+        #expect(!state.endedHere(HealthSaveWorld.session(from: 320, to: 40)))
+        #expect(state.endedHere(HealthSaveWorld.session(from: 300, to: 40)))
+
+        var evening = HealthSaveState()
+        evening.note(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), now: HealthTestData.now)
+        #expect(evening.endedHere(HealthSaveWorld.session(from: 320, to: 40)))
+    }
+
+    /// Each activity is judged by the notes sharing time with it: one noted session two activities took on matches both.
+    @Test func oneNotedSessionSharingTimeWithTwoActivities_matchesBoth() {
+        var state = HealthSaveState()
+        state.note(HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40)), now: HealthTestData.now)
+        #expect(state.endedHere(HealthSaveWorld.session(from: 160, to: 70)))
+        #expect(state.endedHere(HealthSaveWorld.session(from: 60, to: 20)))
+        #expect(!state.endedHere(HealthSaveWorld.session(from: 160, to: 100)))
+    }
+
     @Test func aFinishWhoseAnswerWasLost_isAskedAgain_andNoted() async {
         let live = session()
         let activity = UUID()
@@ -116,6 +139,28 @@ struct HealthEndedNoteTests {
             timeSource: "LiveSession", durationIsManual: false, gymImport: false)
         #expect(noted.activity == nil)
         #expect(noted.became(activity))
+    }
+
+    /// The repeat of a finish whose answer was lost goes the old way when the instance has no `finish`.
+    @Test func aLostAnswer_thenNoFinishRoute_endsTheOldWay() async {
+        let live = session()
+        let notes = EndedNotes(start: start)
+        let service = SessionStubService(active: live, losesFirstFinish: true)
+        await bar(live).finish(with: service)
+        #expect(service.calls == ["finish", "finish", "active", "end"])
+        #expect(notes.seen.count == 1)
+    }
+
+    @Test func aCancelledFinish_isNotAskedAgain() async {
+        let live = session()
+        let notes = EndedNotes(start: start)
+        let service = SessionStubService(
+            finish: finish(session(endedAt: .now), activity: UUID()), losesFirstFinish: true, firstFinishError: .cancelled)
+        let bar = bar(live)
+        await bar.finish(with: service)
+        #expect(service.calls == ["finish"])
+        #expect(notes.seen.isEmpty)
+        #expect(bar.endError != nil)
     }
 
     @Test func offline_theFinishFails_andNothingIsNoted() async {

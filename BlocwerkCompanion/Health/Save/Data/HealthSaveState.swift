@@ -5,8 +5,6 @@ struct HealthSaveState: Codable, Equatable, Sendable {
     var isOn = false
     /// The start of the day it was switched on: earlier sessions are never written.
     var since: Date?
-    /// The climber said they record no workouts elsewhere, so seeing none is no reason to hold back.
-    var hasNoOtherWorkouts = false
     var records: [UUID: HealthSaveRecord] = [:]
     /// Sessions ended on this iPhone, for as long as their workouts are kept in step.
     var ended: [HealthEndedSession] = []
@@ -15,8 +13,11 @@ struct HealthSaveState: Codable, Equatable, Sendable {
     /// Why the last run did not get everything done.
     var problem: String? = nil
 
+    /// Sharing time decides only when one noted session alone shares time with `activity`; with more, only the one its
+    /// first item falls in (or that names it) matches.
     func endedHere(_ activity: HealthSyncActivity) -> Bool {
-        ended.contains { $0.became(activity) }
+        let byTimes = ended.filter { $0.sharesTime(with: activity) }.count == 1
+        return ended.contains { $0.became(activity, byTimes: byTimes) }
     }
 
     mutating func note(_ session: HealthEndedSession, now: Date) {
@@ -28,6 +29,5 @@ struct HealthSaveState: Codable, Equatable, Sendable {
     mutating func switchOff() {
         isOn = false
         since = nil
-        hasNoOtherWorkouts = false
     }
 }

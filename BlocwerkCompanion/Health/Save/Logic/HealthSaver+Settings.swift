@@ -1,7 +1,7 @@
 import Foundation
 import HealthKit
 
-/// The settings: the switch, "no other workouts" and removing everything.
+/// The settings: the switch and removing everything.
 extension HealthSaver {
     func status(_ service: any HealthService) async throws -> HealthSaveStatus {
         guard store.isAvailable else {
@@ -15,7 +15,7 @@ extension HealthSaver {
         guard store.maySave else {
             return .notAllowed
         }
-        return try await seesOverlaps(state) ? .on : .seesNoOthers
+        return try await seesOverlaps() ? .on : .seesNoOthers
     }
 
     nonisolated func isOn(_ service: any HealthService) -> Bool {
@@ -59,10 +59,6 @@ extension HealthSaver {
     /// What was written stays in Health.
     func switchOff(_ service: any HealthService) async throws {
         try await alone { try self.memory.update(service.partition) { $0.switchOff() } }
-    }
-
-    func confirmNoOtherWorkouts(_ service: any HealthService) throws {
-        try memory.update(service.partition) { $0.hasNoOtherWorkouts = true }
     }
 
     /// Removes every workout this app wrote, for any account and instance, and does not write this account's again.

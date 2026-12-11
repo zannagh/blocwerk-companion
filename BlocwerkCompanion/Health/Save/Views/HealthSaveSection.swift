@@ -49,8 +49,6 @@ struct HealthSaveSection: View {
             caption("Health does not let Blocwerk save workouts. Allow it in Health > Sharing > Apps > Blocwerk.")
         case .seesNoOthers:
             BWNotice(text: HealthSaveBlockedNotice.text, kind: .danger)
-            Button("I record no other workouts") { Task { await confirmNoOthers() } }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
         case .unavailable, .off, .on:
             EmptyView()
         }
@@ -84,11 +82,6 @@ struct HealthSaveSection: View {
             HealthKitWorkoutObserver.shared.startIfAllowed()
             NotificationCenter.default.post(name: .activityEdited, object: nil)
         }
-    }
-
-    private func confirmNoOthers() async {
-        await change("save to Health") { try await saver.confirmNoOtherWorkouts($0) }
-        NotificationCenter.default.post(name: .activityEdited, object: nil)
     }
 
     private func removeAll() async {

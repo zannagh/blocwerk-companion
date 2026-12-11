@@ -28,7 +28,8 @@ extension HealthSaveOutcome {
     /// Something the climber can act on, or should know went wrong.
     var isProblem: Bool {
         switch self {
-        case .saved, .waiting, .notSaved(.otherWorkout), .notSaved(.deletedInHealth), .notSaved(.beforeSwitchOn): false
+        case .saved, .waiting, .notSaved(.otherWorkout), .notSaved(.deletedInHealth), .notSaved(.beforeSwitchOn),
+            .notSaved(.notEndedHere): false
         case .notSaved, .failed: true
         }
     }

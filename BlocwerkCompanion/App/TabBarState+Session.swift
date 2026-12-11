@@ -56,10 +56,7 @@ extension TabBarState {
     ) async throws -> (SessionFinish?, HealthEndedSession?) {
         let asked = Date.now
         do {
-            let done = try await service.finishSession(live.id)
-            return (done, HealthEndedSession.closed(by: done, askedAt: asked))
-        } catch is URLError {
-            let done = try await service.finishSession(live.id)
+            let done = try await finishOnceMore(live.id, with: service)
             return (done, HealthEndedSession.closed(by: done, askedAt: asked))
         } catch APIError.status(404) {
             guard try await service.activeSession()?.id == live.id else {
@@ -67,6 +64,15 @@ extension TabBarState {
             }
             try await service.endSession()
             return (nil, HealthEndedSession(start: live.startedAt, end: .now))
+        }
+    }
+
+    /// Asks again once when the answer may have been lost on the way; not when the call was cancelled or never left.
+    private func finishOnceMore(_ id: UUID, with service: any ActivityService) async throws -> SessionFinish {
+        do {
+            return try await service.finishSession(id)
+        } catch let error as URLError where error.code == .timedOut || error.code == .networkConnectionLost {
+            return try await service.finishSession(id)
         }
     }
 

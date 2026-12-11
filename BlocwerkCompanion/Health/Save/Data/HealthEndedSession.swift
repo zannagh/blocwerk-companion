@@ -8,10 +8,10 @@ struct HealthEndedSession: Codable, Equatable, Sendable {
     /// The activity it became, when the instance said.
     var activity: UUID? = nil
 
-    /// Whether `activity` is this session: by its id, or by its first logged item falling inside it, or by the times of
-    /// the ended sessions it took on sharing time with it. An item logged before Start, or an earlier visit the same
-    /// day, makes the activity begin before the session; its session times still cover it.
-    func became(_ activity: HealthSyncActivity) -> Bool {
+    /// Whether `activity` is this session: by its id, or by its first logged item falling inside it, or, with
+    /// `byTimes`, by the times of the ended sessions it took on sharing time with it. An item logged before Start, or an
+    /// earlier visit the same day, makes the activity begin before the session; its session times still cover it.
+    func became(_ activity: HealthSyncActivity, byTimes: Bool = true) -> Bool {
         if self.activity == activity.id {
             return true
         }
@@ -19,8 +19,12 @@ struct HealthEndedSession: Codable, Equatable, Sendable {
             return false
         }
         let startedInside = activity.startedAt >= start.addingTimeInterval(-60) && activity.startedAt <= end
-        let sessionTimes = activity.timeSource == "LiveSession" && activity.start < end && activity.end > start
-        return startedInside || sessionTimes
+        return startedInside || (byTimes && sharesTime(with: activity))
+    }
+
+    /// Whether the times of the ended sessions `activity` took on share time with this one.
+    func sharesTime(with activity: HealthSyncActivity) -> Bool {
+        activity.timeSource == "LiveSession" && activity.start < end && activity.end > start
     }
 }
 

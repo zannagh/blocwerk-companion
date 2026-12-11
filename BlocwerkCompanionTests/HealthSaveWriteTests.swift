@@ -81,7 +81,7 @@ struct HealthSaveWriteTests {
         #expect(store.saves.count == 1)
     }
 
-    @Test func withoutProofThatReadingWorks_nothingIsAdded_untilConfirmed() async throws {
+    @Test func withoutProofThatReadingWorks_nothingIsAdded() async throws {
         try world.switchOn()
         world.climb()
         store.readingRefused = true
@@ -89,11 +89,6 @@ struct HealthSaveWriteTests {
         try await world.saver.run(world.service)
         #expect(store.saves.isEmpty)
         #expect(try await world.saver.status(world.service) == .seesNoOthers)
-
-        try await world.saver.confirmNoOtherWorkouts(world.service)
-        try await world.saver.run(world.service)
-        #expect(store.saves.count == 1)
-        #expect(try await world.saver.status(world.service) == .on)
     }
 
     @Test func writingNotAllowed_nothingHappens_andNothingCountsAsDeleted() async throws {

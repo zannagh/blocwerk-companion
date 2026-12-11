@@ -50,6 +50,10 @@ actor HealthSaver {
     private func sync(_ service: any HealthService) async throws -> Date? {
         let state = try memory.read(service.partition)
         guard store.isAvailable, store.maySave, state.isOn, let since = state.since else {
+            // Write access withdrawn: an earlier "Saved" or "waiting until" would no longer be true.
+            if state.outcomes?.isEmpty == false || state.problem != nil {
+                keep([:], problem: nil, service)
+            }
             return nil
         }
         var run: HealthSaveRun
