@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Release archive for devices without a signing identity: distribution signing happens during the
 # export (scripts/upload-testflight.sh). Output: build/BlocwerkCompanion.xcarchive
-# An optional BUILD_NUMBER overrides CURRENT_PROJECT_VERSION from Signing.xcconfig.
+# The build number is BUILD_NUMBER when set, else the current UTC time as YYYYMMDDHHMM, so every
+# build gets a unique, rising number. It overrides CURRENT_PROJECT_VERSION from Signing.xcconfig.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,10 +12,14 @@ if [[ -e "$archive" ]]; then
   mv "$archive" "build/BlocwerkCompanion-$(date +%Y%m%d-%H%M%S).xcarchive"
 fi
 
-settings=(CODE_SIGNING_ALLOWED=NO)
 if [[ -n "${BUILD_NUMBER:-}" ]]; then
-  settings+=("CURRENT_PROJECT_VERSION=$BUILD_NUMBER")
+  build_number=$BUILD_NUMBER
+else
+  build_number=$(date -u +%Y%m%d%H%M)
 fi
+echo "Build number $build_number"
+
+settings=(CODE_SIGNING_ALLOWED=NO "CURRENT_PROJECT_VERSION=$build_number")
 
 xcodebuild archive -quiet \
   -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion \
