@@ -435,6 +435,16 @@ scripts/archive.sh            # unsigned archive in build/
 scripts/upload-testflight.sh  # signs manually (ExportOptions.plist) and uploads
 ```
 
+`archive.sh` prints the build number it uses. By default it is the current UTC time as
+`YYYYMMDDHHMM` (for example `202612161430`), so every build gets a new, rising number without a
+manual step. To pick the number yourself, set `BUILD_NUMBER`:
+
+```sh
+BUILD_NUMBER=42 scripts/archive.sh
+```
+
+`CURRENT_PROJECT_VERSION` in `Signing.xcconfig` is not used by the archive script.
+
 The upload reads the key settings from `~/.appstoreconnect/asc.env` (mode 600, or the file named in
 `ASC_ENV_FILE`), as plain lines:
 
