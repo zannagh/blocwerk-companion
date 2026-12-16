@@ -20,7 +20,7 @@ final class ScanProposalUITests: XCTestCase {
         check.tap()
 
         let outline = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Front view of the wall'")).firstMatch
-        XCTAssertTrue(outline.waitForExistence(timeout: 10), "no front view")
+        XCTAssertTrue(outline.waitForExistence(timeout: 20), "no front view")
         XCTAssertTrue(outline.label.contains("The scan stops at one edge."), outline.label)
         XCTAssertTrue(app.staticTexts["Main surface 3.10 × 2.60 m, 30° overhang"].exists)
         XCTAssertTrue(app.staticTexts["The main wall's top was hardly filmed."].exists)

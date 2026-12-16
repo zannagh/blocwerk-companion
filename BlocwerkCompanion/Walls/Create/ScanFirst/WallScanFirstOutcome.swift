@@ -42,9 +42,13 @@ struct WallScanFirstOutcome: View {
             Button("Check again") { Task { await model.checkProcessing(service) } }
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
         case .started:
-            if let scanId = model.package?.scanId {
+            if let scanId = model.proposalScanId {
                 ScanProposalView(
-                    wallId: model.wallId, scanId: scanId, openWall: { showWallRoutes([.wall(model.wallId)]) },
+                    wallId: model.wallId, scanId: scanId,
+                    openWall: {
+                        model.abandon()
+                        showWallRoutes([.wall(model.wallId)])
+                    },
                     scanAgain: model.scanAgain)
             }
         default:

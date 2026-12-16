@@ -5,16 +5,20 @@ import SwiftUI
 struct ScanProposalView: View {
     let openWall: () -> Void
     let scanAgain: () -> Void
+    /// In the 3D scans list nothing records again from here: the buttons say what they do (drop the model, close).
+    let inList: Bool
 
     @Environment(\.wallAdmin) private var service
     @State private var model: ScanProposalModel
     /// Bumped by Check again: starts the waiting over.
     @State private var attempt = 0
 
-    init(wallId: UUID, scanId: UUID, openWall: @escaping () -> Void, scanAgain: @escaping () -> Void) {
+    init(wallId: UUID, scanId: UUID, openWall: @escaping () -> Void, scanAgain: @escaping () -> Void,
+         inList: Bool = false) {
         _model = State(initialValue: ScanProposalModel(wallId: wallId, scanId: scanId))
         self.openWall = openWall
         self.scanAgain = scanAgain
+        self.inList = inList
     }
 
     var body: some View {
@@ -32,7 +36,7 @@ struct ScanProposalView: View {
         switch model.stage {
         case .waiting:
             BWLoadingText()
-            note("Making the wall's 3D model from the scan. This takes some minutes; you can leave this page.")
+            note("Making the wall's 3D model from the scan. This takes some minutes; you can leave this page. The wall's page brings you back here, and the scan is also under Settings > 3D scans.")
         case .stopped(let reason):
             BWNotice(text: reason, kind: .info)
             Button("Check again") { attempt += 1 }
@@ -64,9 +68,11 @@ struct ScanProposalView: View {
                 Button("Looks right") { Task { await model.confirm(service) } }
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
                     .accessibilityHint("Makes this the wall's 3D model and finds its holds.")
-                Button("Scan again") { Task { await model.discard(service) } }
+                Button(inList ? "Drop this model" : "Scan again") { Task { await model.discard(service) } }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    .accessibilityHint("Drops this model. The wall stays, and you scan it again.")
+                    .accessibilityHint(inList
+                        ? "Drops this model. The wall stays without a 3D model, and the sheet closes."
+                        : "Drops this model. The wall stays, and you scan it again.")
             }
             .disabled(model.stage == .sending)
         }
@@ -79,7 +85,7 @@ struct ScanProposalView: View {
             note("Tip: \(tip)")
         }
         HStack(spacing: BWSpace.l) {
-            Button("Scan again", action: scanAgain)
+            Button(inList ? "Close" : "Scan again", action: scanAgain)
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
             openWallButton
         }

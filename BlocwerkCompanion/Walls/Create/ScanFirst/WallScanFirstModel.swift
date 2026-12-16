@@ -17,6 +17,8 @@ final class WallScanFirstModel {
     private(set) var package: CapturePackage?
     /// Set once the scan arrived: the instance's answer, or the question on its way.
     private(set) var outcome: ScanFirstStep?
+    /// The scan whose proposed 3D model is waited for, once processing started (also after coming back to the wall).
+    private(set) var proposalScanId: UUID?
     private(set) var notice: String?
     /// When the recorder was opened: only a scan started since then is this wall's.
     private var recordingSince: Date?
@@ -29,9 +31,16 @@ final class WallScanFirstModel {
         wallName = pending.wallName
         self.pending = pending
         self.memory = memory
+        if let scanId = pending.proposalScanId {
+            proposalScanId = scanId
+            outcome = .started
+        }
     }
 
     func step(record: ScanUploadRecord?) -> ScanFirstStep {
+        if proposalScanId != nil, outcome == .started {
+            return .started
+        }
         guard let package else {
             return .scan
         }
@@ -85,7 +94,8 @@ final class WallScanFirstModel {
     /// The step on screen: once the upload has started (or the scan arrived) the wall no longer waits on this device.
     func stepShown(_ step: ScanFirstStep) {
         switch step {
-        case .scan, .upload:
+        case .scan, .upload, .started:
+            // Processing started: the wall stays remembered until the model is checked (`processingStarted`).
             return
         default:
             memory.clear(wallId)
@@ -128,8 +138,16 @@ final class WallScanFirstModel {
         }
     }
 
+    /// Processing started: the wall is remembered with the scan, so coming back to its page shows the confirmation again.
     func processingStarted() {
+        guard let scanId = package?.scanId else {
+            return
+        }
         outcome = .started
+        proposalScanId = scanId
+        pending.proposalScanId = scanId
+        pending.recordingSince = nil
+        memory.save(pending)
     }
 
     /// "Scan again" on the proposed model (or after processing failed): back to the recorder for the same wall, which
@@ -137,8 +155,10 @@ final class WallScanFirstModel {
     func scanAgain() {
         package = nil
         outcome = nil
+        proposalScanId = nil
         notice = nil
         pending.recordingSince = nil
+        pending.proposalScanId = nil
         memory.save(pending)
     }
 

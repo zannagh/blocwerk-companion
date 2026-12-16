@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The confirmation of a wall's first 3D model, made from its scan. While the scan is processed its state is read with a
-/// growing pause (5 s up to 1 min) and the reading stops after `readLimit` reads or `failureLimit` failed ones in a row;
+/// growing pause before each read (5 s up to 1 min) and the reading stops after `readLimit` reads or `failureLimit` failed ones in a row;
 /// then "Check again" starts over. Once a model is proposed, the reader may change only the main surface's angle and
 /// whether each unsure piece is part of the wall, then confirm it ("Looks right") or discard it ("Scan again").
 @MainActor
@@ -74,6 +74,12 @@ final class ScanProposalModel {
         var failures = 0
         for _ in 0..<Self.readLimit {
             do {
+                try await pause(wait)
+            } catch {
+                return
+            }
+            wait = min(wait * 2, Self.longestPause)
+            do {
                 let scans = try await service.scanSettings(wallId)
                 failures = 0
                 if await settle(scans.scans.first { $0.scanId == scanId }, service) {
@@ -86,12 +92,6 @@ final class ScanProposalModel {
                     return
                 }
             }
-            do {
-                try await pause(wait)
-            } catch {
-                return
-            }
-            wait = min(wait * 2, Self.longestPause)
         }
         stage = .stopped(Self.tookLongMessage)
     }

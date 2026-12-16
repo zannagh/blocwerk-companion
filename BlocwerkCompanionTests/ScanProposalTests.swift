@@ -56,7 +56,7 @@ struct ScanProposalTests {
         await model.waitForProposal(service)
 
         #expect(model.stage == .proposed)
-        #expect(paused.all == [.seconds(5), .seconds(10), .seconds(20)])
+        #expect(paused.all == [.seconds(5), .seconds(10), .seconds(20), .seconds(40)])
         let proposal = try #require(model.proposal)
         #expect(proposal.facets.map(\.id) == ["main", "kick"] && proposal.unsure.map(\.id) == ["side", "top"])
         #expect(proposal.edges.filter { !$0.sure }.map(\.kind) == ["coverageEnd"])
@@ -76,6 +76,23 @@ struct ScanProposalTests {
         #expect(model.stage == .stopped(ScanProposalModel.tookLongMessage))
         #expect(StubURLProtocol.recorded(for: base).count == ScanProposalModel.readLimit)
         #expect(paused.all.max() == ScanProposalModel.longestPause)
+    }
+
+    @Test func theFirstReadComesAfterThe5sPauseAndTheLastReadIsFollowedByNoPause() async {
+        let (service, base) = instance(statuses: [13])
+        let seen = Recorder<Int>()
+        let model = ScanProposalModel(wallId: F.wallId, scanId: F.scanId)
+        model.pause = { [paused] wait in
+            _ = paused.add(wait)
+            _ = seen.add(StubURLProtocol.recorded(for: base).count)
+        }
+        await model.waitForProposal(service)
+
+        // One pause before each read: nothing was read at the first pause, and the last read ends the waiting at once.
+        #expect(paused.all.count == ScanProposalModel.readLimit)
+        #expect(paused.all.prefix(6) == [.seconds(5), .seconds(10), .seconds(20), .seconds(40), .seconds(60), .seconds(60)])
+        #expect(seen.all.first == 0 && seen.all.last == ScanProposalModel.readLimit - 1)
+        #expect(model.stage == .stopped(ScanProposalModel.tookLongMessage))
     }
 
     @Test func waitingStopsAfterThreeFailedReadsInARow() async {
@@ -166,8 +183,13 @@ struct ScanProposalTests {
 
         let owner = ScanFirstOwner(instance: URL(string: "https://blocwerk.invalid")!, account: UUID())
         let memory = ScanFirstMemory.isolated()
+        let started = Date(timeIntervalSince1970: 1_800_000_000)
         let wall = WallScanFirstModel(
-            pending: ScanFirstPending(wallId: F.wallId, wallName: "Garage", owner: owner, recordingSince: .now), memory: memory)
+            pending: ScanFirstPending(wallId: F.wallId, wallName: "Garage", owner: owner, recordingSince: started), memory: memory)
+        wall.resume([CapturePackage(
+            url: URL(filePath: "/tmp/Scans/a"), byteCount: 1, scanId: F.scanId, startedAt: started.addingTimeInterval(5),
+            frameCount: 1, isComplete: true)])
+        #expect(wall.step(record: nil) != .scan, "the wall starts past the recorder, with its scan picked")
         wall.scanAgain()
         #expect(wall.step(record: nil) == .scan)
         #expect(memory.pending(F.wallId, for: owner)?.recordingSince == nil)

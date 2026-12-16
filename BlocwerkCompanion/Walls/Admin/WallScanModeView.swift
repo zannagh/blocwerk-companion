@@ -6,6 +6,7 @@ import SwiftUI
 /// on the wall itself. While a scan is being processed the list is read again every 15 s.
 struct WallScanModeView: View {
     @Environment(\.wallAdmin) private var service
+    @Environment(\.showWallRoutes) private var showWallRoutes
     @State private var model: WallScanListModel
     /// The scan whose proposed 3D model is open for confirmation.
     @State private var confirming: WallScanSummary?
@@ -42,8 +43,12 @@ struct WallScanModeView: View {
             BWPage {
                 BWCard(title: "The wall's 3D model") {
                     ScanProposalView(
-                        wallId: model.wallId, scanId: scan.scanId, openWall: { confirming = nil },
-                        scanAgain: { confirming = nil })
+                        wallId: model.wallId, scanId: scan.scanId,
+                        openWall: {
+                            confirming = nil
+                            showWallRoutes([.wall(model.wallId)])
+                        },
+                        scanAgain: { confirming = nil }, inList: true)
                 }
             }
         }

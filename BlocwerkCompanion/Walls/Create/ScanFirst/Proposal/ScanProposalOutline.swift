@@ -34,11 +34,11 @@ struct ScanProposalOutline: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private var points: [CGPoint] {
+    var points: [CGPoint] {
         (proposal.facets + proposal.unsure).flatMap { $0.frontMm.compactMap(Self.point) }
     }
 
-    private var aspect: CGFloat {
+    var aspect: CGFloat {
         let box = Self.box(points)
         guard box.height > 0 else {
             return 2
@@ -46,10 +46,22 @@ struct ScanProposalOutline: View {
         return min(max(box.width / box.height, 0.5), 3)
     }
 
-    private var accessibilityText: String {
+    var accessibilityText: String {
         let stops = proposal.edges.filter { !$0.sure }.count
         let ends = stops == 0 ? "" : stops == 1 ? " The scan stops at one edge." : " The scan stops at \(stops) edges."
-        return "Front view of the wall: " + proposal.facets.map(\.line).joined(separator: "; ") + "." + ends
+        return "Front view of the wall: " + proposal.facets.map(\.line).joined(separator: "; ") + "." + ends + unsureText
+    }
+
+    /// " Unsure pieces: Piece 1, 0.90 × 2.00 m, not kept; ..." (empty without any).
+    private var unsureText: String {
+        guard !proposal.unsure.isEmpty else {
+            return ""
+        }
+        let pieces = proposal.unsure.enumerated().map { index, piece in
+            let size = "\(ScanProposalFacet.metres(piece.widthMm)) × \(ScanProposalFacet.metres(piece.heightMm)) m"
+            return "Piece \(index + 1), \(size), \(kept.contains(piece.id) ? "kept" : "not kept")"
+        }
+        return " Unsure pieces: " + pieces.joined(separator: "; ") + "."
     }
 
     private func draw(_ facet: ScanProposalFacet, solid: Bool, in context: inout GraphicsContext, _ place: (CGPoint) -> CGPoint) {
@@ -63,11 +75,11 @@ struct ScanProposalOutline: View {
         context.stroke(shape, with: .color(colour), lineWidth: 1.5)
     }
 
-    private static func point(_ pair: [Double]) -> CGPoint? {
+    static func point(_ pair: [Double]) -> CGPoint? {
         pair.count == 2 && pair.allSatisfy(\.isFinite) ? CGPoint(x: pair[0], y: pair[1]) : nil
     }
 
-    private static func box(_ points: [CGPoint]) -> CGRect {
+    static func box(_ points: [CGPoint]) -> CGRect {
         guard let first = points.first else {
             return .zero
         }
@@ -75,7 +87,7 @@ struct ScanProposalOutline: View {
     }
 
     /// From mm (z up) to the canvas (y down), one scale for both axes, centred.
-    private static func placement(_ points: [CGPoint], in size: CGSize) -> (CGPoint) -> CGPoint {
+    static func placement(_ points: [CGPoint], in size: CGSize) -> (CGPoint) -> CGPoint {
         let box = box(points)
         let room = CGSize(width: size.width - 2 * inset, height: size.height - 2 * inset)
         let scale = min(room.width / max(box.width, 1), room.height / max(box.height, 1))
