@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where a scan is once its upload began (the server's `WallCaptureStatus`, 11 to 16 after the package arrived), and what
+/// Where a scan is once its upload began (the server's `WallCaptureStatus`, 11 to 17 after the package arrived), and what
 /// each state allows (`ScanStates` on the server). Read from the number or the name; anything else is still uploading.
 enum ScanState: Int, Codable, Sendable, CaseIterable {
     case uploading = 0
@@ -10,10 +10,12 @@ enum ScanState: Int, Codable, Sendable, CaseIterable {
     case importing = 14
     case imported = 15
     case failed = 16
+    /// A scan of a wall without a model made a model that waits for the admin's confirmation.
+    case modelProposed = 17
 
     private static let names: [String: ScanState] = [
         "Received": .received, "ProcessingQueued": .queued, "Processing": .processing, "Importing": .importing,
-        "Imported": .imported, "ProcessingFailed": .failed,
+        "Imported": .imported, "ProcessingFailed": .failed, "ModelProposed": .modelProposed,
     ]
 
     init(from decoder: any Decoder) throws {
@@ -35,6 +37,7 @@ enum ScanState: Int, Codable, Sendable, CaseIterable {
         case .importing: "Preparing the update"
         case .imported: "Update ready for review"
         case .failed: "Processing failed"
+        case .modelProposed: "3D model ready to confirm"
         }
     }
 

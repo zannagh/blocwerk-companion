@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// "3D scans", as the web's list in the wall's settings: each scan with its state, "Process this scan" and Remove. Every
+/// "3D scans", as the web's list in the wall's settings: each scan with its state, "Process this scan" (or "Check the 3D
+/// model" for a scan-made model waiting for confirmation) and Remove. Every
 /// wall takes scans, so the former on/off setting is gone (the server ignores it). An imported scan's update is reviewed
 /// on the wall itself. While a scan is being processed the list is read again every 15 s.
 struct WallScanModeView: View {
     @Environment(\.wallAdmin) private var service
     @State private var model: WallScanListModel
+    /// The scan whose proposed 3D model is open for confirmation.
+    @State private var confirming: WallScanSummary?
 
     init(wallId: UUID) {
         _model = State(initialValue: WallScanListModel(wallId: wallId))
@@ -35,6 +38,15 @@ struct WallScanModeView: View {
                 Task { await model.started(service, scan.scanId) }
             }
         }
+        .sheet(item: $confirming, onDismiss: { Task { await model.load(service) } }) { scan in
+            BWPage {
+                BWCard(title: "The wall's 3D model") {
+                    ScanProposalView(
+                        wallId: model.wallId, scanId: scan.scanId, openWall: { confirming = nil },
+                        scanAgain: { confirming = nil })
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -45,7 +57,11 @@ struct WallScanModeView: View {
             BWCard(title: "Scans") {
                 ForEach(scans.scans) { scan in
                     ScanRow(scan: scan, mayDelete: scans.mayDeleteScans) {
-                        model.processing = scan
+                        if scan.status == .modelProposed {
+                            confirming = scan
+                        } else {
+                            model.processing = scan
+                        }
                     } remove: {
                         Task { await model.delete(service, scan) }
                     }

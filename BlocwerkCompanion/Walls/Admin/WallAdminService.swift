@@ -27,6 +27,13 @@ protocol WallAdminService: Sendable {
     @discardableResult
     func startProcessing(_ wallId: UUID, scanId: UUID, photos: [ScanPanelPhoto]?) async throws -> UUID?
 
+    /// The model a scan of a wall without one proposed; `conflict` when none waits.
+    func proposedModel(_ wallId: UUID, scanId: UUID) async throws -> ScanModelProposal
+    /// Makes the proposal the wall's model; `conflict` when the wall's state changed meanwhile.
+    func confirmProposal(_ wallId: UUID, scanId: UUID, _ confirmation: ScanModelConfirmation) async throws
+    /// Drops the proposal ("Scan again"); the wall keeps no model.
+    func discardProposal(_ wallId: UUID, scanId: UUID) async throws
+
     func deleteWall(_ wallId: UUID, confirmingName name: String) async throws
     /// Leaves the wall; the reader's beta videos on it are deleted unless `keepBetaVideos`.
     func leaveWall(_ wallId: UUID, keepBetaVideos: Bool) async throws
@@ -50,7 +57,7 @@ protocol WallAdminService: Sendable {
     func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner
 }
 
-/// An admin service without the runner, kiosk and create routes says so.
+/// An admin service without the runner, kiosk, create and proposal routes says so.
 extension WallAdminService {
     func createWall(_ request: WallCreateRequest) async throws -> WallCreated { throw WallAdminError.notAvailable }
     func runners(_ wallId: UUID) async throws -> WallRunners { throw WallAdminError.notAvailable }
@@ -61,6 +68,11 @@ extension WallAdminService {
         throw WallAdminError.notAvailable
     }
     func approveKioskPairing(_ wallId: UUID, code: String) async throws { throw WallAdminError.notAvailable }
+    func proposedModel(_ wallId: UUID, scanId: UUID) async throws -> ScanModelProposal { throw WallAdminError.notAvailable }
+    func confirmProposal(_ wallId: UUID, scanId: UUID, _ confirmation: ScanModelConfirmation) async throws {
+        throw WallAdminError.notAvailable
+    }
+    func discardProposal(_ wallId: UUID, scanId: UUID) async throws { throw WallAdminError.notAvailable }
     func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner { throw WallAdminError.notAvailable }
     func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner {
         throw WallAdminError.notAvailable

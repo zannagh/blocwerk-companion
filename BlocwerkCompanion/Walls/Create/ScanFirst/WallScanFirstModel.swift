@@ -132,6 +132,16 @@ final class WallScanFirstModel {
         outcome = .started
     }
 
+    /// "Scan again" on the proposed model (or after processing failed): back to the recorder for the same wall, which
+    /// waits on this device again until the next upload starts. The scan sent before is not picked again.
+    func scanAgain() {
+        package = nil
+        outcome = nil
+        notice = nil
+        pending.recordingSince = nil
+        memory.save(pending)
+    }
+
     /// The upload panel deleted the scan or made it a new scan (a new id): read it again from the device, or scan again.
     func packageChanged(_ packages: [CapturePackage]) {
         package = packages.first { $0.url == package?.url && $0.isComplete && $0.scanId != nil }

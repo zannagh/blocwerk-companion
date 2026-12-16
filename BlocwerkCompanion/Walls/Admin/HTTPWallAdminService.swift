@@ -79,7 +79,8 @@ struct HTTPWallAdminService: WallAdminService {
 
     @discardableResult
     func send(
-        _ method: String, _ path: String, body: Data? = nil, contentType: String? = "application/json"
+        _ method: String, _ path: String, body: Data? = nil, contentType: String? = "application/json",
+        conflicts: Bool = false
     ) async throws -> Data {
         var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
         request.httpMethod = method
@@ -94,6 +95,9 @@ struct HTTPWallAdminService: WallAdminService {
                 for: try await client.authorizer.authorize(request), delegate: SameOriginRedirects())
         } catch {
             throw WallAdminError.offline
+        }
+        if conflicts, (response as? HTTPURLResponse)?.statusCode == 409 {
+            throw WallAdminError.conflict(AdminRefusalText.read(from: data) ?? "The instance refused this (409).")
         }
         try await Self.check(response, data: data, client: client)
         return data
