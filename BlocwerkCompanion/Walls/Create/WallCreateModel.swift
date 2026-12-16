@@ -14,6 +14,10 @@ final class WallCreateModel {
     private(set) var photo: WallCreatePhoto?
     /// Detect the holds on the photo, or leave them to be placed by hand.
     var autoDetect = true
+    /// "Take a photo" or "Scan it"; nil until one is picked (a wall can still be made without either).
+    var start: WallCreateStart?
+    /// The wall that was made, once it is.
+    private(set) var created: WallCreated?
     private(set) var phase = WallCreatePhase.editing
     /// Why the last tap did not make the wall.
     private(set) var failure: String?
@@ -69,11 +73,13 @@ final class WallCreateModel {
         }
         sentWithRequestId = true
         mayHaveCreated = true
+        self.created = created
         await sendPhoto(service, to: created.wallId)
     }
 
     private func sendPhoto(_ service: any WallAdminService, to wallId: UUID) async {
-        guard let photo else {
+        // A scan-first wall gets its pictures from the scan flow; a photo picked before switching to Scan it stays here.
+        guard start != .scan, let photo else {
             phase = .created(wallId, photoProblem: nil)
             return
         }

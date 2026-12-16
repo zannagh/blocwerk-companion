@@ -168,6 +168,15 @@ pictures come from `/api/hold-products/{id}/image` and are kept by product and `
 editor carries the three fields but its batch never sends them, so the instance keeps them. An older instance without
 them shows nothing new.
 
+## Creating a wall
+
+*New Wall* asks for the name, description and angle, then offers **Take a photo** and **Scan it** side by side. Take a
+photo is the frontal wall photo as before. Scan it creates the wall, then runs the existing steps for it on the same page:
+the Wall scan recorder, the upload setup fixed to the new wall (it asks for one wide photo of each panel), the upload's
+progress, and once the scan has arrived, one question to the instance whether it can process it. If the instance says no
+(for example one that does not create walls from scans yet), the app shows its answer and offers the wall photo in the
+wall's settings instead. The scan stays on the instance under *3D scans*. Nothing is retried automatically.
+
 ## Panel photos
 
 A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which

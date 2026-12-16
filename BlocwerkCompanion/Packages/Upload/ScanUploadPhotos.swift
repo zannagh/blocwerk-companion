@@ -6,16 +6,20 @@ struct ScanUploadPhotos: View {
     let wallId: UUID
     let photos: ScanPhotoChoice
     let source: any WallDataSource
+    /// A new wall's first scan: one wide photo of each panel is asked for.
+    var perPanel = false
     let onChanged: () -> Void
+
+    static let oneText = "Add a wide-angle photo (0.5×) of the wall first. A scan without one cannot be processed."
+    static let perPanelText = "Add one wide-angle photo (0.5×) of each panel of the wall; for most home walls that is one "
+        + "photo. A scan without one cannot be processed."
 
     @State private var showsPhotos = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             if photos.count == 0 {
-                BWNotice(
-                    text: "Add a wide-angle photo (0.5×) of the wall first. A scan without one cannot be processed.",
-                    kind: .warning)
+                BWNotice(text: perPanel ? Self.perPanelText : Self.oneText, kind: .warning)
             } else {
                 Text(photos.title)
                     .bwFont(.body)
