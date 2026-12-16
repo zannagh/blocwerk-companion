@@ -14,9 +14,12 @@ final class WallAdminModel {
     private(set) var isBusy = false
     /// Set once the wall was deleted or left: the page goes back to My Walls.
     private(set) var isGone = false
+    /// A deleted or left wall no longer waits for a scan on this device.
+    @ObservationIgnored private let scanFirstMemory: ScanFirstMemory
 
-    init(wallId: UUID) {
+    init(wallId: UUID, scanFirstMemory: ScanFirstMemory = .app) {
         self.wallId = wallId
+        self.scanFirstMemory = scanFirstMemory
     }
 
     var isAdmin: Bool {
@@ -62,6 +65,7 @@ final class WallAdminModel {
     func deleteWall(_ service: (any WallAdminService)?, confirmingName name: String) async {
         await run(service) { service in
             try await service.deleteWall(wallId, confirmingName: name)
+            scanFirstMemory.clear(wallId)
             isGone = true
         }
     }
@@ -69,6 +73,7 @@ final class WallAdminModel {
     func leave(_ service: (any WallAdminService)?, keepBetaVideos: Bool) async {
         await run(service) { service in
             try await service.leaveWall(wallId, keepBetaVideos: keepBetaVideos)
+            scanFirstMemory.clear(wallId)
             isGone = true
         }
     }

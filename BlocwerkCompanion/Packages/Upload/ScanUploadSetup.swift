@@ -11,6 +11,8 @@ struct ScanUploadSetup: View {
     var fixedWall: WallSummary?
     /// Set when starting over: back to the upload as it was, without changing anything.
     var onBack: (() -> Void)?
+    /// Set for the first scan of a wall just created: the wall is named as new, and the photos are asked per panel.
+    var isNewWall = false
 
     @Environment(ScanUploadCenter.self) private var center
     @Environment(AuthStore.self) private var auth
@@ -40,7 +42,7 @@ struct ScanUploadSetup: View {
             }
             wallPicker
             if let wall {
-                ScanUploadPhotos(wallId: wall.id, photos: photos, source: source, onChanged: loadPhotos)
+                ScanUploadPhotos(wallId: wall.id, photos: photos, source: source, perPanel: isNewWall, onChanged: loadPhotos)
                     .disabled(isStarting)
             }
             ScanUploadOption(
@@ -62,7 +64,11 @@ struct ScanUploadSetup: View {
 
     @ViewBuilder
     private var wallPicker: some View {
-        if let fixedWall {
+        if let fixedWall, isNewWall {
+            Text("To \(fixedWall.name), the wall you just created.")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+        } else if let fixedWall {
             Text("Again to \(fixedWall.name): a scan started on a wall can only go to that wall.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)

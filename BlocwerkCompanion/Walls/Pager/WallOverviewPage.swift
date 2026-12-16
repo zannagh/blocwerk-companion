@@ -22,6 +22,7 @@ struct WallOverviewPage: View {
                 OfflineNotice(savedAt: savedAt)
             }
             WallUpdateBanner(wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
+            ScanFirstWallBanner(wallId: model.wallId)
             if gates.showsLookOverBanner {
                 WallLookOverBanner(wallId: model.wallId)
             }

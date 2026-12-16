@@ -168,6 +168,28 @@ pictures come from `/api/hold-products/{id}/image` and are kept by product and `
 editor carries the three fields but its batch never sends them, so the instance keeps them. An older instance without
 them shows nothing new.
 
+## Creating a wall
+
+*New Wall* asks for the name, description and angle and shows the wall photo card, as before; the photo stays
+optional. **Scan it instead** (on an iPhone with a LiDAR scanner, or with the mock scan) switches to the scan path and
+renames the button to **Create Wall and scan**; **Take a photo instead** leads back. Scan it creates the wall, then runs
+the existing steps for it on the same page: the Wall scan recorder, the upload setup fixed to the new wall (it asks for
+one wide photo of each panel), the upload's progress, and once the scan has arrived, one question to the instance
+whether it can process it. If the instance says no (for example one that does not create walls from scans yet), the app
+shows its answer and offers the wall photo in the wall's settings instead. The scan stays on the instance under
+*3D scans*. Nothing is retried automatically, except that a question cut short by leaving the page is asked again once
+the page shows again.
+
+Until the scan's upload starts, the new wall (its id, instance, signed-in account and when the recorder last opened) is
+kept on the device (`ScanFirstMemory`, in the defaults; up to five per account, the most recently used first). Leaving
+and coming back, *New Wall* (the newest waiting wall, then the next) and the wall's page offer **Continue scanning** for
+it, with the scan already recorded picked again, instead of a blank form that would make the wall a second time. Another
+account, even on the same instance, never sees it. Before it is offered, the app checks with the reader's wall list and
+the wall's 3D status that the wall still exists, that the reader is still its admin and that it still has no 3D model;
+if not, it is forgotten without a word (no answer forgets nothing). It is also forgotten once the upload starts, when
+the reader chooses **Make a new wall instead**, **Set the scan aside** or **Take a photo instead**, deletes or leaves
+the wall, or signs out. **Create Wall and scan** waits until the instance has said which account is signed in.
+
 ## Panel photos
 
 A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which
