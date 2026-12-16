@@ -24,7 +24,7 @@ final class WallScanFirstModel {
     @ObservationIgnored private var pending: ScanFirstPending
     @ObservationIgnored private let memory: ScanFirstMemory
 
-    init(pending: ScanFirstPending, memory: ScanFirstMemory = ScanFirstMemory()) {
+    init(pending: ScanFirstPending, memory: ScanFirstMemory) {
         wallId = pending.wallId
         wallName = pending.wallName
         self.pending = pending

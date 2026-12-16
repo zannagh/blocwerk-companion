@@ -13,7 +13,7 @@ struct WallScanFirstView: View {
     @State private var isRecording = false
 
     init(pending: ScanFirstPending) {
-        _model = State(initialValue: WallScanFirstModel(pending: pending))
+        _model = State(initialValue: WallScanFirstModel(pending: pending, memory: .app))
     }
 
     private var step: ScanFirstStep {

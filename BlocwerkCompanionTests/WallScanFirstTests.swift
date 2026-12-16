@@ -11,8 +11,9 @@ struct WallScanFirstTests {
     private let scanId = UUID(uuidString: "6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a11")!
     private let opened = Date(timeIntervalSince1970: 1_800_000_000)
     private let pending = ScanFirstPending(
-        wallId: UUID(uuidString: "6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10")!, wallName: "Garage", instance: nil)
-    private let memory = ScanFirstMemory(defaults: UserDefaults(suiteName: "scanFirst-\(UUID())")!)
+        wallId: UUID(uuidString: "6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10")!, wallName: "Garage",
+        owner: ScanFirstOwner(instance: URL(string: "https://blocwerk.invalid")!, account: UUID()))
+    private let memory = ScanFirstMemory.isolated()
     private static let refusal = "The wall has no 3D model yet; scans can only update walls that have one."
 
     private func service(_ handler: @escaping StubURLProtocol.Handler) -> (HTTPWallAdminService, URL) {
@@ -140,7 +141,8 @@ struct WallScanFirstTests {
             let (admin, base) = service { request in
                 request.httpMethod == "POST" ? (200, created) : (200, Data(#"{"photoSha":"abc"}"#.utf8))
             }
-            let model = WallCreateModel()
+            let model = WallCreateModel(memory: .isolated())
+            model.owner = pending.owner
             model.form = WallCreateForm(name: "Garage", angle: 30)
             model.setPhoto(WallCreatePhoto(jpeg: Data([1]), preview: nil))
             #expect(model.start == .photo, "photo first, as before")

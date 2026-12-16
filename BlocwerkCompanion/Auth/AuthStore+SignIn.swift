@@ -75,6 +75,7 @@ extension AuthStore {
             forgetBackgroundAccount(on: instance)
             WallCaches.clear(for: instance, discardingQueue: true)
             healthMemory.forget(instance: instance)
+            scanFirstMemory.forget(instance: instance, account: readerId)
         }
         key = nil
         state = .signedOut
@@ -121,5 +122,7 @@ extension AuthStore {
         forgetBackgroundAccount(on: other)
         WallCaches.clear(for: other, discardingQueue: true)
         healthMemory.forget(instance: other)
+        // Who was signed in there is not known here: every wall waiting on that instance goes.
+        scanFirstMemory.forget(instance: other, account: nil)
     }
 }

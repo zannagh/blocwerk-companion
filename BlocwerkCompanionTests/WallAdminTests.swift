@@ -35,7 +35,7 @@ struct WallAdminTests {
     }
 
     @Test func theModelShowsRefusalsAndGoesAwayAfterADelete() async {
-        let model = WallAdminModel(wallId: wide)
+        let model = WallAdminModel(wallId: wide, scanFirstMemory: .isolated())
         let stub = StubWallAdminService(source: FixtureWallDataSource())
         await model.loadSettings(stub)
         #expect(model.isAdmin)
@@ -121,7 +121,7 @@ struct WallAdminTests {
         bare.photoSha = nil
         bare.panelCount = 2
         #expect(!bare.canAddPhoto)
-        let model = WallAdminModel(wallId: wide)
+        let model = WallAdminModel(wallId: wide, scanFirstMemory: .isolated())
         await model.uploadPhoto(nil, data: Data(count: WallSettings.photoLimit + 1), contentType: "image/jpeg")
         #expect(model.failure == "The photo is larger than 20 MB. Choose a smaller one.")
     }

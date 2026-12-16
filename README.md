@@ -180,11 +180,15 @@ shows its answer and offers the wall photo in the wall's settings instead. The s
 *3D scans*. Nothing is retried automatically, except that a question cut short by leaving the page is asked again once
 the page shows again.
 
-Until the scan's upload starts, the new wall (its id, instance and when the recorder last opened) is kept on the device
-(`ScanFirstMemory`, in the defaults). Leaving and coming back, *New Wall* and the wall's page offer **Continue
-scanning** for it, with the scan already recorded picked again, instead of a blank form that would make the wall a
-second time. It is forgotten once the upload starts, or when the reader chooses **Make a new wall instead**, **Set the
-scan aside** or **Take a photo instead**.
+Until the scan's upload starts, the new wall (its id, instance, signed-in account and when the recorder last opened) is
+kept on the device (`ScanFirstMemory`, in the defaults; up to five per account, the most recently used first). Leaving
+and coming back, *New Wall* (the newest waiting wall, then the next) and the wall's page offer **Continue scanning** for
+it, with the scan already recorded picked again, instead of a blank form that would make the wall a second time. Another
+account, even on the same instance, never sees it. Before it is offered, the app checks with the reader's wall list and
+the wall's 3D status that the wall still exists, that the reader is still its admin and that it still has no 3D model;
+if not, it is forgotten without a word (no answer forgets nothing). It is also forgotten once the upload starts, when
+the reader chooses **Make a new wall instead**, **Set the scan aside** or **Take a photo instead**, deletes or leaves
+the wall, or signs out. **Create Wall and scan** waits until the instance has said which account is signed in.
 
 ## Panel photos
 

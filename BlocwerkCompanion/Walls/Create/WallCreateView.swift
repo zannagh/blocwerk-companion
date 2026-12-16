@@ -9,9 +9,16 @@ struct WallCreateView: View {
     @Environment(\.showWallRoutes) private var showWallRoutes
     @Environment(WallLiveCenter.self) private var live
     @Environment(InstanceStore.self) private var instances
-    @State private var model = WallCreateModel()
+    @Environment(AuthStore.self) private var auth
+    @Environment(\.wallDataSource) private var dataSource
+    @State private var model = WallCreateModel(memory: .app)
     @State private var isPreparing = false
     @AppStorage(MockScanAvailability.settingKey) private var mockSetting = false
+
+    /// Nil until the instance said who is signed in: a scan-first wall is then not made (see `WallCreateModel.submit`).
+    private var owner: ScanFirstOwner? {
+        ScanFirstOwner(instance: instances.active, account: auth.readerId)
+    }
 
     private var canScan: Bool { DeviceSupport.isSupported || MockScanAvailability.isEnabled(setting: mockSetting) }
 
@@ -22,18 +29,21 @@ struct WallCreateView: View {
                 WallCreatedCard(wallId: wallId, problem: problem)
             } else if let scanFirst = model.scanFirst {
                 WallScanFirstView(pending: scanFirst)
+            } else if model.isCheckingPending {
+                ProgressView().frame(maxWidth: .infinity)
             } else if let pending = model.pendingScan {
                 ScanFirstResumeCard(
                     pending: pending, setAsideTitle: "Make a new wall instead",
-                    onContinue: model.continuePendingScan, onSetAside: model.setPendingScanAside)
+                    onContinue: model.continuePendingScan,
+                    onSetAside: { Task { await model.setPendingScanAside(.live(dataSource)) } })
             } else {
                 form
             }
         }
         .bwTopBar()
-        .onAppear {
-            model.instance = instances.active
-            model.lookForPendingScan()
+        .task(id: owner) {
+            model.owner = owner
+            await model.lookForPendingScan(.live(dataSource))
         }
         .onDisappear {
             // A wall may exist (its photo failed, or the create's answer was lost): My Walls shows it after a swipe back.

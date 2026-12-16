@@ -22,7 +22,7 @@ struct WallCreateModelTests {
     }
 
     private func model(photo: Data? = nil) -> WallCreateModel {
-        let model = WallCreateModel()
+        let model = WallCreateModel(memory: .isolated())
         model.form = WallCreateForm(name: "Garage", angle: 30)
         model.setPhoto(photo.map { WallCreatePhoto(jpeg: $0, preview: nil) })
         return model
@@ -111,7 +111,7 @@ struct WallCreateModelTests {
 
     @Test func anInvalidFormIsNotSent() async {
         let (admin, base) = service { _ in (200, Data()) }
-        let model = WallCreateModel()
+        let model = WallCreateModel(memory: .isolated())
         #expect(!model.canSubmit)
         await model.submit(admin)
         #expect(model.failure == "Give the wall a name." && StubURLProtocol.recorded(for: base).isEmpty)
@@ -166,7 +166,7 @@ struct WallCreateModelTests {
 
     @Test func theSettingsPhotoSendsTheDetectionChoice() async throws {
         let (admin, base) = service { _ in (200, Data(#"{"photoSha":"abc"}"#.utf8)) }
-        let settings = WallAdminModel(wallId: wallId)
+        let settings = WallAdminModel(wallId: wallId, scanFirstMemory: .isolated())
         await settings.uploadPhoto(admin, data: Data([1]), contentType: "image/jpeg", autoDetect: false)
         let sent = try #require(StubURLProtocol.recorded(for: base).last)
         #expect(sent.url?.query()?.hasSuffix("&autoDetect=false") == true && settings.failure == nil)

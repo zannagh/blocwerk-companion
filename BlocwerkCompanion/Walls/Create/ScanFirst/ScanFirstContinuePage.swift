@@ -6,6 +6,7 @@ struct ScanFirstContinuePage: View {
     let wallId: UUID
 
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     /// Read once: the steps clear the memory as the upload starts, and the page stays on them.
     @State private var pending: ScanFirstPending??
 
@@ -23,9 +24,9 @@ struct ScanFirstContinuePage: View {
                 EmptyView()
             }
         }
-        .onAppear {
-            if pending == nil {
-                pending = .some(ScanFirstMemory().load(for: instances.active).flatMap { $0.wallId == wallId ? $0 : nil })
+        .task(id: ScanFirstOwner(instance: instances.active, account: auth.readerId)) {
+            if pending == nil, let owner = ScanFirstOwner(instance: instances.active, account: auth.readerId) {
+                pending = .some(ScanFirstMemory.app.pending(wallId, for: owner))
             }
         }
     }

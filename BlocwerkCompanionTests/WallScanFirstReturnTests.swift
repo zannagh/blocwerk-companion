@@ -9,12 +9,12 @@ import Testing
 struct WallScanFirstReturnTests {
     private let wallId = UUID(uuidString: "6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a20")!
     private let scanId = UUID(uuidString: "6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a21")!
-    private let instance = URL(string: "https://blocwerk.invalid")!
+    private let owner = ScanFirstOwner(instance: URL(string: "https://blocwerk.invalid")!, account: UUID())
     private let opened = Date(timeIntervalSince1970: 1_800_000_000)
-    private let memory = ScanFirstMemory(defaults: UserDefaults(suiteName: "scanFirst-\(UUID())")!)
+    private let memory = ScanFirstMemory.isolated()
 
     private var pending: ScanFirstPending {
-        ScanFirstPending(wallId: wallId, wallName: "Garage", instance: instance)
+        ScanFirstPending(wallId: wallId, wallName: "Garage", owner: owner)
     }
 
     private func package(_ name: String, id: UUID?, at offset: TimeInterval) -> CapturePackage {
@@ -34,7 +34,7 @@ struct WallScanFirstReturnTests {
         let (session, base) = StubURLProtocol.session { _ in (200, created) }
         let admin = HTTPWallAdminService(client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_a"), session: session))
         let model = WallCreateModel(memory: memory)
-        model.instance = instance
+        model.owner = owner
         model.form = WallCreateForm(name: "Garage", angle: 30)
         model.start = .scan
         await model.submit(admin)
@@ -46,51 +46,51 @@ struct WallScanFirstReturnTests {
         let (session, base) = StubURLProtocol.session { _ in (200, created) }
         let admin = HTTPWallAdminService(client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_a"), session: session))
         let model = WallCreateModel(memory: memory)
-        model.instance = instance
+        model.owner = owner
         model.form = WallCreateForm(name: "Garage", angle: 30)
         #expect(model.canSubmit, "Create Wall without a photo, as before")
         await model.submit(admin)
         #expect(model.phase == .created(wallId, photoProblem: nil) && model.scanFirst == nil)
-        #expect(memory.load(for: instance) == nil)
+        #expect(memory.load(for: owner).isEmpty)
     }
 
     @Test func aScanFirstWallIsRememberedAndNewWallOffersItAgain() async {
         let first = await createScanFirst()
-        #expect(first.scanFirst == pending && memory.load(for: instance) == pending)
+        #expect(first.scanFirst == pending && memory.load(for: owner) == [pending])
 
         // Left and opened again: New Wall offers the waiting wall instead of the blank form.
         let again = WallCreateModel(memory: memory)
-        again.instance = instance
-        again.lookForPendingScan()
+        again.owner = owner
+        await again.lookForPendingScan(.none)
         #expect(again.pendingScan == pending && again.scanFirst == nil)
         again.continuePendingScan()
         #expect(again.scanFirst == pending && again.pendingScan == nil)
 
         // Another instance never sees it.
         let elsewhere = WallCreateModel(memory: memory)
-        elsewhere.instance = URL(string: "https://other.invalid")!
-        elsewhere.lookForPendingScan()
+        elsewhere.owner = ScanFirstOwner(instance: URL(string: "https://other.invalid")!, account: owner.account)
+        await elsewhere.lookForPendingScan(.none)
         #expect(elsewhere.pendingScan == nil)
     }
 
     @Test func makingANewWallInsteadForgetsTheWaitingOne() async {
         _ = await createScanFirst()
         let again = WallCreateModel(memory: memory)
-        again.instance = instance
-        again.lookForPendingScan()
-        again.setPendingScanAside()
-        #expect(again.pendingScan == nil && memory.load(for: instance) == nil)
+        again.owner = owner
+        await again.lookForPendingScan(.none)
+        await again.setPendingScanAside(.none)
+        #expect(again.pendingScan == nil && memory.load(for: owner).isEmpty)
     }
 
     @Test func theRecordedScanIsFoundAgainAfterLeaving() {
         let model = WallScanFirstModel(pending: pending, memory: memory)
         model.recordingOpened(at: opened)
-        #expect(memory.load(for: instance)?.recordingSince == opened)
+        #expect(memory.pending(wallId, for: owner)?.recordingSince == opened)
         model.recordingClosed([package("new", id: scanId, at: 10)])
 
         // Back on the page: a new model from what was kept picks the same scan, before its upload.
         let packages = [package("old", id: UUID(), at: -60), package("new", id: scanId, at: 10)]
-        let returned = WallScanFirstModel(pending: memory.load(for: instance)!, memory: memory)
+        let returned = WallScanFirstModel(pending: memory.pending(wallId, for: owner)!, memory: memory)
         returned.resume(packages)
         #expect(returned.package?.scanId == scanId && returned.notice == nil)
         #expect(returned.step(record: nil) == .upload(package("new", id: scanId, at: 10)))
@@ -98,7 +98,7 @@ struct WallScanFirstReturnTests {
 
     @Test func aReturnBeforeAnyRecordingStaysOnScan() {
         memory.save(pending)
-        let returned = WallScanFirstModel(pending: memory.load(for: instance)!, memory: memory)
+        let returned = WallScanFirstModel(pending: memory.pending(wallId, for: owner)!, memory: memory)
         returned.resume([package("old", id: UUID(), at: -60)])
         #expect(returned.step(record: nil) == .scan && returned.notice == nil)
     }
@@ -108,22 +108,23 @@ struct WallScanFirstReturnTests {
         model.recordingOpened(at: opened)
         model.recordingClosed([package("new", id: scanId, at: 10)])
         model.stepShown(model.step(record: nil))
-        #expect(memory.load(for: instance) != nil, "still waiting before the upload")
+        #expect(!memory.load(for: owner).isEmpty, "still waiting before the upload")
         model.stepShown(model.step(record: record(.uploading)))
-        #expect(memory.load(for: instance) == nil)
+        #expect(memory.load(for: owner).isEmpty)
     }
 
     @Test func takingAPhotoInsteadForgetsTheWall() {
         memory.save(pending)
         WallScanFirstModel(pending: pending, memory: memory).abandon()
-        #expect(memory.load(for: instance) == nil)
+        #expect(memory.load(for: owner).isEmpty)
     }
 
     @Test func aNewerScanFirstWallIsNotForgottenByTheOlderOne() {
-        let newer = ScanFirstPending(wallId: UUID(), wallName: "Shed", instance: instance)
+        memory.save(pending)
+        let newer = ScanFirstPending(wallId: UUID(), wallName: "Shed", owner: owner)
         memory.save(newer)
         memory.clear(wallId)
-        #expect(memory.load(for: instance) == newer)
+        #expect(memory.load(for: owner) == [newer])
     }
 
     @Test func aCheckCutShortByLeavingIsAskedAgainNotFailed() async {

@@ -35,6 +35,8 @@ final class AuthStore {
     /// Forgotten whenever a key is, so the next person to sign in starts with Apple Health off.
     @ObservationIgnored var healthMemory = HealthMemory()
     @ObservationIgnored var healthSync = HealthSync.shared
+    /// The scan-first walls waiting on this device: an account's go with its sign-out.
+    @ObservationIgnored var scanFirstMemory = ScanFirstMemory.app
     /// Where `HealthBackgroundAccount` keeps the account a background Health check uses.
     @ObservationIgnored var backgroundAccounts = UserDefaults.standard
     /// Instances that did not take a Health switch-off just now.

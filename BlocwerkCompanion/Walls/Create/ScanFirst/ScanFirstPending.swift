@@ -6,7 +6,7 @@ import Foundation
 struct ScanFirstPending: Codable, Equatable, Sendable {
     let wallId: UUID
     let wallName: String
-    /// The instance the wall was made on; another instance never sees it.
-    let instance: URL?
+    /// The instance and account the wall was made by; nobody else sees it.
+    let owner: ScanFirstOwner
     var recordingSince: Date?
 }
