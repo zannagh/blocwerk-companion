@@ -18,6 +18,8 @@ struct WallScanSummary: Codable, Hashable, Sendable, Identifiable {
     var deletesScan: Bool?
     var rawRemovedAt: Date?
     var rawRemoving: Bool?
+    /// How its last result was placed (grade, warnings, tips); nil before one, or from an older server.
+    var placement: ScanPlacementReport?
 
     var id: UUID { scanId }
 

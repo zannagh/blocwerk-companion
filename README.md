@@ -190,6 +190,21 @@ if not, it is forgotten without a word (no answer forgets nothing). It is also f
 the reader chooses **Make a new wall instead**, **Set the scan aside** or **Take a photo instead**, deletes or leaves
 the wall, or signs out. **Create Wall and scan** waits until the instance has said which account is signed in.
 
+Once processing of a scan-first wall's scan has started, the same page waits for the 3D model the scan proposes: it reads
+the wall's scans after 5 s, then with a pause that doubles up to a minute before each read, and stops after about half an
+hour (the last read is followed at once by "taking a while") or three failed reads in a row (**Check again** starts over;
+leaving the page stops it). While it waits, the wall is kept like a wall waiting for its scan (with the scan's id), so the
+wall's page and *New Wall* offer **Check the 3D model** and bring the confirmation back; it is forgotten once the model is
+checked, scanned again or the wall set aside. The proposal is drawn from the front to
+scale: the surfaces in the accent colour with their size and angle, unsure pieces grey with **Part of the wall?** (off
+unless switched on), and where the scan stops dashed. Only the main surface's angle (stepper and slider, 0 to 90°) and
+the unsure pieces can be changed; the scan's warnings and tips are shown. **Looks right** confirms it with exactly the
+angle and the kept pieces, and the wall's holds are found as after any scan; **Scan again** discards it and goes back to
+the recorder for the same wall. When the instance answers that nothing waits any more (confirmed elsewhere, another
+model, an open update), its words are shown instead. A proposal left waiting is also offered under *3D scans* as
+**Check the 3D model**; there **Open the wall** goes to the wall, and since nothing records from that list the buttons say
+**Drop this model** (the wall stays without a model) and **Close** after a failed run.
+
 ## Panel photos
 
 A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which

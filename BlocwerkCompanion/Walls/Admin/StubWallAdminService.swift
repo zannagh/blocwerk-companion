@@ -1,7 +1,8 @@
 import Foundation
 
 /// The admin pages without a server (debug screenshots and tests): every wall starts from its documents (name,
-/// photo, panels) with the reader as its owner and admin and two scans, and changes stay in memory.
+/// photo, panels) with the reader as its owner and admin and three scans (one with a proposed 3D model), and changes stay in
+/// memory.
 actor StubWallAdminService: WallAdminService {
     private let source: any WallDataSource
     private let readerId: UUID
@@ -78,6 +79,9 @@ actor StubWallAdminService: WallAdminService {
             WallScanSummary(
                 scanId: UUID(), createdAt: now.addingTimeInterval(-600), receivedAt: nil, stage: nil,
                 deviceModel: "iPhone 17 Pro", totalBytes: 120_000_000, synthetic: true, status: .uploading),
+            WallScanSummary(
+                scanId: UUID(), createdAt: now.addingTimeInterval(-7_200), receivedAt: now.addingTimeInterval(-7_000),
+                stage: nil, deviceModel: "iPhone 17 Pro", totalBytes: 900_000_000, synthetic: false, status: .modelProposed),
         ], mayDeleteScans: true)
         scanLists[wallId] = made
         return made

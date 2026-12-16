@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The scan of a new wall arrived: the instance's answer. Ready leads to "Process this scan"; a refusal is shown in the
-/// instance's words with the photo path instead (the scan stays, to be processed later from the wall's 3D scans).
+/// The scan of a new wall arrived: the instance's answer. Ready leads to "Process this scan", and once processing started
+/// to the model it proposes, for confirmation; a refusal is shown in the instance's words with the photo path instead (the
+/// scan stays, to be processed later from the wall's 3D scans).
 struct WallScanFirstOutcome: View {
     let model: WallScanFirstModel
 
@@ -41,11 +42,15 @@ struct WallScanFirstOutcome: View {
             Button("Check again") { Task { await model.checkProcessing(service) } }
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
         case .started:
-            Text("Processing has started. The wall's 3D scans show how far it is.")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
-            Button("Open the wall") { showWallRoutes([.wall(model.wallId)]) }
-                .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            if let scanId = model.proposalScanId {
+                ScanProposalView(
+                    wallId: model.wallId, scanId: scanId,
+                    openWall: {
+                        model.abandon()
+                        showWallRoutes([.wall(model.wallId)])
+                    },
+                    scanAgain: model.scanAgain)
+            }
         default:
             EmptyView()
         }
