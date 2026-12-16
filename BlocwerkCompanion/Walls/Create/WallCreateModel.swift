@@ -153,7 +153,8 @@ final class WallCreateModel {
         isCheckingPending = true
         defer { isCheckingPending = false }
         let waiting = await check.firstWaiting(entries, in: memory)
-        if phase == .editing, scanFirst == nil {
+        // An account switched meanwhile: the answer is for the owner before, so it is not shown to the one now.
+        if !Task.isCancelled, self.owner == owner, phase == .editing, scanFirst == nil {
             pendingScan = waiting
         }
     }

@@ -69,6 +69,36 @@ struct ScanFirstOwnershipTests {
         #expect(memory.load(for: theirs.owner) == [theirs] && memory.load(for: elsewhere.owner) == [elsewhere])
     }
 
+    @Test func aRevokedKeyForgetsTheAccountsWalls() async throws {
+        let auth = try await signedIn(as: first)
+        let base = try #require(auth.instance)
+        let mine = ScanFirstPending(wallId: UUID(), wallName: "Garage", owner: ScanFirstOwner(instance: base, account: first))
+        let theirs = ScanFirstPending(wallId: UUID(), wallName: "Shed", owner: ScanFirstOwner(instance: base, account: second))
+        [mine, theirs].forEach(memory.save)
+
+        auth.keyStoppedWorking("bwk_one")
+
+        #expect(memory.load(for: mine.owner).isEmpty)
+        #expect(memory.load(for: theirs.owner) == [theirs])
+    }
+
+    @Test func anOwnerSwitchedDuringTheCheckNeverSeesTheOldOnesWall() async {
+        let wall = pending(for: first)
+        memory.save(wall)
+        let model = WallCreateModel(memory: memory)
+        model.owner = owner(first)
+        let switching = ScanFirstCheck(
+            walls: { [wall] in
+                await MainActor.run { model.owner = self.owner(self.second) }
+                return [.scanFirst(wall.wallId)]
+            },
+            status: { _ in .noGeometry })
+
+        await model.lookForPendingScan(switching)
+
+        #expect(model.pendingScan == nil)
+    }
+
     @Test func signingOutOfAnotherInstanceForgetsEveryWallThere() async throws {
         let auth = try await signedIn(as: first)
         let base = try #require(auth.instance)

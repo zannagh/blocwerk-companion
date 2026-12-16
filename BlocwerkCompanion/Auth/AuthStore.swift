@@ -138,6 +138,7 @@ final class AuthStore {
         forgetBackgroundAccount(on: instance)
         WallCaches.clear(for: instance, discardingQueue: false)
         healthMemory.forget(instance: instance, keepsSaving: true)
+        scanFirstMemory.forget(instance: instance, account: readerId)
         key = nil
         state = .signedOut
         notice = "This device was signed out. Sign in again to continue."
