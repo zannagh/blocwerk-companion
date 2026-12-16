@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// "Create Wall", the web's "+ New Wall" page: name, description, angle, then "Take a photo" (one wall photo) or "Scan it".
-/// Once a photo-first wall is made the Walls tab opens it, as the web does; a scan-first wall goes on to its scan here.
+/// "Create Wall", the web's "+ New Wall" page: name, description, angle and one wall photo, as before, with "Scan it
+/// instead" one tap away. Once a photo-first wall is made the Walls tab opens it, as the web does; a scan-first wall goes
+/// on to its scan here. A scan-first wall left before its upload started is offered first, so it is not made twice.
 /// Online only, since each step needs the server's answer.
 struct WallCreateView: View {
     @Environment(\.wallAdmin) private var service
     @Environment(\.showWallRoutes) private var showWallRoutes
     @Environment(WallLiveCenter.self) private var live
+    @Environment(InstanceStore.self) private var instances
     @State private var model = WallCreateModel()
     @State private var isPreparing = false
     @AppStorage(MockScanAvailability.settingKey) private var mockSetting = false
@@ -18,13 +20,21 @@ struct WallCreateView: View {
             BWPageTitle("Create Wall")
             if case .created(let wallId, let problem?) = model.phase {
                 WallCreatedCard(wallId: wallId, problem: problem)
-            } else if model.start == .scan, case .created = model.phase, let wall = model.created {
-                WallScanFirstView(wallId: wall.wallId, wallName: wall.name)
+            } else if let scanFirst = model.scanFirst {
+                WallScanFirstView(pending: scanFirst)
+            } else if let pending = model.pendingScan {
+                ScanFirstResumeCard(
+                    pending: pending, setAsideTitle: "Make a new wall instead",
+                    onContinue: model.continuePendingScan, onSetAside: model.setPendingScanAside)
             } else {
                 form
             }
         }
         .bwTopBar()
+        .onAppear {
+            model.instance = instances.active
+            model.lookForPendingScan()
+        }
         .onDisappear {
             // A wall may exist (its photo failed, or the create's answer was lost): My Walls shows it after a swipe back.
             if model.mayHaveCreated {
@@ -63,8 +73,6 @@ struct WallCreateView: View {
     @ViewBuilder
     private var start: some View {
         switch model.start {
-        case nil:
-            WallCreateStartCard(start: $model.start, canScan: canScan)
         case .photo:
             WallCreatePhotoCard(
                 photo: model.photo, autoDetect: $model.autoDetect,

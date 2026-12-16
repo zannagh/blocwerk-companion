@@ -28,6 +28,8 @@ struct WallRouteScreen: View {
             WallSettingsView(wallId: wallId)
         case .wallScan(let wallId):
             WallScanModeView(wallId: wallId)
+        case .scanFirst(let wallId):
+            ScanFirstContinuePage(wallId: wallId)
         case .panelPhotos(let wallId):
             PanelPhotosPage(wallId: wallId)
         case .wallDangerZone(let wallId):

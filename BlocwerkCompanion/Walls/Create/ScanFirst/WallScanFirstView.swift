@@ -2,7 +2,8 @@ import SwiftUI
 
 /// After "Create Wall and scan": scan the new wall, upload the scan with its panel photos, then process it. Each step
 /// is the existing one (the Wall scan recorder, the upload setup and progress, "Process this scan"). The reader may leave
-/// at any point: the upload goes on, and the scan waits in the wall's settings under 3D scans.
+/// at any point: before the upload starts the wall waits on this device (New Wall and the wall's page offer to continue);
+/// after, the upload goes on, and the scan waits in the wall's settings under 3D scans.
 struct WallScanFirstView: View {
     @Environment(ScanUploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
@@ -11,8 +12,8 @@ struct WallScanFirstView: View {
     @State private var model: WallScanFirstModel
     @State private var isRecording = false
 
-    init(wallId: UUID, wallName: String) {
-        _model = State(initialValue: WallScanFirstModel(wallId: wallId, wallName: wallName))
+    init(pending: ScanFirstPending) {
+        _model = State(initialValue: WallScanFirstModel(pending: pending))
     }
 
     private var step: ScanFirstStep {
@@ -26,6 +27,8 @@ struct WallScanFirstView: View {
             }
             content
         }
+        .task { model.resume((try? await PackageStore().load()) ?? []) }
+        .onChange(of: step, initial: true) { _, step in model.stepShown(step) }
         .task(id: step == .checking) {
             if step == .checking {
                 await model.checkProcessing(service)
@@ -81,6 +84,7 @@ struct WallScanFirstView: View {
 
     private var photoInstead: some View {
         Button("Take a photo instead", systemImage: "camera") {
+            model.abandon()
             showWallRoutes([.wall(model.wallId), .wallSettings(model.wallId)])
         }
         .buttonStyle(BWSecondaryButtonStyle(compact: true))

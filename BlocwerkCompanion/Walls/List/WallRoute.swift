@@ -18,6 +18,8 @@ enum WallRoute: Hashable {
     /// A wall admin's pages.
     case wallSettings(UUID)
     case wallScan(UUID)
+    /// The scan steps of a wall made with "Create Wall and scan", continued from the wall's page.
+    case scanFirst(UUID)
     case panelPhotos(UUID)
     case wallDangerZone(UUID)
     /// The per-panel hold editor, for the wall's hold editors.
@@ -48,7 +50,8 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/variants"
         case .holdEditor(let wallId), .panelLinks(let wallId):
             "/walls/\(WallPaths.id(wallId))"
-        case .wallSettings(let wallId), .wallScan(let wallId), .panelPhotos(let wallId), .wallDangerZone(let wallId):
+        case .wallSettings(let wallId), .wallScan(let wallId), .scanFirst(let wallId), .panelPhotos(let wallId),
+             .wallDangerZone(let wallId):
             "/walls/\(WallPaths.id(wallId))?view=settings"
         case .view3D(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/3d" + (boulderId.map { "?boulder=\(WallPaths.id($0))" } ?? "")
@@ -57,8 +60,8 @@ enum WallRoute: Hashable {
     /// The wall the page belongs to; nil for pages of no wall (a profile, "+ New Wall").
     var wallId: UUID? {
         switch self {
-        case .wall(let id), .wallSettings(let id), .wallScan(let id), .panelPhotos(let id), .wallDangerZone(let id),
-             .holdEditor(let id), .panelLinks(let id):
+        case .wall(let id), .wallSettings(let id), .wallScan(let id), .scanFirst(let id), .panelPhotos(let id),
+             .wallDangerZone(let id), .holdEditor(let id), .panelLinks(let id):
             id
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):

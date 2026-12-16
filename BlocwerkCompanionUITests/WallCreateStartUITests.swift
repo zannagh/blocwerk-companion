@@ -1,15 +1,15 @@
 import XCTest
 
-/// "Create Wall" offers "Take a photo" and "Scan it" side by side, neither chosen first. Take a photo shows the wall
-/// photo card as before; Scan it says what follows and renames the button; each leads back to the other. The fixtures'
-/// admin service has no create route, so the walls themselves are made in the unit tests.
+/// "Create Wall" opens as before: the wall photo card and Create Wall. "Scan it instead" is one tap away and renames the
+/// button; "Take a photo instead" leads back. The fixtures' admin service has no create route, so the walls themselves
+/// (and leaving and coming back to a scan-first wall) are covered by the unit tests.
 @MainActor
 final class WallCreateStartUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
     }
 
-    func testBothStartsAreOfferedAndEachLeadsToTheOther() {
+    func testThePhotoCardOpensAsBeforeAndScanIsOneTapAway() {
         let app = XCUIApplication()
         app.launchArguments = [
             "-activeInstance", "https://blocwerk.invalid", "-bwInitialTab", "walls", "-bwAuthStub", "signedIn",
@@ -20,14 +20,10 @@ final class WallCreateStartUITests: XCTestCase {
         XCTAssertTrue(newWall.waitForExistence(timeout: 20), "no New Wall")
         newWall.tap()
 
-        let photo = app.buttons["Take a photo"].firstMatch
-        let scan = app.buttons["Scan it"].firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 10), "no Take a photo")
-        XCTAssertTrue(scan.exists && scan.isEnabled, "no Scan it (the simulator has the mock scan)")
+        XCTAssertTrue(app.buttons["Choose a photo"].waitForExistence(timeout: 10), "the photo card is not shown on open")
+        XCTAssertFalse(app.buttons["Scan it"].exists, "a start choice is asked before the photo card")
         XCTAssertTrue(app.buttons["Create Wall"].exists)
 
-        photo.tap()
-        XCTAssertTrue(app.buttons["Choose a photo"].waitForExistence(timeout: 5), "the photo card did not open")
         app.buttons["Scan it instead"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Create Wall and scan"].waitForExistence(timeout: 5), "Scan it did not rename the button")
         XCTAssertFalse(app.buttons["Choose a photo"].exists, "the photo card stayed with Scan it")

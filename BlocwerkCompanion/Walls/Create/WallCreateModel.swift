@@ -14,10 +14,17 @@ final class WallCreateModel {
     private(set) var photo: WallCreatePhoto?
     /// Detect the holds on the photo, or leave them to be placed by hand.
     var autoDetect = true
-    /// "Take a photo" or "Scan it"; nil until one is picked (a wall can still be made without either).
-    var start: WallCreateStart?
+    /// "Take a photo" (the default, as before) or "Scan it". The photo stays optional, as it always was.
+    var start = WallCreateStart.photo
     /// The wall that was made, once it is.
     private(set) var created: WallCreated?
+    /// The instance the page creates on; a scan-first wall is remembered for it.
+    var instance: URL?
+    /// A scan-first wall made earlier still waits for its scan: offered instead of the form.
+    private(set) var pendingScan: ScanFirstPending?
+    /// The scan-first wall whose scan steps show: just made, or continued.
+    private(set) var scanFirst: ScanFirstPending?
+    @ObservationIgnored private let memory: ScanFirstMemory
     private(set) var phase = WallCreatePhase.editing
     /// Why the last tap did not make the wall.
     private(set) var failure: String?
@@ -28,6 +35,10 @@ final class WallCreateModel {
 
     private(set) var requestId = UUID()
     private let photoRequestId = UUID()
+
+    init(memory: ScanFirstMemory = ScanFirstMemory()) {
+        self.memory = memory
+    }
     /// A create with the current `requestId` reached the instance (any answer but "no such route").
     private var sentWithRequestId = false
 
@@ -74,6 +85,11 @@ final class WallCreateModel {
         sentWithRequestId = true
         mayHaveCreated = true
         self.created = created
+        if start == .scan {
+            let pending = ScanFirstPending(wallId: created.wallId, wallName: created.name, instance: instance)
+            memory.save(pending)
+            scanFirst = pending
+        }
         await sendPhoto(service, to: created.wallId)
     }
 
@@ -110,5 +126,26 @@ final class WallCreateModel {
             mayHaveCreated = true
             failure = known?.errorDescription ?? "The wall was not created. Try again."
         }
+    }
+
+    /// The page opened: a scan-first wall still waiting on this instance is offered first.
+    func lookForPendingScan() {
+        guard phase == .editing, scanFirst == nil else {
+            return
+        }
+        pendingScan = memory.load(for: instance)
+    }
+
+    func continuePendingScan() {
+        scanFirst = pendingScan
+        pendingScan = nil
+    }
+
+    /// "Make a new wall instead": the waiting wall stays as it is, and no scan is waited for.
+    func setPendingScanAside() {
+        if let pendingScan {
+            memory.clear(pendingScan.wallId)
+        }
+        pendingScan = nil
     }
 }

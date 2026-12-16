@@ -28,7 +28,7 @@ struct WallScanFirstOutcome: View {
             Text("The scan has arrived. Process it to make the wall's 3D model.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
-            Button("Process the scan") { showsProcess = true }
+            Button("Process this scan") { showsProcess = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
         case .refused(let reason):
             BWNotice(text: reason, kind: .warning)
