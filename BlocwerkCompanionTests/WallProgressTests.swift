@@ -28,6 +28,20 @@ struct WallProgressTests {
         #expect(progress.scan?.etaSeconds == 540 && progress.scan?.detail == "Matching photos")
     }
 
+    @Test func onlyTheCurrentRunsBatchesAreAddedUpAndOddNumbersDoNotCrash() throws {
+        let mixed = #"""
+            {"jobs":[{"id":"a","kind":"holdDetection","state":"succeeded","step":8,"totalSteps":8},
+            {"id":"b","kind":"holdDetection","state":"running","step":"NaN","totalSteps":1e20},
+            {"id":"c","kind":"holdDetection","state":"queued","step":0,"totalSteps":4}]}
+            """#
+        #expect(OnboardingProgress(try snapshot(mixed)).holdDetection == .init(done: 0, total: 4, isRunning: true))
+    }
+
+    @Test func aBrokenRunnerNoticeDoesNotFailThePanel() throws {
+        let json = #"{"scanId":"\#(UUID().uuidString)","photos":[],"hasActiveModel":false,"openUpdate":false,"blocked":null,"jobId":null,"runner":{"state":null,"lastSeenAt":"yesterday"}}"#
+        #expect(try DocumentDecoder.decode(ScanProcessInfo.self, from: Data(json.utf8)).runner?.text == nil)
+    }
+
     @Test func endedJobsAreNoNewsAndUnknownFieldsDoNotBreakTheRead() throws {
         let ended = #"""
             {"jobs":[{"id":"a","kind":"holdOutline","state":"succeeded","step":5,"totalSteps":5,"future":{"x":1}},

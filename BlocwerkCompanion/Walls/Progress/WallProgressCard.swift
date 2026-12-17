@@ -32,7 +32,7 @@ struct WallProgressCard: View {
 
 extension WallProgressCard {
     @ViewBuilder
-    fileprivate func rows(_ progress: OnboardingProgress) -> some View {
+    func rows(_ progress: OnboardingProgress) -> some View {
         if let photos = progress.holdDetection {
             PhotosProgressRow(title: "Finding holds in the photos", photos: photos)
         }
@@ -42,45 +42,5 @@ extension WallProgressCard {
         if let scan = progress.scan {
             ScanProgressRow(scan: scan)
         }
-    }
-}
-
-private struct PhotosProgressRow: View {
-    let title: String
-    let photos: OnboardingProgress.Photos
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: BWSpace.xs) {
-            Text(title).bwFont(.secondary).foregroundStyle(.bwText)
-            if let fraction = photos.fraction {
-                ProgressView(value: fraction)
-            } else {
-                ProgressView()
-            }
-            Text(photos.total > 0 ? "\(photos.done) of \(photos.total) photos" : "Waiting to start")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
-        }
-    }
-}
-
-private struct ScanProgressRow: View {
-    let scan: JobProgressItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: BWSpace.xs) {
-            Text("Processing the scan").bwFont(.secondary).foregroundStyle(.bwText)
-            if let percent = scan.percent {
-                ProgressView(value: min(100, max(0, percent)), total: 100)
-            } else {
-                ProgressView()
-            }
-            Text(caption).bwFont(.small).foregroundStyle(.bwTextSecondary)
-        }
-    }
-
-    private var caption: String {
-        let parts = [scan.state == "queued" ? "Waiting for a scan computer" : scan.detail, OnboardingProgress.remaining(scan.etaSeconds)]
-        return parts.compactMap { $0 }.joined(separator: " · ")
     }
 }

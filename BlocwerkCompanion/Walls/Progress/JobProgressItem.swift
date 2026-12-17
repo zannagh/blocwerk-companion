@@ -39,8 +39,8 @@ struct JobProgressItem: Decodable, Equatable, Sendable, Identifiable {
         kind = try container.decode(String.self, forKey: .kind)
         state = try container.decode(String.self, forKey: .state)
         detail = try? container.decodeIfPresent(String.self, forKey: .detail)
-        step = Self.number(container, .step).map { Int($0) }
-        totalSteps = Self.number(container, .totalSteps).map { Int($0) }
+        step = Self.number(container, .step).flatMap { Int(exactly: $0) }
+        totalSteps = Self.number(container, .totalSteps).flatMap { Int(exactly: $0) }
         percent = Self.number(container, .percent)
         etaSeconds = Self.number(container, .etaSeconds)
     }
@@ -55,9 +55,4 @@ struct JobProgressItem: Decodable, Equatable, Sendable, Identifiable {
         }
         return (try? container.decodeIfPresent(String.self, forKey: key)).flatMap { Double($0) }
     }
-}
-
-/// `GET /api/v1/walls/{w}/progress`: the running jobs first, then those that ended within the last hour.
-struct JobProgressSnapshot: Decodable, Equatable, Sendable {
-    let jobs: [JobProgressItem]
 }

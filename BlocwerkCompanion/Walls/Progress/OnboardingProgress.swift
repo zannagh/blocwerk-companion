@@ -29,14 +29,15 @@ struct OnboardingProgress: Equatable, Sendable {
         scan = snapshot.jobs.first { $0.kind == "gpuScan" && $0.isActive }
     }
 
-    /// The batches of `kind` are added up. Nothing while none of them is queued or running: what ended is not news.
+    /// The batches of `kind` still queued or running are added up (those that ended an earlier run are not this run's).
+    /// Nothing while none of them is active: what ended is not news.
     private static func photos(of kind: String, in jobs: [JobProgressItem]) -> Photos? {
-        let batches = jobs.filter { $0.kind == kind }
-        guard batches.contains(where: \.isActive) else {
+        let batches = jobs.filter { $0.kind == kind && $0.isActive }
+        guard !batches.isEmpty else {
             return nil
         }
         let total = batches.reduce(0) { $0 + max(0, $1.totalSteps ?? 0) }
-        let done = batches.reduce(0) { $0 + min(max(0, $1.step ?? ($1.isActive ? 0 : $1.totalSteps ?? 0)), max(0, $1.totalSteps ?? 0)) }
+        let done = batches.reduce(0) { $0 + min(max(0, $1.step ?? 0), max(0, $1.totalSteps ?? 0)) }
         return Photos(done: done, total: total, isRunning: batches.contains { $0.state == "running" })
     }
 
