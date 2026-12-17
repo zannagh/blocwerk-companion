@@ -25,6 +25,7 @@ struct BoulderComments: View {
     @Environment(\.wallGates) private var gates
     @Environment(ModerationStore.self) private var moderation
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @State private var removing: CommentsDocumentComment?
     @State private var removeFailure: String?
 
@@ -36,7 +37,9 @@ struct BoulderComments: View {
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
-            if let post {
+            if post != nil, auth.mustAgreeToTerms {
+                TermsRequiredButton(action: "comment")
+            } else if let post {
                 CommentComposer(post: post)
             } else if gates.offersCommentSignIn {
                 SignInPrompt(action: "comment")

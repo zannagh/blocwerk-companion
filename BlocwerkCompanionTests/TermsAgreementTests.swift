@@ -1,0 +1,134 @@
+import Foundation
+import Testing
+@testable import Blocwerk
+
+@MainActor
+struct TermsAgreementTests {
+    private nonisolated static let pending = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":null,"avatarUrl":null,"keyName":"iPhone","termsAcceptedAt":null}"#
+    private nonisolated static let agreed = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":null,"avatarUrl":null,"keyName":"iPhone","termsAcceptedAt":"2026-12-17T10:00:00+00:00"}"#
+    private nonisolated static let older = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":null,"avatarUrl":null,"keyName":"iPhone"}"#
+
+    private func signedIn(accountJSON: String, terms: @escaping @Sendable (URLRequest) -> Int = { _ in 204 }) async throws -> (AuthStore, URL) {
+        let (session, base) = StubURLProtocol.session { request in
+            request.url?.path() == "/api/v1/me/terms" ? (terms(request), Data()) : (200, Data(accountJSON.utf8))
+        }
+        let credentials = InMemoryCredentialStore()
+        try credentials.save("bwk_key", for: base)
+        let auth = AuthStore(credentials: credentials, session: session)
+        await auth.load(instance: base)
+        return (auth, base)
+    }
+
+    @Test func theAccountSaysWhetherItAgreed() throws {
+        func status(_ json: String) throws -> TermsStatus {
+            try JSONDecoder().decode(Account.self, from: Data(json.utf8)).terms
+        }
+        #expect(try status(Self.pending) == .pending)
+        #expect(try status(Self.agreed) == .agreed("2026-12-17T10:00:00+00:00"))
+        #expect(try status(Self.older) == .unknown)
+    }
+
+    @Test func anAccountThatHasNotAgreedHoldsBackWritesAndAsks() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.pending)
+        auth.syncTermsPrompt()
+
+        #expect(auth.mustAgreeToTerms)
+        #expect(auth.showsTerms)
+    }
+
+    @Test func anAgreedAccountOrAnOlderInstanceAsksNothing() async throws {
+        for json in [Self.agreed, Self.older] {
+            let (auth, _) = try await signedIn(accountJSON: json)
+            auth.syncTermsPrompt()
+            #expect(!auth.mustAgreeToTerms)
+            #expect(!auth.showsTerms)
+        }
+        #expect(!TermsGate.holdsBackWrites(.signedOut))
+        #expect(!TermsGate.holdsBackWrites(.signedIn(nil)))
+    }
+
+    @Test func agreeingPostsOnceAndOpensTheWrites() async throws {
+        let (auth, base) = try await signedIn(accountJSON: Self.pending)
+        auth.syncTermsPrompt()
+
+        await auth.agreeToTerms()
+
+        let posts = StubURLProtocol.recorded(for: base).filter { $0.url?.path() == "/api/v1/me/terms" }
+        #expect(posts.count == 1)
+        #expect(posts.first?.httpMethod == "POST")
+        #expect(posts.first?.value(forHTTPHeaderField: "Authorization") == "Bearer bwk_key")
+        #expect(!auth.mustAgreeToTerms)
+        #expect(!auth.showsTerms)
+        #expect(auth.termsFailure == nil)
+    }
+
+    @Test func aFailureShowsAnErrorAndTheSheetCanComeBack() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.pending) { _ in 500 }
+        auth.syncTermsPrompt()
+
+        await auth.agreeToTerms()
+
+        #expect(auth.mustAgreeToTerms)
+        #expect(auth.termsFailure != nil)
+        auth.showsTerms = false
+        auth.showsTerms = true
+        #expect(auth.showsTerms)
+
+        await auth.agreeToTerms()
+        #expect(auth.termsFailure != nil)
+    }
+
+    @Test func agreementBelongsToTheAccount() async throws {
+        let gate = DispatchSemaphore(value: 0)
+        let (auth, base) = try await signedIn(accountJSON: Self.pending) { _ in
+            gate.wait()
+            return 204
+        }
+        let other = Account(id: UUID(), displayName: "Sam", email: nil, avatarUrl: nil, keyName: "iPhone", terms: .pending)
+
+        let agreeing = Task { await auth.agreeToTerms() }
+        while StubURLProtocol.recorded(for: base).filter({ $0.url?.path() == "/api/v1/me/terms" }).isEmpty {
+            await Task.yield()
+        }
+        auth.state = .signedIn(other)
+        gate.signal()
+        await agreeing.value
+
+        #expect(auth.mustAgreeToTerms)
+        #expect(TermsGate.accountToAsk(auth.state) == other.id)
+    }
+
+    @Test func aLateFailureOfTheOldAccountSaysNothingToTheNewOne() async throws {
+        let gate = DispatchSemaphore(value: 0)
+        let (auth, base) = try await signedIn(accountJSON: Self.pending) { _ in
+            gate.wait()
+            return 500
+        }
+        let other = Account(id: UUID(), displayName: "Sam", email: nil, avatarUrl: nil, keyName: "iPhone", terms: .pending)
+
+        let agreeing = Task { await auth.agreeToTerms() }
+        while StubURLProtocol.recorded(for: base).filter({ $0.url?.path() == "/api/v1/me/terms" }).isEmpty {
+            await Task.yield()
+        }
+        auth.state = .signedIn(other)
+        gate.signal()
+        await agreeing.value
+
+        #expect(auth.termsFailure == nil)
+        #expect(auth.mustAgreeToTerms)
+    }
+
+    @Test func switchingToAnAccountThatNeedsToAgreeAsksAgain() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.agreed)
+        auth.syncTermsPrompt()
+        #expect(!auth.showsTerms)
+
+        auth.state = .signedIn(Account(id: UUID(), displayName: "Sam", email: nil, avatarUrl: nil, keyName: "iPhone", terms: .pending))
+        auth.syncTermsPrompt()
+
+        #expect(auth.showsTerms)
+        auth.state = .signedOut
+        auth.syncTermsPrompt()
+        #expect(!auth.showsTerms)
+    }
+}

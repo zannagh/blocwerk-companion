@@ -28,6 +28,7 @@ struct RootView: View {
         .modifier(ModerationRunner())
         .tint(.bwAccent)
         .offersAppleLink()
+        .asksForTerms()
         .onOpenURL(perform: receive)
         // A tapped notification opens its page like a link (held until the app is unlocked and the keys are read). Its
         // instance is looked up here, from the stored list, so a tap that launched the app is not lost.
