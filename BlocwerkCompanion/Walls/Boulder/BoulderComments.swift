@@ -15,11 +15,18 @@ struct BoulderComments: View {
     var delete: ((CommentsDocumentComment) -> Void)?
     /// Why the instance refused the reader's last comment here (a prohibited word, for one); nil when it did not.
     var refusal: String?
+    /// The reader administers the wall: they may delete anyone's comment, which needs a connection.
+    var isWallAdmin = false
+    /// Reads the comments again after an admin delete.
+    var reload: () async -> Void = {}
 
     /// How many are shown; "Load more" adds a page (the web's `CommentList`).
     @State private var window = Self.pageSize
     @Environment(\.wallGates) private var gates
     @Environment(ModerationStore.self) private var moderation
+    @Environment(InstanceStore.self) private var instances
+    @State private var removing: CommentsDocumentComment?
+    @State private var removeFailure: String?
 
     static let pageSize = 10
 
@@ -33,6 +40,9 @@ struct BoulderComments: View {
                 CommentComposer(post: post)
             } else if gates.offersCommentSignIn {
                 SignInPrompt(action: "comment")
+            }
+            if let removeFailure {
+                BWNotice(text: removeFailure, kind: .warning)
             }
             if let refusal {
                 BWNotice(text: "Your comment was not posted: \(refusal)", kind: .warning)
@@ -50,13 +60,38 @@ struct BoulderComments: View {
                     .padding(BWSpace.m)
             } else {
                 ForEach(shown.prefix(window)) { comment in
-                    CommentRow(comment: comment, wallId: wallId, delete: canDelete(comment) ? { delete?(comment) } : nil)
+                    CommentRow(
+                        comment: comment, wallId: wallId, delete: canDelete(comment) ? { delete?(comment) } : nil,
+                        adminDelete: isWallAdmin && !canDelete(comment) ? { removing = comment } : nil)
                 }
                 if shown.count > window {
                     Button("Load more") { window += Self.pageSize }
                         .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 }
             }
+        }
+        .confirmationDialog(
+            "Delete this comment for everyone?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible, presenting: removing
+        ) { comment in
+            Button("Delete", role: .destructive) { Task { await removeForEveryone(comment) } }
+        } message: { comment in
+            Text("\(comment.author.name)'s comment is removed from the wall. Admins see it in the wall's activity log.")
+        }
+    }
+
+    /// A wall admin's delete of someone else's comment: straight to the instance, then the comments are read again.
+    private func removeForEveryone(_ comment: CommentsDocumentComment) async {
+        removing = nil
+        guard let service = WallModerationServices.current(instances: instances) else {
+            return
+        }
+        do {
+            try await service.deleteComment(wallId: wallId, commentId: comment.id)
+            removeFailure = nil
+            await reload()
+        } catch {
+            removeFailure = ModerationServices.message(for: error, doing: "delete the comment")
         }
     }
 

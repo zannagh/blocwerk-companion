@@ -11,6 +11,8 @@ struct BoulderView: View {
     @State private var toast: String?
     /// The boulder's `boulder-meta` entry: who may edit it, its creator and setters; nil when the instance did not say.
     @State private var meta: BoulderMeta?
+    /// The reader administers the wall: they may delete anyone's comment or clip here.
+    @State private var isWallAdmin = false
     @State private var model: BoulderViewModel
 
     init(wallId: UUID, boulderId: UUID) {
@@ -37,6 +39,7 @@ struct BoulderView: View {
         .bwTopBar()
         .bwToast($toast)
         .moderationPresenter()
+        .task(id: model.wallId) { isWallAdmin = gates.isAdmin(await source?.facts(model.wallId).isAdmin == true) }
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             let started = Date.now
             await model.load(from: source)
@@ -76,7 +79,7 @@ struct BoulderView: View {
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
         if gates.showsClimberActions {
             actions(boulder, mine: mine, pending: pending)
-            BetaVideosSection(wallId: model.wallId, boulderId: boulder.id)
+            BetaVideosSection(wallId: model.wallId, boulderId: boulder.id, isWallAdmin: isWallAdmin)
         } else {
             BoulderReadOnlyActions(boulder: boulder)
         }
@@ -93,7 +96,8 @@ struct BoulderView: View {
             post: gates.acceptsComments(isDraft: boulder.isDraft)
                 ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
             readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) },
-            refusal: queue.refusals.first { $0.boulderId == boulder.id && $0.kind == QueuedRefusal.commentKind }?.message)
+            refusal: queue.refusals.first { $0.boulderId == boulder.id && $0.kind == QueuedRefusal.commentKind }?.message,
+            isWallAdmin: isWallAdmin, reload: { await model.load(from: source) })
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         variantLinks(boulder)
         BoulderTagsCard(

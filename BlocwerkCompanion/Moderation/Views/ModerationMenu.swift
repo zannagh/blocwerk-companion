@@ -5,6 +5,8 @@ import SwiftUI
 struct ModerationMenu: View {
     let target: ReportTarget
     var tint: Color = .bwTextSecondary
+    /// A wall admin's "Delete for everyone"; nil for anyone else.
+    var removeForEveryone: (() -> Void)?
 
     @Environment(\.moderation) private var moderation
     @Environment(ModerationStore.self) private var store
@@ -15,6 +17,9 @@ struct ModerationMenu: View {
         if let moderation, moderation.offers(for: target.author?.id), target.isReportable || target.author != nil {
             Menu {
                 ModerationMenuItems(target: target, moderation: moderation, isBlocked: store.isBlocked(target.author?.id))
+                if let removeForEveryone {
+                    Button("Delete for everyone", systemImage: "trash", role: .destructive, action: removeForEveryone)
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.body.weight(.semibold))
