@@ -180,5 +180,12 @@ struct ModerationStoreTests {
         #expect(clipped.allSatisfy { $0 == "🧗" })
         #expect(ReportBody.clipped("short") == "short")
     }
+
+    @Test func withoutAnAccountABlockOrUnblockThrows() async {
+        let store = ModerationStore { [folder] in folder.appending(path: "\($0).json") }
+        await #expect(throws: ModerationStoreError.noAccount) { try await store.block(alex, with: FixtureModerationService()) }
+        await #expect(throws: ModerationStoreError.noAccount) { try await store.unblock(alex.id, with: FixtureModerationService()) }
+        #expect(ModerationServices.message(for: ModerationStoreError.noAccount, doing: "block Alex") == "Sign in again to block Alex.")
+    }
 }
 

@@ -11,10 +11,8 @@ struct ModerationRunner: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: namedAccount, initial: true) { _, account in
-                if let account, let instance = instances.client?.baseURL {
-                    ModerationAccounts.remember(account, instance: instance, keyTag: auth.panelPhotoOwner.keyTag)
-                }
+            .onChange(of: namedAccount, initial: true) {
+                ModerationAccounts.rememberNamed(auth: auth, instance: instances.client?.baseURL)
             }
             .task(id: scope) {
                 store.open(scope: scope)

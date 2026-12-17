@@ -43,4 +43,41 @@ struct ModerationAccountsTests {
         #expect(after.isBlocked(blocked.id))
         #expect(after.hides(reported, by: nil))
     }
+
+    /// A store signed in with a stored key only (`.signedIn(nil)`), as at launch before the instance answers.
+    private func keyOnly(_ key: String) async throws -> (AuthStore, URL) {
+        let (session, base) = StubURLProtocol.session { _ in (503, Data()) }
+        let credentials = InMemoryCredentialStore()
+        try credentials.save(key, for: base)
+        let auth = AuthStore(credentials: credentials, session: session)
+        await auth.loadKey(instance: base)
+        return (auth, base)
+    }
+
+    @Test func aKeyOnlyReaderIsTheAccountRememberedForThatKey() async throws {
+        let defaults = defaults()
+        let (auth, base) = try await keyOnly("bwk_one")
+        #expect(auth.state == .signedIn(nil))
+        #expect(ModerationAccounts.reader(auth: auth, instance: base, defaults: defaults) == nil)
+        let account = UUID()
+        ModerationAccounts.remember(account, instance: base, keyTag: auth.panelPhotoOwner.keyTag, defaults: defaults)
+        #expect(ModerationAccounts.reader(auth: auth, instance: base, defaults: defaults) == account)
+        let (other, _) = try await keyOnly("bwk_two")
+        #expect(ModerationAccounts.reader(auth: other, instance: base, defaults: defaults) == nil)
+    }
+
+    @Test func theRunnersRememberStepKeepsTheNamedAccountForTheNextLaunch() async throws {
+        let defaults = defaults()
+        let (auth, base) = try await keyOnly("bwk_one")
+        ModerationAccounts.rememberNamed(auth: auth, instance: base, defaults: defaults)
+        #expect(ModerationAccounts.account(instance: base, keyTag: auth.panelPhotoOwner.keyTag, defaults: defaults) == nil)
+        let account = Account(id: UUID(), displayName: "Me", email: nil, avatarUrl: nil, keyName: "")
+        auth.state = .signedIn(account)
+        ModerationAccounts.rememberNamed(auth: auth, instance: base, defaults: defaults)
+        auth.state = .signedIn(nil)
+        #expect(ModerationAccounts.reader(auth: auth, instance: base, defaults: defaults) == account.id)
+        auth.state = .signedOut
+        #expect(ModerationAccounts.reader(auth: auth, instance: base, defaults: defaults) == nil)
+    }
 }
+

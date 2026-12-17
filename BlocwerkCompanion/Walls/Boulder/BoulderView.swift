@@ -113,7 +113,8 @@ struct BoulderView: View {
             BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
         }
         BoulderReportRow(
-            target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId), createdBy: meta?.createdByUserId)
+            target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId),
+            creator: meta.map { BoulderCreator(id: $0.createdByUserId) })
     }
 
     /// Add Variant, and Mark Variant for who may edit a boulder that is on the wall, as on the web.

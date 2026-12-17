@@ -64,7 +64,7 @@ final class ModerationStore {
     /// answer goes to the account that blocked, also when another one was opened meanwhile.
     func block(_ person: ReportAuthor, with service: any ModerationService) async throws {
         guard let started = scope else {
-            return
+            throw ModerationStoreError.noAccount
         }
         let wasBlocked = isBlocked(person.id)
         if !wasBlocked {
@@ -84,7 +84,7 @@ final class ModerationStore {
     /// Lifts a block on the instance first: their content shows again only once that worked.
     func unblock(_ userId: UUID, with service: any ModerationService) async throws {
         guard let started = scope else {
-            return
+            throw ModerationStoreError.noAccount
         }
         try await service.unblock(userId)
         update(started) { $0.blocked.removeAll { $0.userId == userId } }
