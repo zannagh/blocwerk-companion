@@ -7,12 +7,14 @@ struct TermsPromptModifier: ViewModifier {
     @Environment(AppLinkModel.self) private var links
 
     func body(content: Content) -> some View {
-        content
+        // Read here, not only in the binding, so a closing link sheet or offer re-evaluates the body.
+        let presentable = mayPresent
+        return content
             .onChange(of: TermsGate.accountToAsk(auth.state), initial: true) {
                 auth.syncTermsPrompt()
             }
             .sheet(isPresented: Binding(
-                get: { auth.showsTerms && mayPresent },
+                get: { auth.showsTerms && presentable },
                 set: { auth.showsTerms = $0 }
             )) {
                 TermsSheet()
@@ -21,7 +23,7 @@ struct TermsPromptModifier: ViewModifier {
 
     private var mayPresent: Bool {
         TermsGate.mayPresent(
-            linkIsOpen: links.visit != nil || links.webPage != nil, appleOfferIsOpen: auth.appleOfferIsOpen)
+            linkIsOpen: links.visit != nil || links.webPage != nil, appleOfferIsOpen: auth.appleOfferIsOpen || auth.offersAppleLink)
     }
 }
 

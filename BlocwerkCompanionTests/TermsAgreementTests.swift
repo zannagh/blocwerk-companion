@@ -84,6 +84,14 @@ struct TermsAgreementTests {
         #expect(!TermsGate.mayPresent(linkIsOpen: false, appleOfferIsOpen: true))
     }
 
+    @Test func theAppleOfferStaysOpenFromTheQuestionThroughTheLinkingToTheOutcome() {
+        #expect(AppleLinkOffer.isOpen(asking: true, linking: false, outcome: nil))
+        // Link Apple ID was tapped: the question is closed, Apple's sign-in is up.
+        #expect(AppleLinkOffer.isOpen(asking: false, linking: true, outcome: nil))
+        #expect(AppleLinkOffer.isOpen(asking: false, linking: false, outcome: "Your Apple ID is linked."))
+        #expect(!AppleLinkOffer.isOpen(asking: false, linking: false, outcome: nil))
+    }
+
     @Test func agreementBelongsToTheAccount() async throws {
         let gate = DispatchSemaphore(value: 0)
         let (auth, base) = try await signedIn(accountJSON: Self.pending) { _ in

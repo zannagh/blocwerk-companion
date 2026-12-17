@@ -6,6 +6,7 @@ struct AppleLinkOfferModifier: ViewModifier {
     @Environment(AuthStore.self) private var auth
     @Environment(InstanceStore.self) private var instances
     @State private var isOffering = false
+    @State private var isLinking = false
     @State private var outcome: String?
 
     func body(content: Content) -> some View {
@@ -16,7 +17,7 @@ struct AppleLinkOfferModifier: ViewModifier {
                     Task { await check() }
                 }
             }
-            .onChange(of: isOffering || outcome != nil) { _, open in
+            .onChange(of: AppleLinkOffer.isOpen(asking: isOffering, linking: isLinking, outcome: outcome)) { _, open in
                 if !open {
                     auth.appleOfferIsOpen = false
                 }
@@ -50,6 +51,8 @@ struct AppleLinkOfferModifier: ViewModifier {
         guard let service = ProfileServices.current(instances: instances) else {
             return
         }
+        isLinking = true
+        defer { isLinking = false }
         do {
             try await AppleLinker.link(service: service, authorizer: auth.appleAuthorizer)
             outcome = "Your Apple ID is linked."
