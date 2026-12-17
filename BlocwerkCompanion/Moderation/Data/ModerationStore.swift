@@ -60,36 +60,58 @@ final class ModerationStore {
         }
     }
 
-    /// Hides `person` at once, then tells the instance; a refused or failed block shows them again and throws.
+    /// Hides `person` at once, then tells the instance; a refused or failed block shows them again and throws. The
+    /// answer goes to the account that blocked, also when another one was opened meanwhile.
     func block(_ person: ReportAuthor, with service: any ModerationService) async throws {
-        let before = blocked
-        if !isBlocked(person.id) {
+        guard let started = scope else {
+            return
+        }
+        let wasBlocked = isBlocked(person.id)
+        if !wasBlocked {
             blocked.insert(BlockedPerson(userId: person.id, name: person.name, blockedAt: .now), at: 0)
         }
         do {
             let answer = try await service.block(person.id)
-            blocked = [answer] + blocked.filter { $0.userId != person.id }
-            save()
+            update(started) { $0.blocked = [answer] + $0.blocked.filter { $0.userId != person.id } }
         } catch {
-            blocked = before
+            if !wasBlocked, scope == started {
+                blocked.removeAll { $0.userId == person.id }
+            }
             throw error
         }
     }
 
     /// Lifts a block on the instance first: their content shows again only once that worked.
     func unblock(_ userId: UUID, with service: any ModerationService) async throws {
-        try await service.unblock(userId)
-        blocked.removeAll { $0.userId == userId }
-        save()
-    }
-
-    /// A reported comment, clip, photo or boulder is hidden from the reader on this iPhone.
-    func noteReported(_ id: UUID) {
-        guard scope != nil else {
+        guard let started = scope else {
             return
         }
-        reported.insert(id)
-        save()
+        try await service.unblock(userId)
+        update(started) { $0.blocked.removeAll { $0.userId == userId } }
+    }
+
+    /// A reported comment, clip or photo is hidden on this iPhone from the account that reported it (`scope`, taken
+    /// when the report was sent).
+    func noteReported(_ id: UUID, in scope: String?) {
+        guard let scope else {
+            return
+        }
+        update(scope) { $0.reported.insert(id) }
+    }
+
+    /// Changes one account's list: the open one in memory and on disk, another one only on disk.
+    private func update(_ target: String, _ change: (inout ModerationFile) -> Void) {
+        if target == scope {
+            var file = ModerationFile(blocked: blocked, reported: reported)
+            change(&file)
+            blocked = file.blocked
+            reported = file.reported
+            save()
+        } else {
+            var file = ModerationFile.load(from: fileURL(target))
+            change(&file)
+            file.save(to: fileURL(target))
+        }
     }
 
     private func save() {

@@ -37,10 +37,11 @@ final class ReportModel {
         isWorking = true
         message = nil
         defer { isWorking = false }
+        let reporter = store.scope
         do {
             try await service.report(target, reason: reason, note: note)
             if target.kind.hidesWhenReported {
-                store.noteReported(target.targetId)
+                store.noteReported(target.targetId, in: reporter)
             }
             step = .sent
         } catch {

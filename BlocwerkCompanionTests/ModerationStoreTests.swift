@@ -89,7 +89,7 @@ struct ModerationStoreTests {
         #expect(store.blocked.isEmpty)
         store.open(scope: nil)
         #expect(store.blocked.isEmpty)
-        store.noteReported(UUID())
+        store.noteReported(UUID(), in: store.scope)
         #expect(store.reported.isEmpty)
     }
 
@@ -125,4 +125,60 @@ struct ModerationStoreTests {
         #expect(actions.offers(for: UUID()))
         #expect(actions.offers(for: nil))
     }
+
+    @Test func aBlockAnsweredAfterAnAccountSwitchGoesToTheAccountThatBlocked() async throws {
+        let store = store()
+        let gate = SlowModeration()
+        let blocking = Task { try await store.block(alex, with: gate) }
+        await gate.started()
+        store.open(scope: "instance-other")
+        gate.finish()
+        try await blocking.value
+        #expect(store.blocked.isEmpty)
+        store.open(scope: "instance-account")
+        #expect(store.isBlocked(alex.id))
+    }
+
+    @Test func aFailedBlockAfterAnAccountSwitchLeavesTheOtherAccountAlone() async throws {
+        let store = store()
+        let sam = ReportAuthor(id: UUID(), name: "Sam")
+        store.open(scope: "instance-other")
+        try await store.block(sam, with: FixtureModerationService())
+        store.open(scope: "instance-account")
+        let gate = SlowModeration(fails: true)
+        let blocking = Task { try await store.block(alex, with: gate) }
+        await gate.started()
+        store.open(scope: "instance-other")
+        gate.finish()
+        await #expect(throws: APIError.self) { try await blocking.value }
+        #expect(store.blockedIds == [sam.id])
+        store.open(scope: "instance-account")
+        #expect(!store.isBlocked(alex.id))
+    }
+
+    @Test func aReportAnsweredAfterAnAccountSwitchHidesTheItemForTheReporterOnly() async {
+        let store = store()
+        let gate = SlowModeration()
+        let id = UUID()
+        let model = ReportModel(target: ReportTarget(kind: .comment, targetId: id, wallId: UUID()))
+        model.reason = .spam
+        let sending = Task { await model.send(with: gate, store: store) }
+        await gate.started()
+        store.open(scope: "instance-other")
+        gate.finish()
+        await sending.value
+        #expect(store.reported.isEmpty)
+        store.open(scope: "instance-account")
+        #expect(store.reported == [id])
+    }
+
+    @Test func theNoteLimitCountsUtf16UnitsAndKeepsWholeCharacters() {
+        let emoji = String(repeating: "🧗", count: 300)
+        #expect(ReportBody.length(emoji) == 600)
+        let clipped = ReportBody.clipped(emoji)
+        #expect(ReportBody.length(clipped) == 500)
+        #expect(clipped.allSatisfy { $0 == "🧗" })
+        #expect(ReportBody.clipped("short") == "short")
+    }
 }
+

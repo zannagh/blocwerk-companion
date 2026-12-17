@@ -29,11 +29,11 @@ struct ReportComposeStep: View {
                 .background(.bwInputBg, in: .rect(cornerRadius: BWRadius.md))
                 .overlay { RoundedRectangle(cornerRadius: BWRadius.md).strokeBorder(.bwBorder) }
                 .onChange(of: model.note) { _, note in
-                    if note.count > ReportBody.noteLimit {
-                        model.note = String(note.prefix(ReportBody.noteLimit))
+                    if ReportBody.length(note) > ReportBody.noteLimit {
+                        model.note = ReportBody.clipped(note)
                     }
                 }
-            Text("\(model.note.count) of \(ReportBody.noteLimit)")
+            Text("\(ReportBody.length(model.note)) of \(ReportBody.noteLimit)")
                 .bwFont(.caption)
                 .foregroundStyle(.bwTextSecondary)
         }

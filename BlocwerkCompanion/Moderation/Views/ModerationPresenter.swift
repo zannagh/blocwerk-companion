@@ -12,7 +12,6 @@ struct ModerationPresenter: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.moderation, actions)
             .sheet(item: $reporting) { target in
                 ReportSheet(model: ReportModel(target: target))
             }
@@ -24,18 +23,23 @@ struct ModerationPresenter: ViewModifier {
                 Text(BlockText.consequence)
             }
             .bwToast($notice)
+            // Last, so the sheet and the question see the actions too.
+            .environment(\.moderation, actions)
     }
 
     private var isAsking: Binding<Bool> {
         Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })
     }
 
+    /// None until the reader is known: their own content must never offer Report or Block.
     private var actions: ModerationActions? {
-        guard case .signedIn(let account) = auth.state, ModerationServices.current(instances: instances) != nil else {
+        guard let reader = ModerationAccounts.reader(auth: auth, instance: instances.client?.baseURL),
+              ModerationServices.current(instances: instances) != nil
+        else {
             return nil
         }
         return ModerationActions(
-            readerId: account?.id, report: { reporting = $0 }, block: { blocking = $0 },
+            readerId: reader, report: { reporting = $0 }, block: { blocking = $0 },
             unblock: { person in Task { await unblock(person) } })
     }
 
