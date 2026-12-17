@@ -495,7 +495,8 @@ App Store Connect already has. Set `MARKETING_VERSION` in `Signing.xcconfig` for
 
 ## License
 
-See [LICENSE](LICENSE).
+The companion app is licensed under the [GNU AGPL v3](LICENSE), like the Blocwerk server. The bundled fonts keep their own
+SIL Open Font License 1.1 (see *Acknowledgements* above).
 
 ## Links from the web
 
