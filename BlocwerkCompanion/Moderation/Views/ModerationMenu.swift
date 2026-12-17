@@ -8,6 +8,8 @@ struct ModerationMenu: View {
 
     @Environment(\.moderation) private var moderation
     @Environment(ModerationStore.self) private var store
+    /// A 44-point target that grows with the text size.
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 44
 
     var body: some View {
         if let moderation, moderation.offers(for: target.author?.id), target.isReportable || target.author != nil {
@@ -15,9 +17,9 @@ struct ModerationMenu: View {
                 ModerationMenuItems(target: target, moderation: moderation, isBlocked: store.isBlocked(target.author?.id))
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(tint)
-                    .frame(width: 32, height: 32)
+                    .frame(width: size, height: size)
                     .contentShape(.rect)
             }
             .accessibilityLabel("More for this \(target.kind.noun)")

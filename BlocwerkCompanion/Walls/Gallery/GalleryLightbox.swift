@@ -63,7 +63,8 @@ struct GalleryLightbox: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Spacer()
-            // Only uploaded snapshots are gallery photos to report; the wall's own photos belong to its boulders.
+            // Only uploaded snapshots are gallery photos to report; the wall's own photos belong to its boulders. The
+            // gallery does not say who uploaded a snapshot: the instance refuses a report of one's own with a sentence.
             if let current, current.kind == .uploaded {
                 ModerationMenu(target: ReportTarget(kind: .galleryImage, targetId: current.id, wallId: wallId), tint: .white)
             }

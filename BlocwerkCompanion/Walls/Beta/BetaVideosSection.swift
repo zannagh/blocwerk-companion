@@ -31,10 +31,11 @@ struct BetaVideosSection: View {
             }
         }
         .fullScreenCover(item: $playing) { video in
-            BetaVideoPlayerScreen(wallId: wallId, video: video, service: service, canDelete: video.mine) {
-                pendingDelete = video
-                playing = nil
-            }
+            BetaVideoPlayerScreen(
+                wallId: wallId, video: video, service: service, canDelete: video.mine, onDelete: {
+                    pendingDelete = video
+                    playing = nil
+                }, report: video.mine ? nil : report(video))
         }
         .bwToast($notice)
         .confirmationDialog(
@@ -106,6 +107,7 @@ struct BetaVideosSection: View {
                         ForEach(videos) { video in
                             Button { playing = video } label: { BetaVideoTile(wallId: wallId, video: video) }
                                 .buttonStyle(.plain)
+                                .moderationContextMenu(video.mine ? nil : report(video))
                                 .overlay(alignment: .topTrailing) {
                                     if video.mine {
                                         Button("Delete beta video", systemImage: "xmark") { pendingDelete = video }

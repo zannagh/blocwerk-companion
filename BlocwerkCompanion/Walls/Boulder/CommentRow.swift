@@ -30,7 +30,9 @@ struct CommentRow: View {
                         .foregroundStyle(.bwTextSecondary)
                         .frame(width: 32, height: 32)
                 } else if let report {
+                    // VoiceOver reaches it as the row's actions.
                     ModerationMenu(target: report)
+                        .accessibilityHidden(true)
                 }
             }
             Text(comment.text)
@@ -41,7 +43,8 @@ struct CommentRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
         .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorderLight) }
-        .accessibilityElement(children: delete == nil && report == nil ? .combine : .contain)
+        .accessibilityElement(children: delete == nil ? .combine : .contain)
+        .moderationContextMenu(report)
     }
 
     /// What its menu reports: the comment, by its author where the reader may see who it is.
