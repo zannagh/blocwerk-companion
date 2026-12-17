@@ -8,6 +8,8 @@ struct TermsAgreementTests {
     private nonisolated static let agreed = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":null,"avatarUrl":null,"keyName":"iPhone","termsAcceptedAt":"2026-12-17T10:00:00+00:00"}"#
     private nonisolated static let older = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":null,"avatarUrl":null,"keyName":"iPhone"}"#
 
+    private nonisolated static let accountId = UUID(uuidString: "6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10")!
+
     private func signedIn(accountJSON: String, terms: @escaping @Sendable (URLRequest) -> Int = { _ in 204 }) async throws -> (AuthStore, URL) {
         let (session, base) = StubURLProtocol.session { request in
             request.url?.path() == "/api/v1/me/terms" ? (terms(request), Data()) : (200, Data(accountJSON.utf8))
@@ -45,6 +47,56 @@ struct TermsAgreementTests {
         }
         #expect(!TermsGate.holdsBackWrites(.signedOut))
         #expect(!TermsGate.holdsBackWrites(.signedIn(nil)))
+    }
+
+    @Test func aRefusalForTheRulesHoldsWritesBackAndShowsTheSheetForAnAccountTheAppThoughtFree() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.agreed)
+        auth.syncTermsPrompt()
+        #expect(!auth.mustAgreeToTerms)
+
+        await auth.requireTerms(owner: Self.accountId, partition: nil)
+
+        #expect(auth.mustAgreeToTerms)
+        #expect(auth.showsTerms)
+    }
+
+    @Test func aRefusalOfAnotherAccountOrInstanceOrAnUnownedWriteChangesNothing() async throws {
+        let (auth, base) = try await signedIn(accountJSON: Self.agreed)
+        auth.syncTermsPrompt()
+
+        await auth.requireTerms(owner: UUID(), partition: nil)
+        await auth.requireTerms(owner: nil, partition: nil)
+        await auth.requireTerms(owner: Self.accountId, partition: "another-instance")
+        #expect(!auth.mustAgreeToTerms)
+        #expect(!auth.showsTerms)
+
+        await auth.requireTerms(owner: Self.accountId, partition: WallCaches.partition(for: base))
+        #expect(auth.mustAgreeToTerms)
+        #expect(auth.showsTerms)
+    }
+
+    @Test func anUploadRefusalNeedsNoOwner() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.agreed)
+        await auth.requireTerms(owner: nil, partition: nil, anyOwner: true)
+        #expect(auth.mustAgreeToTerms)
+    }
+
+    @Test func aRefusalForAnAccountNotReadYetChangesNothing() async {
+        let auth = AuthStore(credentials: InMemoryCredentialStore(), session: StubURLProtocol.session { _ in (200, Data()) }.0)
+        await auth.requireTerms(owner: nil, partition: nil, anyOwner: true)
+        #expect(!auth.showsTerms)
+    }
+
+    @Test func agreeingAnnouncesItSoQueuesSend() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.pending)
+        auth.syncTermsPrompt()
+        var heard = 0
+        let token = NotificationCenter.default.addObserver(forName: .termsAgreed, object: nil, queue: nil) { _ in heard += 1 }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        await auth.agreeToTerms()
+
+        #expect(heard == 1)
     }
 
     @Test func agreeingPostsOnceAndOpensTheWrites() async throws {

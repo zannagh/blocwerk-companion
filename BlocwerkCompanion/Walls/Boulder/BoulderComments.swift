@@ -8,6 +8,8 @@ struct BoulderComments: View {
     let comments: [CommentsDocumentComment]
     let isSaved: Bool
     var pending: [QueuedMark] = []
+    /// The ids of waiting writes the instance holds back until the account agrees to the community rules.
+    var waitingForRules: Set<UUID> = []
     /// Posts a comment; nil where none may be written (a draft).
     var post: ((String) -> Void)?
     /// The reader, whose own comments can be deleted.
@@ -50,12 +52,12 @@ struct BoulderComments: View {
             if let refusal {
                 BWNotice(text: "Your comment was not posted: \(refusal)", kind: .warning)
             }
-            ForEach(pendingTexts, id: \.self) { text in
-                PendingCommentRow(text: text)
+            ForEach(pendingComments, id: \.id) { comment in
+                PendingCommentRow(text: comment.text, waitsForRules: waitingForRules.contains(comment.id))
             }
             if !isSaved {
                 BWNotice(text: "Comments are not available for this wall.", kind: .info)
-            } else if shown.isEmpty && pendingTexts.isEmpty {
+            } else if shown.isEmpty && pendingComments.isEmpty {
                 Text("No comments yet.")
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
@@ -120,10 +122,10 @@ struct BoulderComments: View {
         delete != nil && readerId != nil && comment.author.id == readerId
     }
 
-    private var pendingTexts: [String] {
+    private var pendingComments: [(id: UUID, text: String)] {
         pending.compactMap { mark in
             if case .addComment(let text, _) = mark.action {
-                return text
+                return (mark.id, text)
             }
             return nil
         }

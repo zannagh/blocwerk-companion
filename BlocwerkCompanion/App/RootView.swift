@@ -29,6 +29,15 @@ struct RootView: View {
         .tint(.bwAccent)
         .offersAppleLink()
         .asksForTerms()
+        .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { note in
+            let owner = note.userInfo?[TermsRefusal.ownerKey] as? UUID
+            let partition = note.userInfo?[TermsRefusal.partitionKey] as? String
+            let anyOwner = note.userInfo?[TermsRefusal.anyOwnerKey] as? Bool ?? false
+            Task { await auth.requireTerms(owner: owner, partition: partition, anyOwner: anyOwner) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .termsAgreed)) { _ in
+            MarkQueues.flushAll()
+        }
         .onOpenURL(perform: receive)
         // A tapped notification opens its page like a link (held until the app is unlocked and the keys are read). Its
         // instance is looked up here, from the stored list, so a tap that launched the app is not lost.

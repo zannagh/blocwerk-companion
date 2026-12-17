@@ -18,6 +18,10 @@ struct UploadAnswerTests {
         #expect(state(413, video: false) == .failed(message: "This photo is over 20 MB.", permanent: true))
         #expect(state(415, video: false) == .failed(message: "Only JPEG, PNG or WebP photos can be added.", permanent: true))
         #expect(state(403, video: false) == .failed(message: "Only the wall's admins can add photos.", permanent: true))
+        let terms = #"{"message":"Agree to the community rules to post.","code":"terms-not-accepted"}"#
+        #expect(state(403, terms) == UploadError.needsTerms)
+        #expect(UploadError.needsTerms == .failed(
+            message: "Agree to the community rules to add this. Your file is kept; then try again.", permanent: false))
         #expect(state(404) == .failed(message: "This wall or boulder is not available to you.", permanent: true))
         #expect(state(401) == .failed(message: "You were signed out. Sign in and try again; the file is kept.", permanent: false))
         #expect(state(429, after: 30) == .failed(message: "Too many uploads. Try again in 30 seconds.", permanent: false))

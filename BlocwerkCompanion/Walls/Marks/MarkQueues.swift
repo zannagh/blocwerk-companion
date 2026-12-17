@@ -12,6 +12,7 @@ enum MarkQueues {
         }
         let made = MarkQueue(writer: makeWriter(), file: MarkQueueFile.url(partition: partition))
         queues[partition] = made
+        made.partition = partition
         if partition == "fixtures" {
             made.discard()
             DebugLaunch.queueSample.forEach(made.add)
@@ -32,6 +33,11 @@ enum MarkQueues {
             return UnsentMarkWriter()
         }
         return HTTPMarkWriter(client: http.client)
+    }
+
+    /// Sends what waits in every opened queue (the account agreed to the community rules).
+    static func flushAll() {
+        queues.values.forEach { $0.resumeAfterTerms() }
     }
 
     /// The queue of `partition` if it was opened (a read, for the connection pill).

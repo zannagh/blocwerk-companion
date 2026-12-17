@@ -4,4 +4,6 @@ import Foundation
 struct UploadRefusal: Codable, Equatable, Sendable {
     let message: String?
     let permanent: Bool?
+    /// A stable reason when there is one (`terms-not-accepted`).
+    let code: String?
 }
