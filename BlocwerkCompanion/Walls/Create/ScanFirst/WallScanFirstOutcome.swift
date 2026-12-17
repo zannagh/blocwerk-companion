@@ -26,6 +26,9 @@ struct WallScanFirstOutcome: View {
     private var content: some View {
         switch model.outcome {
         case .ready:
+            if let runner = model.runnerNotice, let text = runner.text {
+                BWNotice(text: text, kind: runner.noticeKind)
+            }
             Text("The scan has arrived. Process it to make the wall's 3D model.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
@@ -42,6 +45,8 @@ struct WallScanFirstOutcome: View {
             Button("Check again") { Task { await model.checkProcessing(service) } }
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
         case .started:
+            // The creator of the wall is its admin.
+            WallProgressCard(wallId: model.wallId, embedded: true)
             if let scanId = model.proposalScanId {
                 ScanProposalView(
                     wallId: model.wallId, scanId: scanId,

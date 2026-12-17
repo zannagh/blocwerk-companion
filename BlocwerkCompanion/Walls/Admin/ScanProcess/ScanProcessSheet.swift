@@ -47,6 +47,9 @@ struct ScanProcessSheet: View {
             if let blocked = info.blocked {
                 BWNotice(text: blocked, kind: .warning)
             }
+            if let runner = info.runner, let text = runner.text {
+                BWNotice(text: text, kind: runner.noticeKind)
+            }
         }
         if let failure = model.failure {
             BWNotice(text: failure, kind: .danger)

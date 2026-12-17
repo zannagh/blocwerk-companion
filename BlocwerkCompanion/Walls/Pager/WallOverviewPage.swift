@@ -23,6 +23,10 @@ struct WallOverviewPage: View {
             }
             WallUpdateBanner(wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
             ScanFirstWallBanner(wallId: model.wallId)
+            // Wall admins only, as the route is; the card shows nothing while no job is queued or running.
+            if model.facts.isAdmin == true, !DebugLaunch.usesWallFixtures {
+                WallProgressCard(wallId: model.wallId)
+            }
             if gates.showsLookOverBanner {
                 WallLookOverBanner(wallId: model.wallId)
             }

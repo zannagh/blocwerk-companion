@@ -10,4 +10,6 @@ struct ScanProcessInfo: Codable, Equatable, Sendable {
     /// Why processing cannot start now, or nil.
     let blocked: String?
     let jobId: UUID?
+    /// Whether a scan computer can take the scan now; nil on an older instance and while the scan's own job runs.
+    var runner: ScanRunnerNotice? = nil
 }
