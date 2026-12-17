@@ -27,22 +27,47 @@ struct MarkQueueTests {
         #expect(queue.entries.isEmpty)
     }
 
-    @Test func aTermsRefusalKeepsTheWriteAsksOnceAndSendsAgainOnFlush() async {
+    @Test func aTermsRefusalParksOnlyThatWriteAndTheRestStillGo() async {
         let writer = ScriptedMarkWriter([.needsTerms])
         let queue = MarkQueue(writer: writer, file: file())
-        var asked = 0
-        queue.onTermsRequired = { asked += 1 }
+        let owner = UUID()
+        queue.reader = owner
+        var asked: [UUID?] = []
+        queue.onTermsRequired = { asked.append($0) }
+        let comment = mark(.addComment(text: "hi", requestId: UUID()))
+        let rating = mark(.setRating(stars: 4))
+        queue.add(comment)
+        queue.add(rating)
+        await queue.settle()
+
+        #expect(asked == [owner])
+        #expect(queue.entries.map(\.id) == [comment.id])
+        #expect(queue.parkedForTerms == [comment.id])
+        #expect(queue.refusals.isEmpty)
+        #expect(writer.sent.withLock { $0.map(\.id) } == [comment.id, rating.id])
+
+        // A later write or flush neither resends the parked comment nor asks again.
+        queue.add(mark(.setFavorite(true)))
+        queue.flush()
+        await queue.settle()
+        #expect(asked.count == 1)
+        #expect(writer.sent.withLock { $0.count } == 3)
+        #expect(queue.entries.map(\.id) == [comment.id])
+    }
+
+    @Test func agreeingSendsTheParkedWriteAgain() async {
+        let writer = ScriptedMarkWriter([.needsTerms])
+        let queue = MarkQueue(writer: writer, file: file())
         let comment = mark(.addComment(text: "hi", requestId: UUID()))
         queue.add(comment)
         await queue.settle()
-        #expect(asked == 1)
         #expect(queue.entries.map(\.id) == [comment.id])
-        #expect(queue.refusals.isEmpty)
-        #expect(writer.sent.withLock { $0.count } == 1)
 
-        queue.flush()
+        queue.resumeAfterTerms()
         await queue.settle()
+
         #expect(queue.entries.isEmpty)
+        #expect(queue.parkedForTerms.isEmpty)
         #expect(writer.sent.withLock { $0.map(\.id) } == [comment.id, comment.id])
     }
 

@@ -93,6 +93,7 @@ struct BoulderView: View {
     ) -> some View {
         BoulderComments(
             wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
+            waitingForRules: queue.parkedForTerms,
             post: gates.acceptsComments(isDraft: boulder.isDraft)
                 ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
             readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) },

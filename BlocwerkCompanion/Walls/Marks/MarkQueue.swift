@@ -22,6 +22,7 @@ final class MarkQueue {
     var reader: UUID? {
         didSet {
             if reader != oldValue {
+                parkedForTerms = []
                 flush()
             }
         }
@@ -31,11 +32,17 @@ final class MarkQueue {
     @ObservationIgnored private let file: URL?
     @ObservationIgnored private var draining: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
+    /// Writes the instance refused until the account agrees to the community rules. They stay queued but are skipped, so
+    /// the ratings and ascents behind them still go; `resumeAfterTerms` sends them again.
+    private(set) var parkedForTerms: Set<UUID> = []
+    /// The instance's partition, so a refusal is only acted on for the instance the app has open.
+    @ObservationIgnored var partition: String?
     /// The write being sent right now; it can no longer be taken back.
     @ObservationIgnored private(set) var inFlight: UUID?
     @ObservationIgnored var onApplied: (QueuedMark) -> Void = { _ in }
-    /// The instance wants the community rules agreed first; the app shows the sheet. The write stays queued.
-    @ObservationIgnored var onTermsRequired: () -> Void = { TermsRefusal.announce() }
+    /// The instance wants the community rules agreed first (the account that wrote the refused write, or nil); the app
+    /// shows the sheet. Called once per pause, not per refused write. The write stays queued.
+    @ObservationIgnored var onTermsRequired: (UUID?) -> Void = { _ in }
     @ObservationIgnored var wait: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     @ObservationIgnored var jitter: () -> Double = { Double.random(in: 0..<1) }
     @ObservationIgnored var now: () -> Date = { .now }
@@ -56,6 +63,7 @@ final class MarkQueue {
         entries = stored.entries
         ratings = stored.ratings
         refusals = stored.refusals
+        onTermsRequired = { [weak self] owner in TermsRefusal.announce(owner: owner, partition: self?.partition) }
     }
 
     /// Queues a write (as the signed-in reader's) and starts sending.
@@ -76,6 +84,12 @@ final class MarkQueue {
             await self?.drain()
             self?.draining = nil
         }
+    }
+
+    /// The account agreed: the parked writes go again.
+    func resumeAfterTerms() {
+        parkedForTerms = []
+        flush()
     }
 
     /// Waits for the running send to end (tests).
@@ -100,6 +114,7 @@ final class MarkQueue {
         draining?.cancel()
         draining = nil
         entries = []
+        parkedForTerms = []
         ratings = [:]
         recentlyApplied = []
         refusals = []
@@ -108,7 +123,7 @@ final class MarkQueue {
 
     /// The first write the signed-in reader may send; those of another account wait for it.
     private var nextToSend: QueuedMark? {
-        entries.first { $0.ownerId == nil || $0.ownerId == reader }
+        entries.first { ($0.ownerId == nil || $0.ownerId == reader) && !parkedForTerms.contains($0.id) }
     }
 
     private func drain() async {
@@ -132,9 +147,13 @@ final class MarkQueue {
                     return
                 }
             case .needsTerms:
-                // Kept, not retried on a back-off: the next send is the agreement, a launch or the app coming back.
-                onTermsRequired()
-                return
+                // Kept and skipped, not retried on a back-off: what is behind it still goes, and it is sent again after
+                // the agreement or the next launch. The sheet is asked for once per pause.
+                let firstOfPause = parkedForTerms.isEmpty
+                parkedForTerms.insert(head.id)
+                if firstOfPause {
+                    onTermsRequired(head.ownerId)
+                }
             case .signedOut:
                 return
             }
@@ -167,12 +186,14 @@ final class MarkQueue {
             return false
         }
         entries.removeAll { $0.id == id }
+        parkedForTerms.remove(id)
         save()
         return true
     }
 
     private func remove(_ mark: QueuedMark) {
         entries.removeAll { $0.id == mark.id }
+        parkedForTerms.remove(mark.id)
         save()
     }
 

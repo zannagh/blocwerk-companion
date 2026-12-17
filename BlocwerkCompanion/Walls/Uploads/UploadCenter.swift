@@ -11,7 +11,8 @@ final class UploadCenter {
     private(set) var storedCount = 0
 
     /// The instance refused an upload until the account agrees to the community rules; the app shows the sheet.
-    var onTermsRequired: () -> Void = { TermsRefusal.announce() }
+    /// Called with the upload's instance.
+    var onTermsRequired: (String) -> Void = { TermsRefusal.announce(owner: nil, partition: $0, anyOwner: true) }
 
     private let transport: any UploadTransport
     private let store: any UploadStore
@@ -152,7 +153,7 @@ final class UploadCenter {
             jobs[index].state = UploadError.state(
                 status: status, body: outcome.body, retryAfter: outcome.retryAfter, isVideo: jobs[index].target.isVideo)
             if jobs[index].state == UploadError.needsTerms {
-                onTermsRequired()
+                onTermsRequired(jobs[index].instance)
             }
         } else {
             jobs[index].state = UploadError.transportFailure(isCancellation: outcome.errorIsCancellation)

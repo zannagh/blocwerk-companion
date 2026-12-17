@@ -17,8 +17,11 @@ extension AuthStore {
     /// The instance refused a write for the rules (`terms-not-accepted`) while the app still thought the account was
     /// free to write (an offline launch, an older answer): the instance is right, so hold writes back and show the sheet. An
     /// account not read yet changes nothing here: the sheet comes when it is, and the write waits in its queue.
-    func requireTerms() async {
-        guard case .signedIn(var current?) = state else {
+    /// Only for the account and instance that wrote the refused write: `owner` and `partition` are theirs (nil: unknown,
+    /// which for the owner means an old write nobody can vouch for, so nothing happens; `anyOwner`: an upload).
+    func requireTerms(owner: UUID?, partition: String?, anyOwner: Bool = false) async {
+        guard case .signedIn(var current?) = state, anyOwner || owner == current.id,
+              partition == nil || partition == instance.map(WallCaches.partition(for:)) else {
             return
         }
         if current.terms != .pending {

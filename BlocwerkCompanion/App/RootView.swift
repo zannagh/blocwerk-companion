@@ -29,8 +29,11 @@ struct RootView: View {
         .tint(.bwAccent)
         .offersAppleLink()
         .asksForTerms()
-        .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { _ in
-            Task { await auth.requireTerms() }
+        .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { note in
+            let owner = note.userInfo?[TermsRefusal.ownerKey] as? UUID
+            let partition = note.userInfo?[TermsRefusal.partitionKey] as? String
+            let anyOwner = note.userInfo?[TermsRefusal.anyOwnerKey] as? Bool ?? false
+            Task { await auth.requireTerms(owner: owner, partition: partition, anyOwner: anyOwner) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .termsAgreed)) { _ in
             MarkQueues.flushAll()
