@@ -37,6 +37,9 @@ struct HTTPMarkWriter: MarkWriter {
             return .applied
         }
         let refusal = try? JSONDecoder().decode(MarkRefusal.self, from: body)
+        if status == 403, refusal?.code == TermsRefusal.code {
+            return .needsTerms
+        }
         let permanent = refusal?.permanent ?? [400, 403, 404].contains(status)
         guard permanent else {
             return .retry

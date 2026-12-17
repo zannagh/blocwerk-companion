@@ -32,6 +32,10 @@ struct MarkWriteTests {
     @Test func readsTheAnswers() {
         let refusal = { (permanent: Bool) in Data(#"{"message":"No.","permanent":\#(permanent)}"#.utf8) }
         #expect(HTTPMarkWriter.outcome(status: 200, body: Data()) == .applied)
+        let terms = Data(#"{"message":"Agree to the community rules to post.","permanent":false,"code":"terms-not-accepted"}"#.utf8)
+        #expect(HTTPMarkWriter.outcome(status: 403, body: terms) == .needsTerms)
+        let oldTerms = Data(#"{"message":"Agree to the community rules to post.","permanent":true,"code":"terms-not-accepted"}"#.utf8)
+        #expect(HTTPMarkWriter.outcome(status: 403, body: oldTerms) == .needsTerms)
         #expect(HTTPMarkWriter.outcome(status: 400, body: refusal(true)) == .permanent("No."))
         #expect(HTTPMarkWriter.outcome(status: 500, body: refusal(false)) == .retry)
         #expect(HTTPMarkWriter.outcome(status: 404, body: Data(#"{"message":"Boulder not found"}"#.utf8))

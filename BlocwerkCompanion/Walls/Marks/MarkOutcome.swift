@@ -8,6 +8,9 @@ enum MarkOutcome: Equatable, Sendable {
     case permanent(String)
     /// Not now (offline, a server error, a rate limit): the queue keeps it and tries again later.
     case retry
+    /// The account has not agreed to the community rules (`terms-not-accepted`): the queue keeps the write, asks for the
+    /// agreement and sends again once it is given, not on a back-off.
+    case needsTerms
     /// The key no longer works: the queue keeps it until this iPhone is signed in again.
     case signedOut
 }

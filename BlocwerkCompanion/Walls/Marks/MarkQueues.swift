@@ -34,6 +34,11 @@ enum MarkQueues {
         return HTTPMarkWriter(client: http.client)
     }
 
+    /// Sends what waits in every opened queue (the account agreed to the community rules).
+    static func flushAll() {
+        queues.values.forEach { $0.flush() }
+    }
+
     /// The queue of `partition` if it was opened (a read, for the connection pill).
     static func existing(for partition: String) -> MarkQueue? {
         queues[partition]

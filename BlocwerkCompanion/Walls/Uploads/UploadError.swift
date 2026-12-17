@@ -7,6 +7,8 @@ enum UploadError {
         switch status {
         case 401:
             return .failed(message: "You were signed out. Sign in and try again; the file is kept.", permanent: false)
+        case 403 where refusal?.code == TermsRefusal.code:
+            return needsTerms
         case 403:
             return .failed(message: isVideo ? "Only wall members can add beta videos." : "Only the wall's admins can add photos.", permanent: true)
         case 404:
@@ -28,6 +30,10 @@ enum UploadError {
             return .failed(message: "The upload did not go through. Check your connection and try again.", permanent: refusal?.permanent ?? false)
         }
     }
+
+    /// The account has not agreed to the community rules: not permanent, the file is kept and Try again works once it has.
+    static let needsTerms = UploadState.failed(
+        message: "Agree to the community rules to add this. Your file is kept; then try again.", permanent: false)
 
     /// 409 is two things: the quota (permanent: only time or a deleted clip frees space; the message says how much
     /// is used) and a retry that arrived while the first request is still running (not permanent).

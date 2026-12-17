@@ -47,6 +47,35 @@ struct TermsAgreementTests {
         #expect(!TermsGate.holdsBackWrites(.signedIn(nil)))
     }
 
+    @Test func aRefusalForTheRulesHoldsWritesBackAndShowsTheSheetForAnAccountTheAppThoughtFree() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.agreed)
+        auth.syncTermsPrompt()
+        #expect(!auth.mustAgreeToTerms)
+
+        await auth.requireTerms()
+
+        #expect(auth.mustAgreeToTerms)
+        #expect(auth.showsTerms)
+    }
+
+    @Test func aRefusalForAnAccountNotReadYetChangesNothing() async {
+        let auth = AuthStore(credentials: InMemoryCredentialStore(), session: StubURLProtocol.session { _ in (200, Data()) }.0)
+        await auth.requireTerms()
+        #expect(!auth.showsTerms)
+    }
+
+    @Test func agreeingAnnouncesItSoQueuesSend() async throws {
+        let (auth, _) = try await signedIn(accountJSON: Self.pending)
+        auth.syncTermsPrompt()
+        var heard = 0
+        let token = NotificationCenter.default.addObserver(forName: .termsAgreed, object: nil, queue: nil) { _ in heard += 1 }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        await auth.agreeToTerms()
+
+        #expect(heard == 1)
+    }
+
     @Test func agreeingPostsOnceAndOpensTheWrites() async throws {
         let (auth, base) = try await signedIn(accountJSON: Self.pending)
         auth.syncTermsPrompt()

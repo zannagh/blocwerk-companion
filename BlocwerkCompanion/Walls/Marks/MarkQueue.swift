@@ -3,7 +3,8 @@ import Observation
 
 /// The reader's mark writes waiting for the instance, kept on disk per instance and sent strictly in order, so a
 /// favourite set and cleared offline arrives as set-then-cleared. A write that cannot go now (offline, a server
-/// error) stops the queue and is retried with the feed's back-off; a refused one is dropped and its reason shown.
+/// error) stops the queue and is retried with the feed's back-off; a refused one is dropped and its reason shown. A
+/// write refused for the community rules stays and waits for the agreement.
 /// Each write remembers the account that made it and is sent only while that account is signed in: a 401 keeps the
 /// queue, and another account never sends it. Only an explicit sign-out discards it.
 @MainActor
@@ -33,6 +34,8 @@ final class MarkQueue {
     /// The write being sent right now; it can no longer be taken back.
     @ObservationIgnored private(set) var inFlight: UUID?
     @ObservationIgnored var onApplied: (QueuedMark) -> Void = { _ in }
+    /// The instance wants the community rules agreed first; the app shows the sheet. The write stays queued.
+    @ObservationIgnored var onTermsRequired: () -> Void = { TermsRefusal.announce() }
     @ObservationIgnored var wait: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     @ObservationIgnored var jitter: () -> Double = { Double.random(in: 0..<1) }
     @ObservationIgnored var now: () -> Date = { .now }
@@ -128,6 +131,10 @@ final class MarkQueue {
                 guard (try? await wait(ReconnectDelays.network(failures: failures, jitter: jitter()))) != nil else {
                     return
                 }
+            case .needsTerms:
+                // Kept, not retried on a back-off: the next send is the agreement, a launch or the app coming back.
+                onTermsRequired()
+                return
             case .signedOut:
                 return
             }

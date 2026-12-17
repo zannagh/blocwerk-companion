@@ -10,6 +10,9 @@ final class UploadCenter {
     /// Counts the uploads that were stored, so a screen showing the gallery or the clips reloads.
     private(set) var storedCount = 0
 
+    /// The instance refused an upload until the account agrees to the community rules; the app shows the sheet.
+    var onTermsRequired: () -> Void = { TermsRefusal.announce() }
+
     private let transport: any UploadTransport
     private let store: any UploadStore
     private let outcomes: UploadOutcomeStore
@@ -148,6 +151,9 @@ final class UploadCenter {
         } else if let status = outcome.status {
             jobs[index].state = UploadError.state(
                 status: status, body: outcome.body, retryAfter: outcome.retryAfter, isVideo: jobs[index].target.isVideo)
+            if jobs[index].state == UploadError.needsTerms {
+                onTermsRequired()
+            }
         } else {
             jobs[index].state = UploadError.transportFailure(isCancellation: outcome.errorIsCancellation)
         }

@@ -39,6 +39,22 @@ struct UploadCenterTests {
         #expect(center.storedCount == 0)
     }
 
+    @Test func aTermsRefusalKeepsTheClipAsksForTheRulesAndCanBeRetried() async throws {
+        let transport = FakeUploadTransport()
+        let center = center(transport)
+        var asked = 0
+        center.onTermsRequired = { asked += 1 }
+        let job = try UploadTestKit.job(video: true)
+        await center.enqueue(job, client: UploadTestKit.client())
+        let body = Data(#"{"message":"Agree to the community rules to post.","code":"terms-not-accepted"}"#.utf8)
+        center.handle(.finished(.answer(job.id, status: 403, body: body)))
+        #expect(asked == 1)
+        #expect(center.jobs.first?.state == UploadError.needsTerms)
+        #expect(center.jobs.first?.canRetry == true)
+        await center.retry(job.id, client: UploadTestKit.client())
+        #expect(transport.started == [job.id, job.id])
+    }
+
     @Test func aRetryKeepsTheReplayKey() async throws {
         let transport = FakeUploadTransport()
         let center = center(transport)

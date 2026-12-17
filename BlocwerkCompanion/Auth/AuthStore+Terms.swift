@@ -14,6 +14,20 @@ extension AuthStore {
         showsTerms = mustAgreeToTerms
     }
 
+    /// The instance refused a write for the rules (`terms-not-accepted`) while the app still thought the account was
+    /// free to write (an offline launch, an older answer): the instance is right, so hold writes back and show the sheet. An
+    /// account not read yet changes nothing here: the sheet comes when it is, and the write waits in its queue.
+    func requireTerms() async {
+        guard case .signedIn(var current?) = state else {
+            return
+        }
+        if current.terms != .pending {
+            current.terms = .pending
+            state = .signedIn(current)
+        }
+        await reopenTerms()
+    }
+
     /// Brings the sheet back from a held-back control. Off, then on again: a presentation SwiftUI dropped leaves the flag
     /// true, and setting true over true would do nothing.
     func reopenTerms() async {
@@ -47,6 +61,7 @@ extension AuthStore {
         current.terms = .agreed(ISO8601DateFormatter().string(from: .now))
         state = .signedIn(current)
         showsTerms = false
+        NotificationCenter.default.post(name: .termsAgreed, object: nil)
     }
 
     private static func termsMessage(for error: any Error) -> String {

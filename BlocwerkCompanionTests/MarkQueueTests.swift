@@ -27,6 +27,25 @@ struct MarkQueueTests {
         #expect(queue.entries.isEmpty)
     }
 
+    @Test func aTermsRefusalKeepsTheWriteAsksOnceAndSendsAgainOnFlush() async {
+        let writer = ScriptedMarkWriter([.needsTerms])
+        let queue = MarkQueue(writer: writer, file: file())
+        var asked = 0
+        queue.onTermsRequired = { asked += 1 }
+        let comment = mark(.addComment(text: "hi", requestId: UUID()))
+        queue.add(comment)
+        await queue.settle()
+        #expect(asked == 1)
+        #expect(queue.entries.map(\.id) == [comment.id])
+        #expect(queue.refusals.isEmpty)
+        #expect(writer.sent.withLock { $0.count } == 1)
+
+        queue.flush()
+        await queue.settle()
+        #expect(queue.entries.isEmpty)
+        #expect(writer.sent.withLock { $0.map(\.id) } == [comment.id, comment.id])
+    }
+
     @Test func keepsAWriteThatCannotGoAndRetriesItFirst() async {
         let writer = ScriptedMarkWriter([.retry, .retry])
         let queue = MarkQueue(writer: writer, file: file())
