@@ -1,0 +1,20 @@
+import Foundation
+
+/// The thing a person reports, and whom it is by, for the sheet's "Also block" step.
+struct ReportTarget: Identifiable, Hashable, Sendable {
+    let kind: ReportKind
+    /// The comment, video, photo, boulder or person.
+    let targetId: UUID
+    /// The wall it is on; for a person, a wall the reporter shares with them. A person opened from no wall (nil) can
+    /// be blocked but not reported.
+    let wallId: UUID?
+    /// Whom it is by (for a person, the person); nil when the reader may not see who it is.
+    var author: ReportAuthor?
+
+    var id: String { "\(kind.rawValue)-\(targetId)" }
+
+    /// The instance needs a wall to report on.
+    var isReportable: Bool {
+        wallId != nil
+    }
+}
