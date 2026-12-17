@@ -4,6 +4,7 @@ import SwiftUI
 /// time estimate. Shown to wall admins only, and only while something is queued or running.
 struct WallProgressCard: View {
     @Environment(InstanceStore.self) private var instances
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: WallProgressModel?
     let wallId: UUID
     /// Inside another card: no card of its own.
@@ -19,8 +20,12 @@ struct WallProgressCard: View {
                 }
             }
         }
-        .task(id: wallId) {
-            guard let client = instances.client else {
+        // Another wall: the old wall's numbers go at once. Not in the foreground: nothing is asked.
+        .task(id: PollKey(wallId: wallId, isActive: scenePhase == .active)) {
+            if model?.wallId != wallId {
+                model = nil
+            }
+            guard scenePhase == .active, let client = instances.client else {
                 return
             }
             let model = WallProgressModel(wallId: wallId, client: client)
@@ -31,6 +36,11 @@ struct WallProgressCard: View {
 }
 
 extension WallProgressCard {
+    struct PollKey: Hashable {
+        let wallId: UUID
+        let isActive: Bool
+    }
+
     @ViewBuilder
     func rows(_ progress: OnboardingProgress) -> some View {
         if let photos = progress.holdDetection {

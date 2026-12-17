@@ -70,6 +70,14 @@ struct WallProgressTests {
         #expect(refused.progress == nil)
     }
 
+    @Test func aRefusalStopsTheFollowingForGood() async throws {
+        let (session, base) = StubURLProtocol.session { _ in (403, Data(#"{"message":"admins only"}"#.utf8)) }
+        let model = WallProgressModel(wallId: wall, client: APIClient(baseURL: base, session: session))
+        await model.follow()
+        #expect(model.isRefused && model.progress == nil)
+        #expect(StubURLProtocol.recorded(for: base).count == 1)
+    }
+
     @Test func anEmptyAnswerShowsNothing() async throws {
         let (session, base) = StubURLProtocol.session { _ in (200, Data(#"{"jobs":[]}"#.utf8)) }
         let model = WallProgressModel(wallId: wall, client: APIClient(baseURL: base, session: session))
