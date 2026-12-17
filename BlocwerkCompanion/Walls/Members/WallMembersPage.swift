@@ -77,11 +77,11 @@ struct WallMembersPage: View {
                 ForEach(members) { member in
                     if adminModel?.isAdmin == true {
                         WallMemberAdminRow(
-                            member: member, isReader: member.userId == readerId,
+                            member: member, wallId: wallId, isReader: member.userId == readerId,
                             setRole: { role in Task { await change { await $0.setRole(admin, of: member.userId, to: role) } } },
                             remove: { removing = member })
                     } else {
-                        WallMemberRow(member: member)
+                        WallMemberRow(member: member, wallId: wallId)
                     }
                 }
             }

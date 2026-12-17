@@ -4,13 +4,14 @@ import SwiftUI
 /// remove them. The owner keeps "Owner"; the admin cannot change or remove themselves.
 struct WallMemberAdminRow: View {
     let member: WallMember
+    let wallId: UUID
     let isReader: Bool
     let setRole: (WallRole) -> Void
     let remove: () -> Void
 
     var body: some View {
         HStack(spacing: BWSpace.m) {
-            NavigationLink(value: WallRoute.member(member.userId)) {
+            NavigationLink(value: WallRoute.member(member.userId, wallId: wallId)) {
                 HStack(spacing: BWSpace.xl) {
                     AccountAvatar(
                         account: Account(id: member.userId, displayName: member.name, email: nil, avatarUrl: member.avatarUrl, keyName: ""),

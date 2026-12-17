@@ -14,8 +14,8 @@ struct WallRouteScreen: View {
             WallView(wallId: wallId, page: page)
         case .boulder(let wallId, let boulderId):
             BoulderView(wallId: wallId, boulderId: boulderId)
-        case .member(let userId):
-            MemberProfileView(userId: userId)
+        case .member(let userId, let wallId):
+            MemberProfileView(userId: userId, wallId: wallId)
         case .createWall:
             WallCreateView()
         case .newBoulder(let wallId, let origin):

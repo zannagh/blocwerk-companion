@@ -6,14 +6,18 @@ struct ActivityLogList: View {
     let service: (any ActivityLogService)?
     var onBoulder = false
 
+    @Environment(ModerationStore.self) private var moderation
+
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .info)
             }
             if let page = model.current {
-                ForEach(page.items) { ActivityLogRow(entry: $0, onBoulder: onBoulder) }
-                if page.items.isEmpty {
+                // The instance leaves blocked people out; a page read before a block is filtered here.
+                let items = moderation.visible(page.items)
+                ForEach(items) { ActivityLogRow(entry: $0, onBoulder: onBoulder) }
+                if items.isEmpty {
                     Text("No activity yet.").bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
                 pager(page)

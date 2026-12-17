@@ -13,6 +13,7 @@ struct BetaVideosSection: View {
     @Environment(UploadCenter.self) private var uploads
     @State private var pendingDelete: BetaVideo?
     @State private var notice: String?
+    @Environment(ModerationStore.self) private var moderation
 
     var body: some View {
         // A stack, not a Group: a Group with nothing in it takes no `.task` (it is never on screen to start it).
@@ -50,6 +51,17 @@ struct BetaVideosSection: View {
         }
     }
 
+    /// The clips without those the reader reported and those of people they blocked.
+    private var videos: [BetaVideo] {
+        moderation.visible(model.videos)
+    }
+
+    private func report(_ video: BetaVideo) -> ReportTarget {
+        ReportTarget(
+            kind: .betaVideo, targetId: video.id, wallId: wallId,
+            author: ReportAuthor(id: video.uploadedByUserId, name: video.uploaderName))
+    }
+
     private var service: (any BetaVideoService)? {
         BetaVideoServices.current(instances: instances)
     }
@@ -83,7 +95,7 @@ struct BetaVideosSection: View {
                 AddClipButton(wallId: wallId, boulderId: boulderId)
             }
             UploadListView(wallId: wallId, boulderId: boulderId)
-            if model.videos.isEmpty {
+            if videos.isEmpty {
                 Text("No beta videos yet.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
@@ -91,7 +103,7 @@ struct BetaVideosSection: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: BWSpace.l) {
-                        ForEach(model.videos) { video in
+                        ForEach(videos) { video in
                             Button { playing = video } label: { BetaVideoTile(wallId: wallId, video: video) }
                                 .buttonStyle(.plain)
                                 .overlay(alignment: .topTrailing) {
@@ -103,6 +115,10 @@ struct BetaVideosSection: View {
                                             .frame(width: 24, height: 24)
                                             .background(.black.opacity(0.55), in: .circle)
                                             .padding(BWSpace.s)
+                                    } else {
+                                        ModerationMenu(target: report(video), tint: .white)
+                                            .background(.black.opacity(0.55), in: .circle)
+                                            .padding(BWSpace.xs)
                                     }
                                 }
                         }
@@ -113,8 +129,8 @@ struct BetaVideosSection: View {
         } label: {
             HStack(spacing: BWSpace.m) {
                 Text("Beta Videos").bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
-                if !model.videos.isEmpty {
-                    Text("\(model.videos.count)")
+                if !videos.isEmpty {
+                    Text("\(videos.count)")
                         .bwFont(.chip)
                         .foregroundStyle(.bwAccent)
                         .padding(.horizontal, BWSpace.m)
