@@ -25,6 +25,7 @@ struct RootView: View {
         }
         .modifier(HealthSyncRunner())
         .modifier(PushRunner())
+        .modifier(ModerationRunner())
         .tint(.bwAccent)
         .offersAppleLink()
         .onOpenURL(perform: receive)

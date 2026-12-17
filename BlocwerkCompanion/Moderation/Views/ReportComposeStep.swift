@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// The report's first step: why, an optional note, and Send.
+struct ReportComposeStep: View {
+    @Bindable var model: ReportModel
+    let send: () -> Void
+
+    var body: some View {
+        Text("The wall's admins and the operator of this Blocwerk instance see your report. They are not told who sent it.")
+            .bwFont(.secondary)
+            .foregroundStyle(.bwTextSecondary)
+        VStack(spacing: 0) {
+            ForEach(ReportReason.allCases) { reason in
+                ReportReasonRow(reason: reason, isSelected: model.reason == reason) { model.reason = reason }
+                if reason != ReportReason.allCases.last {
+                    Divider()
+                }
+            }
+        }
+        .bwCard(padding: BWSpace.l)
+        VStack(alignment: .leading, spacing: BWSpace.s) {
+            Text("Note (optional)")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+            TextField("What is wrong with it?", text: $model.note, axis: .vertical)
+                .lineLimit(3...6)
+                .bwFont(.body)
+                .padding(BWSpace.l)
+                .background(.bwInputBg, in: .rect(cornerRadius: BWRadius.md))
+                .overlay { RoundedRectangle(cornerRadius: BWRadius.md).strokeBorder(.bwBorder) }
+                .onChange(of: model.note) { _, note in
+                    if note.count > ReportBody.noteLimit {
+                        model.note = String(note.prefix(ReportBody.noteLimit))
+                    }
+                }
+            Text("\(model.note.count) of \(ReportBody.noteLimit)")
+                .bwFont(.caption)
+                .foregroundStyle(.bwTextSecondary)
+        }
+        Button(action: send) {
+            if model.isWorking {
+                ProgressView().tint(.bwOnAccent)
+            } else {
+                Text("Send report")
+            }
+        }
+        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        .disabled(!model.canSend)
+        .accessibilityLabel(model.isWorking ? "Sending the report" : "Send report")
+    }
+}
