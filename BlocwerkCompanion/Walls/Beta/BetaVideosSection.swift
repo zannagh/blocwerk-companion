@@ -5,6 +5,8 @@ import SwiftUI
 struct BetaVideosSection: View {
     let wallId: UUID
     let boulderId: UUID
+    /// The reader administers the wall: they may delete anyone's clip.
+    var isWallAdmin = false
 
     @Environment(InstanceStore.self) private var instances
     @State private var model = BetaVideosModel()
@@ -32,7 +34,7 @@ struct BetaVideosSection: View {
         }
         .fullScreenCover(item: $playing) { video in
             BetaVideoPlayerScreen(
-                wallId: wallId, video: video, service: service, canDelete: video.mine, onDelete: {
+                wallId: wallId, video: video, service: service, canDelete: video.mine || isWallAdmin, onDelete: {
                     pendingDelete = video
                     playing = nil
                 }, report: video.mine ? nil : report(video))
@@ -109,7 +111,7 @@ struct BetaVideosSection: View {
                                 .buttonStyle(.plain)
                                 .moderationContextMenu(video.mine ? nil : report(video))
                                 .overlay(alignment: .topTrailing) {
-                                    if video.mine {
+                                    if video.mine || isWallAdmin {
                                         Button("Delete beta video", systemImage: "xmark") { pendingDelete = video }
                                             .labelStyle(.iconOnly)
                                             .font(.system(size: 11, weight: .bold))
@@ -117,7 +119,10 @@ struct BetaVideosSection: View {
                                             .frame(width: 24, height: 24)
                                             .background(.black.opacity(0.55), in: .circle)
                                             .padding(BWSpace.s)
-                                    } else {
+                                    }
+                                }
+                                .overlay(alignment: .topLeading) {
+                                    if !video.mine {
                                         ModerationMenu(target: report(video), tint: .white)
                                             .background(.black.opacity(0.55), in: .circle)
                                             .padding(BWSpace.xs)

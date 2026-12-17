@@ -15,7 +15,7 @@ enum ModerationServices {
         switch error {
         case APIError.rejected(let message): message
         case APIError.rateLimited: "Too many tries. Try again later."
-        case APIError.unauthorized: "Sign in again to \(what)."
+        case APIError.unauthorized, ModerationStoreError.noAccount: "Sign in again to \(what)."
         case APIError.status(404): "This is not there any more."
         case APIError.status: "The instance could not \(what) now. Try again later."
         default: "This needs a connection to the instance. Try again when you are online."

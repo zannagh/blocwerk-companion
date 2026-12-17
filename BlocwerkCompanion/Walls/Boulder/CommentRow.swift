@@ -7,6 +7,8 @@ struct CommentRow: View {
     var wallId: UUID?
     /// Deletes it; set only on the reader's own comments.
     var delete: (() -> Void)?
+    /// A wall admin's delete of someone else's comment, in its menu.
+    var adminDelete: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
@@ -31,7 +33,7 @@ struct CommentRow: View {
                         .frame(width: 32, height: 32)
                 } else if let report {
                     // VoiceOver reaches it as the row's actions.
-                    ModerationMenu(target: report)
+                    ModerationMenu(target: report, removeForEveryone: adminDelete)
                         .accessibilityHidden(true)
                 }
             }
@@ -44,7 +46,7 @@ struct CommentRow: View {
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
         .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorderLight) }
         .accessibilityElement(children: delete == nil ? .combine : .contain)
-        .moderationContextMenu(report)
+        .moderationContextMenu(report, removeForEveryone: adminDelete)
     }
 
     /// What its menu reports: the comment, by its author where the reader may see who it is.

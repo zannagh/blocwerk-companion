@@ -21,6 +21,16 @@ enum ModerationAccounts {
         return known?[slot(instance, keyTag)].flatMap(UUID.init(uuidString:))
     }
 
+    /// Remembers the account the instance named for the current key (the runner calls it on every change), so the
+    /// next launch knows the reader before the instance answers.
+    @MainActor
+    static func rememberNamed(auth: AuthStore, instance: URL?, defaults: UserDefaults = .standard) {
+        guard case .signedIn(let account?) = auth.state, let instance else {
+            return
+        }
+        remember(account.id, instance: instance, keyTag: auth.panelPhotoOwner.keyTag, defaults: defaults)
+    }
+
     /// The signed-in reader: the account the instance named, else the one remembered for this key; nil signed out or
     /// before this key's account was ever known.
     @MainActor

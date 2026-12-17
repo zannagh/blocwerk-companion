@@ -30,7 +30,7 @@ struct ModerationContextMenu: ViewModifier {
 
 extension View {
     /// Report and Block on a long press and as VoiceOver actions.
-    func moderationContextMenu(_ target: ReportTarget?) -> some View {
-        modifier(ModerationContextMenu(target: target))
+    func moderationContextMenu(_ target: ReportTarget?, removeForEveryone: (() -> Void)? = nil) -> some View {
+        modifier(ModerationContextMenu(target: target, removeForEveryone: removeForEveryone))
     }
 }
