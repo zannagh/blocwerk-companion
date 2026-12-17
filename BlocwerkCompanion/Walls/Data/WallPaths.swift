@@ -16,6 +16,11 @@ enum WallPaths {
         "/api/walls/\(id(wallId))/d/\(kind.rawValue)/\(sha)"
     }
 
+    /// The wall's running background jobs and those that ended in the last hour (wall admins only).
+    static func progress(_ wallId: UUID) -> String {
+        "/api/v1/walls/\(id(wallId))/progress"
+    }
+
     static func mine(_ wallId: UUID) -> String {
         "/api/v1/me/walls/\(id(wallId))/mine"
     }

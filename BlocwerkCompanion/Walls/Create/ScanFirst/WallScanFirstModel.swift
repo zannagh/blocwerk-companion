@@ -20,6 +20,8 @@ final class WallScanFirstModel {
     /// The scan whose proposed 3D model is waited for, once processing started (also after coming back to the wall).
     private(set) var proposalScanId: UUID?
     private(set) var notice: String?
+    /// The instance's word on whether a scan computer can take the arrived scan, to tell before processing starts.
+    private(set) var runnerNotice: ScanRunnerNotice?
     /// When the recorder was opened: only a scan started since then is this wall's.
     private var recordingSince: Date?
     /// What is kept on the device while the upload has not started.
@@ -129,6 +131,7 @@ final class WallScanFirstModel {
         }
         do {
             let info = try await ask(wallId, scanId)
+            runnerNotice = info.runner
             outcome = info.blocked.map(ScanFirstStep.refused) ?? .ready(scanId)
         } catch WallAdminError.notAvailable {
             // An instance without the panel's route: the process sheet says so and starts with the scan's own photos.
@@ -156,6 +159,7 @@ final class WallScanFirstModel {
         package = nil
         outcome = nil
         proposalScanId = nil
+        runnerNotice = nil
         notice = nil
         pending.recordingSince = nil
         pending.proposalScanId = nil
