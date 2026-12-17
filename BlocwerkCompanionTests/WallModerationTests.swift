@@ -81,9 +81,12 @@ struct WallModerationTests {
         #expect(request.url?.path() == "/api/v1/walls/\(wall.uuidString.lowercased())/comments/\(comment.uuidString.lowercased())")
     }
 
-    @Test func aCommentAlreadyGoneIsFineAndARefusalThrows() async throws {
+    @Test func a404IsNeverTakenAsDeletedAndARefusalThrows() async throws {
+        // The route also answers 404 to a caller who is no longer on the wall.
         let (gone, _) = service { _ in (404, Data(#"{"message":"Comment not found"}"#.utf8)) }
-        try await gone.deleteComment(wallId: wall, commentId: UUID())
+        await #expect(throws: APIError.rejected(message: "Comment not found")) {
+            try await gone.deleteComment(wallId: wall, commentId: UUID())
+        }
         let (refused, _) = service { _ in (403, Data(#"{"message":"Only admins can do this."}"#.utf8)) }
         await #expect(throws: APIError.rejected(message: "Only admins can do this.")) {
             try await refused.deleteComment(wallId: wall, commentId: UUID())
@@ -99,4 +102,37 @@ struct WallModerationTests {
         #expect(parts.queryItems?.first { $0.name == "subject" }?.value == "Report a problem: boulder")
         #expect(parts.queryItems?.first { $0.name == "body" }?.value?.contains(page.absoluteString) == true)
     }
+
+    private func decoded(_ status: String = "Open") throws -> WallReport {
+        try DocumentDecoder.decode(WallReport.self, from: Data(report(status: status).utf8))
+    }
+
+    @Test func aRefusedRemoveReadsTheListAgainAndKeepsTheRefusal() async throws {
+        let handled = try decoded()
+        let service = GatedWallModeration(first: [handled], later: [])
+        let model = WallReportsModel(wallId: wall)
+        let loading = Task { await model.load(from: service) }
+        await service.firstIsWaiting()
+        service.releaseFirst()
+        await loading.value
+        #expect(model.reports?.count == 1)
+        await model.remove(handled, with: service)
+        #expect(model.reports?.isEmpty == true)
+        #expect(model.failure == "Report not found")
+    }
+
+    @Test func aSupersededLoadDoesNotWin() async throws {
+        let stale = try decoded()
+        let service = GatedWallModeration(first: [stale], later: [])
+        let model = WallReportsModel(wallId: wall)
+        let slow = Task { await model.load(from: service) }
+        await service.firstIsWaiting()
+        model.showsAll = true
+        await model.load(from: service)
+        service.releaseFirst()
+        await slow.value
+        #expect(model.reports?.isEmpty == true)
+        #expect(model.failure == nil)
+    }
 }
+

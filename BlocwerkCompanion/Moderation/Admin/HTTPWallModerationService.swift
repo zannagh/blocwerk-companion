@@ -22,8 +22,8 @@ struct HTTPWallModerationService: WallModerationService {
             await client.onUnauthorized()
             throw APIError.unauthorized
         }
-        // Gone already is what was wanted.
-        guard (200..<300).contains(http.statusCode) || http.statusCode == 404 else {
+        // Not 404: the route also answers it to a caller who is no longer on the wall, so it is never taken as done.
+        guard (200..<300).contains(http.statusCode) else {
             throw RefusalMessage.read(from: data).map { APIError.rejected(message: $0) } ?? APIError.status(http.statusCode)
         }
     }

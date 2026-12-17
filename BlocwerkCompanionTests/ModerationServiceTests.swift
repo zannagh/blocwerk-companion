@@ -43,7 +43,8 @@ struct ModerationServiceTests {
     }
 
     @Test func thePickableReasonsLeaveOutTheInstancesBlockedReason() {
-        #expect(ReportReason.allCases.map(\.rawValue) == ["Offensive", "Sexual", "Violence", "Spam", "PrivateData", "Other"])
+        #expect(ReportReason.pickable.map(\.rawValue) == ["Offensive", "Sexual", "Violence", "Spam", "PrivateData", "Other"])
+        #expect(ReportReason(rawValue: "Blocked")?.label == "Blocked by someone (filed for the operator)")
     }
 
     @Test func aRefusalComesBackWithTheInstancesSentence() async throws {

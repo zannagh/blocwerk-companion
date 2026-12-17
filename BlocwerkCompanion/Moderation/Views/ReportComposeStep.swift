@@ -10,9 +10,9 @@ struct ReportComposeStep: View {
             .bwFont(.secondary)
             .foregroundStyle(.bwTextSecondary)
         VStack(spacing: 0) {
-            ForEach(ReportReason.allCases) { reason in
+            ForEach(ReportReason.pickable) { reason in
                 ReportReasonRow(reason: reason, isSelected: model.reason == reason) { model.reason = reason }
-                if reason != ReportReason.allCases.last {
+                if reason != ReportReason.pickable.last {
                     Divider()
                 }
             }

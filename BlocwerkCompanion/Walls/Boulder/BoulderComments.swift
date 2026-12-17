@@ -92,6 +92,7 @@ struct BoulderComments: View {
             await reload()
         } catch {
             removeFailure = ModerationServices.message(for: error, doing: "delete the comment")
+            await reload()
         }
     }
 
