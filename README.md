@@ -136,6 +136,15 @@ Signed in, other people's comments, beta videos, gallery snapshots and profiles 
 - The server's word filter refuses text with 400 and a sentence; the app shows it where the save failed. A queued
   comment it refuses shows above the boulder's comments and in the sync panel.
 - A profile opened from a wall can be reported on that wall; one opened from no wall can only be blocked.
+- Signed out (the demo), the boulder page offers *Report a problem*: a mail to info@blocwerk.app with the boulder's link,
+  since the demo has no account to report with.
+- A wall admin (the wall list's role) can delete anyone's comment (*Delete for everyone* in its menu,
+  `DELETE /api/v1/walls/{w}/comments/{id}`) and anyone's beta video. Both need a connection.
+- *Wall Settings › Reports* lists the wall's open reports (or all), with the reason, note and reported text but never
+  the reporter, and *Remove* or *Dismiss*. For a boulder or a person *Remove* only marks the report handled; change the
+  boulder or remove the member yourself.
+- The app creates no accounts (Apple and password sign-in need an existing account, the device link signs up on the
+  web), so it has no community-rules checkbox; the web asks at sign-up.
 
 ## Instances
 
