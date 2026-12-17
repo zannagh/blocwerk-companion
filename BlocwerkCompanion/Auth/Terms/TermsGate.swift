@@ -11,6 +11,13 @@ enum TermsGate {
         return nil
     }
 
+    /// Whether the rules sheet may be up now. It waits for what the app presents on its own account (a visitor link or
+    /// page opened by a link or tap, the offer to link an Apple ID) and shows once that is closed: two presentations at
+    /// once make SwiftUI drop one of them.
+    static func mayPresent(linkIsOpen: Bool, appleOfferIsOpen: Bool) -> Bool {
+        !linkIsOpen && !appleOfferIsOpen
+    }
+
     static func holdsBackWrites(_ state: AuthState) -> Bool {
         accountToAsk(state) != nil
     }

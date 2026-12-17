@@ -12,7 +12,13 @@ struct AppleLinkOfferModifier: ViewModifier {
         content
             .onChange(of: auth.offersAppleLink) { _, offers in
                 if offers {
+                    auth.appleOfferIsOpen = true
                     Task { await check() }
+                }
+            }
+            .onChange(of: isOffering || outcome != nil) { _, open in
+                if !open {
+                    auth.appleOfferIsOpen = false
                 }
             }
             .alert(AppleLinkOffer.title, isPresented: $isOffering) {
@@ -33,9 +39,11 @@ struct AppleLinkOfferModifier: ViewModifier {
     private func check() async {
         auth.offersAppleLink = false
         guard let service = ProfileServices.current(instances: instances), let profile = try? await service.profile() else {
+            auth.appleOfferIsOpen = false
             return
         }
         isOffering = AppleLinkOffer.shouldOffer(profile)
+        auth.appleOfferIsOpen = isOffering
     }
 
     private func link() async {

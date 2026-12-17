@@ -24,6 +24,8 @@ final class AuthStore {
     /// A key was just made by the web sign-in: the moment the instance lets an Apple ID be linked, so the app offers it
     /// once. Sign in with Apple itself never sets this (it needs a linked Apple ID).
     var offersAppleLink = false
+    /// The offer to link an Apple ID is being checked or shown; the rules sheet waits for it.
+    var appleOfferIsOpen = false
     /// The community-rules sheet is up (or asked for by a held-back control); see `AuthStore+Terms`.
     var showsTerms = false
     /// Why the last attempt to agree failed; nil otherwise.

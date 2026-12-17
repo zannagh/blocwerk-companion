@@ -14,6 +14,14 @@ extension AuthStore {
         showsTerms = mustAgreeToTerms
     }
 
+    /// Brings the sheet back from a held-back control. Off, then on again: a presentation SwiftUI dropped leaves the flag
+    /// true, and setting true over true would do nothing.
+    func reopenTerms() async {
+        showsTerms = false
+        await Task.yield()
+        showsTerms = true
+    }
+
     /// Records the agreement for the account that is signed in now. The answer counts only for the account, key and
     /// instance it was asked for; one that arrives after a switch changes nothing. A failure keeps the account unagreed,
     /// says why in `termsFailure` and leaves the sheet up (or lets a tap on a held-back control open it again).

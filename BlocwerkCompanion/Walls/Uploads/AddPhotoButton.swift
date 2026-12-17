@@ -8,10 +8,19 @@ struct AddPhotoButton: View {
 
     @Environment(UploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @State private var item: PhotosPickerItem?
     @State private var notice: String?
 
     var body: some View {
+        if auth.mustAgreeToTerms {
+            TermsRequiredButton(action: "add photos", compact: true)
+        } else {
+            picker
+        }
+    }
+
+    private var picker: some View {
         PhotosPicker(selection: $item, matching: .images) {
             Label("Add photo", systemImage: "plus")
         }

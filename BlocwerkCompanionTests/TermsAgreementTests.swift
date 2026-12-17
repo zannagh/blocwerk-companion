@@ -71,11 +71,17 @@ struct TermsAgreementTests {
         #expect(auth.mustAgreeToTerms)
         #expect(auth.termsFailure != nil)
         auth.showsTerms = false
-        auth.showsTerms = true
+        await auth.reopenTerms()
         #expect(auth.showsTerms)
 
         await auth.agreeToTerms()
         #expect(auth.termsFailure != nil)
+    }
+
+    @Test func theSheetWaitsForALinkOrTheAppleOffer() {
+        #expect(TermsGate.mayPresent(linkIsOpen: false, appleOfferIsOpen: false))
+        #expect(!TermsGate.mayPresent(linkIsOpen: true, appleOfferIsOpen: false))
+        #expect(!TermsGate.mayPresent(linkIsOpen: false, appleOfferIsOpen: true))
     }
 
     @Test func agreementBelongsToTheAccount() async throws {

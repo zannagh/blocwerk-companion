@@ -10,19 +10,9 @@ struct TermsRequiredButton: View {
     @Environment(AuthStore.self) private var auth
 
     var body: some View {
-        Button(Self.title(action), systemImage: "checkmark.seal") { reopen() }
+        Button(Self.title(action), systemImage: "checkmark.seal") { Task { await auth.reopenTerms() } }
             .buttonStyle(BWSecondaryButtonStyle(compact: compact, fullWidth: !compact))
             .accessibilityHint("Opens the community rules")
-    }
-
-    /// Off, then on again: a presentation SwiftUI dropped (another sheet was up) leaves the flag true, and setting true
-    /// over true would do nothing.
-    private func reopen() {
-        auth.showsTerms = false
-        Task {
-            await Task.yield()
-            auth.showsTerms = true
-        }
     }
 
     static func title(_ action: String) -> String {

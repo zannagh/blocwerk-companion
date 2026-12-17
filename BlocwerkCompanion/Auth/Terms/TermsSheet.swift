@@ -9,22 +9,23 @@ struct TermsSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: BWSpace.xl) {
-                Text("Before you comment or add videos, agree to this instance's community rules. You can read everything without agreeing.")
-                    .bwFont(.body)
-                    .foregroundStyle(.bwText)
-                WebLinkRow(title: "Community rules", hint: "What is allowed, and what happens to reports", path: "/terms")
-                if let failure = auth.termsFailure {
-                    BWNotice(text: failure, kind: .danger)
+            ScrollView {
+                VStack(alignment: .leading, spacing: BWSpace.xl) {
+                    Text("Before you comment or add videos and photos, agree to this instance's community rules. You can read everything without agreeing.")
+                        .bwFont(.body)
+                        .foregroundStyle(.bwText)
+                    WebLinkRow(title: "Community rules", hint: "What is allowed, and what happens to reports", path: "/terms")
+                    if let failure = auth.termsFailure {
+                        BWNotice(text: failure, kind: .danger)
+                    }
+                    Button(auth.isAgreeing ? "Saving…" : "I agree to the community rules") {
+                        Task { await auth.agreeToTerms() }
+                    }
+                    .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                    .disabled(auth.isAgreeing)
                 }
-                Button(auth.isAgreeing ? "Saving…" : "I agree to the community rules") {
-                    Task { await auth.agreeToTerms() }
-                }
-                .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(auth.isAgreeing)
-                Spacer(minLength: 0)
+                .padding(BWSpace.xl)
             }
-            .padding(BWSpace.xl)
             .navigationTitle("Community rules")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -33,6 +34,6 @@ struct TermsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }
