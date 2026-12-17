@@ -11,6 +11,7 @@ struct BlocwerkCompanionApp: App {
     @State private var appLinks = AppLinkModel()
     @State private var uploads = UploadCenter(seed: DebugLaunch.uploadSamples)
     @State private var scanUploads = ScanUploadCenter()
+    @State private var moderation = ModerationStore()
     @State private var appLock: AppLock
 
     init() {
@@ -40,6 +41,7 @@ struct BlocwerkCompanionApp: App {
                 .environment(appLinks)
                 .environment(uploads)
                 .environment(scanUploads)
+                .environment(moderation)
                 .environment(appLock)
                 // A scan the app ended while recording is finalised at launch, off the main
                 // actor; open recordings are never touched (`OpenPackages`).

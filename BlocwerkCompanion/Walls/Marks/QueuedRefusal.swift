@@ -19,13 +19,16 @@ struct QueuedRefusal: Codable, Hashable, Identifiable, Sendable {
         self.at = at
     }
 
+    /// The kind of a refused comment, which the boulder's comments show where it was written.
+    static let commentKind = "Comment"
+
     static func kind(of action: MarkAction) -> String {
         switch action {
         case .logAttempt: "Ascent"
         case .setRating: "Rating"
         case .setFavorite: "Favourite"
         case .setProject: "Project"
-        case .addComment: "Comment"
+        case .addComment: commentKind
         case .deleteAttempt: "Removing an ascent"
         case .deleteComment: "Removing a comment"
         case .createBoulder: "New boulder"

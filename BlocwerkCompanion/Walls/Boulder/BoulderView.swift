@@ -36,6 +36,7 @@ struct BoulderView: View {
         .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .bwToast($toast)
+        .moderationPresenter()
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             let started = Date.now
             await model.load(from: source)
@@ -88,10 +89,11 @@ struct BoulderView: View {
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
     ) -> some View {
         BoulderComments(
-            comments: model.comments, isSaved: data.comments != nil, pending: pending,
+            wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
             post: gates.acceptsComments(isDraft: boulder.isDraft)
                 ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
-            readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) })
+            readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) },
+            refusal: queue.refusals.first { $0.boulderId == boulder.id && $0.kind == QueuedRefusal.commentKind }?.message)
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         variantLinks(boulder)
         BoulderTagsCard(
@@ -106,6 +108,8 @@ struct BoulderView: View {
             }
             BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
         }
+        BoulderReportRow(
+            target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId), createdBy: meta?.createdByUserId)
     }
 
     /// Add Variant, and Mark Variant for who may edit a boulder that is on the wall, as on the web.

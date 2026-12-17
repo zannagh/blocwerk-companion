@@ -116,6 +116,27 @@ A wall admin changes a member's role on the wall's Members page, including *Gues
 (see the server's `docs/hidden-accounts.md`) shows there for admins only, marked *Hidden*; it is left out of the
 count and of the setter picker.
 
+## Report and block
+
+Signed in, other people's comments, beta videos, gallery snapshots and profiles have a ⋯ menu with *Report* and
+*Block* (or *Unblock*); a boulder has *Report this boulder* at the foot of its page. The report sheet asks for a reason
+(the server's `Blocked` reason is never offered), an optional note of up to 500 characters, and sends
+`POST /api/v1/reports`; it then promises a review within 24 hours and offers *Also block*.
+
+- A reported comment, clip or photo is hidden on this iPhone at once. A reported boulder stays on the wall, and a
+  reported person stays visible until blocked.
+- A block (`PUT /api/v1/me/blocks/{id}`) hides the person's comments, beta videos and activity rows at once, because the
+  wall documents are shared and the app filters them itself. Their boulders, counts and members-list row stay; the row
+  is marked *Blocked*. A failed block shows them again.
+- The block list and the reported items are kept per account and instance under Application Support (not backed up),
+  so they hold offline. The list is read again at sign-in, when the app comes to the front and on *Blocked people*.
+- Reporting, blocking and unblocking need a connection; offline they say so and change nothing.
+- *Settings › Community and safety* has *Blocked people*, *Community rules* (`/terms`) and *Contact and support*
+  (`/support`) on the instance.
+- The server's word filter refuses text with 400 and a sentence; the app shows it where the save failed. A queued
+  comment it refuses shows above the boulder's comments and in the sync panel.
+- A profile opened from a wall can be reported on that wall; one opened from no wall can only be blocked.
+
 ## Instances
 
 *Profile > App settings > Blocwerk instances* lists `blocwerk.app` and `experimental.blocwerk.app`

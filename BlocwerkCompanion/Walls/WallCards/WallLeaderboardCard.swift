@@ -50,7 +50,7 @@ struct WallLeaderboardCard: View {
     }
 
     private func row(_ entry: WallLeaderboardEntry) -> some View {
-        NavigationLink(value: WallRoute.member(entry.userId)) {
+        NavigationLink(value: WallRoute.member(entry.userId, wallId: wallId)) {
             HStack {
                 Text(entry.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(.bwTextHeading)
                 Text(entry.hardestSendGrade ?? "—").frame(width: 64, alignment: .trailing)

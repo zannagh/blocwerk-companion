@@ -18,12 +18,15 @@ final class GalleryModel {
     /// Why the last "Load more" did not load; nil once one did.
     private(set) var moreFailure: String?
 
+    /// Photos the reader reported, left out of the grid and the lightbox.
+    var hidden: Set<UUID> = []
+
     var images: [GalleryDocumentImage] {
         if let tiles {
-            return tiles
+            return tiles.filter { !hidden.contains($0.id) }
         }
         if case .loaded(let document?) = state {
-            return document.images
+            return document.images.filter { !hidden.contains($0.id) }
         }
         return []
     }

@@ -11,6 +11,7 @@ struct GalleryCard: View {
     @Environment(UploadCenter.self) private var uploads
     @Environment(InstanceStore.self) private var instances
     @State private var notice: String?
+    @Environment(ModerationStore.self) private var moderation
     @State private var model = GalleryModel()
     @State private var opened: Int? = DebugLaunch.opensGallery ? 0 : nil
 
@@ -37,6 +38,7 @@ struct GalleryCard: View {
         // Reloads when an upload of this iPhone was stored.
         .task(id: "\(source?.cacheIdentity ?? "")#\(uploads.storedCount)") { await model.load(wallId, from: source) }
         .bwToast($notice)
+        .onChange(of: moderation.reported, initial: true) { _, reported in model.hidden = reported }
         .fullScreenCover(item: Binding(get: { opened.map(OpenedImage.init) }, set: { opened = $0?.index })) { start in
             GalleryLightbox(wallId: wallId, images: model.images, start: start.index, canDelete: isAdmin) { image in
                 await delete(image)

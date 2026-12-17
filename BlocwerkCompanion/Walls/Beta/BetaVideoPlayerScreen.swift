@@ -9,6 +9,8 @@ struct BetaVideoPlayerScreen: View {
     let service: (any BetaVideoService)?
     var canDelete = false
     var onDelete: (() -> Void)?
+    /// Report and Block for someone else's clip; nil for the reader's own.
+    var report: ReportTarget?
 
     @Environment(\.dismiss) private var dismiss
     @State private var playback: BetaPlayback?
@@ -21,6 +23,8 @@ struct BetaVideoPlayerScreen: View {
         }
         .overlay(alignment: .top) { bar }
         .preferredColorScheme(.dark)
+        // A cover cannot present from the page below it: the report sheet comes from here.
+        .moderationPresenter()
         .task { await prepare() }
     }
 
@@ -53,6 +57,9 @@ struct BetaVideoPlayerScreen: View {
                     .bwFont(.small)
                     .foregroundStyle(.white)
                     .padding(.horizontal, BWSpace.m)
+            }
+            if let report {
+                ModerationMenu(target: report, tint: .white)
             }
             Button("Close", systemImage: "xmark") { dismiss() }
                 .buttonStyle(BWIconButtonStyle(color: .white))

@@ -39,6 +39,8 @@ struct GalleryLightbox: View {
         .overlay(alignment: .top) { bar }
         .overlay(alignment: .bottom) { footer }
         .preferredColorScheme(.dark)
+        // A cover cannot present from the page below it: the report sheet comes from here.
+        .moderationPresenter()
         .confirmationDialog("Delete this photo?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 if let current, let onDelete {
@@ -61,6 +63,11 @@ struct GalleryLightbox: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Spacer()
+            // Only uploaded snapshots are gallery photos to report; the wall's own photos belong to its boulders. The
+            // gallery does not say who uploaded a snapshot: the instance refuses a report of one's own with a sentence.
+            if let current, current.kind == .uploaded {
+                ModerationMenu(target: ReportTarget(kind: .galleryImage, targetId: current.id, wallId: wallId), tint: .white)
+            }
             // Only uploaded snapshots can be deleted, as on the web.
             if canDelete, current?.kind == .uploaded {
                 Button("Delete photo", systemImage: "trash") { confirmsDelete = true }

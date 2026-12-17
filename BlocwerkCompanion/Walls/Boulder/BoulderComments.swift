@@ -4,6 +4,7 @@ import SwiftUI
 /// time and text, ten at a time with "Load more" as on the web. Without the comments document it says they are not
 /// available, never that there are none.
 struct BoulderComments: View {
+    let wallId: UUID
     let comments: [CommentsDocumentComment]
     let isSaved: Bool
     var pending: [QueuedMark] = []
@@ -12,10 +13,13 @@ struct BoulderComments: View {
     /// The reader, whose own comments can be deleted.
     var readerId: UUID?
     var delete: ((CommentsDocumentComment) -> Void)?
+    /// Why the instance refused the reader's last comment here (a prohibited word, for one); nil when it did not.
+    var refusal: String?
 
     /// How many are shown; "Load more" adds a page (the web's `CommentList`).
     @State private var window = Self.pageSize
     @Environment(\.wallGates) private var gates
+    @Environment(ModerationStore.self) private var moderation
 
     static let pageSize = 10
 
@@ -30,6 +34,9 @@ struct BoulderComments: View {
             } else if gates.offersCommentSignIn {
                 SignInPrompt(action: "comment")
             }
+            if let refusal {
+                BWNotice(text: "Your comment was not posted: \(refusal)", kind: .warning)
+            }
             ForEach(pendingTexts, id: \.self) { text in
                 PendingCommentRow(text: text)
             }
@@ -43,7 +50,7 @@ struct BoulderComments: View {
                     .padding(BWSpace.m)
             } else {
                 ForEach(shown.prefix(window)) { comment in
-                    CommentRow(comment: comment, delete: canDelete(comment) ? { delete?(comment) } : nil)
+                    CommentRow(comment: comment, wallId: wallId, delete: canDelete(comment) ? { delete?(comment) } : nil)
                 }
                 if shown.count > window {
                     Button("Load more") { window += Self.pageSize }
@@ -53,7 +60,8 @@ struct BoulderComments: View {
         }
     }
 
-    /// The comments, newest first, without those whose delete waits in the queue.
+    /// The comments, newest first, without those whose delete waits in the queue, those the reader reported and those
+    /// of people they blocked.
     private var shown: [CommentsDocumentComment] {
         let deleting = Set(pending.compactMap { mark -> UUID? in
             if case .deleteComment(let id) = mark.action {
@@ -61,7 +69,7 @@ struct BoulderComments: View {
             }
             return nil
         })
-        return Self.newestFirst(comments.filter { !deleting.contains($0.id) })
+        return Self.newestFirst(moderation.visible(comments).filter { !deleting.contains($0.id) })
     }
 
     /// The document lists them oldest first; the page shows the newest on top.

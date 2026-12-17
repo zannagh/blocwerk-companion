@@ -6,7 +6,8 @@ enum WallRoute: Hashable {
     /// A wall opened on one of its pages (the bottom bar's Session item opens the boulder list).
     case wallPage(wallId: UUID, page: WallPage)
     case boulder(wallId: UUID, boulderId: UUID)
-    case member(UUID)
+    /// A person's profile; with the wall it was opened from, which their report names.
+    case member(UUID, wallId: UUID? = nil)
     /// "+ New Wall".
     case createWall
     /// The setter form: a new boulder, or a variant of one.
@@ -38,7 +39,7 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))?view=\(page.rawValue)"
         case .boulder(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
-        case .member(let userId):
+        case .member(let userId, _):
             "/profile/\(WallPaths.id(userId))"
         case .createWall:
             "/walls/create"

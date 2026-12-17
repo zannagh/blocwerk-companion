@@ -8,6 +8,7 @@ struct SettingsView: View {
             BWCard(title: "Account") {
                 SignInSection()
             }
+            SafetyCard()
             AppearanceCard()
             FaceIDCard()
             AboutSection()
