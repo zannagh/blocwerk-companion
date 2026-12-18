@@ -14,6 +14,7 @@ struct BouldersDocumentBoulder: Codable, Hashable, Sendable, Identifiable {
     let publishedAt: Date?
     /// The byline: the setters, else the creator, else the placeholder name.
     let setBy: String
+    var setByHidden: Bool? = nil
     let noMatch: Bool
     let kickboardFootholdsOn: Bool
     let handsFollowFeet: Bool

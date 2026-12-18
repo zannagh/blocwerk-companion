@@ -31,6 +31,7 @@ struct WallListView: View {
             if WallsTabRules.demoSwitch(isReadOnly: gates.isReadOnly, list: model.state) == .offer {
                 DemoWallOffer()
             }
+            PublicWallsSection()
         }
         .refreshable { await model.load(from: source) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {

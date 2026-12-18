@@ -111,9 +111,11 @@ struct BoulderView: View {
             }
             BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
         }
-        BoulderReportRow(
-            target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId),
-            creator: meta.map { BoulderCreator(id: $0.createdByUserId) })
+        if !(source is PublicWallDataSource) {
+            BoulderReportRow(
+                target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId),
+                creator: meta.map { BoulderCreator(id: $0.createdByUserId) })
+        }
     }
 
     /// Add Variant, and Mark Variant for who may edit a boulder that is on the wall, as on the web.
@@ -177,6 +179,9 @@ struct BoulderView: View {
     }
 
     private var readerId: UUID? {
+        if source is PublicWallDataSource {
+            return nil
+        }
         if case .signedIn(let account?) = auth.state {
             return account.id
         }

@@ -10,6 +10,7 @@ struct WallsTab: View {
     @Environment(DemoWallReader.self) private var demoWall
     @Environment(\.scenePhase) private var phase
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
+    @State private var publicWall: PublicWall?
     @State private var live = WallLiveCenter()
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(WallNavigator.self) private var navigator
@@ -23,7 +24,14 @@ struct WallsTab: View {
                 SignedOutWallsView()
             }
         }
+        .environment(\.openPublicWall) { publicWall = $0 }
+        .sheet(item: $publicWall) { wall in
+            if PublicWallsAPI.offersSection(on: instances.active) {
+                PublicWallBrowser(source: PublicWallDataSource(wallId: wall.id))
+            }
+        }
         .onChange(of: instances.active) {
+            publicWall = nil
             path = []
             live = WallLiveCenter()
         }
