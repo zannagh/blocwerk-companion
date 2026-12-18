@@ -88,8 +88,13 @@ struct AccessRequestTests {
         #expect(try JSONSerialization.jsonObject(with: body) as? [String: Bool] == ["sharesInfoOnPublicWalls": true])
     }
 
-    @Test func theSettingUsesTheWebPagesWords() {
-        #expect(PublicSharingCard.explanation.hasPrefix("Off: visitors of a public wall who are not members see you under a made-up name"))
-        #expect(PublicSharingCard.explanation.hasSuffix("Members of your walls see you as before either way."))
+    @Test func theSettingSaysWhatTheServerDoes() {
+        let text = PublicSharingCard.explanation
+        #expect(text.hasPrefix("Off: visitors of a public wall who are not members see you under a made-up name that changes with every visit"))
+        for claim in ["blurred version of your picture", "without your videos or the text of your comments",
+                      "your scores on it stay visible under that name", "On: they see your name", "your comments and"] {
+            #expect(text.contains(claim))
+        }
+        #expect(text.hasSuffix("Members of your walls see you as before either way."))
     }
 }
