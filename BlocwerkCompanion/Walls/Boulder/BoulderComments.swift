@@ -25,7 +25,6 @@ struct BoulderComments: View {
     /// How many are shown; "Load more" adds a page (the web's `CommentList`).
     @State private var window = Self.pageSize
     @Environment(\.wallGates) private var gates
-    @Environment(\.isPublicWall) private var isPublicWall
     @Environment(ModerationStore.self) private var moderation
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
@@ -66,13 +65,9 @@ struct BoulderComments: View {
                     .padding(BWSpace.m)
             } else {
                 ForEach(shown.prefix(window)) { comment in
-                    if isPublicWall {
-                        PublicCommentRow(comment: comment)
-                    } else {
-                        CommentRow(
-                            comment: comment, wallId: wallId, delete: canDelete(comment) ? { delete?(comment) } : nil,
-                            adminDelete: isWallAdmin && !canDelete(comment) ? { removing = comment } : nil)
-                    }
+                    CommentRow(
+                        comment: comment, wallId: wallId, delete: canDelete(comment) ? { delete?(comment) } : nil,
+                        adminDelete: isWallAdmin && !canDelete(comment) ? { removing = comment } : nil)
                 }
                 if shown.count > window {
                     Button("Load more") { window += Self.pageSize }

@@ -4,16 +4,14 @@ import Foundation
 struct PublicWall: Decodable, Identifiable, Equatable, Sendable {
     let id: UUID
     let name: String
+    /// The cover photo's sha, when the wall has one.
+    let photoSha: String?
+}
 
-    private enum CodingKeys: CodingKey {
-        case id, wallId, name
-    }
-
-    init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decodeIfPresent(UUID.self, forKey: .wallId) ?? values.decode(UUID.self, forKey: .id)
-        name = try values.decode(String.self, forKey: .name)
-    }
+/// One page of the server's list: `{ walls, nextPage }`.
+struct PublicWallsPage: Decodable, Equatable, Sendable {
+    let walls: [PublicWall]
+    let nextPage: Int?
 }
 
 struct PublicWallsAPI: Sendable {
@@ -42,9 +40,15 @@ struct PublicWallsAPI: Sendable {
             session: session ?? Self.session, followsSameOriginRedirects: false)
     }
 
-    func walls() async throws -> [PublicWall] {
-        let data = try await client.send(Self.path, method: "GET")
-        return try DocumentDecoder.decode([PublicWall].self, from: data)
+    /// The first page, or nil when the instance has no such list (the switch for public walls is off, so the route is not
+    /// mapped and answers 404 like any unknown path).
+    func walls() async throws -> [PublicWall]? {
+        do {
+            let data = try await client.send(Self.path, method: "GET")
+            return try DocumentDecoder.decode(PublicWallsPage.self, from: data).walls
+        } catch APIError.status(404) {
+            return nil
+        }
     }
 }
 

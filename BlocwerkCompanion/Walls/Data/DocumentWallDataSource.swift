@@ -2,9 +2,6 @@ import Foundation
 
 /// A source that reads the documents by path. Both sources share this logic; they differ only in `fetch`.
 protocol DocumentWallDataSource: WallDataSource {
-    /// Visitor documents can contain skeletons with no comment body.
-    func decodeComments(_ data: Data) throws -> CommentsDocument
-
     /// The body at `path`, or nil when the instance has nothing there (404).
     func fetch(_ path: String) async throws -> Data?
     /// The last body kept for a route that is asked again on every read (the scan view), or nil.
@@ -14,10 +11,6 @@ protocol DocumentWallDataSource: WallDataSource {
 }
 
 extension DocumentWallDataSource {
-    func decodeComments(_ data: Data) throws -> CommentsDocument {
-        try DocumentDecoder.decode(CommentsDocument.self, from: data)
-    }
-
     func savedCopy(_ path: String) -> Data? {
         nil
     }
@@ -53,7 +46,7 @@ extension DocumentWallDataSource {
         let index: DataDocumentIndex = try await decoded(WallPaths.index(id))
         async let holds: HoldsDocument? = optional(id, .holds, in: index)
         async let boulders: BouldersDocument? = optional(id, .boulders, in: index)
-        async let comments = readComments(id, in: index)
+        async let comments: CommentsDocument? = optional(id, .comments, in: index)
         async let mine = mineDocument(id)
         guard let wall: WallDocument = try await optional(id, .wall, in: index) else {
             throw WallDataError.notFound(WallPaths.index(id))
@@ -100,14 +93,6 @@ extension DocumentWallDataSource {
         }
         return try await fetch(WallPaths.document(wallId, kind: kind, sha: sha))
             .map { try DocumentDecoder.decode(T.self, from: $0) }
-    }
-
-    private func readComments(_ id: UUID, in index: DataDocumentIndex) async throws -> CommentsDocument? {
-        guard let sha = index.sha(of: .comments) else {
-            return nil
-        }
-        let path = WallPaths.document(id, kind: .comments, sha: sha)
-        return try await fetch(path).map(decodeComments)
     }
 
     private func mineDocument(_ wallId: UUID) async -> MineDocument? {

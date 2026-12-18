@@ -27,6 +27,8 @@ struct PublicWallsSection: View {
             case loading
             case loaded([PublicWall])
             case failed
+            /// The instance has no public walls list (switch off): nothing is shown.
+            case unavailable
         }
 
         @State private var state = StateOfList.loading
@@ -34,13 +36,18 @@ struct PublicWallsSection: View {
 
         var body: some View {
             VStack(alignment: .leading, spacing: BWSpace.m) {
-                Text("Public walls")
-                    .bwFont(.sectionTitle)
-                    .foregroundStyle(.bwTextHeading)
-                    .accessibilityAddTraits(.isHeader)
+                if case .unavailable = state {
+                } else {
+                    Text("Public walls")
+                        .bwFont(.sectionTitle)
+                        .foregroundStyle(.bwTextHeading)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 switch state {
                 case .loading:
                     BWLoadingText()
+                case .unavailable:
+                    EmptyView()
                 case .failed:
                     BWEmptyState(message: "Public walls are not available right now.") {
                         Button("Try again") { retry += 1 }
@@ -78,7 +85,7 @@ struct PublicWallsSection: View {
                 do {
                     let walls = try await api.walls()
                     if !Task.isCancelled {
-                        state = .loaded(walls)
+                        state = walls.map { .loaded($0) } ?? .unavailable
                     }
                 } catch {
                     if !Task.isCancelled {

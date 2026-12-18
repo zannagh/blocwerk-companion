@@ -50,9 +50,6 @@ struct BoulderHeader: View {
                 Text("\(BoulderByline.text(setBy: boulder.setBy, meta: meta, members: members)) · \(RelativeTime.date(boulder.createdAt))")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
-                if isPublicWall, boulder.setByHidden == true {
-                    BWBadge(text: "hidden", kind: .info)
-                }
             }
         }
         .task(id: meta != nil) {

@@ -5,7 +5,6 @@ import SwiftUI
 /// The card opens the boulder; Restore sits between its two halves so a tap on it does not open the boulder too. To
 /// VoiceOver the card is one element (the left half, saying the right half too), with Restore as an action.
 struct BoulderRow: View {
-    @Environment(\.isPublicWall) private var isPublicWall
     let boulder: BouldersDocumentBoulder
     let route: WallRoute
     let family: BoulderFamily?
@@ -86,9 +85,6 @@ struct BoulderRow: View {
             Text("\(boulder.holds.count) holds · by \(boulder.setBy)")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
-            if isPublicWall, boulder.setByHidden == true {
-                BWBadge(text: "hidden", kind: .info)
-            }
             if boulder.stats.ratingCount > 0 {
                 HStack(spacing: BWSpace.xs) {
                     StarRating(value: boulder.stats.ratingAverage ?? 0, size: 12)

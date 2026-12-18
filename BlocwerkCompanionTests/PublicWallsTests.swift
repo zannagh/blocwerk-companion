@@ -46,12 +46,22 @@ struct PublicWallsTests {
     @Test func discoveryKeepsTheServersOrderAndNames() throws {
         let first = UUID()
         let second = UUID()
+        let sha = String(repeating: "ab", count: 32)
         let data = Data("""
-            [{"wallId":"\(first)","name":"Zürich · North"},{"wallId":"\(second)","name":"Attic"}]
+            {"walls":[{"id":"\(first)","name":"Zürich · North","photoSha":"\(sha)"},{"id":"\(second)","name":"Attic"}],
+             "nextPage":1}
             """.utf8)
-        let walls = try DocumentDecoder.decode([PublicWall].self, from: data)
-        #expect(walls.map(\.id) == [first, second])
-        #expect(walls.map(\.name) == ["Zürich · North", "Attic"])
+        let page = try DocumentDecoder.decode(PublicWallsPage.self, from: data)
+        #expect(page.walls.map(\.id) == [first, second])
+        #expect(page.walls.map(\.name) == ["Zürich · North", "Attic"])
+        #expect(page.walls.map(\.photoSha) == [sha, nil])
+        #expect(page.nextPage == 1)
+    }
+
+    @Test func switchedOffInstanceHasNoList() async throws {
+        let (session, _) = StubURLProtocol.session { _ in (404, Data()) }
+        let api = try #require(PublicWallsAPI(instance: PublicWallsAPI.origin, session: session))
+        #expect(try await api.walls() == nil)
     }
 
     @Test func browsingAndAttemptedWritesOnlySendWallReads() async throws {
@@ -136,25 +146,18 @@ struct PublicWallsTests {
         }
     }
 
-    @Test func visitorNamesAndSkeletons() throws {
-        let wallId = UUID()
-        let boulderId = UUID()
+    @Test func visitorNamesAndSkeletonsAsReceived() throws {
         let data = Data("""
-            {"v":1,"wallId":"\(wallId)","comments":[
-              {"id":"\(UUID())","boulderId":"\(boulderId)","createdAt":"2026-12-11T12:00:00Z",
-               "author":{"name":"Fern 17","hidden":true,"id":"\(UUID())","hasAvatar":true},"text":null},
-              {"id":"\(UUID())","boulderId":"\(boulderId)","createdAt":"2026-12-11T12:01:00Z",
-               "author":{"name":"River 8","hidden":true},"text":"never display this"},
-              {"id":"\(UUID())","boulderId":"\(boulderId)","createdAt":"2026-12-11T12:02:00Z",
-               "author":{"name":"A member","hidden":false},"text":"Try the left foot"}
-            ]}
+            [{"author":{"name":"Fern","hidden":true,"avatarHandle":"h1"},"skeleton":3},
+             {"author":{"name":"A member","hidden":false},"id":"\(UUID())","text":"Try the left foot",
+              "at":"2026-12-11T12:02:00Z"}]
             """.utf8)
-        let source = PublicWallDataSource(wallId: wallId)
-        let rows = try source.decodeComments(data).comments
-        #expect(rows.map(\.author.name) == ["Fern 17", "River 8", "A member"])
-        #expect(rows.map(\.isVisitorSkeleton) == [true, true, false])
-        #expect(rows.map(\.text) == ["", "", "Try the left foot"])
-        #expect(rows.allSatisfy { $0.author.id == nil && !$0.author.hasAvatar })
+        let rows = try DocumentDecoder.decode([VisitorComment].self, from: data)
+        #expect(rows.map(\.author.name) == ["Fern", "A member"])
+        #expect(rows.map(\.author.hidden) == [true, false])
+        #expect(rows.map(\.isSkeleton) == [true, false])
+        #expect(rows.map(\.text) == [nil, "Try the left foot"])
+        #expect(rows[0].skeletonWidth == 220)
     }
 
     @MainActor
