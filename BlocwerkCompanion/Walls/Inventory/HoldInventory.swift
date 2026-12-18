@@ -9,6 +9,8 @@ import Foundation
 struct HoldInventory: Hashable, Sendable {
     /// The products, most holds first (then by manufacturer and name).
     let groups: [HoldInventoryGroup]
+    /// The holds without a product, or nil when every hold has one.
+    let unassigned: HoldInventoryUnassigned?
     /// The number of live holds, with and without a product.
     let holdCount: Int
     /// The manufacturers of the listed products, by name.
@@ -18,12 +20,22 @@ struct HoldInventory: Hashable, Sendable {
         groups.count
     }
 
+    /// Whether the wall has no live holds at all.
+    var isEmpty: Bool {
+        holdCount == 0
+    }
+
     init(holds: HoldsDocument?, panels: [WallDocumentPanel]?) {
         let live = holds?.holds.filter { !$0.kept } ?? []
         let products = Dictionary((holds?.products ?? []).map { ($0.id, $0) }) { first, _ in first }
         let namer = HoldInventoryPanels.namer(panels)
-        // A hold naming a product the document does not list (it never should) is not in any group.
-        let byProduct = Dictionary(grouping: live.filter { $0.product.map { products[$0] != nil } ?? false }) { $0.product }
+        // A hold naming a product the document does not list (it never should) counts as one without a product.
+        let listed: (HoldsDocumentHold) -> Bool = { $0.product.map { products[$0] != nil } ?? false }
+        let byProduct = Dictionary(grouping: live.filter(listed)) { $0.product }
+        let without = live.filter { !listed($0) }
+        unassigned = without.isEmpty
+            ? nil
+            : HoldInventoryUnassigned(count: without.count, panels: HoldInventoryPanels.count(without, namer: namer))
         // In the order the holds first name each product, which the sort below keeps among equals, as the web's does.
         var seen: Set<UUID> = []
         let order = live.compactMap(\.product).filter { products[$0] != nil && seen.insert($0).inserted }

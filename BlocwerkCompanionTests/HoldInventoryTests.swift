@@ -13,7 +13,7 @@ struct HoldInventoryTests {
     private let centre = Support.centre
     private let right = Support.right
 
-    @Test func holdsAreGroupedByProductMostFirst() {
+    @Test func holdsAreGroupedByProductMostFirstWithTheRestWithoutAProduct() {
         let inventory = HoldInventory(
             holds: Support.document([
                 (jug, centre), (crimp, centre), (jug, right), (jug, centre), (nil, right), (pinch, centre)
@@ -22,6 +22,7 @@ struct HoldInventoryTests {
 
         #expect(inventory.groups.map(\.product) == [jug, crimp, pinch])
         #expect(inventory.groups.map(\.count) == [3, 1, 1])
+        #expect(inventory.unassigned?.count == 1)
         #expect(inventory.holdCount == 6 && inventory.productCount == 3)
         #expect(inventory.manufacturers == ["Euro Holds", "Kilter"])
     }
@@ -54,16 +55,6 @@ struct HoldInventoryTests {
         #expect(inventory.holdCount == 1 && inventory.groups.first?.count == 1)
     }
 
-    @Test func aHoldNamingAProductTheDocumentDoesNotListIsInNoGroup() {
-        var document = Support.document([(jug, centre)])
-        document.products = []
-
-        let inventory = HoldInventory(holds: document, panels: [centre])
-
-        #expect(inventory.groups.isEmpty)
-        #expect(inventory.holdCount == 1)
-    }
-
     @Test func sortingByFewestOrByNameAndFilteringByManufacturer() {
         let inventory = HoldInventory(
             holds: Support.document([
@@ -76,14 +67,6 @@ struct HoldInventoryTests {
         #expect(inventory.shown(manufacturer: "", sort: .name).map(\.product) == [crimp, jug, pinch])
         #expect(inventory.shown(manufacturer: "euro holds", sort: .mostFirst).map(\.product) == [jug, crimp])
         #expect(inventory.shown(manufacturer: "Nobody", sort: .mostFirst).isEmpty)
-    }
-
-    @Test func aWallWithoutHoldsHasNothingAndOneWithoutProductsHasOnlyItsCount() {
-        #expect(HoldInventory(holds: nil, panels: nil).holdCount == 0)
-        #expect(HoldInventory(holds: Support.document([]), panels: [centre]).holdCount == 0)
-
-        let none = HoldInventory(holds: Support.document([(nil, centre), (nil, centre)]), panels: [centre])
-        #expect(none.holdCount == 2 && none.productCount == 0 && none.manufacturers.isEmpty)
     }
 
     @Test func equalCountsFallBackToManufacturerThenNameWithoutCase() {

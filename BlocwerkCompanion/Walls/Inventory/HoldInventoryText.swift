@@ -2,6 +2,11 @@ import Foundation
 
 /// The inventory's words, as the web's list says them.
 enum HoldInventoryText {
+    static let empty = "This wall has no holds yet."
+    static let noProduct = "No product yet"
+    /// The app only reads the inventory: a hold's product is set in the web's wall editor.
+    static let setOnTheWeb = "Products are set in the wall editor on the web."
+
     /// "1 hold", "12 holds".
     static func holds(_ count: Int) -> String {
         counted(count, "hold")
@@ -23,6 +28,11 @@ enum HoldInventoryText {
     static func label(_ group: HoldInventoryGroup) -> String {
         let name = "\(group.product.manufacturer) \(group.product.name), \(holds(group.count))"
         return panels(group.panels).map { "\(name), \($0)" } ?? name
+    }
+
+    static func label(_ unassigned: HoldInventoryUnassigned) -> String {
+        let name = "\(noProduct), \(holds(unassigned.count))"
+        return panels(unassigned.panels).map { "\(name), \($0)" } ?? name
     }
 
     private static func counted(_ count: Int, _ noun: String) -> String {
