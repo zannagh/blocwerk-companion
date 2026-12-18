@@ -42,6 +42,7 @@ struct WallOverviewPage: View {
             .zIndex(1)
             WallStatsBar(
                 holds: model.holdCount, boulders: model.boulderCount, members: model.facts.memberCount, open: open)
+            WallMeasuredAngleLines(wall: data.wall)
             if gates.showsInviteRow {
                 WallActionsRow(wallId: model.wallId)
             } else {
