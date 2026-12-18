@@ -91,12 +91,15 @@ struct PublicWallAuthorizer: RequestAuthorizing {
             return (1...2).contains(digits.count) && digits.allSatisfy { ("0"..."9").contains($0) }
         }
 
-        func permits(_ path: String) -> Bool {
+        func permits(_ path: String, videos: PublicVideoAllowList) -> Bool {
             switch self {
             case .directory:
                 return path == PublicWallsAPI.path
             case .wall(let id):
                 let prefix = "/api/walls/\(WallPaths.id(id))/"
+                if let clip = PublicVideoAllowList.clipId(in: path) {
+                    return videos.contains(clip)
+                }
                 return path.hasPrefix(prefix) && path.count > prefix.count
                     && !path.split(separator: "/").contains("..")
             }
@@ -105,13 +108,15 @@ struct PublicWallAuthorizer: RequestAuthorizing {
 
     let origin: URL
     let scope: Scope
+    /// The clips the wall's visit listed; only these may be fetched from `/api/beta-videos`.
+    var videos = PublicVideoAllowList()
 
     func authorize(_ request: URLRequest) async throws -> URLRequest {
         guard request.httpMethod == "GET", request.httpBody == nil, request.httpBodyStream == nil else {
             throw APIError.status(405)
         }
         guard let url = request.url, SameOriginRedirects.allows(from: origin, to: url),
-              url.user == nil, url.password == nil, scope.permits(url.path(percentEncoded: false)),
+              url.user == nil, url.password == nil, scope.permits(url.path(percentEncoded: false), videos: videos),
               scope.permits(query: url.query)
         else {
             throw APIError.status(403)

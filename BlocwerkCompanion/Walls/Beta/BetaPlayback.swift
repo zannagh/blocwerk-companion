@@ -6,4 +6,6 @@ struct BetaPlayback: Equatable, Sendable {
     let url: URL
     let headers: [String: String]
     let usesLadder: Bool
+    /// A visitor's clip: the player sends no cookies either.
+    var sendsNoCookies = false
 }

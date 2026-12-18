@@ -8,6 +8,7 @@ struct PublicWallDataSource: DocumentWallDataSource {
     let isReadOnly = true
     private let scope: PublicWallAuthorizer.Scope
     private let root: URL?
+    private let videos = PublicVideoAllowList()
 
     var instanceSource: HTTPWallDataSource? { http }
 
@@ -18,7 +19,7 @@ struct PublicWallDataSource: DocumentWallDataSource {
         let partition = "public-\(WallCaches.partition(for: origin))-\(WallPaths.id(wallId))"
         cacheIdentity = partition
         let client = APIClient(
-            baseURL: origin, authorizer: PublicWallAuthorizer(origin: origin, scope: scope),
+            baseURL: origin, authorizer: PublicWallAuthorizer(origin: origin, scope: scope, videos: videos),
             session: session ?? Self.session, followsSameOriginRedirects: false)
         http = HTTPWallDataSource(
             client: client, store: WallCaches.store("wall-documents/\(partition)", root: root),
@@ -56,6 +57,12 @@ struct PublicWallDataSource: DocumentWallDataSource {
 
     /// Forgets everything kept of this wall: documents, photos and scan files, on disk and in memory. A public wall is
     /// never kept for offline use, so this runs when the visitor closes it and when the server no longer lists it.
+    /// The reader of this wall's comments, clips and pictures for one opening of a boulder: a new one each time, so its
+    /// visit is new too.
+    func makeVisitor() -> PublicVisitorAPI {
+        PublicVisitorAPI(client: http.client, wallId: wallId, videos: videos)
+    }
+
     func clearCache() {
         http.store.removeAll()
         WallCaches.images(partition: cacheIdentity, root: root).removeAll()

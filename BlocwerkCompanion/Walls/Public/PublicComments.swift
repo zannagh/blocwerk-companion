@@ -3,13 +3,7 @@ import SwiftUI
 /// A comment of a visit to a public wall, as the server writes it: the author is the visit's pseudonym with `hidden` set,
 /// and a hidden author's comment has no text, only a skeleton width (1, 2 or 3). No account id comes with it.
 struct VisitorComment: Decodable, Equatable, Sendable {
-    struct Author: Decodable, Equatable, Sendable {
-        let name: String
-        let hidden: Bool
-        let avatarHandle: String?
-    }
-
-    let author: Author
+    let author: VisitorAuthor
     let id: UUID?
     let text: String?
     let at: Date?
@@ -33,10 +27,13 @@ struct VisitorComment: Decodable, Equatable, Sendable {
 /// Shows a visitor's comment as received. A skeleton has no text to copy, search or announce.
 struct VisitorCommentRow: View {
     let comment: VisitorComment
+    let visitor: PublicVisitorAPI
+    let boulderId: UUID
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             HStack(spacing: BWSpace.m) {
+                VisitorAvatar(author: comment.author, boulderId: boulderId, visitor: visitor, size: 28)
                 Text(comment.author.name)
                     .bwFont(.button)
                     .foregroundStyle(.bwTextHeading)
