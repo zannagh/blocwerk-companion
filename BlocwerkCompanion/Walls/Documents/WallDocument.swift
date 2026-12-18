@@ -16,4 +16,6 @@ struct WallDocument: Codable, Hashable, Sendable {
     var underMaintenance: Bool?
     /// The admin who turned update mode on, only while it is on: the one person who still sees the wall.
     var maintenanceByUserId: UUID?
+    /// The wall's segments in its order. Optional so a document without the list still reads.
+    var segments: [WallDocumentSegment]?
 }
