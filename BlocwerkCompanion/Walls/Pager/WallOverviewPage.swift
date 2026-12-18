@@ -54,6 +54,7 @@ struct WallOverviewPage: View {
                     .foregroundStyle(.bwText)
             }
             View3DLink(wallId: model.wallId)
+            HoldInventoryLink(wallId: model.wallId)
             if let links = model.facts.links, links.showsHint {
                 PanelLinkCallout(wallId: model.wallId, status: links) { notice in
                     model.notice = notice
