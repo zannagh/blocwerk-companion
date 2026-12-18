@@ -52,11 +52,13 @@ struct AccessRequestTests {
         }
     }
 
-    @Test func aWallThatTakesNoRequestsOffersNothing() async {
-        let (client, _) = client { _ in (404, Data()) }
-        let model = AccessRequestModel(wallId: wall, client: client)
-        await model.refresh()
-        #expect(model.load == .unavailable)
+    @Test func aWallThatTakesNoRequestsOrAKioskOffersNothing() async {
+        for status in [404, 403] {
+            let (client, _) = client { _ in (status, Data()) }
+            let model = AccessRequestModel(wallId: wall, client: client)
+            await model.refresh()
+            #expect(model.load == .unavailable)
+        }
     }
 
     @Test func aSignedOutReaderSendsNothing() async {
@@ -84,5 +86,10 @@ struct AccessRequestTests {
         #expect(silent.sharesInfoOnPublicWalls == nil)
         let body = try JSONEncoder().encode(ProfilePatch(sharesInfoOnPublicWalls: true))
         #expect(try JSONSerialization.jsonObject(with: body) as? [String: Bool] == ["sharesInfoOnPublicWalls": true])
+    }
+
+    @Test func theSettingUsesTheWebPagesWords() {
+        #expect(PublicSharingCard.explanation.hasPrefix("Off: visitors of a public wall who are not members see you under a made-up name"))
+        #expect(PublicSharingCard.explanation.hasSuffix("Members of your walls see you as before either way."))
     }
 }

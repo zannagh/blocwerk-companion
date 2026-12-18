@@ -45,7 +45,7 @@ struct AccessRequestBody: Encodable, Equatable, Sendable {
 enum AccessRequestFailure: Error, Equatable {
     /// 400 or 429, with the server's sentence.
     case refused(String)
-    /// 404: the server has public walls switched off, or the wall is not public (now).
+    /// 404: the server has public walls switched off, or the wall is not public (now). 403: a kiosk-paired device.
     case unavailable
     case failed
 }
@@ -82,7 +82,8 @@ struct AccessRequestAPI: Sendable {
         case 401:
             await client.onUnauthorized()
             throw APIError.unauthorized
-        case 404:
+        case 403, 404:
+            // 403: a device paired to a kiosk, which takes no part in Request Access.
             throw AccessRequestFailure.unavailable
         case 400, 429:
             throw AccessRequestFailure.refused(RefusalMessage.read(from: data) ?? "The server did not take the request.")

@@ -67,7 +67,7 @@ final class ProfileViewModel {
 
     func setSharesInfoOnPublicWalls(_ shares: Bool) async {
         let patch = ProfilePatch(sharesInfoOnPublicWalls: shares)
-        await save(patch, field: .publicSharing, failure: "Couldn't update this setting. Please try again.")
+        await save(patch, field: .publicSharing, failure: "Couldn't update the setting. Please try again.")
     }
 
     /// Link or unlink the Apple ID. Apple's sheet asks first; the profile is read again afterwards, so its flag is the
