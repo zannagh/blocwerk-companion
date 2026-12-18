@@ -33,6 +33,7 @@ struct BoulderEditorView: View {
         .bwTopBar()
         .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .task(id: source?.cacheIdentity) {
+            model.forgetReference(unlessFrom: source?.cacheIdentity)
             if model.state != .ready {
                 await model.load(from: source)
             }
@@ -63,17 +64,17 @@ struct BoulderEditorView: View {
         }
         RevisePrefillNotices(model: model)
         // While the old photo is up the picker takes no touch and is not read out: no hold is picked unseen under it.
+        let oldPhoto = model.referencePanel
         HoldPickerView(model: model, grid: grid)
-            .allowsHitTesting(original.pickerTakesInput)
-            .accessibilityHidden(!original.pickerTakesInput)
+            .allowsHitTesting(original.pickerTakesInput(hasPhoto: oldPhoto != nil))
+            .accessibilityHidden(original.covers(hasPhoto: oldPhoto != nil))
             .overlay {
-                if original.isShown, let reference = model.reference {
-                    ReviseOriginalPeek(
-                        wallId: model.wallId, original: reference,
-                        beside: model.shownPanel ?? model.start ?? grid.first)
+                if original.isShown, let reference = model.reference, let oldPhoto {
+                    ReviseOriginalPeek(wallId: model.wallId, original: reference, panel: oldPhoto)
                 }
             }
-        if model.reference != nil {
+        // Without a photo to show there is no button, so the picker is never disabled under an empty cover.
+        if oldPhoto != nil {
             ReviseOriginalButton(press: $original)
         }
         if model.isRevise {

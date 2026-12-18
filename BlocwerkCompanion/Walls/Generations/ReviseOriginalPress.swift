@@ -20,8 +20,14 @@ struct ReviseOriginalPress: Equatable, Sendable {
         isShown = false
     }
 
-    var pickerTakesInput: Bool {
-        !isShown
+    /// Whether the old photo covers the picker: only when there is one to show.
+    func covers(hasPhoto: Bool) -> Bool {
+        isShown && hasPhoto
+    }
+
+    /// The picker takes no touch only while it is really covered; without a photo it stays usable.
+    func pickerTakesInput(hasPhoto: Bool) -> Bool {
+        !covers(hasPhoto: hasPhoto)
     }
 
     /// What VoiceOver says the button's state is.

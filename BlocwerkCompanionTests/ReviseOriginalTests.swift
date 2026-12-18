@@ -111,20 +111,43 @@ struct ReviseOriginalTests {
 
     @Test func whileTheOriginalIsUpThePickerTakesNoInput_AndEveryWayOutLowersIt() {
         var press = ReviseOriginalPress()
-        #expect(!press.isShown && press.pickerTakesInput && press.accessibilityValue == "Hidden")
+        #expect(!press.isShown && press.pickerTakesInput(hasPhoto: true) && press.accessibilityValue == "Hidden")
         press.pressChanged(true)
-        #expect(press.isShown && !press.pickerTakesInput && press.accessibilityValue == "Showing the original")
+        #expect(press.isShown && press.covers(hasPhoto: true) && !press.pickerTakesInput(hasPhoto: true))
+        #expect(press.accessibilityValue == "Showing the original")
         // The finger came off, or the system took the touch (a scroll, an alert): the gesture reports not pressed.
         press.pressChanged(false)
-        #expect(!press.isShown && press.pickerTakesInput)
+        #expect(!press.isShown && press.pickerTakesInput(hasPhoto: true))
         // VoiceOver switches it, and the page or the app going away lowers it.
         press.toggle()
-        #expect(press.isShown && !press.pickerTakesInput)
+        #expect(press.isShown && !press.pickerTakesInput(hasPhoto: true))
         press.reset()
-        #expect(!press.isShown && press.pickerTakesInput)
+        #expect(!press.isShown && press.pickerTakesInput(hasPhoto: true))
         press.toggle()
         press.toggle()
         #expect(!press.isShown)
+    }
+
+    @Test func withoutAPhotoToShowThereIsNoButton_AndThePickerIsNeverDisabled() async throws {
+        var press = ReviseOriginalPress()
+        press.pressChanged(true)
+        #expect(!press.covers(hasPhoto: false) && press.pickerTakesInput(hasPhoto: false))
+        // The button follows the photo: none before the read, one after it.
+        let model = try await model(.revise(WallFixtureIDs.pinky))
+        #expect(model.referencePanel == nil)
+        await model.loadReference(from: older(), identity: "a")
+        #expect(model.referencePanel != nil)
+    }
+
+    @Test func aChangedSourceDropsTheOldReferenceAtOnce_BeforeItsOwnReads() async throws {
+        let model = try await model(.revise(WallFixtureIDs.pinky))
+        await model.loadReference(from: older(), identity: "a")
+        #expect(model.referencePanel != nil)
+        model.forgetReference(unlessFrom: "a")
+        #expect(model.reference != nil)
+        // The page's first step for the new source, before anything is read from it.
+        model.forgetReference(unlessFrom: "b")
+        #expect(model.reference == nil && model.referencePanel == nil)
     }
 
     @Test func theOldPhotoOfThePickersCellIsShown_ElseTheOneWithMostHolds() throws {
