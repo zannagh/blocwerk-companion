@@ -11,6 +11,8 @@ struct WallsTab: View {
     @Environment(\.scenePhase) private var phase
     @State private var path: [WallRoute] = DebugLaunch.wallRoutes.isEmpty ? DebugLaunch.memberRoutes : DebugLaunch.wallRoutes
     @State private var publicWall: PublicWall?
+    /// The wall of the last public sheet, to forget its cache once the sheet has closed (the item is nil by then).
+    @State private var closedPublicWall: UUID?
     @State private var live = WallLiveCenter()
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(WallNavigator.self) private var navigator
@@ -24,8 +26,11 @@ struct WallsTab: View {
                 SignedOutWallsView()
             }
         }
-        .environment(\.openPublicWall) { publicWall = $0 }
-        .sheet(item: $publicWall) { wall in
+        .environment(\.openPublicWall) {
+            publicWall = $0
+            closedPublicWall = $0.id
+        }
+        .sheet(item: $publicWall, onDismiss: forgetPublicWall) { wall in
             if PublicWallsAPI.offersSection(on: instances.active) {
                 PublicWallBrowser(source: PublicWallDataSource(wallId: wall.id))
             }
@@ -59,6 +64,13 @@ struct WallsTab: View {
             WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
         }
         .onAppear { openRequestedWall() }
+    }
+
+    private func forgetPublicWall() {
+        if let id = closedPublicWall {
+            PublicWallDataSource(wallId: id).clearCache()
+            closedPublicWall = nil
+        }
     }
 
     private func stack(_ source: any WallDataSource) -> some View {

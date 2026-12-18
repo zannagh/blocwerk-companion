@@ -23,7 +23,6 @@ struct PublicWallBrowser: View {
                 }
         }
         .modifier(WallSourceEnvironment(source: source, readerId: nil))
-        .onDisappear { source.clearCache() }
         .environment(live)
         .environment(queue)
         .environment(\.goToWalls) { dismiss() }
