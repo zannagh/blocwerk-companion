@@ -7,12 +7,14 @@ struct PublicWallDataSource: DocumentWallDataSource {
     let http: HTTPWallDataSource
     let isReadOnly = true
     private let scope: PublicWallAuthorizer.Scope
+    private let root: URL?
 
     var instanceSource: HTTPWallDataSource? { http }
 
     init(wallId: UUID, origin: URL = PublicWallsAPI.origin, session: URLSession? = nil, root: URL? = nil) {
         self.wallId = wallId
         scope = .wall(wallId)
+        self.root = root
         let partition = "public-\(WallCaches.partition(for: origin))-\(WallPaths.id(wallId))"
         cacheIdentity = partition
         let client = APIClient(
@@ -38,6 +40,10 @@ struct PublicWallDataSource: DocumentWallDataSource {
         // A wall can become private again. Never reopen it from a saved index or keep visitor comments on disk.
         if path == WallPaths.index(wallId) || path.contains("/d/") {
             guard let data = try await http.answer(path)?.data else {
+                // The wall is private again, or gone: nothing of it stays on this iPhone.
+                if path == WallPaths.index(wallId) {
+                    clearCache()
+                }
                 return nil
             }
             if let expected = HTTPWallDataSource.contentSha(of: path), HTTPWallDataSource.sha256(data) != expected {
@@ -46,6 +52,15 @@ struct PublicWallDataSource: DocumentWallDataSource {
             return data
         }
         return try await http.fetch(path)
+    }
+
+    /// Forgets everything kept of this wall: documents, photos and scan files, on disk and in memory. A public wall is
+    /// never kept for offline use, so this runs when the visitor closes it and when the server no longer lists it.
+    func clearCache() {
+        http.store.removeAll()
+        WallCaches.images(partition: cacheIdentity, root: root).removeAll()
+        ScanFileGenerations.removeAll(http.scanStore)
+        WallImageCache.shared.removeAll()
     }
 
     func savedCopy(_ path: String) -> Data? {

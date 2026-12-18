@@ -59,9 +59,61 @@ struct PublicWallsTests {
     }
 
     @Test func switchedOffInstanceHasNoList() async throws {
-        let (session, _) = StubURLProtocol.session { _ in (404, Data()) }
-        let api = try #require(PublicWallsAPI(instance: PublicWallsAPI.origin, session: session))
+        let (session, origin) = StubURLProtocol.session { _ in (404, Data()) }
+        let api = try #require(PublicWallsAPI(instance: PublicWallsAPI.origin, origin: origin, session: session))
         #expect(try await api.walls() == nil)
+    }
+
+    @Test func theListIsFollowedPageByPageAndBounded() async throws {
+        let (session, origin) = StubURLProtocol.session { request in
+            let page = Int(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first?.value ?? "0")!
+            let body = "{\"walls\":[{\"id\":\"\(UUID())\",\"name\":\"Wall \(page)\"}],\"nextPage\":\(page + 1)}"
+            return (200, Data(body.utf8))
+        }
+        let api = try #require(PublicWallsAPI(instance: PublicWallsAPI.origin, origin: origin, session: session))
+        let walls = try #require(try await api.walls())
+        #expect(StubURLProtocol.recorded(for: origin).count == PublicWallsAPI.maxPages)
+        #expect(walls.map(\.name) == (0..<PublicWallsAPI.maxPages).map { "Wall \($0)" })
+        let authorizer = PublicWallAuthorizer(origin: PublicWallsAPI.origin, scope: .directory)
+        for query in ["page=3", "page=19"] {
+            _ = try await authorizer.authorize(URLRequest(url: URL(string: "https://blocwerk.app\(PublicWallsAPI.path)?\(query)")!))
+        }
+        for query in ["page=x", "page=100", "limit=5", "page=1&token=a"] {
+            await #expect(throws: APIError.status(403)) {
+                try await authorizer.authorize(URLRequest(url: URL(string: "https://blocwerk.app\(PublicWallsAPI.path)?\(query)")!))
+            }
+        }
+    }
+
+    @Test func closingAWallOrLosingItClearsEverythingKept() async throws {
+        let id = WallFixtureIDs.wide
+        let documents = try await WallFixtureResponses.documents(for: id)
+        nonisolated(unsafe) var isPublic = true
+        let (session, origin) = StubURLProtocol.session { request in
+            guard isPublic else {
+                return (404, Data())
+            }
+            return documents[request.url?.path() ?? ""].map { (200, $0) } ?? (404, Data())
+        }
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = PublicWallDataSource(wallId: id, origin: origin, session: session, root: root)
+        let photos = WallCaches.images(partition: source.cacheIdentity, root: root)
+        _ = try await source.wall(id)
+        source.http.store.save(Data("old".utf8), for: "boulders-old.json")
+        photos.save(Data("photo".utf8), for: "a-1")
+        #expect(source.http.store.count(prefix: "") > 0)
+        source.clearCache()
+        #expect(source.http.store.count(prefix: "") == 0)
+        #expect(photos.count(prefix: "") == 0)
+
+        _ = try await source.wall(id)
+        source.http.store.save(Data("old".utf8), for: "boulders-old.json")
+        photos.save(Data("photo".utf8), for: "a-1")
+        isPublic = false
+        await #expect(throws: WallDataError.self) { try await source.wall(id) }
+        #expect(source.http.store.count(prefix: "") == 0)
+        #expect(photos.count(prefix: "") == 0)
     }
 
     @Test func browsingAndAttemptedWritesOnlySendWallReads() async throws {

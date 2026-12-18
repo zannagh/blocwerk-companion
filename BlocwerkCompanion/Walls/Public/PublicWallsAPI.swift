@@ -31,21 +31,42 @@ struct PublicWallsAPI: Sendable {
 
     private let client: APIClient
 
-    init?(instance: URL?, session: URLSession? = nil) {
+    /// `origin` is where the list is read; only tests name another one than blocwerk.app.
+    init?(instance: URL?, origin: URL = PublicWallsAPI.origin, session: URLSession? = nil) {
         guard Self.offersSection(on: instance) else {
             return nil
         }
         client = APIClient(
-            baseURL: Self.origin, authorizer: PublicWallAuthorizer(origin: Self.origin, scope: .directory),
+            baseURL: origin, authorizer: PublicWallAuthorizer(origin: origin, scope: .directory),
             session: session ?? Self.session, followsSameOriginRedirects: false)
     }
 
-    /// The first page, or nil when the instance has no such list (the switch for public walls is off, so the route is not
-    /// mapped and answers 404 like any unknown path).
+    /// The most pages read: the server serves at most 20 of 50, and the list is not a way to walk an instance.
+    static let maxPages = 10
+
+    /// The walls in the server's order, or nil when the instance has no such list (the switch for public walls is off,
+    /// so the route is not mapped and answers 404 like any unknown path).
     func walls() async throws -> [PublicWall]? {
+        var all: [PublicWall] = []
+        var page = 0
+        for _ in 0..<Self.maxPages {
+            guard let next = try await read(page: page) else {
+                return all.isEmpty && page == 0 ? nil : all
+            }
+            all += next.walls
+            guard let following = next.nextPage, following > page else {
+                break
+            }
+            page = following
+        }
+        return all
+    }
+
+    private func read(page: Int) async throws -> PublicWallsPage? {
         do {
-            let data = try await client.send(Self.path, method: "GET")
-            return try DocumentDecoder.decode(PublicWallsPage.self, from: data).walls
+            let path = page == 0 ? Self.path : "\(Self.path)?page=\(page)"
+            let data = try await client.send(path, method: "GET")
+            return try DocumentDecoder.decode(PublicWallsPage.self, from: data)
         } catch APIError.status(404) {
             return nil
         }
@@ -57,6 +78,18 @@ struct PublicWallAuthorizer: RequestAuthorizing {
     enum Scope: Sendable {
         case directory
         case wall(UUID)
+
+        /// The list takes only `page`, a number; a wall read takes no query.
+        func permits(query: String?) -> Bool {
+            guard let query else {
+                return true
+            }
+            guard case .directory = self, query.hasPrefix("page=") else {
+                return false
+            }
+            let digits = query.dropFirst("page=".count)
+            return (1...2).contains(digits.count) && digits.allSatisfy { ("0"..."9").contains($0) }
+        }
 
         func permits(_ path: String) -> Bool {
             switch self {
@@ -79,7 +112,7 @@ struct PublicWallAuthorizer: RequestAuthorizing {
         }
         guard let url = request.url, SameOriginRedirects.allows(from: origin, to: url),
               url.user == nil, url.password == nil, scope.permits(url.path(percentEncoded: false)),
-              url.query == nil
+              scope.permits(query: url.query)
         else {
             throw APIError.status(403)
         }
