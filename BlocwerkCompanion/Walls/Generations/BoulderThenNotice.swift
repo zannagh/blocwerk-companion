@@ -18,8 +18,8 @@ struct BoulderThenNotice: View {
         guard missing > 0, total >= missing else {
             return nil
         }
-        let rest = missing == 1 ? "other 1 was set on a hold that isn't" : "other \(missing) were set on holds that aren't"
+        // The web's words, whatever the count, so both clients say the same.
         return "Only \(total - missing) of this boulder's \(total) holds can be shown on the wall as it was then — the "
-            + "\(rest) on these photos."
+            + "other \(missing) were set on holds that aren't on these photos."
     }
 }

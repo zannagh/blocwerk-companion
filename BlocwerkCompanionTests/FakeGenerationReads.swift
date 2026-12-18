@@ -5,6 +5,10 @@ import Foundation
 final class FakeGenerationReads: GenerationReadService, @unchecked Sendable {
     var thenAnswer: BoulderThen?
     var panelsAnswer: [WallDocumentPanel]?
+    /// Runs inside the panels read, before it answers (a test cancels the read in flight here).
+    var duringPanels: (@Sendable () -> Void)?
+    /// What the panels read throws, in place of an answer.
+    var panelsError: (any Error)?
     private(set) var thenReads = 0
     private(set) var panelReads: [Int] = []
 
@@ -23,6 +27,10 @@ final class FakeGenerationReads: GenerationReadService, @unchecked Sendable {
 
     func panels(_ wallId: UUID, generation: Int) async throws -> GenerationPanels {
         panelReads.append(generation)
+        duringPanels?()
+        if let panelsError {
+            throw panelsError
+        }
         guard let panelsAnswer else {
             throw APIError.status(404)
         }

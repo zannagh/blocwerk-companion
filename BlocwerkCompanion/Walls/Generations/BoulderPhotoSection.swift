@@ -38,16 +38,8 @@ struct BoulderPhotoSection: View {
         .task(id: reads) {
             await model.load(
                 wallId: wallId, boulderId: boulder.id, wanted: reads.wanted, drawnNow: holds.panels.count,
-                service: service)
+                service: GenerationReads.service(forReader: source))
         }
-    }
-
-    /// A read-only reader (a share link, the demo wall) has no device key, so the reads are not tried.
-    private var service: (any GenerationReadService)? {
-        guard let source, !source.isReadOnly else {
-            return nil
-        }
-        return GenerationReads.service(for: source)
     }
 
     private var offersToggle: Bool {

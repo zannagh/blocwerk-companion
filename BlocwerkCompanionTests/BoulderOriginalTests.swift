@@ -52,8 +52,8 @@ struct BoulderOriginalTests {
     @Test func theNoteCountsTheHoldsThatCannotBeShown() {
         #expect(BoulderThenNotice.text(missing: 0, total: 8) == nil)
         #expect(BoulderThenNotice.text(missing: 1, total: 8)
-            == "Only 7 of this boulder's 8 holds can be shown on the wall as it was then — the other 1 was set on a hold "
-            + "that isn't on these photos.")
+            == "Only 7 of this boulder's 8 holds can be shown on the wall as it was then — the other 1 were set on holds "
+            + "that aren't on these photos.")
         #expect(BoulderThenNotice.text(missing: 3, total: 8)
             == "Only 5 of this boulder's 8 holds can be shown on the wall as it was then — the other 3 were set on holds "
             + "that aren't on these photos.")

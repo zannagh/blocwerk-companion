@@ -22,13 +22,23 @@ final class BoulderGenerationModel {
         }
         do {
             let then = try await service.then(wallId, boulderId: boulderId)
+            // A read that was cancelled (the boulder no longer needs a look, or the wall moved on) changes nothing:
+            // the read that replaced it decides.
+            guard !Task.isCancelled else {
+                return
+            }
             guard let generation = then.generation else {
                 clear()
                 return
             }
             let panels = try await service.panels(wallId, generation: generation).panels
+            guard !Task.isCancelled else {
+                return
+            }
             show(BoulderOriginal(then: then, panels: panels), boulderId: boulderId, drawnNow: drawnNow)
         } catch is CancellationError {
+            return
+        } catch let error as URLError where error.code == .cancelled {
             return
         } catch {
             // Offline, or an instance without the routes: what was read for this boulder stays.

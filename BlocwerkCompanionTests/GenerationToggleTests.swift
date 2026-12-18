@@ -77,6 +77,40 @@ struct GenerationToggleTests {
         #expect(model.original == nil && !model.showsThen)
     }
 
+    @Test func aReadCancelledInFlightChangesNothing_TheReadThatReplacedItDecides() async {
+        // The boulder stops needing a look (the meta refresh, a wall update) while the panels are being read: the
+        // page cancels that read and starts the next one.
+        let reads = FakeGenerationReads(then: GenerationFixtures.then(), panels: GenerationFixtures.panels)
+        reads.duringPanels = { withUnsafeCurrentTask { $0?.cancel() } }
+        let model = BoulderGenerationModel()
+        await Task { await model.load(wallId: wall, boulderId: boulder, wanted: true, drawnNow: 0, service: reads) }.value
+        #expect(reads.panelReads == [2])
+        #expect(model.original == nil && !model.showsThen)
+        await model.load(wallId: wall, boulderId: boulder, wanted: false, drawnNow: 0, service: reads)
+        #expect(model.original == nil && !model.showsThen)
+    }
+
+    @Test func aCancelledRequestKeepsWhatIsShown() async {
+        let reads = FakeGenerationReads(then: GenerationFixtures.then(), panels: GenerationFixtures.panels)
+        let model = BoulderGenerationModel()
+        await model.load(wallId: wall, boulderId: boulder, wanted: true, drawnNow: 0, service: reads)
+        #expect(model.showsThen)
+        // The same switch on another boulder: a cancelled request is no answer, so nothing is cleared.
+        reads.panelsError = URLError(.cancelled)
+        await model.load(wallId: wall, boulderId: UUID(), wanted: true, drawnNow: 0, service: reads)
+        #expect(model.original != nil && model.showsThen)
+        reads.panelsError = URLError(.notConnectedToInternet)
+        await model.load(wallId: wall, boulderId: UUID(), wanted: true, drawnNow: 0, service: reads)
+        #expect(model.original == nil && !model.showsThen)
+    }
+
+    @Test func aReadOnlyReaderIsNotReadFor() {
+        #expect(GenerationReads.service(forReader: nil) == nil)
+        #expect(GenerationReads.service(forReader: FixtureWallDataSource()) != nil)
+        let readOnly = FixtureWallDataSource(readOnlyWall: WallFixtureIDs.wide)
+        #expect(readOnly.isReadOnly && GenerationReads.service(forReader: readOnly) == nil)
+    }
+
     @Test func anOlderStateThatLandsOnNoPhotoLeavesThen() async {
         let reads = FakeGenerationReads(then: GenerationFixtures.then(), panels: GenerationFixtures.panels)
         let model = BoulderGenerationModel()
