@@ -16,6 +16,9 @@ struct ProfileAppSection: View {
             homeWall
             gradeScale
             NotificationsCard(profile: profile, model: model)
+            if profile.sharesInfoOnPublicWalls != nil {
+                PublicSharingCard(profile: profile, model: model)
+            }
             HealthSettingsCard()
             AppearanceCard()
             LensCard()
