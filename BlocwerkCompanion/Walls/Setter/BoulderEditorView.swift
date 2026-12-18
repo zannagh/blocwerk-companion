@@ -9,6 +9,8 @@ struct BoulderEditorView: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @State private var model: BoulderEditorModel
+    /// "Hold to see original" is held.
+    @State private var showsOriginal = false
 
     init(wallId: UUID, mode: BoulderEditorMode) {
         _model = State(initialValue: BoulderEditorModel(wallId: wallId, mode: mode))
@@ -42,6 +44,7 @@ struct BoulderEditorView: View {
                 let reads = SetterReads.service(for: source)
                 await model.applyPrefill(from: reads)
                 await model.preTickSetters(from: reads)
+                await model.loadReference(from: GenerationReads.service(for: source))
             }
         }
     }
@@ -60,6 +63,14 @@ struct BoulderEditorView: View {
         }
         RevisePrefillNotices(model: model)
         HoldPickerView(model: model, grid: grid)
+            .overlay {
+                if showsOriginal, let reference = model.reference {
+                    ReviseOriginalPeek(wallId: model.wallId, original: reference, beside: model.shownPanel ?? model.start)
+                }
+            }
+        if model.reference != nil {
+            ReviseOriginalButton(isShown: $showsOriginal)
+        }
         if model.isRevise {
             ReviseOffPanelRow(model: model)
         }
