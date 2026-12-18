@@ -116,13 +116,56 @@ struct HoldInventoryTests {
         #expect(HoldInventoryText.label(inventory.groups[0]) == "Euro Holds Jug, 3 holds, Centre panel 2 · Right panel 1")
     }
 
-    @Test func theBuyLinkIsOnlyAnHTTPAddress() {
-        let script = HoldsDocumentProduct(
-            id: UUID(), manufacturer: "X", name: "Y", buyUrl: "javascript:alert(1)", imageSha: nil)
+    @Test(arguments: ["javascript:alert(1)", "ftp://example.com/jug", "example.com/jug", "https://", "   "])
+    func aLinkThatIsNoWebAddressIsNotOffered(_ link: String) {
+        let product = HoldsDocumentProduct(id: UUID(), manufacturer: "X", name: "Y", buyUrl: link, imageSha: nil)
+
+        #expect(HoldInventoryGroup(product: product, count: 1, panels: []).buyURL == nil)
+    }
+
+    @Test func theBuyLinkIsAnHTTPAddressWhateverItsCaseOrPadding() {
+        func url(_ link: String?) -> String? {
+            let product = HoldsDocumentProduct(id: UUID(), manufacturer: "X", name: "Y", buyUrl: link, imageSha: nil)
+            return HoldInventoryGroup(product: product, count: 1, panels: []).buyURL?.absoluteString
+        }
 
         #expect(HoldInventoryGroup(product: jug, count: 1, panels: []).buyURL?.absoluteString == "https://example.com/jug")
-        #expect(HoldInventoryGroup(product: script, count: 1, panels: []).buyURL == nil)
-        #expect(HoldInventoryGroup(product: crimp, count: 1, panels: []).buyURL == nil)
+        #expect(url("HTTPS://example.com/jug") == "HTTPS://example.com/jug")
+        #expect(url("http://example.com/jug") == "http://example.com/jug")
+        #expect(url("  https://example.com/jug \n") == "https://example.com/jug")
+        #expect(url(nil) == nil)
+    }
+
+    @Test func caseIsIgnoredOneCharacterAtATimeAsOnTheWeb() {
+        // "ß" has no single upper-case character, so it stays: after "S", and not the same as "SS".
+        #expect(HoldInventoryOrder.ignoringCase("Maß", "Mast") > 0)
+        #expect(!HoldInventoryOrder.sameIgnoringCase("Straße", "STRASSE"))
+        #expect(HoldInventoryOrder.sameIgnoringCase("Straße", "STRAßE"))
+        #expect(HoldInventoryOrder.sameIgnoringCase("Éclat", "éCLAT"))
+
+        let strasse = HoldsDocumentProduct(id: UUID(), manufacturer: "Straße", name: "A", buyUrl: nil, imageSha: nil)
+        let upper = HoldsDocumentProduct(id: UUID(), manufacturer: "STRASSE", name: "B", buyUrl: nil, imageSha: nil)
+        let mast = HoldsDocumentProduct(id: UUID(), manufacturer: "Mast", name: "C", buyUrl: nil, imageSha: nil)
+        let mass = HoldsDocumentProduct(id: UUID(), manufacturer: "Maß", name: "D", buyUrl: nil, imageSha: nil)
+        let inventory = HoldInventory(
+            holds: Support.document([(strasse, centre), (mass, centre), (upper, centre), (mast, centre)]), panels: [centre])
+
+        #expect(inventory.groups.map(\.product) == [mast, mass, upper, strasse])
+        #expect(inventory.manufacturers == ["Mast", "Maß", "STRASSE", "Straße"])
+        #expect(inventory.shown(manufacturer: "STRASSE", sort: .name).map(\.product) == [upper])
+    }
+
+    @Test func productsEqualInCountAndNameKeepTheOrderTheHoldsNameThemIn() {
+        let first = HoldsDocumentProduct(id: UUID(), manufacturer: "Euro Holds", name: "Jug", buyUrl: nil, imageSha: nil)
+        let second = HoldsDocumentProduct(id: UUID(), manufacturer: "euro holds", name: "JUG", buyUrl: nil, imageSha: nil)
+        let third = HoldsDocumentProduct(id: UUID(), manufacturer: "EURO HOLDS", name: "jug", buyUrl: nil, imageSha: nil)
+        let inventory = HoldInventory(
+            holds: Support.document([(second, centre), (third, centre), (first, centre)]), panels: [centre])
+
+        for sort in HoldInventorySort.allCases {
+            #expect(inventory.shown(manufacturer: nil, sort: sort).map(\.product) == [second, third, first])
+        }
+        #expect(inventory.manufacturers == ["euro holds"])
     }
 
     @Test func theRouteOpensTheWebsPage() {

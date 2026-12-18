@@ -9,9 +9,9 @@ struct HoldProductRow: Equatable, Identifiable, Sendable {
         product.id
     }
 
-    /// The buy link, only as an http or https address.
+    /// The buy link, only as an http or https address with a host. Space around it is dropped first, as the web does.
     var buyURL: URL? {
-        guard let text = product.buyUrl, let url = URL(string: text),
+        guard let text = product.buyUrl?.trimmingCharacters(in: .whitespacesAndNewlines), let url = URL(string: text),
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", url.host() != nil
         else {
             return nil

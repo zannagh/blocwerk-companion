@@ -40,8 +40,11 @@ struct HoldInventoryPage: View {
         if inventory.productCount > 0 {
             HoldInventoryControls(model: model, manufacturers: inventory.manufacturers)
             BWCard {
-                ForEach(model.shown) { group in
-                    HoldInventoryRow(group: group)
+                // Lazy: a row, and so its picture's read, starts when it scrolls into view, not all at once.
+                LazyVStack(alignment: .leading, spacing: BWSpace.xl) {
+                    ForEach(model.shown) { group in
+                        HoldInventoryRow(group: group)
+                    }
                 }
             }
         }
