@@ -44,8 +44,9 @@ struct HoldInventoryPage: View {
         .bwTopBar(model.wallName)
         .liveWall(model.wallId, isLoaded: model.isLoaded, cursor: model.cursor) {
             await model.load(from: source)
-            if let wall = model.wall, wall.underMaintenance == nil {
-                settings = try? await admin?.settings(model.wallId)
+            let wallId = model.wallId
+            settings = await WallUpdateMode.settings(for: model.wall, keeping: settings) { [admin] in
+                try await admin?.settings(wallId)
             }
         }
     }

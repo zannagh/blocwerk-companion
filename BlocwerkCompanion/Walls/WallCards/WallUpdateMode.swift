@@ -14,4 +14,16 @@ enum WallUpdateMode {
         }
         return !(settings.underMaintenanceByMe ?? (settings.myRole == .admin))
     }
+
+    /// The settings to judge update mode by after a read of the wall. They are read only for an older server, whose
+    /// wall document does not say update mode. A read that fails keeps the last known settings: forgetting them
+    /// would show a wall that update mode hides.
+    static func settings(
+        for wall: WallDocument?, keeping last: WallSettings?, read: @Sendable () async throws -> WallSettings?
+    ) async -> WallSettings? {
+        guard let wall, wall.underMaintenance == nil else {
+            return last
+        }
+        return (try? await read()) ?? last
+    }
 }

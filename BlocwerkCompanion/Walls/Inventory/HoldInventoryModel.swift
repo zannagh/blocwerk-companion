@@ -12,14 +12,19 @@ final class HoldInventoryModel {
     private(set) var wall: WallDocument?
     /// The docs index's cursor of the last read, for following the wall's feed.
     private(set) var cursor: String?
-    /// When what is shown was saved, if the instance could not be reached; nil for a fresh read.
+    /// When what is shown was read, if it is not fresh: what this iPhone saved while the instance could not be
+    /// reached, or the last good read when a reload failed. Nil for a fresh read.
     private(set) var savedAt: Date?
+    /// When what is shown was read.
+    private var readAt: Date?
+    private let now: () -> Date
     var sort = HoldInventorySort.mostFirst
     /// The manufacturer shown; empty for all.
     var manufacturer = ""
 
-    init(wallId: UUID) {
+    init(wallId: UUID, now: @escaping () -> Date = Date.init) {
         self.wallId = wallId
+        self.now = now
     }
 
     var wallName: String? {
@@ -58,8 +63,10 @@ final class HoldInventoryModel {
         } catch let error as URLError where error.code == .cancelled {
             return
         } catch {
-            // A reload that fails keeps what is shown: the page stays readable without a connection.
-            if !isLoaded {
+            // A reload that fails keeps what is shown, and says how old it is: it would look fresh otherwise.
+            if isLoaded {
+                savedAt = readAt
+            } else {
                 state = .failed(WallListModel.message(for: error))
             }
         }
@@ -70,8 +77,12 @@ final class HoldInventoryModel {
         wall = data.wall
         cursor = data.cursor
         savedAt = data.savedAt
-        // A manufacturer the new read no longer lists would show an empty page with nothing to choose.
-        if !inventory.manufacturers.contains(where: { HoldInventoryOrder.sameIgnoringCase($0, manufacturer) }) {
+        readAt = data.savedAt ?? now()
+        // The picker is shown only with several manufacturers. A filter whose manufacturer is gone, or that is left
+        // with no picker to undo it, would hide rows (the holds without a product too) with nothing to choose.
+        let offered = inventory.manufacturers.count > 1
+            && inventory.manufacturers.contains { HoldInventoryOrder.sameIgnoringCase($0, manufacturer) }
+        if !offered {
             manufacturer = ""
         }
         state = .loaded(inventory)
