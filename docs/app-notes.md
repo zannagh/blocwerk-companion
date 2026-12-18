@@ -253,7 +253,7 @@ The calls are hand-written in `ScanViewAPI.swift` until the generated client cov
 
 ## Requirements
 
-- Xcode 27.2 or later. No third-party dependencies; the Xcode project is checked in.
+- A current Xcode (the project was last upgraded with Xcode 27.2). No third-party dependencies; the Xcode project is checked in.
 - iOS 26. The app is built for iPhone; an iPad runs it as an iPhone app. Capture needs a LiDAR iPhone (Pro models). On other devices and in the
   simulator Wall scan says so; the rest of the app works.
 
@@ -275,9 +275,8 @@ AR sessions do not run in the simulator, so the ARKit and camera code is only ch
 
 ## Run on a device
 
-1. Open `BlocwerkCompanion.xcodeproj` in Xcode, signed in with an account of team `5MAFJY995R`.
-2. Connect a LiDAR iPhone with Developer Mode on, select it and press Run. Signing is automatic
-   (`Signing.xcconfig`); the first run registers the device with the team.
+1. Open `BlocwerkCompanion.xcodeproj` in Xcode and set `DEVELOPMENT_TEAM` in `Signing.xcconfig` to your own team (the file holds the author's team id; a bundle id of your own may be needed too).
+2. Connect a LiDAR iPhone with Developer Mode on, select it and press Run. Signing is automatic; the first run registers the device with your team.
 
 ## Capturing a wall
 
@@ -351,7 +350,7 @@ It writes a real package with `synthetic: true`: 1280×720 HEVC video drawn by a
 renderer from the virtual camera (plywood with a T-nut grid), depth and confidence from the
 geometry, exact poses and intrinsics, the revealed mesh and a plausible exposure lock. Use it to
 test the server upload. In debug builds on a LiDAR iPhone the capture screen has a *Mock scan*
-button; in release builds it appears once *Profile > Settings > Developer > Mock scan* is on.
+button; in release builds it appears once *Profile > App settings > Settings > Developer > Mock scan* is on.
 
 **A real wall model** can replace the synthetic wall: *Developer > Mock scene > Wall model*, with
 the model folder given by `-mockModelPath <folder>` or `BLOCWERK_MOCK_MODEL`. The folder holds a
@@ -422,7 +421,7 @@ How depth pixels map onto the 16:9 video frame (the app assumes the video is the
 the 4:3 depth map) is an assumption of the app; the server's `docs/scan-package.md` is the reference.
 
 At a serious thermal state recording goes on and the mesh overlay is hidden; at a critical one the segment is
-paused and saved. Leaving the capture tab or the app also ends a recording.
+paused and saved. Leaving the Wall scan screen or the app also ends a recording.
 
 If writing fails, or iOS gives too little background time to close a recording, what was written is
 kept and the manifest says `complete: false`, with the reason in `error` where it could be saved.
@@ -432,55 +431,9 @@ scans* opens: the frames come from the frame journal, the videos and depth maps 
 whose video is missing are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
 `meshMissing`, `framesFromJournal`, `framesDropped`). The list marks it "Recovered scan".
 
-## Release (TestFlight)
+## Releases
 
-Everything runs locally with `xcodebuild`; there is no fastlane or CI.
-
-Prerequisites (the first two exist for this team):
-
-1. An app record (name Blocwerk) in App Store Connect for the bundle id `me.zannagh.blocwerk.ios`.
-2. The App Store provisioning profile for that bundle id with the team's Apple Distribution
-   certificate, named `Blocwerk iOS App Store`, installed in
-   `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. For another name, set
-   `ASC_PROFILE_NAME`.
-3. The Apple Distribution certificate and its private key in the login keychain, with `codesign`
-   allowed to use it.
-4. An App Store Connect API key. Keep the `.p8` file outside the repository.
-
-Each release:
-
-```sh
-scripts/archive.sh            # unsigned archive in build/
-
-scripts/upload-testflight.sh  # signs manually (ExportOptions.plist) and uploads
-```
-
-`archive.sh` prints the build number it uses. By default it is the current UTC time as
-`YYYYMMDDHHMM` (for example `202612161430`), so every build gets a new, rising number without a
-manual step. To pick the number yourself, set `BUILD_NUMBER`:
-
-```sh
-BUILD_NUMBER=42 scripts/archive.sh
-```
-
-`CURRENT_PROJECT_VERSION` in `Signing.xcconfig` is not used by the archive script.
-
-The upload reads the key settings from `~/.appstoreconnect/asc.env` (mode 600, or the file named in
-`ASC_ENV_FILE`), as plain lines:
-
-```sh
-ASC_KEY_ID=...       # key id
-ASC_ISSUER_ID=...    # issuer id
-ASC_KEY_PATH=...     # absolute path of the .p8 file
-```
-
-Values already set in the environment win over the file.
-
-The archive is made without a signing identity on purpose: the team's builds are signed manually
-during the export. `archive.sh` ad-hoc signs the app so that it carries
-`BlocwerkCompanion.entitlements` (the increased memory limit, HealthKit with background delivery, push and Sign in with Apple).
-`ExportOptions.plist` sets `manageAppVersionAndBuildNumber`, so Xcode raises a build number that
-App Store Connect already has. Set `MARKETING_VERSION` in `Signing.xcconfig` for a new version.
+The official app is built and uploaded by its author; that process is not documented here. To ship your own build, archive with `scripts/archive.sh` (an unsigned archive in `build/`, ad-hoc signed so that it carries `BlocwerkCompanion.entitlements`), then sign and distribute it with your own team's profile and certificate. `MARKETING_VERSION` is set in `Signing.xcconfig`. HealthKit with background delivery, push and Sign in with Apple need to be enabled for your App ID.
 
 ## License
 

@@ -22,7 +22,7 @@ Links to `/join/…`, `/visit/…` and `/walls/…` of an instance are understoo
 
 ## Build and run
 
-Needs Xcode 27.2 or later; there are no third-party dependencies and the Xcode project is checked in.
+Needs a current Xcode (the project was last upgraded with Xcode 27.2); there are no third-party dependencies and the Xcode project is checked in.
 
 ```sh
 scripts/build.sh    # unsigned compile check for simulator and device
