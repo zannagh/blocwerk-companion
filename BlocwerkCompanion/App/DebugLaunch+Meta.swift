@@ -11,6 +11,15 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwThenSample YES`: the stub answers a boulder's older state (see `StubGenerationReadService`).
+    static var thenSample: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwThenSample")
+        #else
+        false
+        #endif
+    }
+
     /// The sample's creator id; nobody signs in on the fixtures, so "Created by me" finds none.
     static let metaSampleReader = UUID(uuidString: "00000000-0000-4000-8000-00000000b0b0")!
 }

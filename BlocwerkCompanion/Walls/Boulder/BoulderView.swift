@@ -69,11 +69,9 @@ struct BoulderView: View {
                 await model.load(from: source)
             }
         }
-        BoulderOutdatedNote(grid: grid, panels: holds.panels)
-        PanelViewer(
-            wallId: model.wallId, grid: grid, start: model.start, roles: holds.roles, stepsTo: holds.panels,
-            allowsFullScreen: true)
-            .id(boulder.id)
+        BoulderPhotoSection(
+            wallId: model.wallId, boulder: boulder, holds: holds, grid: grid, start: model.start,
+            needsReview: meta?.needsReview == true, wallGeneration: data.wall.generation)
             // Over the rows below, so the magnifier may hang past the photo.
             .zIndex(1)
         View3DLink(wallId: model.wallId, boulderId: boulder.id)

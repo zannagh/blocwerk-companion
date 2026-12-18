@@ -20,6 +20,15 @@ struct WallPanelGrid: Hashable, Sendable {
         }
     }
 
+    /// The wall as it was at an earlier generation: that generation's panels with the holds of that time. None is
+    /// marked outdated: there every photo is older than today's wall on purpose.
+    init(panels: [WallDocumentPanel], holds: [HoldsDocumentHold]) {
+        self.holds = holds
+        self.panels = panels
+            .sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+            .map { WallPanel(id: $0.id, col: $0.col, row: $0.row, sha: $0.sha, isOutdated: false) }
+    }
+
     /// The origin cell, else the first photo.
     var first: WallPanel? {
         panels.first { $0.col == 0 && $0.row == 0 } ?? panels.first
