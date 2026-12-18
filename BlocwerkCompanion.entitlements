@@ -16,5 +16,11 @@
   <array>
     <string>Default</string>
   </array>
+  <!-- Universal Links: https://blocwerk.app/join, /visit and /walls open in the app (the official instance only; the
+       server lists the paths in its apple-app-site-association). The App Store profile has the capability. -->
+  <key>com.apple.developer.associated-domains</key>
+  <array>
+    <string>applinks:blocwerk.app</string>
+  </array>
 </dict>
 </plist>

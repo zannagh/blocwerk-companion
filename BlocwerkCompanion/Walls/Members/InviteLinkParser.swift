@@ -22,12 +22,13 @@ enum InviteLinkParser {
             }
             return InviteLink(token: token, host: nil)
         }
-        guard url.scheme == "https", let host = url.host()?.lowercased(),
-              let index = parts.firstIndex(of: "join"), parts.indices.contains(index + 1), isToken(parts[index + 1])
+        // `/join/{token}` and nothing around it: no other path in front, no credentials in the address.
+        guard url.scheme == "https", url.user() == nil, url.password() == nil, let host = url.host()?.lowercased(),
+              parts.count == 2, parts[0] == "join", isToken(parts[1])
         else {
             return nil
         }
-        return InviteLink(token: parts[index + 1], host: host)
+        return InviteLink(token: parts[1], host: host)
     }
 
     /// ASCII letters, digits, `-` and `_` only: a look-alike letter from another script is not a token.

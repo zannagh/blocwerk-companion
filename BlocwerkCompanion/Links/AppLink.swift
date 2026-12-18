@@ -11,7 +11,7 @@ enum AppLink: Equatable {
     case web(URL)
 
     static func parse(_ url: URL) -> AppLink? {
-        guard url.scheme == "https", let host = url.host(), !host.isEmpty, let origin = origin(of: url) else {
+        guard url.scheme == "https", url.user() == nil, url.password() == nil, let host = url.host(), !host.isEmpty, let origin = origin(of: url) else {
             return nil
         }
         let parts = url.pathComponents.filter { $0 != "/" }
