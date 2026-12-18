@@ -91,4 +91,66 @@ struct WallMeasuredAngleTests {
         #expect(MeasuredAngleText.text(120) == "120°")
         #expect(MeasuredAngleText.text(0) == "Vertical")
     }
+
+    @Test(arguments: [
+        (-2.5, "3° slab"), (2.5, "3°, slight overhang"), (14.5, "15°, gentle overhang"), (34.5, "35°, overhang"),
+        (59.5, "60°, steep overhang"), (79.5, "80°, roof"), (90.5, "91°"), (2.4, "vertical"), (14.4, "14°, slight overhang")
+    ])
+    func theRoundingBoundariesReadAsOnTheWeb(_ angle: Double, _ expected: String) {
+        #expect(WallMeasuredAngles.words(angle) == expected)
+    }
+
+    @Test(arguments: [1e30, -1e30, 180.5, Double.infinity, -Double.infinity, Double.nan])
+    func aValueThatIsNoWallAngleShowsNoLine(_ angle: Double) {
+        #expect(WallMeasuredAngles.words(angle) == nil)
+        #expect(WallMeasuredAngles.lines(for: wall([segment("A", angle: 45, measured: angle)])).isEmpty)
+    }
+
+    @Test func aHugeStoredValueDecodesAndShowsNoLine() throws {
+        let json = document(segments: segmentJSON(measured: "1e30"))
+        let decoded = try DocumentDecoder.decode(WallDocument.self, from: Data(json.utf8))
+
+        #expect(decoded.segments?.first?.measuredAngle == 1e30)
+        #expect(WallMeasuredAngles.lines(for: decoded).isEmpty)
+    }
+
+    @Test func aSegmentOfAnUnknownKindDecodesAndShowsNoLine() throws {
+        let kickboard = #"{"id":"\#(UUID().uuidString)","name":"Kick","kind":"Kickboard","angle":0,"measuredAngle":1.5}"#
+        let json = document(segments: kickboard + "," + segmentJSON(measured: "44.3"))
+        let decoded = try DocumentDecoder.decode(WallDocument.self, from: Data(json.utf8))
+
+        #expect(decoded.segments?.map(\.kind) == ["Kickboard", "Wall"])
+        #expect(WallMeasuredAngles.lines(for: decoded) == ["Wall angle: set 45° · measured 44°, overhang"])
+    }
+
+    @Test func aSegmentTheAppCannotReadIsLeftOutAndTheWallStillReads() throws {
+        let bad = [
+            #"{"name":"No id","kind":"Wall","angle":45}"#,
+            #"{"id":"\#(UUID().uuidString)","kind":"Wall","angle":45}"#,
+            #"{"id":"\#(UUID().uuidString)","name":"No kind","angle":45}"#,
+            #"{"id":"\#(UUID().uuidString)","name":"No angle","kind":"Wall"}"#,
+            #"{"id":"\#(UUID().uuidString)","name":"Words","kind":"Wall","angle":45,"measuredAngle":"steep"}"#,
+            "7"
+        ]
+        let json = document(segments: (bad + [segmentJSON(measured: "44.3")]).joined(separator: ","))
+        let decoded = try DocumentDecoder.decode(WallDocument.self, from: Data(json.utf8))
+
+        #expect(decoded.name == "W" && decoded.angle == 45)
+        #expect(decoded.segments?.map(\.name) == ["Main wall"])
+        #expect(WallMeasuredAngles.lines(for: decoded) == ["Wall angle: set 45° · measured 44°, overhang"])
+    }
+
+    @Test func aSegmentListThatIsNoListReadsAsNone() throws {
+        let json = #"{"v":1,"wallId":"\#(UUID().uuidString)","name":"W","description":null,"angle":45,"generation":0,"photoSha":null,"panels":[],"segments":{"a":1},"underMaintenance":true}"#
+        let decoded = try DocumentDecoder.decode(WallDocument.self, from: Data(json.utf8))
+
+        #expect(decoded.segments == nil && decoded.underMaintenance == true)
+    }
+
+    @Test func theDocumentStillEncodesAndReadsBack() throws {
+        let original = wall([segment("Main wall", angle: 45, measured: 44.3)])
+        let back = try JSONDecoder().decode(WallDocument.self, from: JSONEncoder().encode(original))
+
+        #expect(back == original)
+    }
 }
