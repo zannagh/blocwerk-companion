@@ -18,7 +18,7 @@ The app is built for iPhone; an iPad runs it as an iPhone app. Capturing a wall 
 - **Tools.** A volume calculator with a cutting plan, an angle-change wedge calculator and Wall Training.
 - **Instances.** `blocwerk.app` is the default. A self-hosted instance (HTTPS) is added under *Profile > App settings > Blocwerk instances*; each instance keeps its own sign-in.
 
-Links to `/join/…`, `/visit/…` and `/walls/…` of an instance are understood by the app, but iOS does not hand `https` links to the app yet: they open in Safari until the app declares the associated domain. An invite link can be pasted into *Join a wall* on the Walls tab instead.
+Links to `/join/…`, `/visit/…` and `/walls/…` of an instance open in the app when they are `https://blocwerk.app` links (the app declares that domain; links of a self-hosted instance open in Safari). An invite link can also be pasted into *Join a wall* on the Walls tab, and an invite is never accepted without the member's yes.
 
 ## Build and run
 

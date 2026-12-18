@@ -11,12 +11,17 @@ enum InviteDecision: Equatable {
         guard let host = link.host else {
             return .join
         }
-        if active?.host()?.lowercased() == host {
+        if active.map({ names($0, host) }) == true {
             return .join
         }
-        if let match = known.first(where: { $0.host()?.lowercased() == host }) {
+        if let match = known.first(where: { names($0, host) }) {
             return .switchTo(match)
         }
         return .refuse(host: host)
+    }
+
+    /// The instance is the one the link names: https, the same host and the same port.
+    private static func names(_ instance: URL, _ authority: String) -> Bool {
+        instance.scheme == "https" && AppLink.authority(of: instance) == authority
     }
 }

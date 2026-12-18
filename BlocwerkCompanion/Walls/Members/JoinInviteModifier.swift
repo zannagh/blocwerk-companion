@@ -49,7 +49,7 @@ struct JoinInviteModifier: ViewModifier {
         if pending.openedBeforeSignIn {
             lines.append("You opened an invite link before signing in.")
         }
-        let host = (pending.switchTo ?? instances.active)?.host() ?? "this instance"
+        let host = (pending.switchTo ?? pending.origin ?? instances.active).flatMap(AppLink.authority(of:)) ?? "this instance"
         if let preview = model.preview {
             lines.append("Join \u{201C}\(preview.name)\u{201D} (\(preview.memberCount) member\(preview.memberCount == 1 ? "" : "s")) on \(host)? You will become a member.")
         } else if pending.switchTo != nil {
@@ -66,7 +66,7 @@ struct JoinInviteModifier: ViewModifier {
         }
         if let instance = pending.switchTo {
             // Switching is the yes to the host; the prompt comes back for the join on that instance.
-            model.pending = PendingInvite(token: pending.token, switchTo: nil, openedBeforeSignIn: pending.openedBeforeSignIn)
+            model.pending = pending.afterSwitch()
             Task { await instances.activate(instance) }
             return
         }

@@ -448,6 +448,7 @@ instance; share links and web-only pages open in the in-app browser. A visitor l
 texts; *Start visit* uses `POST /api/v1/visit/{token}/start` with a claim kept per link (under the token's hash), and the
 guest browses the wall read-only in a web view that holds only the visit cookie and stays on the instance.
 
-iOS hands `https://blocwerk.app/…` links to the app only once the App ID has Associated Domains and the entitlement
-`com.apple.developer.associated-domains` lists `applinks:blocwerk.app` (a new App Store profile). Until then the
-entitlement is left out; debug builds open a link at launch with `-bwOpenLink <url>`.
+iOS hands `https://blocwerk.app/…` links to the app through the entitlement
+`com.apple.developer.associated-domains` (`applinks:blocwerk.app`, the official instance only; links of a self-hosted
+instance keep opening in Safari). Debug builds open a link at launch with `-bwOpenLink <url>`. An invite is never
+accepted by the link alone: the member confirms first.
