@@ -7,15 +7,18 @@ struct ProfilePatch: Encodable, Sendable {
     var homeWall = PatchField<UUID>.absent
     var gradeScale: String?
     var notifications: [String: Bool]?
+    var sharesInfoOnPublicWalls: Bool?
 
     init(
         displayName: PatchField<String> = .absent, homeWall: PatchField<UUID> = .absent,
-        gradeScale: String? = nil, notifications: [String: Bool]? = nil
+        gradeScale: String? = nil, notifications: [String: Bool]? = nil,
+        sharesInfoOnPublicWalls: Bool? = nil
     ) {
         self.displayName = displayName
         self.homeWall = homeWall
         self.gradeScale = gradeScale
         self.notifications = notifications
+        self.sharesInfoOnPublicWalls = sharesInfoOnPublicWalls
     }
 
     private enum Keys: String, CodingKey {
@@ -23,6 +26,7 @@ struct ProfilePatch: Encodable, Sendable {
         case homeWallId
         case gradeScale
         case notifications
+        case sharesInfoOnPublicWalls
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -31,6 +35,7 @@ struct ProfilePatch: Encodable, Sendable {
         try Self.encode(homeWall, for: .homeWallId, in: &container)
         try container.encodeIfPresent(gradeScale, forKey: .gradeScale)
         try container.encodeIfPresent(notifications, forKey: .notifications)
+        try container.encodeIfPresent(sharesInfoOnPublicWalls, forKey: .sharesInfoOnPublicWalls)
     }
 
     private static func encode<Value: Encodable>(

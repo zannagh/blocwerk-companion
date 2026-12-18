@@ -6,6 +6,7 @@ enum ProfileField: Hashable, Sendable {
     case homeWall
     case gradeScale
     case notifications
+    case publicSharing
     case avatar
     case apple
 }

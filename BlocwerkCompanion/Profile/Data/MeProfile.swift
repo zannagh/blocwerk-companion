@@ -20,6 +20,8 @@ struct MeProfile: Codable, Equatable, Sendable {
     let notifications: [String: Bool]
     /// An Apple ID is linked, so Sign in with Apple works for this account; nil from an instance that does not say.
     var appleLinked: Bool? = nil
+    /// "Allow sharing my info on public walls": false until the person turns it on; nil from an instance that does not say.
+    var sharesInfoOnPublicWalls: Bool? = nil
 
     var isAdmin: Bool {
         role == "Admin"
@@ -48,6 +50,7 @@ struct MeProfile: Codable, Equatable, Sendable {
         return MeProfile(
             id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
             memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
-            notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked)
+            notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked,
+            sharesInfoOnPublicWalls: patch.sharesInfoOnPublicWalls ?? sharesInfoOnPublicWalls)
     }
 }

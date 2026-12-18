@@ -65,6 +65,11 @@ final class ProfileViewModel {
         await save(patch, field: .notifications, failure: "Couldn't update your notification settings. Please try again.")
     }
 
+    func setSharesInfoOnPublicWalls(_ shares: Bool) async {
+        let patch = ProfilePatch(sharesInfoOnPublicWalls: shares)
+        await save(patch, field: .publicSharing, failure: "Couldn't update the setting. Please try again.")
+    }
+
     /// Link or unlink the Apple ID. Apple's sheet asks first; the profile is read again afterwards, so its flag is the
     /// instance's.
     func linkApple(using authorizer: any AppleAuthorizing) async {
