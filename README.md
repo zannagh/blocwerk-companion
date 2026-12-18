@@ -35,7 +35,7 @@ How the capture, the package format, Apple Health, sign-in, offline replay and t
 
 ## Privacy
 
-The app sends data only to the Blocwerk instance you chose. Apple Health access is off until you switch it on, per instance and account. The instance's privacy page is at `/privacy` (*Profile > App settings > About*).
+Apple Health access is off until you switch it on, per instance and account. What an instance stores about you is described on its privacy page, `/privacy` (*Profile > App settings > About*).
 
 ## Problems and questions
 
