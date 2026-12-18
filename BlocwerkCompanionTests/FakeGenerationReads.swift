@@ -9,6 +9,8 @@ final class FakeGenerationReads: GenerationReadService, @unchecked Sendable {
     var duringPanels: (@Sendable () -> Void)?
     /// What the panels read throws, in place of an answer.
     var panelsError: (any Error)?
+    /// What the then read throws, in place of an answer.
+    var thenError: (any Error)?
     private(set) var thenReads = 0
     private(set) var panelReads: [Int] = []
 
@@ -19,6 +21,9 @@ final class FakeGenerationReads: GenerationReadService, @unchecked Sendable {
 
     func then(_ wallId: UUID, boulderId: UUID) async throws -> BoulderThen {
         thenReads += 1
+        if let thenError {
+            throw thenError
+        }
         guard let thenAnswer else {
             throw APIError.status(404)
         }

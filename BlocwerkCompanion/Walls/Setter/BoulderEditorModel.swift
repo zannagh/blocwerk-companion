@@ -27,6 +27,10 @@ final class BoulderEditorModel {
     /// A revise's boulder as it loaded, so the save sends only what changed; nil for a historic boulder, whose
     /// remap onto the current wall sends everything.
     private(set) var original: BoulderDraft?
+    /// A revise's boulder as it was set, for "Hold to see original"; nil without an older state.
+    var reference: BoulderOriginal?
+    /// The source `reference` was read from (its cache identity).
+    var referenceIdentity: String?
 
     var name = ""
     var grade: String?
