@@ -89,8 +89,9 @@ struct BoulderView: View {
     private func lower(
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
     ) -> some View {
-        // A visitor reads no comments here: they come through a visit the server does not issue to the app yet.
-        if !(source is PublicWallDataSource) {
+        if let visitorSource = source as? PublicWallDataSource {
+            PublicVisitorSections(boulderId: boulder.id, source: visitorSource)
+        } else {
             BoulderComments(
                 wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
                 waitingForRules: queue.parkedForTerms,

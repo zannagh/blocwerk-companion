@@ -8,6 +8,7 @@ struct PublicWallDataSource: DocumentWallDataSource {
     let isReadOnly = true
     private let scope: PublicWallAuthorizer.Scope
     private let root: URL?
+    private let videos = PublicVideoAllowList()
 
     var instanceSource: HTTPWallDataSource? { http }
 
@@ -18,7 +19,7 @@ struct PublicWallDataSource: DocumentWallDataSource {
         let partition = "public-\(WallCaches.partition(for: origin))-\(WallPaths.id(wallId))"
         cacheIdentity = partition
         let client = APIClient(
-            baseURL: origin, authorizer: PublicWallAuthorizer(origin: origin, scope: scope),
+            baseURL: origin, authorizer: PublicWallAuthorizer(origin: origin, scope: scope, videos: videos),
             session: session ?? Self.session, followsSameOriginRedirects: false)
         http = HTTPWallDataSource(
             client: client, store: WallCaches.store("wall-documents/\(partition)", root: root),
@@ -34,7 +35,7 @@ struct PublicWallDataSource: DocumentWallDataSource {
 
     /// The shared reader asks for marks alongside the documents. Stop those before even checking the cache.
     func fetch(_ path: String) async throws -> Data? {
-        guard scope.permits(path) else {
+        guard scope.permits(path, videos: videos) else {
             return nil
         }
         // A wall can become private again. Never reopen it from a saved index or keep visitor comments on disk.
@@ -54,6 +55,12 @@ struct PublicWallDataSource: DocumentWallDataSource {
         return try await http.fetch(path)
     }
 
+    /// The reader of this wall's comments, clips and pictures for one opening of a boulder: a new one each time, so its
+    /// visit is new too.
+    func makeVisitor(now: @escaping @Sendable () -> Date = { Date() }) -> PublicVisitorAPI {
+        PublicVisitorAPI(client: http.client, wallId: wallId, videos: videos, now: now)
+    }
+
     /// Forgets everything kept of this wall: documents, photos and scan files, on disk and in memory. A public wall is
     /// never kept for offline use, so this runs when the visitor closes it and when the server no longer lists it.
     func clearCache() {
@@ -64,10 +71,10 @@ struct PublicWallDataSource: DocumentWallDataSource {
     }
 
     func savedCopy(_ path: String) -> Data? {
-        scope.permits(path) ? http.savedCopy(path) : nil
+        scope.permits(path, videos: videos) ? http.savedCopy(path) : nil
     }
 
     func revalidate(_ path: String) async throws -> Data? {
-        scope.permits(path) ? try await http.revalidate(path) : nil
+        scope.permits(path, videos: videos) ? try await http.revalidate(path) : nil
     }
 }
