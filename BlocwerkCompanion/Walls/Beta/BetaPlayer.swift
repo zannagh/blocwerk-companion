@@ -26,10 +26,6 @@ struct BetaPlayer: UIViewControllerRepresentable {
     }
 
     static func asset(for playback: BetaPlayback) -> AVURLAsset {
-        var options: [String: Any] = ["AVURLAssetHTTPHeaderFieldsKey": playback.headers]
-        if playback.sendsNoCookies {
-            options["AVURLAssetHTTPCookiesKey"] = [HTTPCookie]()
-        }
-        return AVURLAsset(url: playback.url, options: options)
+        AVURLAsset(url: playback.url, options: ["AVURLAssetHTTPHeaderFieldsKey": playback.headers])
     }
 }

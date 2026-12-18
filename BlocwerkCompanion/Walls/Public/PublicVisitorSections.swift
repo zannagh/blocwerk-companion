@@ -23,12 +23,30 @@ struct PublicVisitorSections: View {
             if let comments {
                 commentsSection(comments)
             }
+            ReportProblemRow()
         }
         .task {
-            async let loadedComments = visitor.comments(on: boulderId)
-            async let loadedClips = visitor.clips(on: boulderId)
-            comments = await loadedComments
-            clips = await loadedClips
+            await load()
+            await reloadWhenTheVisitEnds()
+        }
+    }
+
+    private func load() async {
+        async let loadedComments = visitor.comments(on: boulderId)
+        async let loadedClips = visitor.clips(on: boulderId)
+        comments = await loadedComments
+        clips = await loadedClips
+    }
+
+    /// A visit that ends while the boulder stays open is renewed by the next read. The pictures' handles belong to the
+    /// visit, so the lists are read again then, and the pictures with them.
+    private func reloadWhenTheVisitEnds() async {
+        while !Task.isCancelled, let end = await visitor.expiry(of: boulderId) {
+            let wait = max(end.timeIntervalSinceNow - PublicVisits.margin + 1, 30)
+            try? await Task.sleep(for: .seconds(wait))
+            if !Task.isCancelled {
+                await load()
+            }
         }
     }
 
@@ -67,7 +85,7 @@ struct PublicClipsSection: View {
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
             if clips.isEmpty {
-                Text("No beta videos yet.")
+                Text("No beta videos to show")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             } else {

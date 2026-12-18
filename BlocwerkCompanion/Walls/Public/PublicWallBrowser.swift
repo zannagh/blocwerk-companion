@@ -11,7 +11,14 @@ struct PublicWallBrowser: View {
     var body: some View {
         NavigationStack {
             WallView(wallId: source.wallId)
-                .safeAreaInset(edge: .bottom, spacing: 0) { RequestAccessBar(wallId: source.wallId) }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
+                        RequestAccessBar(wallId: source.wallId)
+                        ReportProblemRow()
+                            .padding(.horizontal, BWSpace.xl)
+                            .background(.bwBgSurface)
+                    }
+                }
                 .navigationDestination(for: WallRoute.self) { route in
                     if Self.allows(route, on: source.wallId) {
                         WallRouteScreen(route: route)

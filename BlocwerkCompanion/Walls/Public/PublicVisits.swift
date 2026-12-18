@@ -15,6 +15,10 @@ actor PublicVisits {
     private var kept: [UUID: PublicVisit] = [:]
     private var opening: [UUID: Task<PublicVisit?, Never>] = [:]
 
+    func expiry(of boulder: UUID) -> Date? {
+        kept[boulder]?.expiresAt
+    }
+
     func visit(
         for boulder: UUID, now: Date, open: @escaping @Sendable () async -> PublicVisit?
     ) async -> PublicVisit? {

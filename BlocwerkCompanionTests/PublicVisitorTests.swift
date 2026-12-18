@@ -165,7 +165,26 @@ struct PublicVisitorTests {
         let playback = try #require(await visitor.playback(of: clip))
         #expect(playback.url.host() == origin.host())
         #expect(playback.url.path() == "/api/beta-videos/\(WallPaths.id(id))")
-        #expect(playback.headers.isEmpty && playback.sendsNoCookies && playback.url.query == nil)
+        #expect(playback.headers.isEmpty && playback.url.query == nil)
         #expect(BetaPlayer.asset(for: playback).url == playback.url)
+    }
+
+    @Test func theVisitsEndIsKnownSoTheListsCanBeReadAgain() async {
+        let end = Date().addingTimeInterval(14_400)
+        let (source, _, _) = source { path, _ in
+            path.hasSuffix("/visit") ? (200, visitJSON(expires: end)) : (200, Data("[]".utf8))
+        }
+        let visitor = source.makeVisitor()
+        #expect(await visitor.expiry(of: boulder) == nil)
+        _ = await visitor.comments(on: boulder)
+        let known = await visitor.expiry(of: boulder)
+        #expect(abs((known ?? .distantPast).timeIntervalSince(end)) < 2)
+    }
+
+    @Test func theReportRowIsTheSameSignedOutAndSignedIn() {
+        // It takes no account and sends nothing of the reader or the wall: it opens the instance's contact page.
+        #expect(ReportProblemRow.path == "/support")
+        let instance = URL(string: "https://blocwerk.app")!
+        #expect(APIClient.url(for: ReportProblemRow.path, on: instance).absoluteString == "https://blocwerk.app/support")
     }
 }

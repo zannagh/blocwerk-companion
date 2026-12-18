@@ -55,14 +55,14 @@ struct PublicWallDataSource: DocumentWallDataSource {
         return try await http.fetch(path)
     }
 
-    /// Forgets everything kept of this wall: documents, photos and scan files, on disk and in memory. A public wall is
-    /// never kept for offline use, so this runs when the visitor closes it and when the server no longer lists it.
     /// The reader of this wall's comments, clips and pictures for one opening of a boulder: a new one each time, so its
     /// visit is new too.
     func makeVisitor(now: @escaping @Sendable () -> Date = { Date() }) -> PublicVisitorAPI {
         PublicVisitorAPI(client: http.client, wallId: wallId, videos: videos, now: now)
     }
 
+    /// Forgets everything kept of this wall: documents, photos and scan files, on disk and in memory. A public wall is
+    /// never kept for offline use, so this runs when the visitor closes it and when the server no longer lists it.
     func clearCache() {
         http.store.removeAll()
         WallCaches.images(partition: cacheIdentity, root: root).removeAll()

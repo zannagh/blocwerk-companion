@@ -60,7 +60,8 @@ struct PublicVisitorAPI: Sendable {
         return await get("/api/beta-videos/\(WallPaths.id(clip.id))/thumbnail")
     }
 
-    /// The clip's address and the rules to play it by: no account header and no cookies, as for every other read.
+    /// The clip's address, checked by the visitor rules: no account header. The app stores no sign-in cookie, so there is
+    /// none to send; the account's session is not touched.
     func playback(of clip: VisitorClip) async -> BetaPlayback? {
         let url = APIClient.url(for: "/api/beta-videos/\(WallPaths.id(clip.id))", on: client.baseURL)
         guard videos.contains(clip.id),
@@ -68,7 +69,12 @@ struct PublicVisitorAPI: Sendable {
         else {
             return nil
         }
-        return BetaPlayback(url: allowed.url ?? url, headers: [:], usesLadder: false, sendsNoCookies: true)
+        return BetaPlayback(url: allowed.url ?? url, headers: [:], usesLadder: false)
+    }
+
+    /// When this opening's visit stops opening anything, or nil while there is none.
+    func expiry(of boulder: UUID) async -> Date? {
+        await visits.expiry(of: boulder)
     }
 
     private static func wall(_ id: UUID) -> String {
