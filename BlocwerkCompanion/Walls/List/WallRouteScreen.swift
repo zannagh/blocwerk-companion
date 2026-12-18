@@ -40,6 +40,8 @@ struct WallRouteScreen: View {
             PanelLinkPage(wallId: wallId)
         case .view3D(let wallId, let boulderId):
             View3DPage(wallId: wallId, boulderId: boulderId)
+        case .holdInventory(let wallId):
+            HoldInventoryPage(wallId: wallId)
         }
     }
 }
