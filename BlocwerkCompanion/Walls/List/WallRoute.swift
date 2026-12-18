@@ -29,6 +29,8 @@ enum WallRoute: Hashable {
     case panelLinks(UUID)
     /// The wall's 3D view, or with a boulder, its holds in 3D.
     case view3D(wallId: UUID, boulderId: UUID?)
+    /// The wall's holds by product.
+    case holdInventory(UUID)
 
     /// The same page on the web app.
     var webPath: String {
@@ -56,13 +58,15 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))?view=settings"
         case .view3D(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/3d" + (boulderId.map { "?boulder=\(WallPaths.id($0))" } ?? "")
+        case .holdInventory(let wallId):
+            "/walls/\(WallPaths.id(wallId))/inventory"
         }
     }
     /// The wall the page belongs to; nil for pages of no wall (a profile, "+ New Wall").
     var wallId: UUID? {
         switch self {
         case .wall(let id), .wallSettings(let id), .wallScan(let id), .scanFirst(let id), .panelPhotos(let id),
-             .wallDangerZone(let id), .holdEditor(let id), .panelLinks(let id):
+             .wallDangerZone(let id), .holdEditor(let id), .panelLinks(let id), .holdInventory(let id):
             id
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):

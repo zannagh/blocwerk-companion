@@ -47,8 +47,9 @@ struct WallView: View {
         .onDisappear { WallsBackStep.unregister(backStepOwner) }
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             await model.load(from: source)
-            if model.data?.wall.underMaintenance == nil {
-                settings = try? await admin?.settings(model.wallId)
+            let wallId = model.wallId
+            settings = await WallUpdateMode.settings(for: model.data?.wall, keeping: settings) { [admin] in
+                try await admin?.settings(wallId)
             }
         }
     }
