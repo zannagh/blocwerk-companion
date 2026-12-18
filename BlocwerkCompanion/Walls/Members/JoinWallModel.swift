@@ -25,7 +25,7 @@ final class JoinWallModel {
             return await join(token: link.token, service: service)
         case .switchTo(let url):
             notice = nil
-            pending = PendingInvite(token: link.token, switchTo: url)
+            pending = PendingInvite(token: link.token, switchTo: url, origin: url)
             return nil
         case .refuse(let host):
             notice = Self.refusal(host)
@@ -60,17 +60,29 @@ final class JoinWallModel {
         }
         switch InviteDecision.decide(for: link, active: active, known: known) {
         case .join:
-            pending = PendingInvite(token: link.token, openedBeforeSignIn: !signedIn)
+            pending = PendingInvite(token: link.token, openedBeforeSignIn: !signedIn, origin: active)
         case .switchTo(let instance):
-            pending = PendingInvite(token: link.token, switchTo: instance, openedBeforeSignIn: !signedIn)
+            pending = PendingInvite(token: link.token, switchTo: instance, openedBeforeSignIn: !signedIn, origin: instance)
         case .refuse(let host):
             notice = Self.refusal(host)
         }
     }
 
     /// The invite to ask about now: none while the reader cannot join (no account), so it waits across the sign-in.
-    func offered(canJoin: Bool) -> PendingInvite? {
-        canJoin ? pending : nil
+    func offered(canJoin: Bool, now: Date = Date()) -> PendingInvite? {
+        guard canJoin, let pending, !pending.isExpired(at: now) else {
+            return nil
+        }
+        return pending
+    }
+
+    /// Another instance is in use now: an invite for the old one is forgotten, not offered on the new one. One that
+    /// still has to switch is kept (its yes is the switch).
+    func instanceChanged(to active: URL?) {
+        guard let pending, pending.switchTo == nil, pending.origin.flatMap(AppLink.authority(of:)) != active.flatMap(AppLink.authority(of:)) else {
+            return
+        }
+        dismissPending()
     }
 
     func loadPreview(service: (any WallMembersService)?, canJoin: Bool) async {

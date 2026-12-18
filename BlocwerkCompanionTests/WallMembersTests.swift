@@ -92,7 +92,7 @@ struct WallMembersTests {
         let joined = await model.join(
             "https://experimental.blocwerk.app/join/abcdefgh12", service: FixtureWallMembersService(), active: active, known: known)
         #expect(joined == nil)
-        #expect(model.pending == PendingInvite(token: "abcdefgh12", switchTo: known[1]))
+        #expect(model.pending?.token == "abcdefgh12" && model.pending?.switchTo == known[1] && model.pending?.origin == known[1])
     }
 
     @Test func aBadLinkIsRefusedBeforeAnyRequest() async {
@@ -122,12 +122,12 @@ struct WallMembersTests {
     @Test func anOpenedLinkWaitsForTheMembersYesAcrossASignIn() {
         let model = JoinWallModel()
         model.receive(URL(string: "blocwerk-companion://join/abcdefgh12")!, active: active, known: known, signedIn: false)
-        #expect(model.pending == PendingInvite(token: "abcdefgh12", openedBeforeSignIn: true))
+        #expect(model.pending?.token == "abcdefgh12" && model.pending?.openedBeforeSignIn == true && model.pending?.origin == active)
         model.receive(URL(string: "blocwerk-companion://auth?code=zzzzzzzzzz")!, active: active, known: known, signedIn: true)
         #expect(model.pending?.token == "abcdefgh12")
         model.dismissPending()
         model.receive(URL(string: "https://blocwerk.app/join/abcdefgh34")!, active: active, known: known, signedIn: true)
-        #expect(model.pending == PendingInvite(token: "abcdefgh34"))
+        #expect(model.pending?.token == "abcdefgh34" && model.pending?.openedBeforeSignIn == false && model.pending?.switchTo == nil)
     }
 
     @Test func anOpenedLinkForAnUnknownInstanceIsRefused() {

@@ -26,7 +26,7 @@ struct UniversalLinkTests {
     }
 
     @Test func aLookAlikeHostIsNeverTheOfficialInstance() {
-        for host in ["blocwerk.app.evil.example", "evil-blocwerk.app", "xn--blocwerk-9ya.app"] {
+        for host in ["blocwerk.app.evil.example", "evil-blocwerk.app"] {
             let origin = AppLink.origin(of: URL(string: "https://\(host)/walls/\(wall)")!)
             #expect(origin != official, "\(host)")
         }
@@ -36,6 +36,91 @@ struct UniversalLinkTests {
         #expect(invite("https://user:pw@blocwerk.app/join/abcdefgh12") == nil)
         // The other way round: evil.example is the host.
         #expect(parsed("https://blocwerk.app@evil.example/walls/\(wall)") == nil)
+        #expect(invite("https://blocwerk.app@evil.example/join/abcdefgh12") == nil)
+    }
+
+    @Test func aLookAlikeIsIgnoredByTheModel() {
+        let model = AppLinkModel()
+        // A punycode look-alike of the official name is a host of its own.
+        let url = URL(string: "https://xn--blocwerk-9ya.app/walls/\(wall)")!
+        #expect(!model.receive(url, active: official, known: [], signedIn: true))
+        #expect(model.wallRequest == nil && model.webPage == nil)
+    }
+
+    @Test func theHostIsComparedInLowerCaseAndWholeOrigin() {
+        let model = AppLinkModel()
+        let upper = URL(string: "https://BLOCWERK.App/walls/\(wall)")!
+        #expect(model.receive(upper, active: official, known: [], signedIn: true))
+        #expect(model.wallRequest?.routes == [.wall(UUID(uuidString: wall)!)])
+        let dot = URL(string: "https://blocwerk.app./walls/\(wall)")!
+        #expect(!AppLinkModel().receive(dot, active: official, known: [], signedIn: true))
+        let port = URL(string: "https://blocwerk.app:8443/walls/\(wall)")!
+        #expect(!AppLinkModel().receive(port, active: official, known: [], signedIn: true))
+        #expect(invite("https://BLOCWERK.app/join/abcdefgh12")?.host == "blocwerk.app")
+        #expect(invite("https://blocwerk.app:8443/join/abcdefgh12")?.host == "blocwerk.app:8443")
+    }
+
+    @Test func anInviteNamingAnotherPortOrADotIsRefused() {
+        let known = [official]
+        for text in ["https://blocwerk.app:8443/join/abcdefgh12", "https://blocwerk.app./join/abcdefgh12"] {
+            let link = invite(text)!
+            guard case .refuse = InviteDecision.decide(for: link, active: official, known: known) else {
+                Issue.record("\(text) was not refused")
+                continue
+            }
+        }
+        let upper = invite("https://BLOCWERK.APP/join/abcdefgh12")!
+        #expect(InviteDecision.decide(for: upper, active: official, known: known) == .join)
+    }
+
+    @Test func aVeryLongTokenIsNotAnInvite() {
+        let long = String(repeating: "a", count: 201)
+        #expect(invite("https://blocwerk.app/join/\(long)") == nil)
+        #expect(parsed("https://blocwerk.app/visit/\(long)") == nil)
+    }
+
+    @Test func theAppsOwnSchemeCarriesNoHost() {
+        #expect(invite("blocwerk-companion://evil.example/join/abcdefgh12") == nil)
+        #expect(invite("blocwerk-companion://evil.example/abcdefgh12") == nil)
+        #expect(invite("blocwerk-companion://join/abcdefgh12")?.host == nil)
+    }
+
+    @Test func aVisitOnAnUnknownHostOrWithExtraPartsIsIgnored() {
+        let model = AppLinkModel()
+        #expect(!model.receive(URL(string: "https://evil.example/visit/\(token)")!, active: official, known: [], signedIn: true))
+        #expect(!model.receive(URL(string: "https://blocwerk.app/visit/\(token)/extra")!, active: official, known: [], signedIn: true))
+        #expect(model.visit == nil)
+    }
+
+    @Test func aPendingInviteIsForgottenWhenAnotherInstanceIsInUse() {
+        let model = JoinWallModel()
+        model.receive(URL(string: "https://blocwerk.app/join/abcdefgh12")!, active: official, known: [], signedIn: true)
+        model.instanceChanged(to: official)
+        #expect(model.pending != nil)
+        model.instanceChanged(to: URL(string: "https://self.example")!)
+        #expect(model.pending == nil)
+    }
+
+    @Test func aPendingInviteExpiresAfterADay() {
+        let model = JoinWallModel()
+        model.receive(URL(string: "https://blocwerk.app/join/abcdefgh12")!, active: official, known: [], signedIn: true)
+        let received = model.pending!.receivedAt
+        #expect(model.offered(canJoin: true, now: received.addingTimeInterval(PendingInvite.lifetime - 60)) != nil)
+        #expect(model.offered(canJoin: true, now: received.addingTimeInterval(PendingInvite.lifetime + 60)) == nil)
+    }
+
+    @Test func anInviteThatSwitchesKeepsItsInstanceAcrossTheSwitch() {
+        let other = URL(string: "https://self.example")!
+        let model = JoinWallModel()
+        model.receive(URL(string: "https://self.example/join/abcdefgh12")!, active: official, known: [other], signedIn: true)
+        #expect(model.pending?.switchTo == other)
+        model.instanceChanged(to: official)
+        #expect(model.pending != nil)
+        let after = model.pending!.afterSwitch()
+        #expect(after.switchTo == nil && after.origin == other)
+        model.pending = after
+        model.instanceChanged(to: other)
+        #expect(model.pending != nil)
     }
 
     @Test func aLookAlikeHostIsNotOpenedByTheModel() {

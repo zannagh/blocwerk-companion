@@ -39,6 +39,7 @@ struct RootView: View {
             MarkQueues.flushAll()
         }
         .onOpenURL(perform: receive)
+        .onChange(of: instances.active) { _, active in joinWall.instanceChanged(to: active) }
         // A tapped notification opens its page like a link (held until the app is unlocked and the keys are read). Its
         // instance is looked up here, from the stored list, so a tap that launched the app is not lost.
         .onChange(of: push.tapped, initial: true) { _, tap in

@@ -23,7 +23,7 @@ enum InviteLinkParser {
             return InviteLink(token: token, host: nil)
         }
         // `/join/{token}` and nothing around it: no other path in front, no credentials in the address.
-        guard url.scheme == "https", url.user() == nil, url.password() == nil, let host = url.host()?.lowercased(),
+        guard url.scheme == "https", url.user() == nil, url.password() == nil, let host = AppLink.authority(of: url),
               parts.count == 2, parts[0] == "join", isToken(parts[1])
         else {
             return nil

@@ -38,9 +38,18 @@ enum AppLink: Equatable {
     static func origin(of url: URL) -> URL? {
         var components = URLComponents()
         components.scheme = url.scheme
-        components.host = url.host()
+        components.host = url.host()?.lowercased()
         components.port = url.port
         return components.url
+    }
+
+    /// `host[:port]` in lower case: what an invite link names, compared with an instance's own as a whole (a link for
+    /// another port is another instance).
+    static func authority(of url: URL) -> String? {
+        guard let host = url.host()?.lowercased(), !host.isEmpty else {
+            return nil
+        }
+        return url.port.map { "\(host):\($0)" } ?? host
     }
 
     /// ASCII letters, digits, `-` and `_` (a visitor token is 256 random bits, base64url).
