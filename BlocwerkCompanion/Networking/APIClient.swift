@@ -6,6 +6,7 @@ struct APIClient: Sendable {
     let baseURL: URL
     var authorizer: any RequestAuthorizing = AnonymousAuthorizer()
     var session: URLSession = .shared
+    var followsSameOriginRedirects = true
     var onUnauthorized: @Sendable () async -> Void = {}
 
     func get<Response: Decodable>(_ path: String, as type: Response.Type = Response.self) async throws -> Response {
@@ -64,7 +65,8 @@ struct APIClient: Sendable {
             request.httpBody = body
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
-        let (data, response) = try await session.data(for: authorizer.authorize(request), delegate: SameOriginRedirects())
+        let redirects = SameOriginRedirects(enabled: followsSameOriginRedirects)
+        let (data, response) = try await session.data(for: authorizer.authorize(request), delegate: redirects)
         guard let http = response as? HTTPURLResponse else {
             throw APIError.notHTTP
         }

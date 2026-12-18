@@ -109,6 +109,9 @@ struct WallBoulderSection: View {
 
     /// The signed-in reader, for "Created by me".
     private var readerId: UUID? {
+        if source is PublicWallDataSource {
+            return nil
+        }
         if case .signedIn(let account?) = auth.state {
             return account.id
         }

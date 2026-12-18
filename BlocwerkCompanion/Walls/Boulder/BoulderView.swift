@@ -89,14 +89,17 @@ struct BoulderView: View {
     private func lower(
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
     ) -> some View {
-        BoulderComments(
-            wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
-            waitingForRules: queue.parkedForTerms,
-            post: gates.acceptsComments(isDraft: boulder.isDraft)
-                ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
-            readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) },
-            refusal: queue.refusals.first { $0.boulderId == boulder.id && $0.kind == QueuedRefusal.commentKind }?.message,
-            isWallAdmin: isWallAdmin, reload: { await model.load(from: source) })
+        // A visitor reads no comments here: they come through a visit the server does not issue to the app yet.
+        if !(source is PublicWallDataSource) {
+            BoulderComments(
+                wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
+                waitingForRules: queue.parkedForTerms,
+                post: gates.acceptsComments(isDraft: boulder.isDraft)
+                    ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
+                readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) },
+                refusal: queue.refusals.first { $0.boulderId == boulder.id && $0.kind == QueuedRefusal.commentKind }?.message,
+                isWallAdmin: isWallAdmin, reload: { await model.load(from: source) })
+        }
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         variantLinks(boulder)
         BoulderTagsCard(
@@ -111,9 +114,11 @@ struct BoulderView: View {
             }
             BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
         }
-        BoulderReportRow(
-            target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId),
-            creator: meta.map { BoulderCreator(id: $0.createdByUserId) })
+        if !(source is PublicWallDataSource) {
+            BoulderReportRow(
+                target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: model.wallId),
+                creator: meta.map { BoulderCreator(id: $0.createdByUserId) })
+        }
     }
 
     /// Add Variant, and Mark Variant for who may edit a boulder that is on the wall, as on the web.
@@ -177,6 +182,9 @@ struct BoulderView: View {
     }
 
     private var readerId: UUID? {
+        if source is PublicWallDataSource {
+            return nil
+        }
         if case .signedIn(let account?) = auth.state {
             return account.id
         }

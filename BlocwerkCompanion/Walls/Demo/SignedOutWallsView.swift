@@ -30,6 +30,7 @@ struct SignedOutWallsView: View {
                 BWPageTitle("My Walls")
                 SignInCard()
             }
+            PublicWallsSection()
         }
         .bwTopBar()
         .modifier(DemoAutoRetry())

@@ -12,6 +12,9 @@ enum BoulderMetas {
 
     /// Reads it again; keeps the last answer when the read fails (offline, an older instance).
     static func refresh(_ wallId: UUID, in source: any WallDataSource) async -> [UUID: BoulderMeta]? {
+        guard !(source is PublicWallDataSource) else {
+            return nil
+        }
         let key = "\(source.cacheIdentity)|\(wallId)"
         if let entries = try? await SetterReads.service(for: source).meta(wallId) {
             byWall[key] = Dictionary(entries.map { ($0.boulderId, $0) }, uniquingKeysWith: { first, _ in first })

@@ -12,6 +12,7 @@ struct BoulderHeader: View {
 
     @Environment(InstanceStore.self) private var instances
     @Environment(\.wallGates) private var gates
+    @Environment(\.isPublicWall) private var isPublicWall
     @State private var members: [WallMember]?
 
     var body: some View {
@@ -52,7 +53,7 @@ struct BoulderHeader: View {
             }
         }
         .task(id: meta != nil) {
-            guard meta != nil, members == nil, let service = WallMembersServices.current(instances: instances) else {
+            guard !isPublicWall, meta != nil, members == nil, let service = WallMembersServices.current(instances: instances) else {
                 return
             }
             members = try? await service.members(of: wallId)

@@ -50,8 +50,8 @@ enum WallCaches {
         ShaFileStore(name: "wall-documents/\(partition(for: instance))")
     }
 
-    static func images(partition: String) -> ShaFileStore {
-        ShaFileStore(name: "wall-images/\(partition)")
+    static func images(partition: String, root: URL? = nil) -> ShaFileStore {
+        store("wall-images/\(partition)", root: root)
     }
 
     /// What the scan files may take on disk; past it the least recently used go.

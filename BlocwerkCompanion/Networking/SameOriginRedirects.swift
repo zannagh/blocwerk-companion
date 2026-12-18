@@ -4,11 +4,18 @@ import Foundation
 /// refused, so the request's API key never travels anywhere but the instance it was meant for; the client then
 /// sees the redirect as an error status.
 final class SameOriginRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    private let enabled: Bool
+
+    init(enabled: Bool = true) {
+        self.enabled = enabled
+    }
+
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        completionHandler(Self.allows(from: task.originalRequest?.url ?? response.url, to: request.url) ? request : nil)
+        let origin = task.originalRequest?.url ?? response.url
+        completionHandler(enabled && Self.allows(from: origin, to: request.url) ? request : nil)
     }
 
     static func allows(from origin: URL?, to target: URL?) -> Bool {
