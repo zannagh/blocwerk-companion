@@ -35,7 +35,7 @@ struct PublicWallDataSource: DocumentWallDataSource {
 
     /// The shared reader asks for marks alongside the documents. Stop those before even checking the cache.
     func fetch(_ path: String) async throws -> Data? {
-        guard scope.permits(path) else {
+        guard scope.permits(path, videos: videos) else {
             return nil
         }
         // A wall can become private again. Never reopen it from a saved index or keep visitor comments on disk.
@@ -59,8 +59,8 @@ struct PublicWallDataSource: DocumentWallDataSource {
     /// never kept for offline use, so this runs when the visitor closes it and when the server no longer lists it.
     /// The reader of this wall's comments, clips and pictures for one opening of a boulder: a new one each time, so its
     /// visit is new too.
-    func makeVisitor() -> PublicVisitorAPI {
-        PublicVisitorAPI(client: http.client, wallId: wallId, videos: videos)
+    func makeVisitor(now: @escaping @Sendable () -> Date = { Date() }) -> PublicVisitorAPI {
+        PublicVisitorAPI(client: http.client, wallId: wallId, videos: videos, now: now)
     }
 
     func clearCache() {
@@ -71,10 +71,10 @@ struct PublicWallDataSource: DocumentWallDataSource {
     }
 
     func savedCopy(_ path: String) -> Data? {
-        scope.permits(path) ? http.savedCopy(path) : nil
+        scope.permits(path, videos: videos) ? http.savedCopy(path) : nil
     }
 
     func revalidate(_ path: String) async throws -> Data? {
-        scope.permits(path) ? try await http.revalidate(path) : nil
+        scope.permits(path, videos: videos) ? try await http.revalidate(path) : nil
     }
 }
