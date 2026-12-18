@@ -9,8 +9,8 @@ struct BoulderEditorView: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
     @State private var model: BoulderEditorModel
-    /// "Hold to see original" is held.
-    @State private var showsOriginal = false
+    /// "Hold to see original": whether the old photo covers the picker.
+    @State private var original = ReviseOriginalPress()
 
     init(wallId: UUID, mode: BoulderEditorMode) {
         _model = State(initialValue: BoulderEditorModel(wallId: wallId, mode: mode))
@@ -44,8 +44,8 @@ struct BoulderEditorView: View {
                 let reads = SetterReads.service(for: source)
                 await model.applyPrefill(from: reads)
                 await model.preTickSetters(from: reads)
-                await model.loadReference(from: GenerationReads.service(for: source))
             }
+            await model.loadReference(from: GenerationReads.service(forReader: source), identity: source?.cacheIdentity)
         }
     }
 
@@ -62,14 +62,19 @@ struct BoulderEditorView: View {
             SetterGradePicker(grade: $model.grade)
         }
         RevisePrefillNotices(model: model)
+        // While the old photo is up the picker takes no touch and is not read out: no hold is picked unseen under it.
         HoldPickerView(model: model, grid: grid)
+            .allowsHitTesting(original.pickerTakesInput)
+            .accessibilityHidden(!original.pickerTakesInput)
             .overlay {
-                if showsOriginal, let reference = model.reference {
-                    ReviseOriginalPeek(wallId: model.wallId, original: reference, beside: model.shownPanel ?? model.start)
+                if original.isShown, let reference = model.reference {
+                    ReviseOriginalPeek(
+                        wallId: model.wallId, original: reference,
+                        beside: model.shownPanel ?? model.start ?? grid.first)
                 }
             }
         if model.reference != nil {
-            ReviseOriginalButton(isShown: $showsOriginal)
+            ReviseOriginalButton(press: $original)
         }
         if model.isRevise {
             ReviseOffPanelRow(model: model)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The original photo with the boulder's original holds, laid over the hold picker while "Hold to see original" is
-/// held. It takes no touches.
+/// held. It takes every touch on it, so nothing reaches the picker underneath.
 struct ReviseOriginalPeek: View {
     let wallId: UUID
     let original: BoulderOriginal
@@ -23,7 +23,7 @@ struct ReviseOriginalPeek: View {
                         .aspectRatio(image.size.width / max(image.size.height, 1), contentMode: .fit)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                Text("Original")
+                Text(Self.caption(missing: original.missing))
                     .bwFont(.caption)
                     .foregroundStyle(.white)
                     .padding(.horizontal, BWSpace.m)
@@ -32,9 +32,18 @@ struct ReviseOriginalPeek: View {
                     .padding(BWSpace.m)
             }
             .clipShape(.rect(cornerRadius: BWRadius.card))
-            .allowsHitTesting(false)
+            .contentShape(.rect)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("The wall as it was when this boulder was set, with its original holds")
+            .accessibilityValue(Self.caption(missing: original.missing))
         }
+    }
+
+    /// "Original", and how many of the boulder's holds the old photos cannot show.
+    nonisolated static func caption(missing: Int) -> String {
+        guard missing > 0 else {
+            return "Original"
+        }
+        return "Original · \(missing) \(missing == 1 ? "hold" : "holds") not shown"
     }
 }
