@@ -141,7 +141,7 @@ struct WallBoulderSection: View {
     /// not read back.
     private var waitingCreates: [BoulderDraft] {
         let known = Set(model.data?.visibleBoulders.map(\.id) ?? [])
-        let marks = queue.recentlyApplied.map(\.mark) + queue.entries
+        let marks = queue.recentlyApplied.map(\.mark).filter(queue.isOwn) + queue.own
         return marks.compactMap { mark in
             if mark.wallId == model.wallId, case .createBoulder(let draft, _) = mark.action, !known.contains(draft.id) {
                 return draft

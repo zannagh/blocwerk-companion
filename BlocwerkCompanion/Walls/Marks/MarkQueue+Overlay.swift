@@ -5,13 +5,13 @@ import Foundation
 extension MarkQueue {
     /// The writes on a boulder not sent yet.
     func pending(for boulderId: UUID) -> [QueuedMark] {
-        entries.filter { $0.boulderId == boulderId }
+        own.filter { $0.boulderId == boulderId }
     }
 
     /// The writes to show over the documents: the waiting ones after those applied lately.
     func overlay(for boulderId: UUID) -> [QueuedMark] {
         let cutoff = now().addingTimeInterval(-Self.appliedLifetime)
-        let applied = recentlyApplied.filter { $0.mark.boulderId == boulderId && $0.at > cutoff }.map(\.mark)
+        let applied = recentlyApplied.filter { $0.mark.boulderId == boulderId && $0.at > cutoff && isOwn($0.mark) }.map(\.mark)
         return applied + pending(for: boulderId)
     }
 

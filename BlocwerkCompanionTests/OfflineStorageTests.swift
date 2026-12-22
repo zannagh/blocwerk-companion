@@ -86,7 +86,7 @@ struct OfflineStorageTests {
         let instance = URL(string: "https://offline-\(UUID().uuidString.prefix(8).lowercased()).test")!
         let documents = WallCaches.documents(for: instance)
         let images = WallCaches.images(partition: WallCaches.partition(for: instance))
-        defer { WallCaches.clear(for: instance, discardingQueue: false) }
+        defer { WallCaches.clear(for: instance) }
         let (seededDocuments, seededImages) = seed()
         for (name, _) in OfflineStorageReader.sizes(in: seededDocuments.folder) {
             documents.save(try #require(seededDocuments.data(for: name)), for: name)

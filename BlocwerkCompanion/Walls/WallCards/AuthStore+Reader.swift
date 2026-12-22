@@ -9,6 +9,20 @@ extension AuthStore {
         return nil
     }
 
+    /// Whose queued writes this iPhone may send; also known offline, by the key.
+    var markReader: MarkReader {
+        MarkReader(accountId: readerId, keyTag: key.map(MarkReader.tag(of:)))
+    }
+
+    /// Whose queued writes a sign-out of `instance` deletes. An instance that is not active has only its stored key, which
+    /// may ask for Face ID: read only when something waits.
+    func markReader(on instance: URL) async -> MarkReader {
+        guard instance != self.instance, !MarkQueues.waiting(for: instance).isEmpty else {
+            return instance == self.instance ? markReader : MarkReader()
+        }
+        return MarkReader(keyTag: await credentials.loadKey(for: instance).map(MarkReader.tag(of:)))
+    }
+
     /// Whose panel photos this iPhone may show; also known offline, by the key.
     var panelPhotoOwner: PanelPhotoOwner {
         PanelPhotoOwner(accountId: readerId, key: key)
