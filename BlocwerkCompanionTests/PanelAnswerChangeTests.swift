@@ -18,7 +18,7 @@ struct PanelAnswerChangeTests {
     }
 
     private func clean() {
-        PanelPhotoStore.discardAll(partition: source.cacheIdentity)
+        PanelPhotoSupport.discardAll(partition: source.cacheIdentity)
     }
 
     /// Waits up to two seconds for `done`.

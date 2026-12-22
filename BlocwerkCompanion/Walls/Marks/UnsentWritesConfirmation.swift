@@ -48,21 +48,22 @@ struct UnsentWritesConfirmation: ViewModifier {
     }
 
     static func unreadableText(host: String) -> String {
-        "Changes that were not sent yet wait for \(host), and this iPhone could not read your sign-in there to see which are "
-            + "yours. Nothing was deleted. Switch to \(host) first, then sign out."
+        "Changes that were not sent yet or panel photos wait for \(host), and this iPhone could not read your sign-in there to see which are "
+            + "yours. Nothing was deleted. Switch to \(host) first, then sign out. If it says you are not signed in there, "
+            + "sign in again first."
     }
 
     private func check(_ instance: URL) async {
         isChecking = true
         keepsHealth = !(await auth.finishHealthSwitchOff(for: instance))
         isChecking = false
-        guard let reader = try? await auth.markReader(on: instance) else {
+        guard let reader = try? await auth.leavingReader(on: instance) else {
             unreadable = instance.host() ?? instance.absoluteString
             self.instance = nil
             return
         }
-        unsent = MarkQueues.unsentCount(for: instance, reader: reader)
-            + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
+        unsent = MarkQueues.unsentCount(for: instance, reader: reader.marks)
+            + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance), of: reader.photos)
         if unsent == 0, !keepsHealth {
             finish(instance)
         } else {
@@ -79,7 +80,8 @@ struct UnsentWritesConfirmation: ViewModifier {
     }
 
     private var message: String {
-        let writes = "Ascents, marks and comments that were not sent yet, and all panel photos kept on this device, will be lost."
+        let writes = "Your ascents, marks and comments that were not sent yet, and your panel photos kept on this device, will be lost. "
+            + "What belongs to other accounts stays."
         return [unsent > 0 ? writes : nil, keepsHealth ? HealthMessage.leftOnInstance : nil]
             .compactMap { $0 }
             .joined(separator: " ")

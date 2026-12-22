@@ -66,8 +66,8 @@ extension AuthStore {
 
     /// Revokes the key on the instance when it can be reached, and always forgets it here.
     func signOut() async {
-        // Now: a 401 on the way out forgets the key, and with it whose writes these are.
-        let leaving = markReader
+        // Now: a 401 on the way out forgets the key, and with it whose writes and photos these are.
+        let leaving = leavingReader
         if let instance, let client, key != nil {
             await removePushToken(client, instance)
             await revoke(client, of: instance)
@@ -122,7 +122,7 @@ extension AuthStore {
         await revoke(client, of: other)
         try? credentials.delete(for: other)
         forgetBackgroundAccount(on: other)
-        WallCaches.clear(for: other, signingOut: MarkReader(keyTag: MarkReader.tag(of: storedKey)))
+        WallCaches.clear(for: other, signingOut: LeavingReader(key: storedKey))
         healthMemory.forget(instance: other)
         // Who was signed in there is not known here: every wall waiting on that instance goes.
         scanFirstMemory.forget(instance: other, account: nil)

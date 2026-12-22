@@ -49,8 +49,8 @@ struct PanelPhotosContent: View {
 
     private var unreadable: some View {
         BWCard(title: "Photos cannot be read") {
-            Text("The list of this wall's photos is damaged. Nothing was deleted. To start again, delete the photos; this "
-                + "cannot be undone.")
+            Text("The list of this wall's photos is damaged or does not say whose they are. Nothing was deleted. To start "
+                + "again, delete the photos; this cannot be undone.")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
             Button("Delete them and start") { model.deleteAll(reader: auth.panelPhotoOwner) }

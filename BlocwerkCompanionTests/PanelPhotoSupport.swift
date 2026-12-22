@@ -31,6 +31,11 @@ enum PanelPhotoSupport {
         }.jpegData(compressionQuality: 0.9)!
     }
 
+    /// Leaves nothing behind for the next test, whoever's it is.
+    static func discardAll(partition: String) {
+        try? FileManager.default.removeItem(at: PanelPhotoStore.root.appending(path: partition, directoryHint: .isDirectory))
+    }
+
     static func store() -> PanelPhotoStore {
         PanelPhotoStore(folder: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
     }

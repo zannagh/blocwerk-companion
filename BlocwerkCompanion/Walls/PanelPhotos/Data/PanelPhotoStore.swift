@@ -25,9 +25,14 @@ struct PanelPhotoStore: Sendable {
         return try? JSONDecoder().decode(PanelPhotoDraft.self, from: data)
     }
 
+    /// There is a list of photos, readable or not. Without one the app ended before it was written.
+    var hasList: Bool {
+        FileManager.default.fileExists(atPath: url("draft.json").path(percentEncoded: false))
+    }
+
     /// There is a list of photos, but it cannot be read.
     var isUnreadable: Bool {
-        FileManager.default.fileExists(atPath: url("draft.json").path(percentEncoded: false)) && load() == nil
+        hasList && load() == nil
     }
 
     private var names: [String] {
@@ -85,17 +90,28 @@ struct PanelPhotoStore: Sendable {
 }
 
 extension PanelPhotoStore {
-    private static func walls(_ partition: String) -> [URL] {
+    /// Every wall of an instance with a folder on this iPhone.
+    static func walls(partition: String) -> [PanelPhotoStore] {
         let base = root.appending(path: partition, directoryHint: .isDirectory)
-        return (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+        let folders = (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+        return folders.map(PanelPhotoStore.init(folder:))
     }
 
-    /// How many photos wait on this iPhone for an instance's walls.
-    static func photoCount(partition: String) -> Int {
-        walls(partition).reduce(0) { $0 + PanelPhotoStore(folder: $1).photoCount }
+    /// Every wall of an instance that has a list of photos on this iPhone, whoever took them.
+    static func drafts(partition: String) -> [PanelPhotoStore] {
+        walls(partition: partition).filter(\.hasList)
     }
 
-    static func discardAll(partition: String) {
-        walls(partition).forEach { PanelPhotoStore(folder: $0).discard() }
+    /// Those that are surely `reader`'s: what a sign-out deletes. A list that cannot be read or names nobody is not.
+    static func drafts(partition: String, of reader: PanelPhotoOwner?) -> [PanelPhotoStore] {
+        guard let reader else {
+            return []
+        }
+        return drafts(partition: partition).filter { $0.load()?.owner?.access(for: reader) == .mine }
+    }
+
+    /// How many photos of `reader` wait on this iPhone for an instance's walls.
+    static func photoCount(partition: String, of reader: PanelPhotoOwner?) -> Int {
+        drafts(partition: partition, of: reader).reduce(0) { $0 + $1.photoCount }
     }
 }

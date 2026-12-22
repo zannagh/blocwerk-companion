@@ -17,7 +17,7 @@ struct PanelPhotosModelTests {
     }
 
     private func clean(_ source: PanelWallSource) {
-        PanelPhotoStore.discardAll(partition: source.cacheIdentity)
+        PanelPhotoSupport.discardAll(partition: source.cacheIdentity)
     }
 
     @Test func nothingIsStoredBeforeTheReaderConfirms() async {
@@ -137,9 +137,9 @@ struct PanelPhotosModelTests {
         let source = PanelWallSource(document: two)
         let model = await model(source)
         await model.add(Support.jpeg())
-        #expect(PanelPhotoStore.photoCount(partition: source.cacheIdentity) == 1)
-        PanelPhotoStore.discardAll(partition: source.cacheIdentity)
-        #expect(PanelPhotoStore.photoCount(partition: source.cacheIdentity) == 0)
+        #expect(PanelPhotoStore.photoCount(partition: source.cacheIdentity, of: Support.reader) == 1)
+        PanelPhotosModels.signOut(Support.reader, of: source.cacheIdentity)
+        #expect(PanelPhotoStore.drafts(partition: source.cacheIdentity).isEmpty)
     }
 
     @Test func photosNobodyNamesAreSweptOnTheNextStart() async throws {

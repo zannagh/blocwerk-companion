@@ -14,13 +14,22 @@ extension AuthStore {
         MarkReader(accountId: readerId, keyTag: key.map(MarkReader.tag(of:)))
     }
 
-    /// Whose queued writes a sign-out of `instance` deletes. An instance that is not active has only its stored key, which
-    /// may ask for Face ID: read only when something waits. A read that fails throws: whose the writes are is not known then.
-    func markReader(on instance: URL) async throws -> MarkReader {
-        guard instance != self.instance, !MarkQueues.waiting(for: instance).isEmpty else {
-            return instance == self.instance ? markReader : MarkReader()
+    /// Who a sign-out of the active instance signs out.
+    var leavingReader: LeavingReader {
+        LeavingReader(accountId: readerId, key: key)
+    }
+
+    /// Whose queued writes and panel photos a sign-out of `instance` deletes. An instance that is not active has only its stored key, which
+    /// may ask for Face ID: read only when something waits. A read that fails throws: whose they are is not known then.
+    func leavingReader(on instance: URL) async throws -> LeavingReader {
+        guard instance != self.instance else {
+            return leavingReader
         }
-        return MarkReader(keyTag: try await storedKey(for: instance).map(MarkReader.tag(of:)))
+        let hasPhotos = !PanelPhotoStore.drafts(partition: WallCaches.partition(for: instance)).isEmpty
+        guard hasPhotos || !MarkQueues.waiting(for: instance).isEmpty else {
+            return LeavingReader()
+        }
+        return LeavingReader(key: try await storedKey(for: instance))
     }
 
     /// Whose panel photos this iPhone may show; also known offline, by the key.

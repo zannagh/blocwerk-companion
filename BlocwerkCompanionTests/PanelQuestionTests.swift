@@ -18,7 +18,7 @@ struct PanelQuestionTests {
     }
 
     private func clean() {
-        PanelPhotoStore.discardAll(partition: source.cacheIdentity)
+        PanelPhotoSupport.discardAll(partition: source.cacheIdentity)
     }
 
     @Test func nothingIsSelectedUntilThePicturesWereCompared() async {
