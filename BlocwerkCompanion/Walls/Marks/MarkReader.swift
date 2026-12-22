@@ -24,12 +24,13 @@ struct MarkReader: Hashable, Sendable {
 
     /// Whose `item` is, for this reader.
     func ownership(of item: some OwnedByReader) -> MarkOwnership {
+        // A key never passes to another person, but after an account merge it answers with another account. It also
+        // proves it while the instance has not said who is signed in.
+        if let tag = item.ownerTag, tag == keyTag {
+            return .mine
+        }
         if let owner = item.ownerId {
-            if let accountId {
-                return owner == accountId ? .mine : .someoneElses
-            }
-            // Signed in, but the instance has not said as whom: only the same key proves it.
-            return item.ownerTag != nil && item.ownerTag == keyTag ? .mine : .someoneElses
+            return owner == accountId ? .mine : .someoneElses
         }
         return item.ownerTag == keyTag ? .mine : .unclear
     }
