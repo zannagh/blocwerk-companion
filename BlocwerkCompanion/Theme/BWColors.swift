@@ -15,6 +15,8 @@ extension ShapeStyle where Self == Color {
         BWDynamicColor(light: 0xCF2C49, dark: 0xFF5A75, lightOpacity: 0.12, darkOpacity: 0.14).color
     }
     static var bwSecondaryTint: Color { BWDynamicColor(light: 0x0F3460, dark: 0x6EA3FF).color }
+    /// Letters on `bwSecondaryTint`, which is a light blue in dark.
+    static var bwOnSecondaryTint: Color { BWDynamicColor(light: 0xFFFFFF, dark: 0x0F0F18).color }
     static var bwBorder: Color { BWDynamicColor(light: 0xE3E0D9, dark: 0x2F2F42).color }
     static var bwBorderLight: Color { BWDynamicColor(light: 0xECEBE4, dark: 0x28283A).color }
     static var bwTopBarBg: Color { BWDynamicColor(light: 0x16162A, dark: 0x0A0A15).color }

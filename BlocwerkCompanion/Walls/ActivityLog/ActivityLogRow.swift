@@ -1,16 +1,13 @@
 import SwiftUI
 
-/// One activity row: on the wall the web's chip and "<author> <verb>", on a boulder its sentence; then when.
+/// One row of the wall's activity: the web's chip, "<author> <verb>", then when.
 struct ActivityLogRow: View {
     let entry: ActivityEntry
-    let onBoulder: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
-            if !onBoulder {
-                chip
-            }
-            Text(onBoulder ? ActivityText.boulderLine(entry) : ActivityText.wallLine(entry))
+            chip
+            Text(ActivityText.wallLine(entry))
                 .bwFont(.secondary)
                 .foregroundStyle(.bwText)
                 .frame(maxWidth: .infinity, alignment: .leading)

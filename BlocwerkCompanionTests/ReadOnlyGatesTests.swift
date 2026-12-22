@@ -30,7 +30,7 @@ struct ReadOnlyGatesTests {
         #expect(!gates.linksProfiles)
         #expect(!gates.showsClimberActions)
         #expect(!gates.showsBoulderActionsSection)
-        #expect(!gates.showsHistory)
+        #expect(!gates.showsBoulderActivity)
         #expect(!gates.isAdmin(true))
         #expect(gates.canEdit(true) == false)
         #expect(gates.canEdit(nil) == false)
@@ -48,7 +48,7 @@ struct ReadOnlyGatesTests {
         #expect(gates.offersNewWall && gates.offersJoinCard)
         #expect(gates.showsLookOverBanner && gates.showsInviteRow)
         #expect(gates.showsMembersPage && gates.showsActivityPage && gates.showsTemperature)
-        #expect(gates.linksProfiles && gates.showsClimberActions && gates.showsBoulderActionsSection && gates.showsHistory)
+        #expect(gates.linksProfiles && gates.showsClimberActions && gates.showsBoulderActionsSection && gates.showsBoulderActivity)
         #expect(gates.isAdmin(true) && !gates.isAdmin(false))
         #expect(gates.canEdit(nil) == nil && gates.canEdit(true) == true)
         #expect(gates.offersNewBoulder(hasHolds: true) && !gates.offersNewBoulder(hasHolds: false))
@@ -114,10 +114,11 @@ struct ReadOnlyGatesTests {
             client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_x"), session: session))
         await model.loadPreview(service: previews, canJoin: canJoinOnDemo)
         #expect(StubURLProtocol.recorded(for: base).isEmpty)
-        #expect(model.pending == PendingInvite(token: "abcdefgh12", openedBeforeSignIn: true))
+        let waiting = model.pending
+        #expect(waiting?.token == "abcdefgh12" && waiting?.openedBeforeSignIn == true && waiting?.origin == Self.instance)
         // Signed in, the same invite is offered.
         let canJoinSignedIn = WallsTabRules.offersInvites(Self.account)
-        #expect(model.offered(canJoin: canJoinSignedIn) == PendingInvite(token: "abcdefgh12", openedBeforeSignIn: true))
+        #expect(model.offered(canJoin: canJoinSignedIn) == waiting)
         await model.loadPreview(service: previews, canJoin: canJoinSignedIn)
         #expect(StubURLProtocol.recorded(for: base).count == 1)
     }
