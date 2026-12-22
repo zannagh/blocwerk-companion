@@ -123,7 +123,7 @@ struct SessionStateTests {
     @Test func settingTheProjectTakesTheAnswer() async {
         let session = live()
         var answer = session
-        answer.project = .set(SessionProject(boulderId: UUID(), wallId: session.wallId, name: "Arete", grade: nil))
+        answer.project = .set(SessionProject(boulderId: UUID(), wallId: UUID(), name: "Arete", grade: nil))
         let bar = bar(session)
         await bar.setProject(UUID(), with: SessionStubService(answer: answer))
         #expect(bar.session == answer)

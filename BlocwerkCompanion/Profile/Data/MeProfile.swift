@@ -22,6 +22,8 @@ struct MeProfile: Codable, Equatable, Sendable {
     var appleLinked: Bool? = nil
     /// "Allow sharing my info on public walls": false until the person turns it on; nil from an instance that does not say.
     var sharesInfoOnPublicWalls: Bool? = nil
+    /// The zone the instance counts this person's days in.
+    var timeZone = ProfileTimeZone.unsupported
 
     var isAdmin: Bool {
         role == "Admin"
@@ -51,6 +53,7 @@ struct MeProfile: Codable, Equatable, Sendable {
             id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
             memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
             notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked,
-            sharesInfoOnPublicWalls: patch.sharesInfoOnPublicWalls ?? sharesInfoOnPublicWalls)
+            sharesInfoOnPublicWalls: patch.sharesInfoOnPublicWalls ?? sharesInfoOnPublicWalls,
+            timeZone: patch.timeZone.map(ProfileTimeZone.known) ?? timeZone)
     }
 }

@@ -4,6 +4,9 @@ import Foundation
 enum ActivityPaths {
     static let progression = "/api/v1/me/progression"
     static let activities = "/api/v1/me/activities"
+    /// The live session wherever it is; an instance without this route answers 404, as for "none".
+    static let anyActiveSession = "/api/v1/sessions/active"
+    /// The live session on a wall only, from every instance.
     static let activeSession = "/api/v1/me/sessions/active"
     static let sessions = "/api/v1/me/sessions"
     static let endSession = "/api/v1/me/sessions/end"

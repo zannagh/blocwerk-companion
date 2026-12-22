@@ -1,9 +1,10 @@
 import Foundation
 
-/// The live climbing session of `GET /api/v1/me/sessions/active`.
+/// The live climbing session of `GET /api/v1/sessions/active`: on a wall, in a gym, or in no place (by grade).
 struct ClimbingSession: Codable, Hashable, Identifiable, Sendable {
     let id: UUID
-    let wallId: UUID
+    /// Nil for a session in a gym or in no place.
+    let wallId: UUID?
     let startedAt: Date
     let endedAt: Date?
     /// The wall the session is on; nil from an instance that does not send it.
@@ -11,4 +12,15 @@ struct ClimbingSession: Codable, Hashable, Identifiable, Sendable {
     var project = SessionProjectState.unsupported
     /// When inactivity would close it; nil when the instance does not say.
     var closesAt: Date? = nil
+    /// The gym the session is in; nil on a wall and in no place.
+    var gymId: UUID? = nil
+    var gymName: String? = nil
+
+    /// Where it is, as the web's session page says it; nil from an instance that does not name the wall.
+    var placeName: String? {
+        if wallId != nil {
+            return wallName
+        }
+        return gymId == nil ? "By grade" : gymName
+    }
 }

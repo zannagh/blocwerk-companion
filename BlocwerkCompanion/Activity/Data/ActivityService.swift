@@ -38,11 +38,11 @@ protocol ActivityService: Sendable {
     /// Sets an activity's effort rating (1 to 10); nil clears it.
     func setEffort(_ id: UUID, rating: Int?) async throws
     /// Ends this session and says which history entry it became.
-    func finishSession(_ id: UUID) async throws -> SessionFinish
+    func finishSession(_ live: ClimbingSession) async throws -> SessionFinish
     /// Sets today's project of a live session; nil clears it.
     func setSessionProject(_ id: UUID, boulderId: UUID?) async throws -> ClimbingSession
     /// "Still climbing": closes later.
-    func keepSession(_ id: UUID) async throws -> ClimbingSession
+    func keepSession(_ live: ClimbingSession) async throws -> ClimbingSession
     /// Sets an activity's session rating (1 to 5); nil clears it.
     func setSessionRating(_ activityId: UUID, rating: Int?) async throws
 }
@@ -81,7 +81,7 @@ extension ActivityService {
         throw APIError.status(405)
     }
 
-    func finishSession(_ id: UUID) async throws -> SessionFinish {
+    func finishSession(_ live: ClimbingSession) async throws -> SessionFinish {
         throw APIError.status(404)
     }
 
@@ -89,7 +89,7 @@ extension ActivityService {
         throw APIError.status(404)
     }
 
-    func keepSession(_ id: UUID) async throws -> ClimbingSession {
+    func keepSession(_ live: ClimbingSession) async throws -> ClimbingSession {
         throw APIError.status(404)
     }
 

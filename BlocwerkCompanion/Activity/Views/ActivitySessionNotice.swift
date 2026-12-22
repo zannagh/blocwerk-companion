@@ -8,9 +8,16 @@ struct ActivitySessionNotice: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let minutes = max(0, Int(context.date.timeIntervalSince(session.startedAt) / 60))
             BWNotice(
-                text: "Session in progress" + (session.wallName.map { " on \($0)" } ?? "")
+                text: Self.title(of: session)
                     + " · \(ActivityFormat.minutes(Double(minutes)))",
                 kind: .success)
         }
+    }
+
+    static func title(of session: ClimbingSession) -> String {
+        if session.wallId == nil, session.gymId == nil {
+            return "Session by grade in progress"
+        }
+        return "Session in progress" + (session.placeName.map { (session.gymId == nil ? " on " : " at ") + $0 } ?? "")
     }
 }

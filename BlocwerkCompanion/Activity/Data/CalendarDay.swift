@@ -1,7 +1,7 @@
 import Foundation
 
 /// A calendar date without a time, as the server writes a `DateOnly` (`2026-11-28`). Days are compared as written,
-/// with no time zone: the server buckets by UTC day and so does the grid.
+/// with no time zone: the server sorts climbs into days (in the person's zone, else UTC) and the grid takes them as sent.
 struct CalendarDay: Codable, Hashable, Comparable, Sendable {
     let year: Int
     let month: Int
@@ -65,7 +65,10 @@ struct CalendarDay: Codable, Hashable, Comparable, Sendable {
         return calendar
     }()
 
-    static func today(now: Date = .now) -> CalendarDay {
+    /// The day it is in `zone`; UTC, unless the instance counts the person's days in another.
+    static func today(now: Date = .now, in zone: TimeZone = .gmt) -> CalendarDay {
+        var calendar = Self.calendar
+        calendar.timeZone = zone
         let parts = calendar.dateComponents([.year, .month, .day], from: now)
         return CalendarDay(year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1)
     }

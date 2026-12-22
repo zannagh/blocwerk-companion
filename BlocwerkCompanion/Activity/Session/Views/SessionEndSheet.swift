@@ -46,6 +46,6 @@ struct SessionEndSheet: View {
 
     private var subtitle: String {
         let minutes = finish.activity.map { ActivityFormat.minutes(Double($0.durationMinutes)) }
-        return [finish.session.wallName, minutes].compactMap { $0 }.joined(separator: " · ")
+        return [finish.session.placeName, minutes].compactMap { $0 }.joined(separator: " · ")
     }
 }

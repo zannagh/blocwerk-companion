@@ -7,4 +7,9 @@ struct BoulderAttemptSummary: Codable, Hashable, Sendable {
     /// `Attempt`, `Send` or `Flash`.
     let bestResult: String
     let attemptCount: Int
+
+    /// The grade beside the name; nil where there is none, or where the grade is the name (a climb logged by grade).
+    var shownGrade: String? {
+        grade.flatMap { $0.isEmpty || $0 == boulderName ? nil : $0 }
+    }
 }
