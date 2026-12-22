@@ -67,7 +67,7 @@ struct SyncStatusModifier: ViewModifier {
         }
         var snapshot = SyncSources.read(
             instance: instances.active, isSignedIn: auth.state.isSignedIn, isOnline: connectivity.isOnline,
-            queue: SyncSources.queue(for: instances.active), jobs: uploads.jobs)
+            queue: SyncSources.queue(for: instances.active), reader: auth.markReader, jobs: uploads.jobs)
         snapshot.maintenance = maintenance
         return snapshot
     }

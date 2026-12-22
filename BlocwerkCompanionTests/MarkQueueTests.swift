@@ -31,7 +31,7 @@ struct MarkQueueTests {
         let writer = ScriptedMarkWriter([.needsTerms])
         let queue = MarkQueue(writer: writer, file: file())
         let owner = UUID()
-        queue.reader = owner
+        queue.signIn(MarkReader(accountId: owner))
         var asked: [UUID?] = []
         queue.onTermsRequired = { asked.append($0) }
         let comment = mark(.addComment(text: "hi", requestId: UUID()))
@@ -116,30 +116,29 @@ struct MarkQueueTests {
 
     @Test func aSignOutDiscardsTheWrites() async {
         let partition = "discard-\(UUID().uuidString)"
-        let queue = MarkQueues.queue(for: partition) { ScriptedMarkWriter([.signedOut]) }
+        let reader = MarkReader(accountId: UUID(), keyTag: "a")
+        let queue = MarkQueues.queue(for: partition, reader: reader) { ScriptedMarkWriter([.signedOut]) }
         queue.add(mark(.setFavorite(true)))
         await queue.settle()
-        MarkQueues.discard(partition)
+        MarkQueues.signOut(reader, of: partition)
         #expect(queue.entries.isEmpty)
-        #expect(MarkQueueFile.load(from: MarkQueueFile.url(partition: partition)).entries.isEmpty)
-        #expect(MarkQueues.queue(for: partition) { ScriptedMarkWriter([]) } !== queue)
-        MarkQueues.discard(partition)
+        #expect(!FileManager.default.fileExists(atPath: MarkQueueFile.url(partition: partition).path(percentEncoded: false)))
     }
 
     @Test func onlyTheAccountThatMadeAWriteSendsIt() async {
         let writer = ScriptedMarkWriter([])
         let queue = MarkQueue(writer: writer, file: file())
         let alex = UUID()
-        queue.reader = alex
+        queue.signIn(MarkReader(accountId: alex))
         queue.add(mark(.setFavorite(true)))
         await queue.settle()
         #expect(writer.sent.withLock { $0.count } == 1)
-        queue.reader = UUID()
+        queue.signIn(MarkReader(accountId: UUID()))
         queue.add(QueuedMark(wallId: UUID(), boulderId: UUID(), action: .setProject(true), ownerId: alex))
         await queue.settle()
         #expect(writer.sent.withLock { $0.count } == 1)
         #expect(queue.entries.count == 1)
-        queue.reader = alex
+        queue.signIn(MarkReader(accountId: alex))
         await queue.settle()
         #expect(queue.entries.isEmpty)
     }

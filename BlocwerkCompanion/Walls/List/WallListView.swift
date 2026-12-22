@@ -6,6 +6,7 @@ import SwiftUI
 struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
+    @Environment(MarkQueue.self) private var queue
     @State private var model = WallListModel()
     @Environment(\.wallGates) private var gates
     @Environment(DemoWallReader.self) private var demoWall
@@ -23,6 +24,9 @@ struct WallListView: View {
                     }
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 }
+            }
+            if !gates.isReadOnly {
+                UnclearWritesCard(queue: queue)
             }
             content
             if gates.offersJoinCard {

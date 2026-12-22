@@ -144,7 +144,7 @@ final class AuthStore {
         }
         try? credentials.delete(for: instance)
         forgetBackgroundAccount(on: instance)
-        WallCaches.clear(for: instance, discardingQueue: false)
+        WallCaches.clear(for: instance)
         healthMemory.forget(instance: instance, keepsSaving: true)
         scanFirstMemory.forget(instance: instance, account: readerId)
         key = nil

@@ -51,12 +51,4 @@ struct MarkQueueFile: Codable, Sendable {
         try? JSONEncoder().encode(self)
             .write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
-
-    /// How many writes wait in an instance's queue on disk.
-    static func unsentCount(partition: String) -> Int {
-        guard let data = try? Data(contentsOf: url(partition: partition)) else {
-            return 0
-        }
-        return (try? JSONDecoder().decode(MarkQueueFile.self, from: data))?.entries.count ?? 0
-    }
 }
