@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 xcodebuild test -quiet \
   -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanionUITests \
-  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" \
+  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 17}" \
   -derivedDataPath build/DerivedData -parallel-testing-enabled NO \
   -resultBundlePath "build/UITests-$(date +%Y%m%d-%H%M%S).xcresult" \
   ${ONLY:+-only-testing:"$ONLY"} \
