@@ -41,13 +41,15 @@ struct AddPhotoButton: View {
         guard let client = instances.client else {
             return
         }
+        // Now: who is signed in may change while the file is made ready.
+        let reader = auth.markReader
         do {
             guard let data = try await picked.loadTransferable(type: Data.self) else {
                 throw UploadPrepareError.unreadable
             }
             let job = try UploadPreparer.photo(data, wallId: wallId, instance: WallCaches.partition(for: client.baseURL),
                 instanceHost: client.baseURL.host() ?? "")
-            await center.enqueue(job, client: client)
+            await center.enqueue(job, client: client, reader: reader)
         } catch let error as UploadPrepareError {
             notice = error.message
         } catch {

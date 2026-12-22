@@ -76,6 +76,7 @@ extension AuthStore {
             try? credentials.delete(for: instance)
             forgetBackgroundAccount(on: instance)
             WallCaches.clear(for: instance, signingOut: leaving)
+            onSignedOut(leaving, instance)
             healthMemory.forget(instance: instance)
             scanFirstMemory.forget(instance: instance, account: readerId)
         }
@@ -122,7 +123,9 @@ extension AuthStore {
         await revoke(client, of: other)
         try? credentials.delete(for: other)
         forgetBackgroundAccount(on: other)
-        WallCaches.clear(for: other, signingOut: LeavingReader(key: storedKey))
+        let leaving = LeavingReader(key: storedKey)
+        WallCaches.clear(for: other, signingOut: leaving)
+        onSignedOut(leaving, other)
         healthMemory.forget(instance: other)
         // Who was signed in there is not known here: every wall waiting on that instance goes.
         scanFirstMemory.forget(instance: other, account: nil)

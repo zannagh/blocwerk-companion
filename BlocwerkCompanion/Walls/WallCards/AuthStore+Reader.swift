@@ -19,14 +19,17 @@ extension AuthStore {
         LeavingReader(accountId: readerId, key: key)
     }
 
-    /// Whose queued writes and panel photos a sign-out of `instance` deletes. An instance that is not active has only its stored key, which
-    /// may ask for Face ID: read only when something waits. A read that fails throws: whose they are is not known then.
-    func leavingReader(on instance: URL) async throws -> LeavingReader {
+    /// Whose unsent writes, sessions, uploads and panel photos a sign-out of `instance` deletes. An instance that is not
+    /// active has only its stored key, which may ask for Face ID: read only when something waits (`uploadsWait`: the app
+    /// knows of uploads). A read that fails throws: whose they are is not known then.
+    func leavingReader(on instance: URL, uploadsWait: Bool = false) async throws -> LeavingReader {
         guard instance != self.instance else {
             return leavingReader
         }
-        let hasPhotos = !PanelPhotoStore.drafts(partition: WallCaches.partition(for: instance)).isEmpty
-        guard hasPhotos || !MarkQueues.waiting(for: instance).isEmpty else {
+        let partition = WallCaches.partition(for: instance)
+        let somethingWaits = uploadsWait || !PanelPhotoStore.drafts(partition: partition).isEmpty
+            || !TrainingDraftStore().all(instance: partition).isEmpty || !MarkQueues.waiting(for: instance).isEmpty
+        guard somethingWaits else {
             return LeavingReader()
         }
         return LeavingReader(key: try await storedKey(for: instance))

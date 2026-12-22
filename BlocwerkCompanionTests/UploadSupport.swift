@@ -10,6 +10,9 @@ enum UploadTestKit {
     static let wall = UUID(uuidString: "5C97D764-DE30-4729-876A-057113711C6A")!
     static let boulder = UUID(uuidString: "745CF9E7-78CD-40B7-BC70-6CE9F2E76E8E")!
 
+    /// Who the kit's client signs in.
+    static let reader = MarkReader(accountId: nil, keyTag: MarkReader.tag(of: "bwk_k"))
+
     static func client(_ base: String = "https://x.test") -> APIClient {
         APIClient(baseURL: URL(string: base)!, authorizer: BearerAuthorizer(key: "bwk_k"))
     }
@@ -32,6 +35,17 @@ enum UploadTestKit {
         outcomes: UploadOutcomeStore = outcomeStore()
     ) -> UploadCenter {
         UploadCenter(transport: transport, store: store, outcomes: outcomes)
+    }
+}
+
+extension UploadCenter {
+    /// As the kit's reader.
+    func enqueue(_ job: UploadJob, client: APIClient) async {
+        await enqueue(job, client: client, reader: UploadTestKit.reader)
+    }
+
+    func retry(_ id: UUID, client: APIClient) async {
+        await retry(id, client: client, reader: UploadTestKit.reader)
     }
 }
 

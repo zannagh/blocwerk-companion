@@ -5,6 +5,8 @@ import Testing
 
 @MainActor
 struct TrainingLogTests {
+    private let reader = MarkReader(accountId: UUID(), keyTag: "a")
+
     private func store() -> TrainingDraftStore {
         TrainingDraftStore(defaults: UserDefaults(suiteName: "training-tests-\(UUID().uuidString)") ?? .standard)
     }
@@ -56,7 +58,7 @@ struct TrainingLogTests {
         log.start()
         clock.advance(20)
         log.stop()
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         #expect(log.isFinished)
         #expect(service.hangboard.withLock { $0 } == [
             SaveHangboardRequest(
@@ -75,7 +77,7 @@ struct TrainingLogTests {
     @Test func nothingIsSavedWithoutASet() async {
         let log = HangboardLog(store: store())
         let service = RecordingService()
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         #expect(!log.isFinished)
         #expect(service.hangboard.withLock { $0 }.isEmpty)
     }
@@ -102,7 +104,7 @@ struct TrainingLogTests {
         log.finishSet()  // nothing counted: ignored
         log.stepWeight(by: 5)
         #expect(log.sets == [7, 5])
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         #expect(log.isFinished)
         #expect(service.pullups.withLock { $0 } == [
             SavePullupRequest(repetitions: 12, additionalWeightKg: 5, sets: 2, clientRequestId: log.clientRequestId),
@@ -115,7 +117,7 @@ struct TrainingLogTests {
         service.failing = true
         log.addRep()
         log.finishSet()
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         #expect(!log.isFinished)
         #expect(log.sets == [1])
         #expect(log.notice == "Could not save the session. Your sets are kept; check your connection and try again.")
@@ -127,10 +129,10 @@ struct TrainingLogTests {
         log.addRep()
         log.finishSet()
         service.failing = true
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         let first = log.clientRequestId
         service.failing = false
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         #expect(service.pullups.withLock { $0.map(\.clientRequestId) } == [first])
     }
 
@@ -142,18 +144,18 @@ struct TrainingLogTests {
         let log = HangboardLog(store: drafts)
         log.start()
         log.stop()
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         #expect(log.notice == "You were signed out. Your sets are kept: sign in and save again.")
-        #expect(drafts.hasDraft(kind: .hangboard, instance: "test"))
+        #expect(drafts.hasDraft(kind: .hangboard, instance: "test", reader: reader))
 
         let later = HangboardLog(store: drafts)
-        later.restoreUnsent(instance: "test")
+        later.open(for: TrainingSeat(instance: "test", reader: reader))
         #expect(later.sets.count == 1)
         #expect(later.clientRequestId == log.clientRequestId)
         #expect(later.notice == "Restored your unsent session.")
         service.failing = false
-        await later.finish(using: service)
-        #expect(!drafts.hasDraft(kind: .hangboard, instance: "test"))
+        await later.finish(using: service, reader: reader)
+        #expect(!drafts.hasDraft(kind: .hangboard, instance: "test", reader: reader))
     }
 
     @Test func aDraftBelongsToItsInstance() async {
@@ -163,11 +165,11 @@ struct TrainingLogTests {
         let log = PullupLog(store: drafts)
         log.addRep()
         log.finishSet()
-        await log.finish(using: service)
+        await log.finish(using: service, reader: reader)
         let other = PullupLog(store: drafts)
-        other.restoreUnsent(instance: "another")
+        other.open(for: TrainingSeat(instance: "another", reader: reader))
         #expect(other.sets.isEmpty)
         log.discard(instance: "test")
-        #expect(!drafts.hasDraft(kind: .pullups, instance: "test"))
+        #expect(!drafts.hasDraft(kind: .pullups, instance: "test", reader: reader))
     }
 }

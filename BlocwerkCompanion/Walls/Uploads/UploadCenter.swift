@@ -6,13 +6,17 @@ import Observation
 @MainActor
 @Observable
 final class UploadCenter {
-    private(set) var jobs: [UploadJob]
+    var jobs: [UploadJob]
     /// Counts the uploads that were stored, so a screen showing the gallery or the clips reloads.
     private(set) var storedCount = 0
 
     /// The instance refused an upload until the account agrees to the community rules; the app shows the sheet.
-    /// Called with the upload's instance.
-    var onTermsRequired: (String) -> Void = { TermsRefusal.announce(owner: nil, partition: $0, anyOwner: true) }
+    var onTermsRequired: (UploadJob) -> Void = { job in
+        TermsRefusal.announce(owner: job.ownerId, partition: job.instance, anyOwner: job.ownerId == nil && job.ownerTag == nil)
+    }
+
+    /// Keys that were signed out since the app started: a clip still being prepared then is not sent any more.
+    @ObservationIgnored var signedOutTags: Set<String> = []
 
     private let transport: any UploadTransport
     private let store: any UploadStore
@@ -35,10 +39,10 @@ final class UploadCenter {
         }
     }
 
-    /// The jobs for a wall (all, or only its photos), or for one boulder's clips.
-    func jobs(wallId: UUID, boulderId: UUID? = nil, photosOnly: Bool = false) -> [UploadJob] {
+    /// The reader's jobs for a wall (all, or only its photos), or for one boulder's clips.
+    func jobs(wallId: UUID, boulderId: UUID? = nil, photosOnly: Bool = false, reader: MarkReader) -> [UploadJob] {
         jobs.filter { job in
-            guard job.target.wallId == wallId, !(photosOnly && job.target.isVideo) else {
+            guard reader.owns(job), job.target.wallId == wallId, !(photosOnly && job.target.isVideo) else {
                 return false
             }
             guard let boulderId else {
@@ -51,9 +55,15 @@ final class UploadCenter {
         }
     }
 
-    /// Starts sending `job` (made by `UploadPreparer`) with `client`'s key.
-    func enqueue(_ job: UploadJob, client: APIClient) async {
+    /// Starts sending `job` (made by `UploadPreparer`) with `client`'s key, which is `reader`'s. One who signed out while
+    /// it was being made ready does not send it any more; the clip is still in their library.
+    func enqueue(_ job: UploadJob, client: APIClient, reader: MarkReader) async {
+        if let tag = reader.keyTag, signedOutTags.contains(tag) {
+            UploadFiles.remove(job.bodyFile)
+            return
+        }
         var job = job
+        job.setOwner(reader)
         job.state = .uploading
         jobs.insert(job, at: 0)
         persist()
@@ -61,12 +71,15 @@ final class UploadCenter {
     }
 
     /// The jobs of other instances than the active one: they wait, and run when that instance is active again.
-    func jobs(wallId: UUID, boulderId: UUID? = nil, photosOnly: Bool = false, instance: String) -> [UploadJob] {
-        jobs(wallId: wallId, boulderId: boulderId, photosOnly: photosOnly).filter { $0.instance == instance }
+    func jobs(
+        wallId: UUID, boulderId: UUID? = nil, photosOnly: Bool = false, instance: String, reader: MarkReader
+    ) -> [UploadJob] {
+        jobs(wallId: wallId, boulderId: boulderId, photosOnly: photosOnly, reader: reader).filter { $0.instance == instance }
     }
 
-    func retry(_ id: UUID, client: APIClient) async {
-        guard let index = index(of: id), jobs[index].canRetry, jobs[index].instance == WallCaches.partition(for: client.baseURL) else {
+    /// `client` signs with `reader`'s key: only their own uploads go with it.
+    func retry(_ id: UUID, client: APIClient, reader: MarkReader) async {
+        guard let index = index(of: id), jobs[index].canRetry, reader.owns(jobs[index]), jobs[index].instance == WallCaches.partition(for: client.baseURL) else {
             return
         }
         jobs[index].state = .uploading
@@ -79,9 +92,13 @@ final class UploadCenter {
         guard let index = index(of: id), jobs[index].isActive else {
             return
         }
-        transport.cancel(jobId: id)
+        cancelTransfer(id)
         jobs[index].state = .failed(message: "Cancelled.", permanent: true)
         persist()
+    }
+
+    func cancelTransfer(_ id: UUID) {
+        transport.cancel(jobId: id)
     }
 
     /// Takes a finished or failed job off the list and deletes its file.
@@ -153,7 +170,7 @@ final class UploadCenter {
             jobs[index].state = UploadError.state(
                 status: status, body: outcome.body, retryAfter: outcome.retryAfter, isVideo: jobs[index].target.isVideo)
             if jobs[index].state == UploadError.needsTerms {
-                onTermsRequired(jobs[index].instance)
+                onTermsRequired(jobs[index])
             }
         } else {
             jobs[index].state = UploadError.transportFailure(isCancellation: outcome.errorIsCancellation)
@@ -165,7 +182,7 @@ final class UploadCenter {
         jobs.firstIndex { $0.id == id }
     }
 
-    private func persist() {
+    func persist() {
         store.save(jobs.filter { $0.state != .done })
     }
 }

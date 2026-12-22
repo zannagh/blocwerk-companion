@@ -43,7 +43,7 @@ struct UploadCenterTests {
         let transport = FakeUploadTransport()
         let center = center(transport)
         var asked: [String] = []
-        center.onTermsRequired = { asked.append($0) }
+        center.onTermsRequired = { asked.append($0.instance) }
         let job = try UploadTestKit.job(video: true)
         await center.enqueue(job, client: UploadTestKit.client())
         let body = Data(#"{"message":"Agree to the community rules to post.","code":"terms-not-accepted"}"#.utf8)
@@ -125,10 +125,10 @@ struct UploadCenterTests {
         let center = center()
         await center.enqueue(try UploadTestKit.job(), client: UploadTestKit.client())
         await center.enqueue(try UploadTestKit.job(video: true), client: UploadTestKit.client())
-        #expect(center.jobs(wallId: UploadTestKit.wall).count == 2)
-        #expect(center.jobs(wallId: UploadTestKit.wall, boulderId: UploadTestKit.boulder).count == 1)
-        #expect(center.jobs(wallId: UUID()).isEmpty)
-        #expect(center.jobs(wallId: UploadTestKit.wall, boulderId: UUID()).isEmpty)
+        #expect(center.jobs(wallId: UploadTestKit.wall, reader: UploadTestKit.reader).count == 2)
+        #expect(center.jobs(wallId: UploadTestKit.wall, boulderId: UploadTestKit.boulder, reader: UploadTestKit.reader).count == 1)
+        #expect(center.jobs(wallId: UUID(), reader: UploadTestKit.reader).isEmpty)
+        #expect(center.jobs(wallId: UploadTestKit.wall, boulderId: UUID(), reader: UploadTestKit.reader).isEmpty)
     }
 
     @Test func aLateSuccessReportedWhileTheAppWasAwayIsNeverMarkedInterrupted() async throws {
@@ -182,7 +182,7 @@ struct UploadCenterTests {
         await center.retry(job.id, client: UploadTestKit.client("https://other.test"))
         #expect(transport.started == [job.id, job.id])
         let active = WallCaches.partition(for: URL(string: "https://x.test")!)
-        #expect(center.jobs(wallId: UploadTestKit.wall, instance: active).isEmpty)
+        #expect(center.jobs(wallId: UploadTestKit.wall, instance: active, reader: UploadTestKit.reader).isEmpty)
     }
 
     @Test func aJobStoresItsFileByNameNotByPath() throws {

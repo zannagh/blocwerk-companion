@@ -63,7 +63,7 @@ enum WallCaches {
     }
 
     /// Forgets everything kept for `instance`: documents, photos and scan files, on disk and in memory, and the feed cursor.
-    /// An explicit sign-out (`reader`) also deletes that account's mark writes not sent yet and its panel photos; a key that
+    /// An explicit sign-out (`reader`) also deletes that account's mark writes not sent yet, its unsaved training and its panel photos; a key that
     /// stopped working (a 401) keeps them for the same account's next sign-in.
     @MainActor
     static func clear(for instance: URL, signingOut reader: LeavingReader? = nil) {
@@ -77,6 +77,7 @@ enum WallCaches {
         SessionStore(partition: partition).save(nil)
         if let reader {
             MarkQueues.signOut(reader.marks, of: partition)
+            TrainingDraftStore().signOut(reader.marks, instance: partition)
             PanelPhotosModels.signOut(reader.photos, of: partition)
         }
     }

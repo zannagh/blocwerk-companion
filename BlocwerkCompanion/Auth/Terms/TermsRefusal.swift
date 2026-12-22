@@ -8,7 +8,7 @@ enum TermsRefusal {
 
     /// Asks the app to show the rules sheet (`AuthStore.requireTerms`). `owner` is the account that wrote the refused
     /// write and `partition` its instance; the app acts only when both are the ones signed in now (nil: not known).
-    /// An upload has no owner of its own (it goes with the key of the instance), so `anyOwner` is set for it.
+    /// An upload an older version left has no owner, so `anyOwner` is set for it.
     static func announce(owner: UUID?, partition: String?, anyOwner: Bool = false) {
         var info: [String: Any] = [anyOwnerKey: anyOwner]
         info[ownerKey] = owner

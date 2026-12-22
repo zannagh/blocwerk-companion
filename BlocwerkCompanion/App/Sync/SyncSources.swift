@@ -9,7 +9,7 @@ enum SyncSources {
         jobs: [UploadJob]
     ) -> SyncSnapshot {
         let partition = instance.map(WallCaches.partition(for:))
-        let ours = jobs.filter { $0.instance == partition }
+        let ours = jobs.filter { $0.instance == partition && reader.owns($0) }
         let waitingMarks = queue?.own.count ?? instance.map { MarkQueues.unsentCount(for: $0, reader: reader) } ?? 0
         var rejected: [SyncRejection] = []
         for refusal in queue?.refusals ?? [] {
@@ -44,10 +44,10 @@ enum SyncSources {
     }
 
     /// Forgets the refused actions that are listed (the refused uploads and every refused change).
-    static func dismiss(instance: URL?, uploads: UploadCenter) {
+    static func dismiss(instance: URL?, uploads: UploadCenter, reader: MarkReader) {
         queue(for: instance)?.dismissFailure()
         let partition = instance.map(WallCaches.partition(for:))
-        for job in uploads.jobs where job.instance == partition {
+        for job in uploads.jobs where job.instance == partition && reader.owns(job) {
             if case .failed(_, true) = job.state {
                 uploads.dismiss(job.id)
             }

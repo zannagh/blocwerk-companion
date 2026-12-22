@@ -4,6 +4,7 @@ import SwiftUI
 /// link back to the log that holds them.
 struct UnsentTrainingNotice: View {
     @Environment(\.activityService) private var service
+    @Environment(AuthStore.self) private var auth
     @State private var kinds: [TrainingKind] = []
 
     var body: some View {
@@ -18,15 +19,19 @@ struct UnsentTrainingNotice: View {
             }
         }
         .onAppear(perform: refresh)
-        .task(id: service?.cacheIdentity) { refresh() }
+        .task(id: seat) { refresh() }
+    }
+
+    private var seat: TrainingSeat? {
+        service.map { TrainingSeat(instance: $0.cacheIdentity, reader: auth.markReader) }
     }
 
     private func refresh() {
-        guard let instance = service?.cacheIdentity else {
+        guard let seat else {
             kinds = []
             return
         }
         let store = TrainingDraftStore()
-        kinds = [TrainingKind.hangboard, .pullups].filter { store.hasDraft(kind: $0, instance: instance) }
+        kinds = TrainingKind.allCases.filter { store.hasDraft(kind: $0, instance: seat.instance, reader: seat.reader) }
     }
 }
