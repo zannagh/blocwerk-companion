@@ -24,8 +24,8 @@ struct WallGates: Equatable, Sendable {
     var showsClimberActions: Bool { !isReadOnly }
     /// The draft, historic and grade proposal section of the boulder page.
     var showsBoulderActionsSection: Bool { !isReadOnly }
-    /// The boulder's log and activity are a climber's.
-    var showsHistory: Bool { !isReadOnly }
+    /// The boulder's activity is a climber's.
+    var showsBoulderActivity: Bool { !isReadOnly }
 
     /// Upload and admin controls on Details: what the instance said, never for a read-only reader.
     func isAdmin(_ said: Bool) -> Bool {

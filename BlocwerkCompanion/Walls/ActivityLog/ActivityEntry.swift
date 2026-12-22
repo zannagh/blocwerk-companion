@@ -15,4 +15,10 @@ struct ActivityEntry: Codable, Hashable, Identifiable, Sendable {
     /// The member a member row is about.
     let subjectUserId: UUID?
     let subjectUserName: String?
+    /// On a boulder's log: the reader's own go this row is about, which they may delete. Nil on every other row.
+    var attemptId: UUID? = nil
+    /// The day of a go logged on a picked day, to show as it is; nil when `timestamp` gives the day.
+    var climbedOn: CalendarDay? = nil
+    /// The moment of a go logged later than it was climbed (never together with `climbedOn`).
+    var climbedAt: Date? = nil
 }

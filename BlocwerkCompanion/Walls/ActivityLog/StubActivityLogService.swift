@@ -11,6 +11,7 @@ struct StubActivityLogService: ActivityLogService {
                 entry("BoulderCreated", by: boulder.setBy, boulder: boulder.id, at: boulder.createdAt),
                 entry("AttemptLogged", by: "Sam Sender", boulder: boulder.id, details: index % 2 == 0 ? "Send" : "Flash",
                       at: boulder.createdAt.addingTimeInterval(3600)),
+                own(boulder.id, at: boulder.createdAt.addingTimeInterval(7200)),
             ]
         } + [entry("MemberJoined", by: "Robin Dyno", at: Date().addingTimeInterval(-86_400))]
         return slice(rows.sorted { $0.timestamp > $1.timestamp }, page: page, pageSize: pageSize)
@@ -25,6 +26,14 @@ struct StubActivityLogService: ActivityLogService {
         let start = min(page * pageSize, rows.count)
         let items = Array(rows[start..<min(start + pageSize, rows.count)])
         return ActivityLogPage(items: items, totalCount: rows.count, page: page, pageSize: pageSize)
+    }
+
+    /// The sample account's go, logged later than it was climbed.
+    private func own(_ boulder: UUID, at moment: Date) -> ActivityEntry {
+        var row = entry("AttemptLogged", by: "Alex Climber", boulder: boulder, details: "Attempt", at: moment)
+        row.attemptId = boulder
+        row.climbedOn = .today(now: moment.addingTimeInterval(-172_800))
+        return row
     }
 
     private func entry(
