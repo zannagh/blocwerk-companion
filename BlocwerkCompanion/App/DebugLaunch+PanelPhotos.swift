@@ -12,8 +12,8 @@ extension DebugLaunch {
         #endif
     }
 
-    /// `-bwPanelSample question|list|clear`: starts the fixtures' wall with its own panel photos as new ones, one
-    /// waiting for its question or all but the last answered. True when the question should open.
+    /// `-bwPanelSample question|list|others|clear`: starts the fixtures' wall with its own panel photos as new ones, one
+    /// waiting for its question, all but the last answered, or one of another account. True when the question should open.
     @MainActor
     static func addPanelSamples(to model: PanelPhotosModel, source: (any WallDataSource)?, owner: PanelPhotoOwner) async -> Bool {
         #if DEBUG
@@ -22,7 +22,7 @@ extension DebugLaunch {
         else {
             return false
         }
-        model.deleteAll(reader: owner)
+        model.deleteAll(reader: mode == "others" ? PanelPhotoOwner(accountId: UUID(), keyTag: "other") : owner)
         guard mode != "clear" else {
             return false
         }
@@ -36,6 +36,9 @@ extension DebugLaunch {
                 model.choose(place.cell)
                 model.confirm()
             }
+        }
+        if mode == "others" {
+            await model.load(source, reader: owner)
         }
         return mode == "question"
         #else

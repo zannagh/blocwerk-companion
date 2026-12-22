@@ -149,8 +149,17 @@ struct SyncStatusTests {
         refused.state = .failed(message: "Too big.", permanent: true)
         var retryable = try UploadTestKit.job()
         retryable.state = .failed(message: "Offline.", permanent: false)
+        let sam = MarkReader(accountId: UUID(), keyTag: "sam")
+        var alexs = try UploadTestKit.job()
+        alexs.state = .failed(message: "Too big.", permanent: true)
+        alexs.setOwner(MarkReader(accountId: UUID(), keyTag: "alex"))
+        let own = [active, other, refused, retryable].map { job in
+            var job = job
+            job.setOwner(sam)
+            return job
+        }
         let snapshot = SyncSources.read(
-            instance: instance, isSignedIn: true, isOnline: true, queue: queue, jobs: [active, other, refused, retryable])
+            instance: instance, isSignedIn: true, isOnline: true, queue: queue, reader: sam, jobs: own + [alexs])
         #expect(partition == active.instance)
         #expect(snapshot.pending == 2)
         #expect(snapshot.rejected.map(\.kind) == ["Upload"])

@@ -3,6 +3,7 @@ import SwiftUI
 /// The hangboard log: set the edge and the weight, time each hang, then finish to save one session.
 struct HangboardView: View {
     @Environment(\.activityService) private var service
+    @Environment(AuthStore.self) private var auth
     @State private var log = HangboardLog()
 
     var body: some View {
@@ -19,11 +20,15 @@ struct HangboardView: View {
             }
         }
         .bwToast(Bindable(log).notice)
-        .task(id: service?.cacheIdentity) {
-            if let instance = service?.cacheIdentity {
-                log.restoreUnsent(instance: instance)
+        .task(id: seat) {
+            if let seat {
+                log.open(for: seat)
             }
         }
+    }
+
+    private var seat: TrainingSeat? {
+        service.map { TrainingSeat(instance: $0.cacheIdentity, reader: auth.markReader) }
     }
 
     private var setup: some View {
@@ -84,7 +89,7 @@ struct HangboardView: View {
         if !log.sets.isEmpty, !log.isRunning {
             VStack(spacing: BWSpace.m) {
                 Button(log.isSaving ? "Saving..." : "Finish (\(log.sets.count) set\(log.sets.count == 1 ? "" : "s"))") {
-                    Task { await log.finish(using: service) }
+                    Task { await log.finish(using: service, reader: auth.markReader) }
                 }
                 .buttonStyle(TrainingButtonStyle(fill: .bwSecondaryTint, size: 17.6, padding: 16))
                 .disabled(log.isSaving)

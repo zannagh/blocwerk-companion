@@ -53,8 +53,7 @@ struct PanelPhotosContent: View {
                 + "again, delete the photos; this cannot be undone.")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
-            Button("Delete them and start") { model.deleteAll(reader: auth.panelPhotoOwner) }
-                .buttonStyle(BWDangerButtonStyle())
+            DeleteWaitingPhotosButton(wallName: model.wall?.name) { model.deleteAll(reader: auth.panelPhotoOwner) }
         }
     }
 
@@ -63,8 +62,7 @@ struct PanelPhotosContent: View {
             Text("Photos of this wall from another account are waiting on this device. Deleting them cannot be undone.")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
-            Button("Delete them and start") { model.deleteAll(reader: auth.panelPhotoOwner) }
-                .buttonStyle(BWDangerButtonStyle())
+            DeleteWaitingPhotosButton(wallName: model.wall?.name) { model.deleteAll(reader: auth.panelPhotoOwner) }
         }
     }
 

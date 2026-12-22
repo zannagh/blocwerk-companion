@@ -26,6 +26,7 @@ struct RootView: View {
         .modifier(HealthSyncRunner())
         .modifier(PushRunner())
         .modifier(ModerationRunner())
+        .modifier(UnsentOwnerRunner())
         .tint(.bwAccent)
         .offersAppleLink()
         .asksForTerms()

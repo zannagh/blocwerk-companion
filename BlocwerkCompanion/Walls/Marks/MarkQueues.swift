@@ -56,7 +56,7 @@ enum MarkQueues {
 
     /// How many writes of `reader` wait for `instance`, loaded or only on disk: those a sign-out deletes.
     static func unsentCount(for instance: URL, reader: MarkReader) -> Int {
-        waiting(for: instance).count(where: reader.leavesWith)
+        waiting(for: instance).count { reader.owns($0) }
     }
 
     /// Every write waiting for `instance`, whoever made it.
@@ -73,7 +73,7 @@ enum MarkQueues {
             queue.signOut(reader)
             stored = MarkQueueFile(entries: queue.entries)
         } else {
-            stored = MarkQueueFile(entries: MarkQueueFile.load(from: url).entries.filter { !reader.leavesWith($0) })
+            stored = MarkQueueFile(entries: MarkQueueFile.load(from: url).entries.filter { !reader.owns($0) })
         }
         if stored.entries.isEmpty {
             try? FileManager.default.removeItem(at: url)

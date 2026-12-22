@@ -52,6 +52,8 @@ final class AuthStore {
     @ObservationIgnored var key: String?
     /// Called with the instance's client before its key is revoked on sign-out: the app removes its push token there.
     @ObservationIgnored var beforeSignOut: @MainActor (APIClient, URL) async -> Void = { _, _ in }
+    /// Called after an explicit sign-out with who signed out: the app stops and deletes their uploads.
+    @ObservationIgnored var onSignedOut: @MainActor (LeavingReader, URL) -> Void = { _, _ in }
     /// Called whenever this iPhone becomes signed in on an instance (also by a key read at launch).
     @ObservationIgnored var onSignedIn: @MainActor (URL) -> Void = { _ in }
     /// Debug screenshots: a fixed state, no Keychain, no network.

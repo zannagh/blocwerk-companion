@@ -51,7 +51,7 @@ struct UnsentOwnerTests {
         queue.signIn(me)
         await queue.settle()
         #expect(writer.sent.withLock { $0.isEmpty } && queue.unclear.count == 1)
-        #expect(UnclearWrites.summary(queue.unclear).hasPrefix("1 change on this iPhone was not sent: 1 log ("))
+        #expect(UnclearWrites.summary(queue.unclear.map(UnclearItem.init)).hasPrefix("1 change on this iPhone was not sent: 1 log ("))
 
         queue.claimUnclear()
         await queue.settle()

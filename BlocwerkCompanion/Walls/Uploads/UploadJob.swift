@@ -2,7 +2,7 @@ import Foundation
 
 /// One upload: the file as the instance should get it, kept on disk until it is sent. Its `id` is the replay key
 /// (`clientRequestId`), so a retry, also after the app was relaunched, cannot store it twice.
-struct UploadJob: Codable, Equatable, Identifiable, Sendable {
+struct UploadJob: Codable, Equatable, Identifiable, OwnedByReader, Sendable {
     let id: UUID
     let target: UploadTarget
     /// The instance's cache identity: a job runs only on the instance it was made for.
@@ -19,6 +19,8 @@ struct UploadJob: Codable, Equatable, Identifiable, Sendable {
     /// 0 to 1 while it is uploading; not saved.
     var progress: Double = 0
     let createdAt: Date
+    var ownerId: UUID?
+    var ownerTag: String?
 
     init(
         id: UUID, target: UploadTarget, instance: String, instanceHost: String = "", title: String, bodyFile: URL,
@@ -38,7 +40,7 @@ struct UploadJob: Codable, Equatable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, target, instance, instanceHost, title, bodyFileName, boundary, byteCount, state, createdAt
+        case id, target, instance, instanceHost, title, bodyFileName, boundary, byteCount, state, createdAt, ownerId, ownerTag
     }
 
     /// Resolved at use, in the uploads folder of this launch.
@@ -48,6 +50,11 @@ struct UploadJob: Codable, Equatable, Identifiable, Sendable {
 
     var isActive: Bool {
         state == .queued || state == .uploading
+    }
+
+    /// Under way, or stopped and still to be sent: what a sign-out would lose.
+    var isUnsent: Bool {
+        isActive || canRetry
     }
 
     var canRetry: Bool {

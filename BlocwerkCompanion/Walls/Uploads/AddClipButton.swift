@@ -42,6 +42,8 @@ struct AddClipButton: View {
         guard let client = instances.client else {
             return
         }
+        // Now: who is signed in may change while the file is made ready.
+        let reader = auth.markReader
         do {
             guard let movie = try await picked.loadTransferable(type: PickedMovie.self) else {
                 throw UploadPrepareError.unreadable
@@ -54,7 +56,7 @@ struct AddClipButton: View {
             let job = try UploadPreparer.clip(
                 file: clean.file, contentType: clean.contentType, thumbnail: poster, wallId: wallId, boulderId: boulderId,
                 instance: WallCaches.partition(for: client.baseURL), instanceHost: client.baseURL.host() ?? "")
-            await center.enqueue(job, client: client)
+            await center.enqueue(job, client: client, reader: reader)
         } catch let error as UploadPrepareError {
             notice = error.message
         } catch {

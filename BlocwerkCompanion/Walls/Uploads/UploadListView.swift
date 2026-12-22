@@ -8,13 +8,14 @@ struct UploadListView: View {
 
     @Environment(UploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
 
     private var activeInstance: String? {
         instances.client.map { WallCaches.partition(for: $0.baseURL) }
     }
 
     var body: some View {
-        let jobs = center.jobs(wallId: wallId, boulderId: boulderId, photosOnly: photosOnly)
+        let jobs = center.jobs(wallId: wallId, boulderId: boulderId, photosOnly: photosOnly, reader: auth.markReader)
         if !jobs.isEmpty {
             VStack(spacing: BWSpace.m) {
                 ForEach(jobs) { job in
@@ -22,7 +23,7 @@ struct UploadListView: View {
                         job: job, cancel: { center.cancel(job.id) },
                         retry: {
                             if let client = instances.client {
-                                Task { await center.retry(job.id, client: client) }
+                                Task { await center.retry(job.id, client: client, reader: auth.markReader) }
                             }
                         },
                         dismiss: { center.dismiss(job.id) },

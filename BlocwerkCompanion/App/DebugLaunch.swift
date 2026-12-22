@@ -281,11 +281,18 @@ enum DebugLaunch {
             return []
         }
         func job(_ target: UploadTarget, _ title: String, bytes: Int64, state: UploadState, progress: Double = 0) -> UploadJob {
-            UploadJob(
+            var job = UploadJob(
                 id: UUID(), target: target, instance: "fixtures", title: title, bodyFile: URL(filePath: "/dev/null"),
                 boundary: "b", byteCount: bytes, state: state, progress: progress, createdAt: .now)
+            job.ownerId = Account.sample.id
+            return job
         }
-        return [
+        var left = job(
+            .betaVideo(wallId: wall, boulderId: boulder), "IMG_2039.MOV", bytes: 220_000_000,
+            state: .failed(message: "The upload was interrupted. Try again.", permanent: false))
+        left.ownerId = nil
+        left.ownerTag = "earlier"
+        return (UserDefaults.standard.bool(forKey: "bwUnclearWrites") ? [left] : []) + [
             job(.betaVideo(wallId: wall, boulderId: boulder), "IMG_2041.MOV", bytes: 412_000_000, state: .uploading, progress: 0.42),
             job(
                 .betaVideo(wallId: wall, boulderId: boulder), "IMG_2040.MOV", bytes: 906_000_000,

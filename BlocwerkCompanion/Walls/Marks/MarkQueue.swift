@@ -130,7 +130,7 @@ final class MarkQueue {
     /// The reader signed out: their writes go, those of another account and the unclear ones stay. Nothing is sent until
     /// the next sign-in, not even with a key the instance could not be told to revoke.
     func signOut(_ reader: MarkReader) {
-        entries.removeAll(where: reader.leavesWith)
+        entries.removeAll { reader.owns($0) }
         forgetReader()
         self.reader = MarkReader()
         writer = SignedOutMarkWriter()

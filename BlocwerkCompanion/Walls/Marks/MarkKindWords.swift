@@ -5,6 +5,17 @@ struct MarkKindWords: Equatable {
     let one: String
     let many: String
 
+    init(_ kind: TrainingKind) {
+        (one, many) = switch kind {
+        case .hangboard: ("hangboard session", "hangboard sessions")
+        case .pullups: ("pull-up session", "pull-up sessions")
+        }
+    }
+
+    init(_ target: UploadTarget) {
+        (one, many) = target.isVideo ? ("video", "videos") : ("photo", "photos")
+    }
+
     init(_ action: MarkAction) {
         (one, many) = switch action {
         case .logAttempt: ("log", "logs")

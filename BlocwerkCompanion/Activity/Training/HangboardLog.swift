@@ -20,6 +20,8 @@ final class HangboardLog {
 
     private let now: @Sendable () -> Date
     private let store: TrainingDraftStore
+    /// Whose sets these are; nil until the log was open for somebody signed in.
+    private var seat: TrainingSeat?
 
     init(now: @escaping @Sendable () -> Date = { .now }, store: TrainingDraftStore = TrainingDraftStore()) {
         self.now = now
@@ -61,17 +63,41 @@ final class HangboardLog {
     }
 
     func discard(instance: String? = nil) {
+        let thrownAway = clientRequestId
         sets.removeAll()
         startedAt = nil
         clientRequestId = UUID()
         if let instance {
-            store.clear(kind: .hangboard, instance: instance)
+            store.clear(thrownAway, instance: instance)
         }
     }
 
-    /// Brings back sets that were logged but not saved on this instance.
-    func restoreUnsent(instance: String) {
-        guard sets.isEmpty, let draft = store.load(HangboardDraft.self, kind: .hangboard, instance: instance) else {
+    /// The log is open for `seat`. Sets of somebody else are kept for them and leave the screen; the reader's own that
+    /// were logged but not saved come back. While nobody is signed in, the sets stay for the next sign-in.
+    func open(for seat: TrainingSeat) {
+        guard seat.reader.isKnown else {
+            return
+        }
+        if let before = self.seat, !before.isStill(seat) {
+            leave(for: before)
+        }
+        self.seat = seat
+        restoreUnsent(seat)
+    }
+
+    private func leave(for before: TrainingSeat) {
+        if !sets.isEmpty, !isFinished {
+            store.save(draft, instance: before.instance, reader: before.reader)
+        }
+        discard()
+        edgeSize = 20
+        weight = 0
+        isFinished = false
+        notice = nil
+    }
+
+    private func restoreUnsent(_ seat: TrainingSeat) {
+        guard sets.isEmpty, let draft = store.load(HangboardDraft.self, instance: seat.instance, reader: seat.reader) else {
             return
         }
         edgeSize = draft.edgeSize
@@ -85,21 +111,36 @@ final class HangboardLog {
         startedAt.map { max(0, date.timeIntervalSince($0)) } ?? 0
     }
 
-    func finish(using service: (any ActivityService)?) async {
+    private var draft: HangboardDraft {
+        HangboardDraft(edgeSize: edgeSize, weight: weight, sets: sets, clientRequestId: clientRequestId)
+    }
+
+    /// Sends the sets with the key of `reader`, who has to be the person who logged them.
+    func finish(using service: (any ActivityService)?, reader: MarkReader) async {
         guard let service, !sets.isEmpty, !isSaving else {
             return
         }
+        let instance = service.cacheIdentity
+        let shown = clientRequestId
+        open(for: TrainingSeat(instance: instance, reader: reader))
+        guard clientRequestId == shown else {
+            return
+        }
+        // Kept: the screen may be somebody else's when the answer comes.
+        let sent = draft
         isSaving = true
         defer { isSaving = false }
         do {
             try await service.saveHangboard(request)
-            store.clear(kind: .hangboard, instance: service.cacheIdentity)
-            isFinished = true
+            store.clear(sent.clientRequestId, instance: instance)
+            if clientRequestId == sent.clientRequestId {
+                isFinished = true
+            }
         } catch {
-            store.save(
-                HangboardDraft(edgeSize: edgeSize, weight: weight, sets: sets, clientRequestId: clientRequestId),
-                kind: .hangboard, instance: service.cacheIdentity)
-            notice = TrainingSaveError.message(for: error)
+            store.save(sent, instance: instance, reader: reader)
+            if clientRequestId == sent.clientRequestId {
+                notice = TrainingSaveError.message(for: error)
+            }
         }
     }
 }

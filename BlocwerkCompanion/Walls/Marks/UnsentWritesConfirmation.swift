@@ -7,6 +7,7 @@ struct UnsentWritesConfirmation: ViewModifier {
     let signOut: (URL) -> Void
 
     @Environment(AuthStore.self) private var auth
+    @Environment(UploadCenter.self) private var uploads
     @State private var unsent = 0
     @State private var keepsHealth = false
     @State private var asks = false
@@ -57,13 +58,16 @@ struct UnsentWritesConfirmation: ViewModifier {
         isChecking = true
         keepsHealth = !(await auth.finishHealthSwitchOff(for: instance))
         isChecking = false
-        guard let reader = try? await auth.leavingReader(on: instance) else {
+        let partition = WallCaches.partition(for: instance)
+        guard let reader = try? await auth.leavingReader(on: instance, uploadsWait: uploads.hasUnsent(on: partition)) else {
             unreadable = instance.host() ?? instance.absoluteString
             self.instance = nil
             return
         }
         unsent = MarkQueues.unsentCount(for: instance, reader: reader.marks)
-            + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance), of: reader.photos)
+            + PanelPhotoStore.photoCount(partition: partition, of: reader.photos)
+            + TrainingDraftStore().unsentCount(instance: partition, reader: reader.marks)
+            + uploads.unsentCount(on: partition, reader: reader.marks)
         if unsent == 0, !keepsHealth {
             finish(instance)
         } else {
@@ -80,8 +84,8 @@ struct UnsentWritesConfirmation: ViewModifier {
     }
 
     private var message: String {
-        let writes = "Your ascents, marks and comments that were not sent yet, and your panel photos kept on this device, will be lost. "
-            + "What belongs to other accounts stays."
+        let writes = "What you logged, wrote or added on this device and is not sent yet will be lost: ascents, marks, comments, "
+            + "training sessions, videos and photos. What belongs to other accounts stays."
         return [unsent > 0 ? writes : nil, keepsHealth ? HealthMessage.leftOnInstance : nil]
             .compactMap { $0 }
             .joined(separator: " ")

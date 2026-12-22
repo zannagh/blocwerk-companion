@@ -62,4 +62,15 @@ struct PanelPhotoOwnerTests {
         #expect(model.failure == "These photos belong to another account.")
         #expect(await stub.uploads.isEmpty)
     }
+
+    @Test func theQuestionBeforeDeletingNamesTheWall() async {
+        defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
+        await model(PanelPhotoOwner(accountId: UUID(), keyTag: "a")).add(Support.jpeg())
+        let other = await model(PanelPhotoOwner(accountId: UUID(), keyTag: "b"))
+        // The wall is known although its photos are not shown.
+        let name = other.wall?.name
+        #expect(other.access == .someoneElses && name?.isEmpty == false)
+        #expect(DeleteWaitingPhotosButton.title(wallName: name) == "Delete the waiting photos of “\(name ?? "")”?")
+        #expect(DeleteWaitingPhotosButton.title(wallName: nil) == "Delete the waiting photos of this wall?")
+    }
 }
