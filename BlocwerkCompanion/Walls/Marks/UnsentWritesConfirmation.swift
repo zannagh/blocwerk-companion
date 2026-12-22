@@ -49,7 +49,8 @@ struct UnsentWritesConfirmation: ViewModifier {
 
     static func unreadableText(host: String) -> String {
         "Changes that were not sent yet or panel photos wait for \(host), and this iPhone could not read your sign-in there to see which are "
-            + "yours. Nothing was deleted. Switch to \(host) first, then sign out."
+            + "yours. Nothing was deleted. Switch to \(host) first, then sign out. If it says you are not signed in there, "
+            + "sign in again first."
     }
 
     private func check(_ instance: URL) async {

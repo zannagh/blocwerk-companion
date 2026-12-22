@@ -87,9 +87,14 @@ final class PanelPhotosModel {
         access = .mine
         guard let stored = store?.load() else {
             access = store?.isUnreadable == true ? .unreadable : .mine
+            // A photo just being added has no list yet.
+            if store?.hasList == false, addsRunning == 0 {
+                store?.discard()
+            }
             return
         }
-        access = stored.owner?.access(for: reader) ?? .unknown
+        // No signal and no sign-in ever tells whose a list without a name is: the reader may only delete it.
+        access = stored.owner?.access(for: reader) ?? .unreadable
         guard access == .mine else {
             return
         }
@@ -129,12 +134,19 @@ final class PanelPhotosModel {
         defer { addsRunning -= 1 }
         do {
             let jpeg = try await PanelPhotoImage.jpeg(data)
+            // Signed out or somebody else signed in meanwhile: nothing is written any more.
+            guard self.store != nil, access == .mine else {
+                failure = "This could not be saved on this device."
+                return
+            }
             guard !draft.contains(PanelPhotoStore.name(for: jpeg)) else {
                 failure = "You already added this photo."
                 return
             }
             let name = try store.add(jpeg)
-            change(whileSending: true) { $0.waiting.append(name) }
+            if !change(whileSending: true, { $0.waiting.append(name) }) {
+                store.remove(name)
+            }
         } catch {
             failure = error as? UploadPrepareError == nil
                 ? "The photo could not be saved on this device." : "That photo could not be used. Try another one."

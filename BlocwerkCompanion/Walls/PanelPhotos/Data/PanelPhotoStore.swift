@@ -25,9 +25,14 @@ struct PanelPhotoStore: Sendable {
         return try? JSONDecoder().decode(PanelPhotoDraft.self, from: data)
     }
 
+    /// There is a list of photos, readable or not. Without one the app ended before it was written.
+    var hasList: Bool {
+        FileManager.default.fileExists(atPath: url("draft.json").path(percentEncoded: false))
+    }
+
     /// There is a list of photos, but it cannot be read.
     var isUnreadable: Bool {
-        FileManager.default.fileExists(atPath: url("draft.json").path(percentEncoded: false)) && load() == nil
+        hasList && load() == nil
     }
 
     private var names: [String] {
@@ -85,11 +90,16 @@ struct PanelPhotoStore: Sendable {
 }
 
 extension PanelPhotoStore {
+    /// Every wall of an instance with a folder on this iPhone.
+    static func walls(partition: String) -> [PanelPhotoStore] {
+        let base = root.appending(path: partition, directoryHint: .isDirectory)
+        let folders = (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+        return folders.map(PanelPhotoStore.init(folder:))
+    }
+
     /// Every wall of an instance that has a list of photos on this iPhone, whoever took them.
     static func drafts(partition: String) -> [PanelPhotoStore] {
-        let base = root.appending(path: partition, directoryHint: .isDirectory)
-        let walls = (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
-        return walls.map(PanelPhotoStore.init(folder:)).filter { $0.isUnreadable || $0.load() != nil }
+        walls(partition: partition).filter(\.hasList)
     }
 
     /// Those that are surely `reader`'s: what a sign-out deletes. A list that cannot be read or names nobody is not.
