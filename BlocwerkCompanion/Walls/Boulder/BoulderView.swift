@@ -116,7 +116,7 @@ struct BoulderView: View {
         BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
         if gates.showsBoulderActivity {
             BoulderActivityCard(
-                model: activity, reader: account, queued: QueuedGo.goes(in: pending, waiting: queue.pending(for: boulder.id)),
+                model: activity, reader: account, queued: QueuedGo.goes(in: pending, waiting: queue.pending(for: boulder.id), reader: readerId),
                 deleted: QueuedGo.deletedAttempts(in: pending), takeBack: takeBack,
                 delete: { enqueue(.deleteAttempt(id: $0), on: boulder) })
         }

@@ -22,10 +22,53 @@ struct BoulderActivityTests {
     @Test func queuedGoesStandNewestFirstAndOnlyWaitingOnesCanBeTakenBack() {
         let applied = mark(.logAttempt(type: .send, requestId: UUID(), at: .now.addingTimeInterval(-60)))
         let waiting = mark(.logAttempt(type: .flash, requestId: UUID(), at: .now))
-        let goes = QueuedGo.goes(in: [applied, mark(.setFavorite(true)), waiting], waiting: [waiting])
+        let goes = QueuedGo.goes(in: [applied, mark(.setFavorite(true)), waiting], waiting: [waiting], reader: nil)
         #expect(goes.map(\.id) == [waiting.id, applied.id])
         #expect(goes.map(\.isWaiting) == [true, false])
         #expect(goes.map(\.type) == [.flash, .send])
+    }
+
+    @Test func goesOfAnotherAccountOnThisPhoneAreNotTheReaders() {
+        let reader = UUID()
+        func go(of owner: UUID?) -> QueuedMark {
+            QueuedMark(
+                wallId: wall, boulderId: boulder, action: .logAttempt(type: .send, requestId: UUID(), at: .now), ownerId: owner)
+        }
+        let own = go(of: reader)
+        let unnamed = go(of: nil)
+        let all = [go(of: UUID()), own, unnamed]
+        #expect(Set(QueuedGo.goes(in: all, waiting: all, reader: reader).map(\.id)) == [own.id, unnamed.id])
+    }
+
+    @Test func aDoubleTapDeletesOneLog() {
+        var clock = Date.now
+        let taps = DeleteTaps { clock }
+        var logs = [UUID(), UUID(), UUID()]
+        let rows = logs
+        var deleted: [UUID] = []
+        /// A tap where the first row stands: it deletes whichever log is there now, by its id.
+        func tapFirst() {
+            guard let id = logs.first else {
+                return
+            }
+            taps.take {
+                deleted.append(id)
+                logs.removeAll { $0 == id }
+            }
+        }
+        tapFirst()
+        clock += 0.2
+        tapFirst()
+        #expect(deleted == [rows[0]] && logs == [rows[1], rows[2]])
+        // The rows moved once more (the list was read again): the wait starts anew.
+        clock += 0.3
+        taps.listMoved()
+        clock += 0.4
+        tapFirst()
+        #expect(deleted.count == 1)
+        clock += 0.3
+        tapFirst()
+        #expect(deleted == [rows[0], rows[1]])
     }
 
     @Test func aDeleteOnItsWayNamesTheGo() {

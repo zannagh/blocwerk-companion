@@ -19,7 +19,7 @@ struct AuthorAvatar: View {
         } else {
             Text(Self.initial(of: name, isKnown: id != nil))
                 .bwFont(.chip)
-                .foregroundStyle(.white)
+                .foregroundStyle(.bwOnSecondaryTint)
                 .frame(width: size, height: size)
                 .background(.bwSecondaryTint, in: .circle)
                 .accessibilityHidden(true)

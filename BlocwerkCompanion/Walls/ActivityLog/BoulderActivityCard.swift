@@ -13,6 +13,7 @@ struct BoulderActivityCard: View {
     let delete: (UUID) -> Void
 
     @Environment(\.wallDataSource) private var source
+    @State private var taps = DeleteTaps()
 
     var body: some View {
         BWCard(title: "Activity") {
@@ -22,15 +23,21 @@ struct BoulderActivityCard: View {
                         author: AuthorAvatar(id: reader?.id, name: readerName, avatarUrl: reader?.avatarUrl),
                         text: ActivityText.go(go.type.rawValue, by: readerName),
                         climbed: ActivityText.climbed(at: go.at, loggedAt: .now), moment: go.at, isWaiting: go.isWaiting,
-                        delete: go.isWaiting ? { takeBack(go) } : nil)
+                        delete: go.isWaiting ? { taps.take { takeBack(go) } } : nil)
                 }
             } row: { entry in
                 BoulderActivityRow(
                     author: AuthorAvatar(id: entry.userId, name: entry.userName, avatarUrl: entry.avatarUrl),
                     text: ActivityText.boulderLine(entry), climbed: ActivityText.climbed(entry), moment: entry.timestamp,
-                    delete: entry.attemptId.map { id in { delete(id) } })
+                    delete: entry.attemptId.map { id in { taps.take { delete(id) } } })
             }
         }
+        .onChange(of: rowIds) { taps.listMoved() }
+    }
+
+    /// The rows as they stand, to see them move.
+    private var rowIds: [UUID] {
+        pinned.map(\.id) + (model.current?.items ?? []).filter { !($0.attemptId.map(deleted.contains) ?? false) }.map(\.id)
     }
 
     /// On the newest page only, like any new row.
