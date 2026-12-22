@@ -12,8 +12,8 @@ final class ActivityLogModel {
     let pageSize: Int
     private(set) var current: ActivityLogPage?
     private(set) var failure: String?
-    /// When the last read the instance itself answered was started: writes applied before are in its rows.
-    private(set) var readStartedAt: Date?
+    /// Told when a boulder's newest rows came from the instance itself: it need not show those logs any more.
+    @ObservationIgnored weak var queue: MarkQueue?
     /// The page asked for last; an answer for an earlier ask is dropped.
     @ObservationIgnored private var wanted = 0
     @ObservationIgnored private var asked = 0
@@ -49,8 +49,9 @@ final class ActivityLogModel {
             }
             if ask == asked {
                 current = read
-                if !read.isSaved {
-                    readStartedAt = started
+                // A new log is on the first page only, and not in rows this iPhone saved.
+                if let boulderId, read.page == 0, !read.isSaved {
+                    queue?.listed(boulderId, readStartedAt: started)
                 }
                 failure = nil
             }

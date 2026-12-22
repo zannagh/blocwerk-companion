@@ -114,16 +114,11 @@ struct BoulderView: View {
         ) { await model.load(from: source) }
         BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
         if gates.showsBoulderActivity {
-            let own = queue.activityOverlay(for: boulder.id, readStartedAt: activity.readStartedAt)
+            let own = queue.activityOverlay(for: boulder.id)
             BoulderActivityCard(
                 model: activity, reader: account, queued: QueuedGo.goes(in: own, waiting: queue.pending(for: boulder.id), reader: readerId),
                 deleted: QueuedGo.deletedAttempts(in: own), takeBack: takeBack,
                 delete: { enqueue(.deleteAttempt(id: $0), on: boulder) })
-                .onChange(of: activity.readStartedAt) { _, started in
-                    if let started {
-                        queue.listed(boulder.id, readStartedAt: started)
-                    }
-                }
         }
         if !(source is PublicWallDataSource) {
             BoulderReportRow(
@@ -206,6 +201,7 @@ struct BoulderView: View {
 
     private func readActivity() async {
         if gates.showsBoulderActivity {
+            activity.queue = queue
             await activity.refresh(from: source.map(ActivityLogs.service(for:)))
         }
     }
