@@ -15,6 +15,9 @@ final class MarkQueue {
     private(set) var ratings: [UUID: Int]
     /// Writes the instance applied whose wall was not read again yet: still shown, so nothing flickers back.
     private(set) var recentlyApplied: [AppliedMark] = []
+    /// The logs and deletes the instance applied whose boulder's activity was not read again yet. They stay without a time
+    /// limit: a log that vanished would be entered twice.
+    private(set) var unlisted: [AppliedMark] = []
     /// The last refusal, shown until the next write.
     /// The refused changes, newest first, at most `refusalLimit`; kept with the queue until dismissed.
     private(set) var refusals: [QueuedRefusal]
@@ -117,6 +120,7 @@ final class MarkQueue {
         parkedForTerms = []
         ratings = [:]
         recentlyApplied = []
+        unlisted = []
         refusals = []
         save()
     }
@@ -165,6 +169,9 @@ final class MarkQueue {
             ratings[mark.boulderId] = stars
         }
         recentlyApplied.append(AppliedMark(mark: mark, at: now()))
+        if mark.action.changesActivity {
+            unlisted.append(AppliedMark(mark: mark, at: now()))
+        }
         remove(mark)
         onApplied(mark)
         if case .logAttempt = mark.action {
@@ -177,6 +184,11 @@ final class MarkQueue {
     func settled(_ wallId: UUID, readStartedAt: Date) {
         let cutoff = now().addingTimeInterval(-Self.appliedLifetime)
         recentlyApplied.removeAll { ($0.mark.wallId == wallId && $0.at < readStartedAt) || $0.at <= cutoff }
+    }
+
+    /// The instance answered a read of the boulder's activity started then: it lists what was applied before.
+    func listed(_ boulderId: UUID, readStartedAt: Date) {
+        unlisted.removeAll { $0.mark.boulderId == boulderId && $0.at < readStartedAt }
     }
 
     /// Takes back a write that has not gone out yet (a go logged by mistake while offline). False once it is sending.

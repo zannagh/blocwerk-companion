@@ -12,6 +12,8 @@ final class ActivityLogModel {
     let pageSize: Int
     private(set) var current: ActivityLogPage?
     private(set) var failure: String?
+    /// When the last read the instance itself answered was started: writes applied before are in its rows.
+    private(set) var readStartedAt: Date?
     /// The page asked for last; an answer for an earlier ask is dropped.
     @ObservationIgnored private var wanted = 0
     @ObservationIgnored private var asked = 0
@@ -38,6 +40,7 @@ final class ActivityLogModel {
         wanted = page
         asked += 1
         let ask = asked
+        let started = Date.now
         do {
             let read = if let boulderId {
                 try await service.boulder(wallId, boulderId: boulderId, page: page, pageSize: pageSize)
@@ -46,6 +49,9 @@ final class ActivityLogModel {
             }
             if ask == asked {
                 current = read
+                if !read.isSaved {
+                    readStartedAt = started
+                }
                 failure = nil
             }
         } catch {

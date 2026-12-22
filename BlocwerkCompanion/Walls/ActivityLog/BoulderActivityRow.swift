@@ -28,15 +28,18 @@ struct BoulderActivityRow: View {
             }
             .accessibilityElement(children: .combine)
             if let delete {
-                Button("Delete this log", systemImage: "xmark", action: delete)
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.bwTextSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-                    // The cross ends where the other rows' times do, near the card's edge.
-                    .padding(.trailing, -BWSpace.l)
-                    .padding(.leading, -BWSpace.m)
+                Button(action: delete) {
+                    // The size is the label's, so all of it takes the tap.
+                    Label("Delete this log", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.bwTextSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                // The cross ends where the other rows' times do, near the card's edge.
+                .padding(.trailing, -BWSpace.l)
+                .padding(.leading, -BWSpace.m)
             }
         }
         .frame(minHeight: 44)

@@ -25,7 +25,9 @@ struct HTTPActivityLogService: ActivityLogService {
             guard let saved = store.data(for: key) else {
                 throw error
             }
-            return try DocumentDecoder.decode(ActivityLogPage.self, from: saved)
+            var page = try DocumentDecoder.decode(ActivityLogPage.self, from: saved)
+            page.isSaved = true
+            return page
         }
     }
 
