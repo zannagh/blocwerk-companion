@@ -31,7 +31,7 @@ struct MarkQueueTests {
         let writer = ScriptedMarkWriter([.needsTerms])
         let queue = MarkQueue(writer: writer, file: file())
         let owner = UUID()
-        queue.reader = owner
+        queue.signIn(MarkReader(accountId: owner))
         var asked: [UUID?] = []
         queue.onTermsRequired = { asked.append($0) }
         let comment = mark(.addComment(text: "hi", requestId: UUID()))
@@ -130,16 +130,16 @@ struct MarkQueueTests {
         let writer = ScriptedMarkWriter([])
         let queue = MarkQueue(writer: writer, file: file())
         let alex = UUID()
-        queue.reader = alex
+        queue.signIn(MarkReader(accountId: alex))
         queue.add(mark(.setFavorite(true)))
         await queue.settle()
         #expect(writer.sent.withLock { $0.count } == 1)
-        queue.reader = UUID()
+        queue.signIn(MarkReader(accountId: UUID()))
         queue.add(QueuedMark(wallId: UUID(), boulderId: UUID(), action: .setProject(true), ownerId: alex))
         await queue.settle()
         #expect(writer.sent.withLock { $0.count } == 1)
         #expect(queue.entries.count == 1)
-        queue.reader = alex
+        queue.signIn(MarkReader(accountId: alex))
         await queue.settle()
         #expect(queue.entries.isEmpty)
     }

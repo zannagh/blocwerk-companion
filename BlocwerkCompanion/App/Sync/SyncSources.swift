@@ -9,7 +9,7 @@ enum SyncSources {
     ) -> SyncSnapshot {
         let partition = instance.map(WallCaches.partition(for:))
         let ours = jobs.filter { $0.instance == partition }
-        let waitingMarks = queue?.entries.count ?? instance.map(MarkQueues.unsentCount(for:)) ?? 0
+        let waitingMarks = queue?.own.count ?? instance.map(MarkQueues.unsentCount(for:)) ?? 0
         var rejected: [SyncRejection] = []
         for refusal in queue?.refusals ?? [] {
             rejected.append(SyncRejection(id: "mark:\(refusal.id.uuidString)", kind: refusal.kind, message: refusal.message))

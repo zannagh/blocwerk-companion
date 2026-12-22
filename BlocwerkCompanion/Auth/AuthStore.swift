@@ -108,6 +108,9 @@ final class AuthStore {
         guard self.instance == instance else {
             return false
         }
+        if let instance, let loaded {
+            MarkQueues.nameOldWrites(on: instance, keyTag: MarkReader.tag(of: loaded))
+        }
         key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
         keyReadFor = instance

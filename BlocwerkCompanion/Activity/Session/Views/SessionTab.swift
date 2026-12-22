@@ -9,22 +9,15 @@ struct SessionTab: View {
     var body: some View {
         Group {
             if let session = bar.session, let source {
-                let queue = MarkQueues.queue(for: source)
+                let queue = MarkQueues.queue(for: source, reader: auth.markReader)
                 SessionPage(session: session, service: SessionServices.service(for: instances))
                     .environment(queue)
-                    .onChange(of: reader, initial: true) { queue.reader = reader }
+                    .onChange(of: auth.markReader, initial: true) { MarkQueues.signIn(auth.markReader, to: source) }
             } else {
                 BWPage { BWLoadingText() }
             }
         }
         .bwTopBar()
-    }
-
-    private var reader: UUID? {
-        if case .signedIn(let account?) = auth.state {
-            return account.id
-        }
-        return nil
     }
 
     private var source: (any WallDataSource)? {

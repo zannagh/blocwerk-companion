@@ -45,6 +45,7 @@ extension AuthStore {
             }
             try credentials.save(issued.token, for: instance)
             forgetBackgroundAccount(on: instance)
+            MarkQueues.nameOldWrites(on: instance, keyTag: nil)
             key = issued.token
             state = .signedIn(nil)
             offersAppleLink = true
