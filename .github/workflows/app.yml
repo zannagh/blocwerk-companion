@@ -1,0 +1,53 @@
+# Compiles the app and its tests for every pull request and for main. Nothing is signed or uploaded here.
+name: App
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      unit-tests:
+        description: Also run the unit tests on a simulator
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  app:
+    name: Build app and tests
+    # Only on the self-hosted Mac that the RUNS_ON variable names, and never for a fork. While it names none, the job is
+    # skipped: GitHub's own Macs cost money for a private repository.
+    if: >-
+      fromJSON(vars.RUNS_ON || '{}').app != null &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '{}').app || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      # nice: somebody may be working on this Mac.
+      - name: Compile the app and its tests for the simulator
+        run: >-
+          nice -n 15 xcodebuild build-for-testing -quiet
+          -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Compile the app for the iPhone
+        run: nice -n 15 scripts/build.sh device
+
+      - name: Run the unit tests
+        if: inputs.unit-tests
+        run: nice -n 15 scripts/test.sh
