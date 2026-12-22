@@ -5,12 +5,13 @@ import Observation
 /// favourite set and cleared offline arrives as set-then-cleared. A write that cannot go now (offline, a server
 /// error) stops the queue and is retried with the feed's back-off; a refused one is dropped and its reason shown. A
 /// write refused for the community rules stays and waits for the agreement.
-/// Each write remembers the account that made it and is sent only while that account is signed in: a 401 keeps the
-/// queue, and another account never sends it. Only an explicit sign-out discards it.
+/// Each write remembers the account and the key that made it and is sent only for them: a 401 keeps the queue, and
+/// another account never sends it. One made under an earlier sign-in that was never named waits for the reader's word
+/// (`unclear`). An explicit sign-out deletes the writes of that account and no others.
 @MainActor
 @Observable
 final class MarkQueue {
-    private(set) var entries: [QueuedMark]
+    var entries: [QueuedMark]
     /// The reader's ratings the instance confirmed; a waiting rating shows over it (`rating(for:)`).
     private(set) var ratings: [UUID: Int]
     /// Writes the instance applied whose wall was not read again yet: still shown, so nothing flickers back.
@@ -18,17 +19,10 @@ final class MarkQueue {
     /// The last refusal, shown until the next write.
     /// The refused changes, newest first, at most `refusalLimit`; kept with the queue until dismissed.
     private(set) var refusals: [QueuedRefusal]
-    /// The signed-in account; only its writes are sent.
-    var reader: UUID? {
-        didSet {
-            if reader != oldValue {
-                parkedForTerms = []
-                flush()
-            }
-        }
-    }
+    /// Who is signed in; only their writes are sent. Changes together with the writer, which signs with their key.
+    private(set) var reader = MarkReader()
 
-    @ObservationIgnored private let writer: any MarkWriter
+    @ObservationIgnored private var writer: any MarkWriter
     @ObservationIgnored private let file: URL?
     @ObservationIgnored private var draining: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
@@ -66,10 +60,28 @@ final class MarkQueue {
         onTermsRequired = { [weak self] owner in TermsRefusal.announce(owner: owner, partition: self?.partition) }
     }
 
+    /// Another account or key is signed in, or the instance has now named the account: from here on their writes go, with
+    /// their key. `writer` nil keeps the one in use.
+    func signIn(_ reader: MarkReader, writer: (any MarkWriter)? = nil) {
+        guard reader != self.reader else {
+            return
+        }
+        self.reader = reader
+        if let writer {
+            self.writer = writer
+        }
+        parkedForTerms = []
+        nameOwnWrites()
+        flush()
+    }
+
     /// Queues a write (as the signed-in reader's) and starts sending.
     func add(_ mark: QueuedMark) {
         var mark = mark
-        mark.ownerId = mark.ownerId ?? reader
+        if mark.ownerId == nil, mark.ownerTag == nil {
+            mark.ownerId = reader.accountId
+            mark.ownerTag = reader.keyTag
+        }
         entries.append(mark)
         save()
         flush()
@@ -82,7 +94,10 @@ final class MarkQueue {
         }
         draining = Task { [weak self] in
             await self?.drain()
-            self?.draining = nil
+            // Cancelled, another send may be running already.
+            if !Task.isCancelled {
+                self?.draining = nil
+            }
         }
     }
 
@@ -109,11 +124,25 @@ final class MarkQueue {
         save()
     }
 
-    /// Stops sending and forgets everything (an explicit sign-out).
+    /// The reader signed out: their writes go, those of another account and the unclear ones stay. Nothing is sent until
+    /// the next sign-in, not even with a key the instance could not be told to revoke.
+    func signOut(_ reader: MarkReader) {
+        entries.removeAll(where: reader.leavesWith)
+        forgetReader()
+        self.reader = MarkReader()
+        writer = SignedOutMarkWriter()
+    }
+
+    /// Stops sending and forgets everything (the samples).
     func discard() {
+        entries = []
+        forgetReader()
+    }
+
+    private func forgetReader() {
         draining?.cancel()
         draining = nil
-        entries = []
+        failures = 0
         parkedForTerms = []
         ratings = [:]
         recentlyApplied = []
@@ -123,14 +152,17 @@ final class MarkQueue {
 
     /// The first write the signed-in reader may send; those of another account wait for it.
     private var nextToSend: QueuedMark? {
-        entries.first { ($0.ownerId == nil || $0.ownerId == reader) && !parkedForTerms.contains($0.id) }
+        entries.first { reader.ownership(of: $0) == .mine && !parkedForTerms.contains($0.id) }
     }
 
     private func drain() async {
         while let head = nextToSend, !Task.isCancelled {
             inFlight = head.id
+            let sentFor = reader
             let outcome = await writer.send(head)
-            inFlight = nil
+            if inFlight == head.id {
+                inFlight = nil
+            }
             guard entries.contains(where: { $0.id == head.id }) else {
                 continue
             }
@@ -146,6 +178,9 @@ final class MarkQueue {
                 guard (try? await wait(ReconnectDelays.network(failures: failures, jitter: jitter()))) != nil else {
                     return
                 }
+            case .needsTerms where reader != sentFor:
+                // The answer is for the reader before: asked again, or left waiting for them.
+                break
             case .needsTerms:
                 // Kept and skipped, not retried on a back-off: what is behind it still goes, and it is sent again after
                 // the agreement or the next launch. The sheet is asked for once per pause.
@@ -155,7 +190,10 @@ final class MarkQueue {
                     onTermsRequired(head.ownerId)
                 }
             case .signedOut:
-                return
+                // Someone signed in while this was on its way: theirs go with their own key.
+                if reader == sentFor {
+                    return
+                }
             }
         }
     }
@@ -197,7 +235,7 @@ final class MarkQueue {
         save()
     }
 
-    private func save() {
+    func save() {
         if let file {
             MarkQueueFile(entries: entries, ratings: ratings, refusals: refusals).save(to: file)
         }

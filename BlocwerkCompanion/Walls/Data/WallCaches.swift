@@ -63,10 +63,10 @@ enum WallCaches {
     }
 
     /// Forgets everything kept for `instance`: documents, photos and scan files, on disk and in memory, and the feed cursor.
-    /// An explicit sign-out also discards the mark writes and panel photos not sent yet; a key that stopped working (a 401) keeps
-    /// them for the same account's next sign-in (each write is sent only by the account that made it).
+    /// An explicit sign-out (`reader`) also deletes that account's mark writes not sent yet, and the panel photos; a key that
+    /// stopped working (a 401) keeps them for the same account's next sign-in.
     @MainActor
-    static func clear(for instance: URL, discardingQueue: Bool) {
+    static func clear(for instance: URL, signingOut reader: MarkReader? = nil) {
         let partition = partition(for: instance)
         documents(for: instance).removeAll()
         images(partition: partition).removeAll()
@@ -75,8 +75,8 @@ enum WallCaches {
         HoldProductImages.shared.removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(partition)")
         SessionStore(partition: partition).save(nil)
-        if discardingQueue {
-            MarkQueues.discard(partition)
+        if let reader {
+            MarkQueues.signOut(reader, of: partition)
             PanelPhotosModels.discard(partition: partition)
         }
     }

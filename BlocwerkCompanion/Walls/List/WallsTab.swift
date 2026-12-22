@@ -40,14 +40,19 @@ struct WallsTab: View {
             path = []
             live = WallLiveCenter()
         }
-        .onChange(of: reader, initial: true) {
+        // The account and the key: a new sign-in has a new key, before the instance says whose it is.
+        .onChange(of: auth.markReader, initial: true) {
             if let source {
-                markQueue(for: source).reader = reader
+                MarkQueues.signIn(auth.markReader, to: source)
             }
         }
         .onChange(of: phase) {
             if phase == .active, let source {
                 markQueue(for: source).flush()
+            }
+            // Opened without a signal, the app does not know the account yet: asked again.
+            if phase == .active, auth.state == .signedIn(nil) {
+                Task { await auth.refreshAccount() }
             }
         }
         .onChange(of: auth.state.isSignedIn) { path = [] }
@@ -129,7 +134,7 @@ struct WallsTab: View {
 
     /// The mark queue of the source's instance; a write it applied reloads its wall.
     private func markQueue(for source: any WallDataSource) -> MarkQueue {
-        let queue = MarkQueues.queue(for: source)
+        let queue = MarkQueues.queue(for: source, reader: auth.markReader)
         queue.onApplied = { [live] mark in live.received(.resync, for: mark.wallId) }
         return queue
     }
