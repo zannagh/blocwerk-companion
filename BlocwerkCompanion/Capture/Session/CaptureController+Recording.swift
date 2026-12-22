@@ -20,6 +20,7 @@ extension CaptureController {
         let recorder = CaptureRecorder(
             root: PackageStore.defaultRoot, manifest: manifest, firstSegment: runLocked())
         self.recorder = recorder
+        ScanOwners.app.set(scanOwner, for: recorder.directory.lastPathComponent)
         openRaw(in: recorder.directory)
         stats = RecordingStats()
         result = nil

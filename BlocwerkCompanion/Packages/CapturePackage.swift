@@ -12,6 +12,8 @@ struct CapturePackage: Identifiable, Equatable, Sendable {
     var isComplete = false
     /// Set for an interrupted recording that was finalised later.
     var recovery: RecoveryInfo?
+    /// Nil for a scan of an older version, or recorded with nobody signed in.
+    var owner: ScanOwner?
 
     var id: URL { url }
     var name: String { url.lastPathComponent }

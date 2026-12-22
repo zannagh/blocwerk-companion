@@ -110,6 +110,21 @@ extension PanelPhotoStore {
         return drafts(partition: partition).filter { $0.load()?.owner?.access(for: reader) == .mine }
     }
 
+    /// `reader` is signed in: their lists carry the account and the key in use from now on, so the next sign-in, with another
+    /// key, finds them, also when their page was not opened in between.
+    static func signIn(_ reader: PanelPhotoOwner, partition: String) {
+        guard reader.accountId != nil else {
+            return
+        }
+        for store in drafts(partition: partition, of: reader) {
+            guard var draft = store.load(), draft.owner != reader else {
+                continue
+            }
+            draft.owner = reader
+            try? store.save(draft) // not written: they are still found by the owner they had
+        }
+    }
+
     /// How many photos of `reader` wait on this iPhone for an instance's walls.
     static func photoCount(partition: String, of reader: PanelPhotoOwner?) -> Int {
         drafts(partition: partition, of: reader).reduce(0) { $0 + $1.photoCount }

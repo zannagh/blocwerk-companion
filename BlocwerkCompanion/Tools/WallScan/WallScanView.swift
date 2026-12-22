@@ -3,6 +3,7 @@ import SwiftUI
 /// The Wall scan tool: record a scan, or open the saved ones.
 struct WallScanView: View {
     @State private var isRecording = false
+    @State private var opensSaved = DebugLaunch.scanSample != nil
     @AppStorage(MockScanAvailability.settingKey) private var mockSetting = false
 
     var body: some View {
@@ -43,6 +44,11 @@ struct WallScanView: View {
             if MockScanOptions.from().opensRecorder {
                 isRecording = true
             }
+        }
+        .navigationDestination(isPresented: $opensSaved) {
+            PackageListView()
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .systemSwipeBack()
         }
         .fullScreenCover(isPresented: $isRecording) {
             WallScanRecorder { isRecording = false }

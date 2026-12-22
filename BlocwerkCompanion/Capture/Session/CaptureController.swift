@@ -39,6 +39,8 @@ final class CaptureController: CaptureDriving {
     @ObservationIgnored let processor = FrameProcessor()
     @ObservationIgnored let limits = CaptureLimits()
     @ObservationIgnored var recorder: CaptureRecorder?
+    /// Whose the next recording is; nil while nobody is signed in.
+    @ObservationIgnored var scanOwner: ScanOwner?
     @ObservationIgnored var sessionRequest = 0
     @ObservationIgnored var limitWatch: Task<Void, Never>?
     @ObservationIgnored var relocalizationWatch: Task<Void, Never>?

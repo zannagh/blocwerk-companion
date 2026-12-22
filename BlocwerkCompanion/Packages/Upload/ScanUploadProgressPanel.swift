@@ -9,6 +9,7 @@ struct ScanUploadProgressPanel: View {
 
     @Environment(ScanUploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @State private var asksToDelete = false
     @State private var startsOver = false
     @State private var asksToStartOver = false
@@ -16,6 +17,11 @@ struct ScanUploadProgressPanel: View {
     @State private var failure: String?
 
     private var progress: ScanUploadProgress? { center.progress[record.scanId] }
+
+    /// An upload from an older version, which did not note whose it is.
+    private var asksWhose: Bool {
+        client != nil && !record.status.isReceived && auth.markReader.isKnown && auth.markReader.ownership(of: record) == .unclear
+    }
 
     private var line: ScanUploadText? {
         ScanUploadText.line(
@@ -58,7 +64,7 @@ struct ScanUploadProgressPanel: View {
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }
-            if let line {
+            if let line, !asksWhose {
                 BWNotice(text: line.text, kind: line.kind)
             }
             if let failure {
@@ -71,7 +77,15 @@ struct ScanUploadProgressPanel: View {
                         get: { record.allowsCellular },
                         set: { center.setAllowsCellular($0, for: record.scanId, client: client) }))
             }
-            actions
+            if asksWhose {
+                BWNotice(
+                    text: "This upload was started before the app noted who uploads a scan. If it is yours, it goes on with your account.",
+                    kind: .info)
+                Button("It is mine, go on") { goOn() }
+                    .buttonStyle(.bwPrimary)
+            } else {
+                actions
+            }
         }
         .confirmationDialog("Delete this scan from this device?", isPresented: $asksToDelete, titleVisibility: .visible) {
             Button("Delete from this device", role: .destructive) { delete() }
@@ -100,8 +114,8 @@ struct ScanUploadProgressPanel: View {
             Button("Pause") { center.pause(record.scanId) }
                 .buttonStyle(.bwSecondary)
         case .stopped:
-            if let client {
-                Button("Go on") { center.resume(record.scanId, client: client) }
+            if client != nil {
+                Button("Go on") { goOn() }
                     .buttonStyle(.bwPrimary)
             } else {
                 BWNotice(text: "Switch to \(record.instanceHost) and sign in to go on.", kind: .info)
@@ -117,6 +131,12 @@ struct ScanUploadProgressPanel: View {
         case .received:
             Button("Delete from this device", role: .destructive) { asksToDelete = true }
                 .buttonStyle(.bwDanger)
+        }
+    }
+
+    private func goOn() {
+        if let client {
+            center.resume(record.scanId, client: client, reader: auth.markReader)
         }
     }
 
