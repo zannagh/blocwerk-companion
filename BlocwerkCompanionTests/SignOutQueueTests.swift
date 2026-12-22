@@ -57,7 +57,7 @@ struct SignOutQueueTests {
         queue.add(sams)
         await queue.settle()
         // The question names only what goes.
-        let leaving = await auth.markReader(on: base)
+        let leaving = try await auth.markReader(on: base)
         #expect(MarkQueues.unsentCount(for: base, reader: leaving) == 1)
 
         await auth.signOut()
@@ -82,10 +82,22 @@ struct SignOutQueueTests {
         MarkQueueFile(entries: [own, alexs, unnamed]).save(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         await auth.load(instance: URL(string: "https://other.test"))
-        let leaving = await auth.markReader(on: base)
+        let leaving = try await auth.markReader(on: base)
         #expect(MarkQueues.unsentCount(for: base, reader: leaving) == 1)
         await auth.signOut(of: base)
         #expect(MarkQueueFile.load(from: file).entries.map(\.id) == [alexs.id, unnamed.id])
+    }
+
+    /// Face ID cancelled: the count must not be 0, which would sign out and delete without a question.
+    @Test func aKeyThatCannotBeReadIsNotTakenAsNothingWaiting() async throws {
+        let auth = AuthStore(credentials: LockedCredentialStore(), authenticator: FakeWebAuthenticator.approving(code: "c"))
+        #expect(try await auth.markReader(on: base) == MarkReader(), "nothing waits: the key is not asked for")
+        let waiting = log(tag: MarkReader.tag(of: "bwk_sam"))
+        MarkQueueFile(entries: [waiting]).save(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        await #expect(throws: CredentialStoreError.self) { try await auth.markReader(on: base) }
+        await auth.signOut(of: base)
+        #expect(MarkQueueFile.load(from: file).entries.map(\.id) == [waiting.id])
     }
 
     /// Without a signal the key cannot be revoked: it must not carry what nobody has claimed.

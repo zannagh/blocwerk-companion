@@ -11,6 +11,8 @@ struct UnsentWritesConfirmation: ViewModifier {
     @State private var keepsHealth = false
     @State private var asks = false
     @State private var isChecking = false
+    /// The host whose key could not be read, so that nobody can say whose changes wait there.
+    @State private var unreadable: String?
 
     func body(content: Content) -> some View {
         content
@@ -38,13 +40,27 @@ struct UnsentWritesConfirmation: ViewModifier {
             } message: {
                 Text(message)
             }
+            .alert("Not signed out", isPresented: Binding(get: { unreadable != nil }, set: { if !$0 { unreadable = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(Self.unreadableText(host: unreadable ?? ""))
+            }
+    }
+
+    static func unreadableText(host: String) -> String {
+        "Changes that were not sent yet wait for \(host), and this iPhone could not read your sign-in there to see which are "
+            + "yours. Nothing was deleted. Switch to \(host) first, then sign out."
     }
 
     private func check(_ instance: URL) async {
         isChecking = true
         keepsHealth = !(await auth.finishHealthSwitchOff(for: instance))
         isChecking = false
-        let reader = await auth.markReader(on: instance)
+        guard let reader = try? await auth.markReader(on: instance) else {
+            unreadable = instance.host() ?? instance.absoluteString
+            self.instance = nil
+            return
+        }
         unsent = MarkQueues.unsentCount(for: instance, reader: reader)
             + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
         if unsent == 0, !keepsHealth {

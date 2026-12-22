@@ -15,12 +15,12 @@ extension AuthStore {
     }
 
     /// Whose queued writes a sign-out of `instance` deletes. An instance that is not active has only its stored key, which
-    /// may ask for Face ID: read only when something waits.
-    func markReader(on instance: URL) async -> MarkReader {
+    /// may ask for Face ID: read only when something waits. A read that fails throws: whose the writes are is not known then.
+    func markReader(on instance: URL) async throws -> MarkReader {
         guard instance != self.instance, !MarkQueues.waiting(for: instance).isEmpty else {
             return instance == self.instance ? markReader : MarkReader()
         }
-        return MarkReader(keyTag: await credentials.loadKey(for: instance).map(MarkReader.tag(of:)))
+        return MarkReader(keyTag: try await storedKey(for: instance).map(MarkReader.tag(of:)))
     }
 
     /// Whose panel photos this iPhone may show; also known offline, by the key.

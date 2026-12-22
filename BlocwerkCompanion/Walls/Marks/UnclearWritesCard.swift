@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Writes made on this iPhone under an earlier sign-in that the instance never named, or by an older app that stored no
-/// name. The app cannot know whose they
-/// are, so it neither sends nor drops them: the reader says.
+/// name. The app cannot know whose they are, so it neither sends nor drops them: the reader says.
 struct UnclearWritesCard: View {
     let queue: MarkQueue
 

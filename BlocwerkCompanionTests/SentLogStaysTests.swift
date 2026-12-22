@@ -90,10 +90,40 @@ struct SentLogStaysTests {
         #expect(QueuedGo.deletedAttempts(in: queue.activityOverlay(for: boulder)) == [id])
     }
 
-    @Test func aFavouriteIsNoActivityAndSigningOutForgetsAll() async {
+    @Test func aFavouriteIsNoActivity() async {
         #expect(await sent(.setFavorite(true)).unlisted.isEmpty)
-        let queue = await sent(.logAttempt(type: .send, requestId: UUID(), at: .now))
-        queue.discard()
-        #expect(queue.unlisted.isEmpty)
+    }
+
+    // MARK: Two people on one phone
+
+    /// Alex's log was sent, then Alex's key stopped working and Sam signed in.
+    @Test func somebodyElseDoesNotSeeIt() async {
+        let queue = MarkQueue(writer: ScriptedMarkWriter([]), file: nil)
+        let alex = MarkReader(accountId: UUID(), keyTag: "alex")
+        // One log with Alex's name, one from before the instance had said who it is.
+        for reader in [MarkReader(keyTag: "alex"), alex] {
+            queue.signIn(reader)
+            queue.add(mark(.logAttempt(type: .send, requestId: UUID(), at: .now)))
+            await queue.settle()
+        }
+        #expect(logs(queue) == 2)
+        for sam in [MarkReader(keyTag: "sam"), MarkReader(accountId: UUID(), keyTag: "sam")] {
+            queue.signIn(sam)
+            #expect(logs(queue) == 0 && queue.unlisted.count == 2)
+        }
+    }
+
+    @Test func signingOutForgetsItAndKeepsWhatWaitsForSomebodyElse() async {
+        let queue = MarkQueue(writer: ScriptedMarkWriter([]), file: nil)
+        let sam = MarkReader(accountId: UUID(), keyTag: "sam")
+        queue.signIn(sam)
+        var alexs = mark(.logAttempt(type: .send, requestId: UUID(), at: .now))
+        alexs.ownerId = UUID()
+        queue.add(alexs)
+        queue.add(mark(.logAttempt(type: .send, requestId: UUID(), at: .now)))
+        await queue.settle()
+        #expect(queue.unlisted.count == 1)
+        queue.signOut(sam)
+        #expect(queue.unlisted.isEmpty && queue.entries.map(\.id) == [alexs.id])
     }
 }
