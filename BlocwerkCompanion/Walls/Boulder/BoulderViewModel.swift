@@ -15,10 +15,6 @@ final class BoulderViewModel {
     private(set) var start: WallPanel?
     /// Its comments, newest first.
     private(set) var comments: [CommentsDocumentComment] = []
-    /// The reader's own goes on it, newest first (empty where the source cannot list them).
-    private(set) var attempts: [AttemptRecord] = []
-    /// Everyone's goes on it, newest first; nil where the instance does not list them.
-    private(set) var log: [BoulderLogEntry]?
 
     init(wallId: UUID, boulderId: UUID) {
         self.wallId = wallId
@@ -30,12 +26,8 @@ final class BoulderViewModel {
             state = .failed("Sign in to see your walls.")
             return
         }
-        async let mine = myAttempts(from: source)
-        async let everyone = (source as? any BoulderLogSource)?.boulderLog(wallId: wallId, boulderId: boulderId)
         do {
             show(try await source.wall(wallId))
-            attempts = await mine
-            log = await everyone
         } catch is CancellationError {
             return
         } catch {
@@ -57,15 +49,6 @@ final class BoulderViewModel {
         start = grid.start(for: holds.ids)
         comments = wall.comments(for: boulderId).reversed()
         state = .loaded
-    }
-
-    private func myAttempts(from source: any WallDataSource) async -> [AttemptRecord] {
-        guard let history = source as? any MyAttemptsSource,
-              let all = try? await history.myAttempts(wallId: wallId)
-        else {
-            return attempts
-        }
-        return all.filter { $0.boulderId == boulderId }.sorted { $0.timestamp > $1.timestamp }
     }
 
     /// The rest of the boulder's published family: on a parent its variants, on a variant the parent and siblings.

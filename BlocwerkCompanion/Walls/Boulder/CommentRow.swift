@@ -58,31 +58,12 @@ struct CommentRow: View {
         }
     }
 
-    /// The author's picture where they have one (`GET /api/users/{id}/avatar`, as the web's `UserAvatar`).
-    @ViewBuilder
-    private var avatar: some View {
-        if comment.author.hasAvatar, let id = comment.author.id {
-            AccountAvatar(
-                account: Account(
-                    id: id, displayName: comment.author.name, email: nil, avatarUrl: "/api/users/\(WallPaths.id(id))/avatar",
-                    keyName: ""),
-                size: 28, revision: comment.author.avatarSha?.hashValue ?? 0)
-        } else {
-            Text(initial)
-                .bwFont(.chip)
-                .foregroundStyle(.white)
-                .frame(width: 28, height: 28)
-                .background(.bwSecondaryTint, in: .circle)
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// The name's initial; none for a member the reader may not see or an empty name.
-    private var initial: String {
-        let name = comment.author.name.trimmingCharacters(in: .whitespaces)
-        if name.isEmpty || (comment.author.id == nil && name == "A member") {
-            return ""
-        }
-        return String(name.prefix(1))
+    /// The author's picture where they have one (`GET /api/users/{id}/avatar`).
+    private var avatar: AuthorAvatar {
+        let author = comment.author
+        return AuthorAvatar(
+            id: author.id, name: author.name,
+            avatarUrl: author.hasAvatar ? author.id.map { "/api/users/\(WallPaths.id($0))/avatar" } : nil,
+            revision: author.avatarSha?.hashValue ?? 0)
     }
 }

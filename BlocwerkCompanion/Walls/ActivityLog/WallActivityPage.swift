@@ -19,7 +19,7 @@ struct WallActivityPage: View {
     var body: some View {
         BWPage {
             BWPageTitle(WallPage.activity.title)
-            ActivityLogList(model: model, service: service)
+            ActivityLogList(model: model, service: service) {} row: { ActivityLogRow(entry: $0) }
                 .bwCard(padding: BWSpace.xl)
             WallAdminLinks(wallId: wallId)
         }

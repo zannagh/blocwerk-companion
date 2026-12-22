@@ -12,6 +12,9 @@ final class ActivityLogModel {
     let pageSize: Int
     private(set) var current: ActivityLogPage?
     private(set) var failure: String?
+    /// The page asked for last; an answer for an earlier ask is dropped.
+    @ObservationIgnored private var wanted = 0
+    @ObservationIgnored private var asked = 0
 
     init(wallId: UUID, boulderId: UUID? = nil, pageSize: Int) {
         self.wallId = wallId
@@ -19,23 +22,48 @@ final class ActivityLogModel {
         self.pageSize = pageSize
     }
 
+    /// Reads the open page again, or the last one left when a delete emptied it.
+    func refresh(from service: (any ActivityLogService)?) async {
+        await load(page: wanted, from: service)
+        if let page = current, page.page > 0, page.items.isEmpty, page.page == wanted {
+            await load(page: max(0, (page.totalCount - 1) / page.pageSize), from: service)
+        }
+    }
+
     func load(page: Int = 0, from service: (any ActivityLogService)?) async {
         guard let service else {
             failure = "Sign in to see this wall's activity."
             return
         }
+        wanted = page
+        asked += 1
+        let ask = asked
         do {
-            current = if let boulderId {
+            let read = if let boulderId {
                 try await service.boulder(wallId, boulderId: boulderId, page: page, pageSize: pageSize)
             } else {
                 try await service.wall(wallId, page: page, pageSize: pageSize)
             }
-            failure = nil
-        } catch is CancellationError {
-            return
-        } catch APIError.status(404) {
-            failure = "This instance does not show activity in the app yet."
+            if ask == asked {
+                current = read
+                failure = nil
+            }
         } catch {
+            guard ask == asked else {
+                return
+            }
+            wanted = current?.page ?? 0
+            show(error)
+        }
+    }
+
+    private func show(_ error: any Error) {
+        switch error {
+        case is CancellationError:
+            return
+        case APIError.status(404):
+            failure = "This instance does not show activity in the app yet."
+        default:
             failure = WallListModel.message(for: error)
         }
     }

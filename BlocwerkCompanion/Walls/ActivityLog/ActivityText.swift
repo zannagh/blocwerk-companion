@@ -21,8 +21,8 @@ enum ActivityText {
         case "BoulderRevised": return "Revised"
         case "WallRecreated", "WallReset": return "Wall"
         case "AttemptLogged": return "Attempt"
-        case "CommentAdded": return "Comment"
-        case "BetaVideoUploaded": return "Video"
+        case "CommentAdded", "CommentRemoved": return "Comment"
+        case "BetaVideoUploaded", "BetaVideoRemoved": return "Video"
         default: return "Other"
         }
     }
@@ -50,14 +50,35 @@ enum ActivityText {
         let name = entry.userName
         switch entry.type {
         case "AttemptLogged":
-            let verb = ["Flash": "flashed", "Send": "sent", "Attempt": "attempted"][entry.details ?? ""] ?? "tried"
-            return "\(name) \(verb) this"
+            return go(entry.details, by: name)
         case "CommentAdded": return "\(name) commented"
+        case "CommentRemoved": return "\(name) removed a comment"
         case "BoulderCreated": return "\(name) created this"
         case "BoulderRevised": return "\(name) revised this"
         case "BetaVideoUploaded": return "\(name) added a beta video"
+        case "BetaVideoRemoved": return "\(name) removed a beta video"
         default: return "\(name) made a change"
         }
+    }
+
+    /// "Sam sent this", from `Flash`, `Send` or `Attempt`.
+    static func go(_ type: String?, by name: String) -> String {
+        let verb = ["Flash": "flashed", "Send": "sent", "Attempt": "attempted"][type ?? ""] ?? "tried"
+        return "\(name) \(verb) this"
+    }
+
+    /// "climbed Nov 28, 2026" for a go logged on another day than it was climbed.
+    static func climbed(_ entry: ActivityEntry) -> String? {
+        if let day = entry.climbedOn {
+            return "climbed " + ActivityFormat.formatted(day.date, "MMM d, yyyy", in: .gmt)
+        }
+        return entry.climbedAt.map { "climbed " + ActivityFormat.formatted($0, "MMM d, yyyy") }
+    }
+
+    /// The same for a go still on the phone: nil when it was climbed the day it was logged.
+    static func climbed(at moment: Date, loggedAt: Date, calendar: Calendar = .current) -> String? {
+        calendar.isDate(moment, inSameDayAs: loggedAt)
+            ? nil : "climbed " + ActivityFormat.formatted(moment, "MMM d, yyyy", in: calendar.timeZone)
     }
 
     private static let verbs: [String: String] = [
@@ -70,6 +91,7 @@ enum ActivityText {
         "HoldMerged": "merged holds across photos", "WallReset": "reset the wall", "MemberJoined": "joined the wall",
         "MemberRoleChanged": "role was changed", "MemberRemoved": "removed a member", "MemberLeft": "left the wall",
         "AttemptLogged": "logged an attempt", "CommentAdded": "commented on a boulder",
-        "BetaVideoUploaded": "added a beta video",
+        "CommentRemoved": "removed a comment", "BetaVideoUploaded": "added a beta video",
+        "BetaVideoRemoved": "removed a beta video",
     ]
 }

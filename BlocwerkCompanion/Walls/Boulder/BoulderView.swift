@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A boulder's page, read-only, in the web page's order: name, grade and badges; the rule banners; the photo with the
-/// boulder's holds; the rule chips; the reader's marks and log; rating and ascents; comments; variants; styles.
+/// boulder's holds; the rule chips; the reader's marks; rating and ascents; comments; variants; styles.
 /// A read-only reader (the demo wall) gets "Sign in to …" in place of every write control.
 struct BoulderView: View {
     @Environment(\.wallDataSource) private var source
@@ -14,9 +14,11 @@ struct BoulderView: View {
     /// The reader administers the wall: they may delete anyone's comment or clip here.
     @State private var isWallAdmin = false
     @State private var model: BoulderViewModel
+    @State private var activity: ActivityLogModel
 
     init(wallId: UUID, boulderId: UUID) {
         _model = State(initialValue: BoulderViewModel(wallId: wallId, boulderId: boulderId))
+        _activity = State(initialValue: ActivityLogModel(wallId: wallId, boulderId: boulderId, pageSize: 5))
     }
 
     var body: some View {
@@ -42,7 +44,10 @@ struct BoulderView: View {
         .task(id: model.wallId) { isWallAdmin = gates.isAdmin(await source?.facts(model.wallId).isAdmin == true) }
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             let started = Date.now
+            async let rows: Void = readActivity()
             await model.load(from: source)
+            // Before the queue lets go of what it sent, so an own go never leaves the list in between.
+            await rows
             if model.state == .loaded, model.data?.savedAt == nil {
                 queue.settled(model.wallId, readStartedAt: started)
             }
@@ -84,7 +89,7 @@ struct BoulderView: View {
         lower(boulder, data: data, holds: holds, pending: pending)
     }
 
-    /// Below the climber's actions: comments, variants, tags, hold products, and the log and the activity.
+    /// Below the climber's actions: comments, variants, tags, hold products, and the activity.
     @ViewBuilder
     private func lower(
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
@@ -109,11 +114,11 @@ struct BoulderView: View {
             styles: data.styleCatalog, holdTypes: data.holdTypeCatalog, canEdit: canEdit
         ) { await model.load(from: source) }
         BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
-        if gates.showsHistory {
-            BoulderHistory(entries: history(of: boulder)) { entry in
-                deleteGo(entry, on: boulder)
-            }
-            BoulderActivityCard(wallId: model.wallId, boulderId: boulder.id)
+        if gates.showsBoulderActivity {
+            BoulderActivityCard(
+                model: activity, reader: account, queued: QueuedGo.goes(in: pending, waiting: queue.pending(for: boulder.id), reader: readerId),
+                deleted: QueuedGo.deletedAttempts(in: pending), takeBack: takeBack,
+                delete: { enqueue(.deleteAttempt(id: $0), on: boulder) })
         }
         if !(source is PublicWallDataSource) {
             BoulderReportRow(
@@ -183,31 +188,26 @@ struct BoulderView: View {
     }
 
     private var readerId: UUID? {
-        if source is PublicWallDataSource {
+        account?.id
+    }
+
+    /// The signed-in reader; nil for a visitor of a public wall.
+    private var account: Account? {
+        guard !(source is PublicWallDataSource), case .signedIn(let account?) = auth.state else {
             return nil
         }
-        if case .signedIn(let account?) = auth.state {
-            return account.id
-        }
-        return nil
+        return account
     }
 
-    private func history(of boulder: BouldersDocumentBoulder) -> [HistoryEntry] {
-        let waiting = queue.pending(for: boulder.id)
-        let applied = queue.overlay(for: boulder.id).filter { mark in !waiting.contains { $0.id == mark.id } }
-        if let log = model.log {
-            return HistoryEntry.merge(everyone: log, waiting: waiting, applied: applied)
+    private func readActivity() async {
+        if gates.showsBoulderActivity {
+            await activity.refresh(from: source.map(ActivityLogs.service(for:)))
         }
-        return HistoryEntry.merge(logged: model.attempts, waiting: waiting, applied: applied)
     }
 
-    /// A waiting go is taken out of the queue; a logged one gets a queued delete.
-    private func deleteGo(_ entry: HistoryEntry, on boulder: BouldersDocumentBoulder) {
-        guard entry.isWaiting else {
-            enqueue(.deleteAttempt(id: entry.id), on: boulder)
-            return
-        }
-        if !queue.cancel(entry.id) {
+    /// Takes a waiting go out of the queue again.
+    private func takeBack(_ go: QueuedGo) {
+        if !queue.cancel(go.id) {
             toast = "Already sending. Delete it once it is logged."
         }
     }

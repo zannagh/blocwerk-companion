@@ -19,6 +19,10 @@ struct ActivityLogTests {
         #expect(ActivityText.boulderLine(entry("AttemptLogged", details: "Flash")) == "Sam flashed this")
         #expect(ActivityText.boulderLine(entry("AttemptLogged", details: nil)) == "Sam tried this")
         #expect(ActivityText.boulderLine(entry("CommentAdded")) == "Sam commented")
+        #expect(ActivityText.chip("CommentRemoved") == "Comment" && ActivityText.chip("BetaVideoRemoved") == "Video")
+        #expect(ActivityText.wallLine(entry("CommentRemoved")) == "Sam removed a comment")
+        #expect(ActivityText.wallLine(entry("BetaVideoRemoved")) == "Sam removed a beta video")
+        #expect(ActivityText.boulderLine(entry("BetaVideoRemoved")) == "Sam removed a beta video")
         #expect(ActivityText.tone("AttemptLogged") == .success && ActivityText.tone("HoldAdded") == nil)
     }
 
