@@ -90,14 +90,18 @@ struct AccessRequestTests {
 
     @Test func theSettingSaysWhatTheServerDoes() {
         let text = PublicSharingCard.explanation
-        #expect(text.hasPrefix("Off: visitors of a public wall who are not members see you under a made-up name that changes with every visit"))
+        #expect(text.hasPrefix("Off: visitors of a public wall who are not members see what you set and climbed"))
         for claim in [
-            "blurred version of your picture", "without your videos or the text of your comments",
-            "Boulders you set are credited to \"a setter\"", "your scores on it stay visible under that name",
-            "On: they see your name", "your name on boulders you set and"
+            "comments you write after you have closed our notice on the website", "a made-up name that changes with every visit",
+            "Your picture and your videos are not shown", "in this app not the text of your comments",
+            "your scores on it stay visible under the made-up name",
+            "On: they see your name", "your comments (also old ones, and those you wrote before the wall was public)",
+            "Members of your walls see you as before either way.",
+            "Before you switch it on: visitors then know which comments and climbs are yours.",
+            "you do not get a made-up name back"
         ] {
-            #expect(text.contains(claim))
+            #expect(text.contains(claim), "\(claim)")
         }
-        #expect(text.hasSuffix("Members of your walls see you as before either way."))
+        #expect(!text.contains("blurred"))
     }
 }
