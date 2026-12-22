@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.."
 
 xcodebuild test -quiet \
   -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion \
-  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" \
+  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 17}" \
   -derivedDataPath build/DerivedData -parallel-testing-enabled NO \
   CODE_SIGNING_ALLOWED=NO

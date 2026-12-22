@@ -263,8 +263,17 @@ New Swift files are picked up from the folders automatically; the project file n
 
 ```sh
 scripts/build.sh              # unsigned compile check for simulator and device
-scripts/test.sh               # unit tests on a simulator (SIMULATOR="iPhone 17" picks another)
+scripts/test.sh               # unit tests on the iPhone 17 simulator (SIMULATOR="iPhone Air" picks another)
 scripts/uitest.sh             # UI tests on fixture screens (SIMULATOR and ONLY select)
+```
+
+The shared Mac keeps one simulator for the tests, the iPhone 17. Whoever runs UI tests beside another run makes a
+temporary one and deletes it afterwards:
+
+```sh
+xcrun simctl create "UI tests 2" "iPhone 17"
+SIMULATOR="UI tests 2" scripts/uitest.sh
+xcrun simctl delete "UI tests 2"
 ```
 
 Among other things the tests cover depth sampling, the frame queue, the space and length limits, the manifest, depth
