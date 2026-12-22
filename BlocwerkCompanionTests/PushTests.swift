@@ -120,6 +120,11 @@ struct PushTests {
         #expect(fromEmpty?.absoluteString == "https://push.test/walls/1")
     }
 
+    @Test func aTapWithABadlyEncodedQueryOpensItsPage() {
+        let url = NotificationTap.url(path: "/walls/1?a=b c#part", instance: nil, active: instance, known: [instance])
+        #expect(url?.absoluteString == "https://push.test/walls/1?a=b%20c")
+    }
+
     @Test func aTapFromAnUnknownInstanceOpensNothing() {
         #expect(NotificationTap.url(path: "/walls/1", instance: "https://evil.test", active: instance, known: [instance]) == nil)
         #expect(NotificationTap.url(path: "/walls/1", instance: "http://push.test", active: instance, known: [instance]) == nil)
