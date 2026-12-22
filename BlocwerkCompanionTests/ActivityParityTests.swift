@@ -21,6 +21,25 @@ struct ActivityParityTests {
         #expect(await failing.startSession(on: wall) == false)
         #expect(failing.notice == "Could not start the session. Check your connection and try again.")
     }
+
+    /// The page was read before a session in a gym was started elsewhere: starting on a wall would end that one.
+    @Test func aSessionStartedElsewhereIsNotEndedByAStart() async {
+        let gym = ClimbingSession(id: UUID(), wallId: nil, startedAt: now, endedAt: nil, wallName: nil)
+        let service = SessionStubService(active: gym, answer: gym)
+        let model = ActivityViewModel(service: service, today: CalendarDay.today(now: now))
+        let key = model.startRequestId
+        #expect(await model.startSession(on: wall) == false)
+        #expect(!service.calls.contains("start") && model.startRequestId != key)
+        #expect(model.notice == ActivityViewModel.alreadyRunning && model.content?.session?.id == gym.id)
+    }
+
+    @Test func nothingStartsWhenTheInstanceCannotSayWhetherOneRuns() async {
+        let service = SessionStubService(isOffline: true)
+        let model = ActivityViewModel(service: service, today: CalendarDay.today(now: now))
+        #expect(await model.startSession(on: wall) == false)
+        #expect(service.calls == ["active"])
+        #expect(model.notice == "Could not start the session. Check your connection and try again.")
+    }
 }
 
 private struct RefusingStartService: ActivityService {

@@ -83,7 +83,13 @@ final class SessionStubService: ActivityService {
     func activities() async throws -> [ActivitySummary] { [] }
     func activity(_ id: UUID) async throws -> ActivityDetail? { nil }
     func grid() async throws -> [DayActivity] { [] }
-    func startSession(wallId: UUID) async throws -> ClimbingSession { throw APIError.status(404) }
+
+    func startSession(wallId: UUID) async throws -> ClimbingSession {
+        try note("start")
+        guard let answer else { throw failure ?? APIError.status(404) }
+        return answer
+    }
+
     func walls() async throws -> [MeWall] { [] }
     func saveHangboard(_ request: SaveHangboardRequest) async throws {}
     func savePullups(_ request: SavePullupRequest) async throws {}
