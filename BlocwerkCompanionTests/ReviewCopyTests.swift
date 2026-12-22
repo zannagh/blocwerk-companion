@@ -40,7 +40,7 @@ struct ReviewCopyTests {
         leftOut.reason = "OnMarker"
         leftOut.confidence = 0.934
         leftOut.leavesFinding = true
-        #expect(ReviewCopy.skipLine(leftOut) == "Skipped because it sits on a marker · detector confidence 0.93 · may be a missed hold")
+        #expect(ReviewCopy.skipLine(leftOut) == "Skipped because a marker was or is on this spot · detector confidence 0.93 · may be a missed hold")
         #expect(ReviewCopy.skipLine(item(.newHold)) == nil)
         #expect(ReviewCopy.discardReason("SomethingNew") == "the reason was not recorded")
     }

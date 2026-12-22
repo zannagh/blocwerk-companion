@@ -137,7 +137,8 @@ struct BoulderActivityTests {
         let nowhere = try #require(URL(string: "http://127.0.0.1:1"))
         let offline = HTTPActivityLogService(
             client: APIClient(baseURL: nowhere, session: URLSession(configuration: .ephemeral)), store: store)
-        #expect(try await offline.boulder(wall, boulderId: boulder, page: 0, pageSize: 5) == page)
+        let saved = try await offline.boulder(wall, boulderId: boulder, page: 0, pageSize: 5)
+        #expect(saved.items == page.items && saved.isSaved && !page.isSaved)
         await #expect(throws: URLError.self) {
             try await offline.boulder(wall, boulderId: UUID(), page: 0, pageSize: 5)
         }

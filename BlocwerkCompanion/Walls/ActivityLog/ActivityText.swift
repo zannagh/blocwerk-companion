@@ -19,7 +19,8 @@ enum ActivityText {
         switch type {
         case "BoulderCreated": return "New"
         case "BoulderRevised": return "Revised"
-        case "WallRecreated", "WallReset": return "Wall"
+        case "WallRecreated", "WallReset", "WallMadePublic", "WallMadePrivate", "VisitorLeaderboardShown",
+             "VisitorLeaderboardHidden": return "Wall"
         case "AttemptLogged": return "Attempt"
         case "CommentAdded", "CommentRemoved": return "Comment"
         case "BetaVideoUploaded", "BetaVideoRemoved": return "Video"
@@ -92,6 +93,8 @@ enum ActivityText {
         "MemberRoleChanged": "role was changed", "MemberRemoved": "removed a member", "MemberLeft": "left the wall",
         "AttemptLogged": "logged an attempt", "CommentAdded": "commented on a boulder",
         "CommentRemoved": "removed a comment", "BetaVideoUploaded": "added a beta video",
-        "BetaVideoRemoved": "removed a beta video",
+        "BetaVideoRemoved": "removed a beta video", "WallMadePublic": "made the wall public",
+        "WallMadePrivate": "made the wall private", "VisitorLeaderboardShown": "showed the leaderboard to visitors",
+        "VisitorLeaderboardHidden": "hid the leaderboard from visitors",
     ]
 }

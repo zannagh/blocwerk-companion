@@ -15,6 +15,11 @@ extension MarkQueue {
         return applied + pending(for: boulderId)
     }
 
+    /// The writes to show over a boulder's activity: those the instance has not listed yet, then the waiting ones.
+    func activityOverlay(for boulderId: UUID) -> [QueuedMark] {
+        unlisted.filter { $0.mark.boulderId == boulderId && isOwn($0.mark) }.map(\.mark) + pending(for: boulderId)
+    }
+
     /// The reader's rating: the last one waiting or just applied, else the instance's (the mine document), else
     /// the one this iPhone confirmed (an older server sends none).
     func rating(for boulderId: UUID, mine: MineMarks = .none) -> Int? {

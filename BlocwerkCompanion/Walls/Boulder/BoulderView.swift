@@ -46,7 +46,6 @@ struct BoulderView: View {
             let started = Date.now
             async let rows: Void = readActivity()
             await model.load(from: source)
-            // Before the queue lets go of what it sent, so an own go never leaves the list in between.
             await rows
             if model.state == .loaded, model.data?.savedAt == nil {
                 queue.settled(model.wallId, readStartedAt: started)
@@ -115,9 +114,10 @@ struct BoulderView: View {
         ) { await model.load(from: source) }
         BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
         if gates.showsBoulderActivity {
+            let own = queue.activityOverlay(for: boulder.id)
             BoulderActivityCard(
-                model: activity, reader: account, queued: QueuedGo.goes(in: pending, waiting: queue.pending(for: boulder.id), reader: readerId),
-                deleted: QueuedGo.deletedAttempts(in: pending), takeBack: takeBack,
+                model: activity, reader: account, queued: QueuedGo.goes(in: own, waiting: queue.pending(for: boulder.id), reader: readerId),
+                deleted: QueuedGo.deletedAttempts(in: own), takeBack: takeBack,
                 delete: { enqueue(.deleteAttempt(id: $0), on: boulder) })
         }
         if !(source is PublicWallDataSource) {
@@ -201,6 +201,7 @@ struct BoulderView: View {
 
     private func readActivity() async {
         if gates.showsBoulderActivity {
+            activity.queue = queue
             await activity.refresh(from: source.map(ActivityLogs.service(for:)))
         }
     }

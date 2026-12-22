@@ -16,6 +16,14 @@ enum MarkAction: Codable, Hashable, Sendable {
     /// The form's boulder and the boulder as it loaded (nil sends every field).
     case reviseBoulder(BoulderDraft, original: BoulderDraft?, requestId: UUID)
 
+    /// The boulder's activity gains or loses an own log with it.
+    var changesActivity: Bool {
+        switch self {
+        case .logAttempt, .deleteAttempt: true
+        default: false
+        }
+    }
+
     var isDelete: Bool {
         switch self {
         case .deleteAttempt, .deleteComment, .setRating(nil): true
