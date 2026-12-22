@@ -6,7 +6,7 @@ struct BoulderSummaryRow: View {
 
     var body: some View {
         SummaryRow(name: boulder.boulderName) {
-            if let grade = boulder.grade, !grade.isEmpty {
+            if let grade = boulder.shownGrade {
                 Text(grade)
                     .bwFont(.chip)
                     .foregroundStyle(.bwOnAccent)

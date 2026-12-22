@@ -8,15 +8,15 @@ extension FixtureActivityService {
         return SessionFinish(session: session, activity: detail)
     }
 
-    func finishSession(_ id: UUID) async throws -> SessionFinish {
-        Self.finish(of: DebugLaunch.sampleSession([]))
+    func finishSession(_ live: ClimbingSession) async throws -> SessionFinish {
+        Self.finish(of: live)
     }
 
     func setSessionProject(_ id: UUID, boulderId: UUID?) async throws -> ClimbingSession {
         DebugLaunch.sampleSession(boulderId == nil ? [] : ["project"])
     }
 
-    func keepSession(_ id: UUID) async throws -> ClimbingSession {
+    func keepSession(_ live: ClimbingSession) async throws -> ClimbingSession {
         DebugLaunch.sampleSession(["project"])
     }
 

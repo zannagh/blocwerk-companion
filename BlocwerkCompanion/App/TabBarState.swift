@@ -19,7 +19,11 @@ final class TabBarState {
     var isSettingProject = false
     /// Why the last change of the project, or "Still climbing", did not work.
     var sessionNotice: String?
+    /// The zone the instance counts this person's days in.
+    var dayZone = TimeZone.gmt
 
+    /// The zone this run told the instance, so a refusal is not repeated with every read.
+    @ObservationIgnored var reportedZone: String?
     @ObservationIgnored private var store: SessionStore?
     /// Counts the changes made here: a read that began before one no longer says what is.
     @ObservationIgnored private var changes = 0
@@ -51,7 +55,8 @@ final class TabBarState {
         }
         restore(from: SessionStore(partition: WallCaches.partition(for: client.baseURL), accountId: accountId))
         let seen = changes
-        async let profile = try? await APIProfileService(client: client).profile()
+        let profiles = APIProfileService(client: client)
+        async let profile = try? await profiles.profile()
         async let live: ClimbingSession?? = try? await APIActivityService(client: client).activeSession()
         // What could not be read keeps its last value.
         let home = await profile
@@ -60,6 +65,9 @@ final class TabBarState {
             return
         }
         apply(home: home.map(\.homeWallId), session: answer)
+        if let home {
+            await takeZone(of: home) { try await profiles.update($0) }
+        }
     }
 
     /// Takes what a read answered: `nil` for a read that failed (kept), an inner `nil` for "none".
@@ -101,5 +109,7 @@ final class TabBarState {
         finished = nil
         endError = nil
         sessionNotice = nil
+        dayZone = .gmt
+        reportedZone = nil
     }
 }

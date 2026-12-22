@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Today's project with its log buttons, or the way to choose one.
+/// Today's project with its log buttons, or the way to choose one on the session's wall.
 struct SessionProjectCard: View {
     let session: ClimbingSession
+    let wallId: UUID
     @Binding var toast: String?
     let clear: () async -> Void
 
@@ -19,7 +20,7 @@ struct SessionProjectCard: View {
                 content(project)
             } else {
                 Button("+ Set project for the day") {
-                    openOnWalls?(WallRequest(wallId: session.wallId, page: .boulders))
+                    openOnWalls?(WallRequest(wallId: wallId, page: .boulders))
                 }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }

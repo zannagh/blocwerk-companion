@@ -33,7 +33,7 @@ struct APIActivityService: ActivityService {
     }
 
     func activeSession() async throws -> ClimbingSession? {
-        try await client.getOptional(ActivityPaths.activeSession)
+        try await client.liveSession()
     }
 
     func startSession(wallId: UUID) async throws -> ClimbingSession {

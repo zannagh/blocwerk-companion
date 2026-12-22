@@ -2,8 +2,8 @@ import Foundation
 
 /// The session page's routes. An instance without one answers 404.
 extension APIActivityService {
-    func finishSession(_ id: UUID) async throws -> SessionFinish {
-        let data = try await client.send(ActivityPaths.finishSession(id), method: "POST")
+    func finishSession(_ live: ClimbingSession) async throws -> SessionFinish {
+        let data = try await client.send(ActivityPaths.finishSession(live), method: "POST")
         return try DocumentDecoder.decode(SessionFinish.self, from: data)
     }
 
@@ -24,8 +24,8 @@ extension APIActivityService {
         }
     }
 
-    func keepSession(_ id: UUID) async throws -> ClimbingSession {
-        let data = try await client.send(ActivityPaths.keepSession(id), method: "POST")
+    func keepSession(_ live: ClimbingSession) async throws -> ClimbingSession {
+        let data = try await client.send(ActivityPaths.keepSession(live), method: "POST")
         return try DocumentDecoder.decode(ClimbingSession.self, from: data)
     }
 

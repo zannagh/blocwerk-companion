@@ -3,7 +3,7 @@ import Foundation
 extension DebugLaunch {
     /// `-bwTabSamples home,session` shows the bottom bar's Home and Session items without an instance. More words:
     /// `project` (one is set), `old` (an instance without session projects), `closing` (about to time out), `ended` (the
-    /// sheet after ending).
+    /// sheet after ending), `gym` or `grades` (the session is in a gym, or in no place).
     static var tabSamples: Set<String>? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "bwTabSamples").map { Set($0.split(separator: ",").map(String.init)) }
@@ -15,6 +15,12 @@ extension DebugLaunch {
     static func sampleSession(_ samples: Set<String>) -> ClimbingSession {
         let project = SessionProject(
             boulderId: UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!, wallId: sampleWallId, name: "Pinky To(e) Pinky", grade: "6B")
+        if samples.contains("gym") || samples.contains("grades") {
+            let isGym = samples.contains("gym")
+            return ClimbingSession(
+                id: UUID(), wallId: nil, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, project: .empty,
+                gymId: isGym ? UUID() : nil, gymName: isGym ? "Boulder Gym" : nil)
+        }
         return ClimbingSession(
             id: UUID(), wallId: sampleWallId, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, wallName: "Wide",
             project: samples.contains("old") ? .unsupported : SessionProjectState(samples.contains("project") ? project : nil),

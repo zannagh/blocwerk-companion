@@ -8,17 +8,20 @@ struct ProfilePatch: Encodable, Sendable {
     var gradeScale: String?
     var notifications: [String: Bool]?
     var sharesInfoOnPublicWalls: Bool?
+    /// An IANA name. Sent alone: an older instance refuses the whole patch.
+    var timeZone: String?
 
     init(
         displayName: PatchField<String> = .absent, homeWall: PatchField<UUID> = .absent,
         gradeScale: String? = nil, notifications: [String: Bool]? = nil,
-        sharesInfoOnPublicWalls: Bool? = nil
+        sharesInfoOnPublicWalls: Bool? = nil, timeZone: String? = nil
     ) {
         self.displayName = displayName
         self.homeWall = homeWall
         self.gradeScale = gradeScale
         self.notifications = notifications
         self.sharesInfoOnPublicWalls = sharesInfoOnPublicWalls
+        self.timeZone = timeZone
     }
 
     private enum Keys: String, CodingKey {
@@ -27,6 +30,7 @@ struct ProfilePatch: Encodable, Sendable {
         case gradeScale
         case notifications
         case sharesInfoOnPublicWalls
+        case timeZone
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -36,6 +40,7 @@ struct ProfilePatch: Encodable, Sendable {
         try container.encodeIfPresent(gradeScale, forKey: .gradeScale)
         try container.encodeIfPresent(notifications, forKey: .notifications)
         try container.encodeIfPresent(sharesInfoOnPublicWalls, forKey: .sharesInfoOnPublicWalls)
+        try container.encodeIfPresent(timeZone, forKey: .timeZone)
     }
 
     private static func encode<Value: Encodable>(

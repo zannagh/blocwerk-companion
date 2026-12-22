@@ -3,6 +3,8 @@ import SwiftUI
 /// What was logged today, read again after every go that was sent; nothing to show offline but the goes still waiting.
 struct SessionLogCard: View {
     let service: (any ActivityService)?
+    /// The zone the instance counts this person's days in.
+    let zone: TimeZone
 
     @State private var day: DayResponse?
     @State private var reads = 0
@@ -23,8 +25,8 @@ struct SessionLogCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xxl)
-        .task(id: reads) {
-            if let answer = try? await service?.day(.today()) {
+        .task(id: [zone.identifier, "\(reads)"]) {
+            if let answer = try? await service?.day(.today(in: zone)) {
                 day = answer
             }
         }

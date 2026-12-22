@@ -20,13 +20,13 @@ struct SessionPage: View {
             }
             SessionTimeCard(session: session)
             SessionClosingNotice(closesAt: session.closesAt) { await bar.keep(with: service) }
-            if session.project != .unsupported {
-                SessionProjectCard(session: session, toast: $toast) { await bar.setProject(nil, with: service) }
+            if session.project != .unsupported, let wallId = session.wallId {
+                SessionProjectCard(session: session, wallId: wallId, toast: $toast) { await bar.setProject(nil, with: service) }
             }
             if let notice = bar.sessionNotice {
                 BWNotice(text: notice, kind: .danger)
             }
-            SessionLogCard(service: service)
+            SessionLogCard(service: service, zone: bar.dayZone)
             if let error = bar.endError {
                 BWNotice(text: error, kind: .danger)
             }

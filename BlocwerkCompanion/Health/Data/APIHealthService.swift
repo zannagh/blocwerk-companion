@@ -54,7 +54,6 @@ struct APIHealthService: HealthService {
     }
 
     func openSessionStart() async throws -> Date? {
-        let session: ClimbingSession? = try await client.getOptional(ActivityPaths.activeSession)
-        return session?.startedAt
+        try await client.liveSession()?.startedAt
     }
 }

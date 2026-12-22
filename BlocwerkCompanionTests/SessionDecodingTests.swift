@@ -50,9 +50,10 @@ struct SessionDecodingTests {
     @Test func theRoutesAreTheInstances() {
         let id = UUID()
         let text = WallPaths.id(id)
-        #expect(ActivityPaths.finishSession(id) == "/api/v1/me/sessions/\(text)/finish")
+        let live = ClimbingSession(id: id, wallId: UUID(), startedAt: .now, endedAt: nil)
+        #expect(ActivityPaths.finishSession(live) == "/api/v1/me/sessions/\(text)/finish")
         #expect(ActivityPaths.sessionProject(id) == "/api/v1/me/sessions/\(text)/project")
-        #expect(ActivityPaths.keepSession(id) == "/api/v1/me/sessions/\(text)/keep")
+        #expect(ActivityPaths.keepSession(live) == "/api/v1/me/sessions/\(text)/keep")
         #expect(ActivityPaths.rating(id) == "/api/v1/me/activities/\(text)/rating")
     }
 }
