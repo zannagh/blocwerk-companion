@@ -24,14 +24,16 @@ extension DebugLaunch {
         let earlier = MarkReader(accountId: nil, keyTag: "earlier")
         let samples: [(name: String, owner: MarkReader, upload: ScanUploadStatus?)] = [
             ("sample-own", own, nil), ("sample-paused", own, .stopped(message: "Paused.")), ("sample-old", earlier, .uploading),
-            ("sample-other", other, .uploading),
+            ("sample-other", other, .uploading), ("sample-elsewhere", own, nil),
         ]
         var records: [ScanUploadRecord] = []
         for (index, sample) in samples.enumerated() {
             guard let scanId = try? writeScan(sample.name, daysAgo: index) else {
                 continue
             }
-            ScanOwners.app.set(sample.name == "sample-old" ? nil : ScanOwner(sample.owner, instance: partition), for: sample.name)
+            let isElsewhere = sample.name == "sample-elsewhere"
+            let owner = ScanOwner(sample.owner, instance: isElsewhere ? "elsewhere" : partition, host: isElsewhere ? "test.blocwerk.app" : instance.host())
+            ScanOwners.app.set(sample.name == "sample-old" ? nil : owner, for: sample.name)
             if let status = sample.upload {
                 var record = ScanUploadRecord(
                     scanId: scanId, folderName: sample.name, wallId: UUID(), wallName: "The Attic", instance: partition,

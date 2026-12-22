@@ -126,6 +126,27 @@ struct ScanUploadOwnerTests {
         #expect(server.begins == 0)
     }
 
+    /// Recorded on another instance, never uploaded: somebody signed in here cannot send it or take it over.
+    @Test func aScanOfAnotherInstanceIsNotSentFromHere() async throws {
+        let owner = ScanOwner(Self.alex, instance: "there", host: "there.test")
+        owners.set(owner, for: folder.lastPathComponent)
+        let center = center(FakeScanFileSender(server: server))
+        start(center)
+        try await center.prepareAndStart(
+            folder: folder, scanId: package.scanId, wallId: UUID(), wallName: "Sam's", allowsCellular: true, photos: [],
+            client: client("bwk_sam"), reader: Self.sam)
+
+        #expect(center.records.isEmpty && server.begins == 0)
+        #expect(owners.all()[folder.lastPathComponent] == owner, "still its person's, once they are back there")
+    }
+
+    @Test func aListOfOwnersThatCannotBeReadIsNotWrittenOver() throws {
+        let broken = Data("{ not json".utf8)
+        try broken.write(to: owners.file)
+        owners.set(ScanOwner(Self.sam, instance: "x", host: nil), for: "new")
+        #expect(try Data(contentsOf: owners.file) == broken)
+    }
+
     /// Signed out while the photos were copied into the scan.
     @Test func aStartThatEndsAfterTheSignOutWaitsForItsOwner() async throws {
         let gate = Gate()

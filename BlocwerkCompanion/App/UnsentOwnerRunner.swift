@@ -12,7 +12,7 @@ struct UnsentOwnerRunner: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: auth.markReader, initial: true) { _, reader in
             capture.scanOwner = auth.instance.flatMap {
-                reader.isKnown ? ScanOwner(reader, instance: WallCaches.partition(for: $0)) : nil
+                reader.isKnown ? ScanOwner(reader, instance: WallCaches.partition(for: $0), host: $0.host()) : nil
             }
             if let instance = auth.instance.map(WallCaches.partition(for:)) {
                 uploads.signIn(reader, instance: instance)

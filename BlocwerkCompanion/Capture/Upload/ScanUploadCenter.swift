@@ -62,7 +62,7 @@ final class ScanUploadCenter {
     func start(
         folder: URL, scanId: UUID, wallId: UUID, wallName: String, allowsCellular: Bool, client: APIClient, reader: MarkReader
     ) {
-        guard record(scanId).map({ !$0.status.isReceived && reader.ownership(of: $0) != .someoneElses }) ?? true else {
+        guard mayStart(folder, scanId: scanId, client: client, reader: reader) else {
             return
         }
         cancelRun(scanId)
@@ -71,7 +71,7 @@ final class ScanUploadCenter {
             instance: WallCaches.partition(for: client.baseURL), instanceHost: client.baseURL.host() ?? "",
             allowsCellular: allowsCellular, startedAt: .now, status: .uploading)
         record.setOwner(reader)
-        owners.set(ScanOwner(reader, instance: record.instance), for: record.folderName)
+        owners.set(ScanOwner(reader, instance: record.instance, host: record.instanceHost), for: record.folderName)
         records.removeAll { $0.scanId == scanId }
         records.insert(record, at: 0)
         persist()
@@ -79,6 +79,14 @@ final class ScanUploadCenter {
         if !isSwitching {
             launch(record, client: client)
         }
+    }
+
+    /// Not received yet, and neither another person's nor kept for another instance.
+    private func mayStart(_ folder: URL, scanId: UUID, client: APIClient, reader: MarkReader) -> Bool {
+        let record = record(scanId)
+        return record?.status.isReceived != true && ScanAccess.of(
+            owner: owners.all()[folder.lastPathComponent], record: record, reader: reader,
+            instance: WallCaches.partition(for: client.baseURL)).isUsable
     }
 
     /// Goes on with a stopped upload from where the instance stands. One without an owner (from an older version) becomes
@@ -91,7 +99,8 @@ final class ScanUploadCenter {
             return
         }
         records[index].setOwner(reader)
-        owners.set(ScanOwner(reader, instance: records[index].instance), for: records[index].folderName)
+        owners.set(
+            ScanOwner(reader, instance: records[index].instance, host: records[index].instanceHost), for: records[index].folderName)
         cancelRun(scanId)
         records[index].status = .uploading
         persist()
@@ -215,14 +224,15 @@ final class ScanUploadCenter {
         folder: URL, scanId: UUID, wallId: UUID, wallName: String, allowsCellular: Bool, photos: [ScanPhotoSource],
         client: APIClient, reader: MarkReader
     ) async throws {
-        guard !preparing.contains(scanId), record(scanId).map({
-            $0.status != .uploading && !$0.status.isReceived && reader.ownership(of: $0) != .someoneElses
-        }) ?? true else {
+        guard !preparing.contains(scanId), record(scanId)?.status != .uploading,
+              mayStart(folder, scanId: scanId, client: client, reader: reader)
+        else {
             return
         }
         let generation = switchGeneration
         // Before their photos are in it: the scan is theirs from here on.
-        owners.set(ScanOwner(reader, instance: WallCaches.partition(for: client.baseURL)), for: folder.lastPathComponent)
+        owners.set(
+            ScanOwner(reader, instance: WallCaches.partition(for: client.baseURL), host: client.baseURL.host()), for: folder.lastPathComponent)
         preparing.insert(scanId)
         defer { preparing.remove(scanId) }
         // A background task of the run before (an old photo or piece) must not go on sending beside the new choice.

@@ -27,10 +27,8 @@ struct PackageListView: View {
             }
             .bwListRow()
             ForEach(packages) { package in
-                PackageRow(package: package) { Task { await reload() } }
-                    .bwListRow()
+                row(package)
             }
-            .onDelete(perform: delete)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -43,14 +41,34 @@ struct PackageListView: View {
             }
         }
         .refreshable { await refresh() }
-        .confirmationDialog(
-            auth.markReader.isKnown ? "Delete another account's scan?" : "Delete this scan?", isPresented: Binding(get: { asksToDelete != nil }, set: { if !$0 { asksToDelete = nil } }),
-            titleVisibility: .visible, presenting: asksToDelete
-        ) { package in
-            Button("Delete from this device", role: .destructive) { delete(package) }
-        } message: { package in
-            Text(Self.question(package, record: package.scanId.flatMap(uploads.record)))
-        }
+    }
+
+    /// Another account's scan is asked about first, at its row: the row stays while the question is open.
+    private func row(_ package: CapturePackage) -> some View {
+        PackageRow(package: package) { Task { await reload() } }
+            .confirmationDialog(
+                access(package) == .someoneElses ? "Delete another account's scan?" : "Delete this scan?",
+                isPresented: Binding(get: { asksToDelete?.id == package.id }, set: { if !$0 { asksToDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Delete from this device", role: .destructive) { delete(package) }
+            } message: {
+                Text(Self.question(package, record: package.scanId.flatMap(uploads.record)))
+            }
+            .bwListRow()
+            .swipeActions {
+                if access(package).isUsable {
+                    Button("Delete", role: .destructive) { delete(package) }
+                } else {
+                    Button("Delete") { asksToDelete = package }
+                        .tint(.red)
+                }
+            }
+    }
+
+    private func access(_ package: CapturePackage) -> ScanAccess {
+        .of(package, record: package.scanId.flatMap(uploads.record), reader: auth.markReader,
+            instance: auth.instance.map(WallCaches.partition(for:)))
     }
 
     @ViewBuilder
@@ -89,25 +107,12 @@ struct PackageListView: View {
         isLoading = false
     }
 
-    /// Never names the other account's wall: only whether the server has the scan.
-    static func question(_ package: CapturePackage, record: ScanUploadRecord?) -> String {
-        record?.status.isReceived == true
-            ? "The server has received it and keeps its copy."
-            : "It is not on the server yet. Deleted here, it is lost for the person who recorded it."
-    }
-
-    private func delete(_ offsets: IndexSet) {
-        for package in offsets.map({ packages[$0] }) {
-            let access = ScanAccess.of(
-                package, record: package.scanId.flatMap(uploads.record), reader: auth.markReader,
-                instance: auth.instance.map(WallCaches.partition(for:)))
-            if access.isUsable {
-                delete(package)
-            } else {
-                asksToDelete = package
-                Task { await reload() }
-            }
-        }
+    /// Names the scan as its row does, never the other account's wall, and says whether the server has it.
+    nonisolated static func question(_ package: CapturePackage, record: ScanUploadRecord?) -> String {
+        let scan = "The scan \(package.startedAt.map { "of \($0.formatted(.dateTime))" } ?? package.name)"
+        return record?.status.isReceived == true
+            ? "\(scan) is on the server, which keeps its copy."
+            : "\(scan) is not on the server yet. Deleted here, it is lost for the person who recorded it."
     }
 
     private func delete(_ package: CapturePackage) {

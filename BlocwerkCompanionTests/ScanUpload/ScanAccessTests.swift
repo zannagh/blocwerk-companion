@@ -10,7 +10,7 @@ struct ScanAccessTests {
     private func package(_ owner: MarkReader?, on instance: String = "here") -> CapturePackage {
         CapturePackage(
             url: URL(filePath: "/scan"), byteCount: 1, scanId: UUID(), isComplete: true,
-            owner: owner.map { ScanOwner($0, instance: instance) })
+            owner: owner.map { ScanOwner($0, instance: instance, host: "\(instance).test") })
     }
 
     private func record(_ owner: MarkReader?, _ status: ScanUploadStatus = .uploading) -> ScanUploadRecord {
@@ -58,14 +58,28 @@ struct ScanAccessTests {
         #expect(whose(package(nil), record(nil, .received(at: .now)), MarkReader()) == .mine)
     }
 
-    /// The same person has another key and account on another instance.
-    @Test func aScanOfAnotherInstanceIsNotJudged() {
-        #expect(whose(package(alex, on: "elsewhere"), sam) == .mine)
+    /// The same person has another key and account on another instance, so nobody can be recognised there.
+    @Test func aScanOfAnotherInstanceIsOnlyUsedThere() {
+        let there = ScanAccess.elsewhere(host: "there.test")
+        for reader in [sam, alex, MarkReader()] {
+            #expect(whose(package(alex, on: "there"), reader) == there)
+            for status in [ScanUploadStatus.uploading, .stopped(message: "Paused."), .received(at: .now)] {
+                var upload = record(alex, status)
+                (upload.instance, upload.instanceHost) = ("there", "there.test")
+                #expect(whose(package(alex, on: "there"), upload, reader) == there)
+            }
+        }
+        #expect(!there.isUsable && there.text?.text == "Recorded on there.test")
+        let back = ScanAccess.of(package(alex, on: "there"), record: nil, reader: alex, instance: "there")
+        #expect(back == .mine)
     }
 
-    @Test func theQuestionBeforeDeletingNamesNoWall() {
-        let waiting = PackageListView.question(package(alex), record: record(alex))
-        #expect(waiting == "It is not on the server yet. Deleted here, it is lost for the person who recorded it.")
-        #expect(PackageListView.question(package(alex), record: record(alex, .received(at: .now))) == "The server has received it and keeps its copy.")
+    @Test func theQuestionBeforeDeletingNamesTheScanButNoWall() {
+        var scan = package(alex)
+        scan.startedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let name = "The scan of \(Date(timeIntervalSince1970: 1_800_000_000).formatted(.dateTime))"
+        let waiting = PackageListView.question(scan, record: record(alex))
+        #expect(waiting == "\(name) is not on the server yet. Deleted here, it is lost for the person who recorded it.")
+        #expect(PackageListView.question(scan, record: record(alex, .received(at: .now))) == "\(name) is on the server, which keeps its copy.")
     }
 }

@@ -10,7 +10,7 @@ struct ScanOwners: Sendable {
     let file: URL
 
     func all() -> [String: ScanOwner] {
-        Self.busy.withLock { _ in read() }
+        Self.busy.withLock { _ in read() ?? [:] }
     }
 
     /// `owner` nil takes the scan off the list.
@@ -32,7 +32,10 @@ struct ScanOwners: Sendable {
 
     private func change(_ body: (inout [String: ScanOwner]) -> Void) {
         Self.busy.withLock { _ in
-            let before = read()
+            // Never written over a list that is there and cannot be read: every other scan would become nobody's.
+            guard let before = read() else {
+                return
+            }
             var owners = before
             body(&owners)
             guard owners != before else {
@@ -43,7 +46,11 @@ struct ScanOwners: Sendable {
         }
     }
 
-    private func read() -> [String: ScanOwner] {
-        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: ScanOwner].self, from: $0) } ?? [:]
+    /// Empty without a file; nil when there is one and it cannot be read.
+    private func read() -> [String: ScanOwner]? {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return [:]
+        }
+        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: ScanOwner].self, from: $0) }
     }
 }
