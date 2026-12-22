@@ -93,6 +93,22 @@ struct UnsentOwnerTests {
         #expect(writer.sent.withLock { $0.count } == 1 && later.unclear.isEmpty)
     }
 
+    /// After an account merge the same key answers with the other account: the logs go, and carry the new account.
+    @Test func afterAnAccountMergeTheLogsStillGo() async {
+        let url = await leftBehind()
+        let queue = MarkQueue(writer: ScriptedMarkWriter([.signedOut]), file: url)
+        queue.signIn(MarkReader(accountId: UUID(), keyTag: first))
+        await queue.settle()
+
+        let merged = MarkReader(accountId: UUID(), keyTag: first)
+        let writer = ScriptedMarkWriter([])
+        let later = MarkQueue(writer: writer, file: url)
+        later.signIn(merged)
+        await later.settle()
+        #expect(writer.sent.withLock { $0.map(\.ownerId) } == [merged.accountId])
+        #expect(later.entries.isEmpty)
+    }
+
     @Test func aNewLogBelongsToTheNewSignInBeforeTheInstanceSaysWhoItIs() async {
         let old = ScriptedMarkWriter([.signedOut])
         let queue = MarkQueue(writer: old, file: nil)

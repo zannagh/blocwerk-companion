@@ -143,6 +143,10 @@ final class UploadCenter {
         }
         do {
             let request = try await UploadRequestFactory.make(for: jobs[index], client: client)
+            // Signed out or cancelled while the request was made: the file may be gone.
+            guard let index = self.index(of: id), jobs[index].isActive else {
+                return
+            }
             transport.start(jobId: id, request: request, bodyFile: jobs[index].bodyFile)
         } catch {
             if let index = self.index(of: id) {

@@ -39,7 +39,7 @@ struct UploadOwnerTests {
     private func signIn(_ key: String, _ center: UploadCenter? = nil) async throws {
         try credentials.save(key, for: base)
         await auth.load(instance: base)
-        center?.signIn(auth.markReader)
+        center?.signIn(auth.markReader, instance: partition)
     }
 
     private func clip() throws -> UploadJob {
@@ -165,6 +165,49 @@ struct UploadOwnerTests {
         try await enqueue(own, in: center)
         center.deleteUnclear(on: partition, reader: auth.markReader)
         #expect(center.jobs.map(\.id) == [own.id] && !exists(old) && exists(own))
+    }
+
+    /// After an account merge the same key answers with the other account.
+    @Test func afterAnAccountMergeTheClipIsStillTheirs() async throws {
+        try await signIn("bwk_alex")
+        let first = center()
+        let clip = try clip()
+        defer { UploadFiles.remove(clip.bodyFile) }
+        try await enqueue(clip, in: first)
+        first.handle(.finished(.answer(clip.id, status: 500)))
+
+        let merged = MarkReader(accountId: Self.sam, keyTag: MarkReader.tag(of: "bwk_alex"))
+        let later = center()
+        later.signIn(merged, instance: partition)
+        #expect(later.jobs(wallId: UploadTestKit.wall, reader: merged).map(\.id) == [clip.id])
+        #expect(later.unsentCount(on: partition, reader: merged) == 1)
+        #expect(store.load().first?.ownerId == Self.sam)
+        // The next sign-in with another key finds it by the new account.
+        #expect(later.jobs(wallId: UploadTestKit.wall, reader: MarkReader(accountId: Self.sam, keyTag: "new")).count == 1)
+    }
+
+    /// Two instances can know the same account, when one is a copy of the other.
+    @Test func aSignInLeavesTheUploadsOfAnotherInstanceAlone() async throws {
+        try await signIn("bwk_alex")
+        let center = center()
+        let clip = try clip()
+        defer { UploadFiles.remove(clip.bodyFile) }
+        try await enqueue(clip, in: center)
+        let here = auth.markReader
+        center.signIn(MarkReader(accountId: Self.alex, keyTag: "copy"), instance: "copy.test")
+        #expect(store.load().first?.ownerTag == here.keyTag)
+        // Signed out here without a signal: the key alone still finds it.
+        #expect(center.unsentCount(on: partition, reader: MarkReader(keyTag: here.keyTag)) == 1)
+    }
+
+    /// Signed out while the request was being made: the file is gone, so nothing may start.
+    @Test func aSignOutWhileTheRequestIsMadeStartsNothing() async throws {
+        let center = center()
+        let reader = MarkReader(accountId: Self.sam, keyTag: "sam")
+        let clip = try clip()
+        let client = APIClient(baseURL: base, authorizer: SigningOutAuthorizer { center.signOut(reader, of: self.partition) })
+        await center.enqueue(clip, client: client, reader: reader)
+        #expect(transport.requests.isEmpty && center.jobs.isEmpty && !exists(clip))
     }
 
     @Test func aRefusalForTheRulesNamesItsOwner() async throws {

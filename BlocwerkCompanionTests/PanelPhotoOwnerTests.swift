@@ -29,6 +29,13 @@ struct PanelPhotoOwnerTests {
         #expect(before.access(for: PanelPhotoOwner(accountId: nil, keyTag: "b")) == .unknown)
     }
 
+    /// After an account merge the same key answers with the other account.
+    @Test func afterAnAccountMergeThePhotosAreStillTheirs() {
+        let before = PanelPhotoOwner(accountId: UUID(), keyTag: "a")
+        #expect(before.access(for: PanelPhotoOwner(accountId: UUID(), keyTag: "a")) == .mine)
+        #expect(before.access(for: PanelPhotoOwner(accountId: UUID(), keyTag: "b")) == .someoneElses)
+    }
+
     @Test func offlineNobodyElseSeesOrDeletesThePhotos() async {
         defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let mine = PanelPhotoOwner(accountId: nil, keyTag: "a")

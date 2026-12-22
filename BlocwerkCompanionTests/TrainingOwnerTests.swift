@@ -87,6 +87,15 @@ struct TrainingOwnerTests {
         #expect(store.unclear(instance: "x", reader: sam).isEmpty)
     }
 
+    /// After an account merge the same key answers with the other account.
+    @Test func afterAnAccountMergeTheSessionIsStillTheirs() {
+        store.save(pullups(4), instance: "x", reader: alex)
+        let merged = MarkReader(accountId: UUID(), keyTag: alex.keyTag)
+        store.signIn(merged, instance: "x")
+        #expect(store.hasDraft(kind: .pullups, instance: "x", reader: merged))
+        #expect(store.hasDraft(kind: .pullups, instance: "x", reader: MarkReader(accountId: merged.accountId, keyTag: "new")))
+    }
+
     /// Older versions kept one session per kind under its own key, with no owner.
     @Test func anOldSessionAsksFirst() throws {
         let old = HangboardDraft(edgeSize: 18, weight: 5, sets: [10, 12], clientRequestId: UUID())

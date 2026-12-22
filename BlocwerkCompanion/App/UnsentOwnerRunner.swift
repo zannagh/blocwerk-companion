@@ -8,9 +8,9 @@ struct UnsentOwnerRunner: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onChange(of: auth.markReader, initial: true) { _, reader in
-            uploads.signIn(reader)
-            if let instance = auth.instance {
-                TrainingDraftStore().signIn(reader, instance: WallCaches.partition(for: instance))
+            if let instance = auth.instance.map(WallCaches.partition(for:)) {
+                uploads.signIn(reader, instance: instance)
+                TrainingDraftStore().signIn(reader, instance: instance)
             }
         }
     }

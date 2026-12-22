@@ -20,11 +20,12 @@ struct PanelPhotoOwner: Codable, Hashable, Sendable {
 
     /// Whose photos with this owner are, for `reader`.
     func access(for reader: PanelPhotoOwner) -> PanelPhotoAccess {
-        if let accountId, let own = reader.accountId {
-            return accountId == own ? .mine : .someoneElses
-        }
+        // A key never passes to another person, but after an account merge it answers with another account.
         if keyTag == reader.keyTag {
             return .mine
+        }
+        if let accountId, let own = reader.accountId {
+            return accountId == own ? .mine : .someoneElses
         }
         return reader.accountId == nil ? .unknown : .someoneElses
     }

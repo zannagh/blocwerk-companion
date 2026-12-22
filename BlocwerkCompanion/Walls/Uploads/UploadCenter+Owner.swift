@@ -2,14 +2,14 @@ import Foundation
 
 /// Whose the uploads are: a clip or photo goes only with the key of the person who chose it, and nobody else sees it.
 extension UploadCenter {
-    /// `reader` is signed in: their uploads carry both the account and the key in use from now on. The account outlives
-    /// this key, and the key is known without a signal.
-    func signIn(_ reader: MarkReader) {
+    /// `reader` is signed in to `instance`: their uploads for it carry both the account and the key in use from now on.
+    /// The account outlives this key, and the key is known without a signal. Other instances' uploads keep theirs.
+    func signIn(_ reader: MarkReader, instance: String) {
         guard reader.accountId != nil else {
             return
         }
         var changed = false
-        for index in jobs.indices where reader.owns(jobs[index]) {
+        for index in jobs.indices where jobs[index].instance == instance && reader.owns(jobs[index]) {
             if jobs[index].ownerId != reader.accountId || jobs[index].ownerTag != reader.keyTag {
                 jobs[index].setOwner(reader)
                 changed = true
