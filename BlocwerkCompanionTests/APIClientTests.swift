@@ -78,4 +78,15 @@ struct APIClientTests {
         #expect(APIClient.url(for: "/a b?q=a%20b", on: base).query() == "q=a%20b")
         #expect(APIClient.url(for: "/a?q=1?2", on: base).query() == "q=1?2")
     }
+
+    @Test(arguments: [
+        ("a=b c", "a=b%20c"), ("a=ü", "a=%C3%BC"), ("a=%zz", "a=%25zz"), ("a=1#part", "a=1"), ("#part", nil),
+        ("a=b%20c&d=1+2", "a=b%20c&d=1+2")
+    ])
+    func aBadlyEncodedQueryNeverCrashes(sent: String, asked: String?) throws {
+        let base = try #require(URL(string: "https://x.test"))
+        let url = APIClient.url(for: "/a?" + sent, on: base)
+        #expect(url.path() == "/a")
+        #expect(url.query() == asked)
+    }
 }

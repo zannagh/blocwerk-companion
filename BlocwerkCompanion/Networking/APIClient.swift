@@ -74,18 +74,21 @@ struct APIClient: Sendable {
     }
 
     /// `path` with an optional `?query`: the path is appended to the base and the query is kept as a query. Never
-    /// crashes: a path that cannot be built falls back to the base with the path appended as is.
+    /// crashes: a query with characters that do not belong there gets them encoded and loses a `#part`, and a path that
+    /// cannot be built falls back to the base with the path appended as is.
     static func url(for path: String, on baseURL: URL) -> URL {
         let split = path.firstIndex(of: "?")
         let pathPart = split.map { String(path[..<$0]) } ?? path
         let query = split.map { String(path[path.index(after: $0)...]) }
         let url = baseURL.appending(path: pathPart)
-        guard let query, !query.isEmpty,
+        // Foundation ends the app when it is given a query that is not encoded properly.
+        guard let query, let encoded = URLComponents(string: "?" + query, encodingInvalidCharacters: true)?.percentEncodedQuery,
+              !encoded.isEmpty,
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else {
             return url
         }
-        components.percentEncodedQuery = query
+        components.percentEncodedQuery = encoded
         return components.url ?? url
     }
 }
