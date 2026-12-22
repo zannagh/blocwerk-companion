@@ -4,6 +4,8 @@ import SwiftUI
 struct BWIconButtonStyle: ButtonStyle {
     var color = Color.bwTextSecondary
 
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.iconOnly)
@@ -11,7 +13,7 @@ struct BWIconButtonStyle: ButtonStyle {
             .foregroundStyle(color)
             .frame(minWidth: 40, minHeight: 44)
             .contentShape(.rect)
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
     }
 }
 

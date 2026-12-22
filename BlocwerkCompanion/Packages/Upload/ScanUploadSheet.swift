@@ -8,6 +8,7 @@ struct ScanUploadSheet: View {
 
     @Environment(ScanUploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -25,9 +26,17 @@ struct ScanUploadSheet: View {
         }
     }
 
+    private var access: ScanAccess {
+        .of(package, record: package.scanId.flatMap(center.record), reader: auth.markReader,
+            instance: auth.instance.map(WallCaches.partition(for:)))
+    }
+
     @ViewBuilder
     private var content: some View {
-        if let scanId = package.scanId, let record = center.record(scanId) {
+        if !access.isUsable, let text = access.text {
+            // Another person signed in while the sheet was open.
+            BWNotice(text: text.text, kind: text.kind)
+        } else if let scanId = package.scanId, let record = center.record(scanId) {
             ScanUploadProgressPanel(package: package, record: record) {
                 onDeleted()
                 dismiss()

@@ -117,7 +117,7 @@ struct ScanUploadSetup: View {
             do {
                 try await center.prepareAndStart(
                     folder: package.url, scanId: scanId, wallId: wall.id, wallName: wall.name, allowsCellular: allowsCellular,
-                    photos: photos.new, client: client)
+                    photos: photos.new, client: client, reader: auth.markReader)
             } catch {
                 failure = "The upload could not start: \(error.localizedDescription)"
             }

@@ -65,7 +65,7 @@ struct RootView: View {
             appLock.scenePhaseChanged(phase)
             // A scan upload the system stopped while the app was away goes on (and commits) once it is open again.
             if phase == .active, hasStarted, !appLock.isLocked {
-                scanUploads.reconcile(client: instances.client)
+                scanUploads.reconcile(client: instances.client, reader: auth.markReader)
             }
         }
         // Nothing of the app shows while it is locked, nor in the app switcher once the lock is on: the lock lives in a
@@ -74,13 +74,14 @@ struct RootView: View {
         // carry the old key), and those of the new instance go on with the new key.
         .onChange(of: clientIdentity) {
             if hasStarted {
-                Task { await scanUploads.clientChanged(instances.client) }
+                let (client, reader) = (instances.client, auth.markReader)
+                Task { await scanUploads.clientChanged(client, reader: reader) }
             }
         }
         // Unlocked after the app came back locked: scan uploads go on now, not only at the next return.
         .onChange(of: appLock.isLocked) { _, locked in
             if !locked, hasStarted {
-                scanUploads.reconcile(client: instances.client)
+                scanUploads.reconcile(client: instances.client, reader: auth.markReader)
             }
         }
         .onChange(of: appLock.showsCover, initial: true) {
@@ -103,9 +104,9 @@ struct RootView: View {
                 open(link)
             }
             // A background upload that ended while the app was away, or was cut short, is settled now.
-            if DebugLaunch.uploadSamples.isEmpty {
+            if DebugLaunch.uploadSamples.isEmpty, DebugLaunch.scanSample == nil {
                 await uploads.reconcile()
-                await scanUploads.start(client: instances.client)
+                await scanUploads.start(client: instances.client, reader: auth.markReader)
             }
         }
     }

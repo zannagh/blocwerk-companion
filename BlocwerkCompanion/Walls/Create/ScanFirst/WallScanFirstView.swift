@@ -7,6 +7,7 @@ import SwiftUI
 struct WallScanFirstView: View {
     @Environment(ScanUploadCenter.self) private var center
     @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @Environment(\.wallAdmin) private var service
     @Environment(\.showWallRoutes) private var showWallRoutes
     @State private var model: WallScanFirstModel
@@ -27,7 +28,7 @@ struct WallScanFirstView: View {
             }
             content
         }
-        .task { model.resume((try? await PackageStore().load()) ?? []) }
+        .task { model.resume(await ownPackages()) }
         .onChange(of: step, initial: true) { _, step in model.stepShown(step) }
         .task(id: step == .checking) {
             if step == .checking {
@@ -96,11 +97,21 @@ struct WallScanFirstView: View {
             .foregroundStyle(.bwTextSecondary)
     }
 
+    /// The saved scans that may be this wall's: never another account's.
+    private func ownPackages() async -> [CapturePackage] {
+        let packages = (try? await PackageStore().load()) ?? []
+        return packages.filter {
+            ScanAccess.of(
+                $0, record: $0.scanId.flatMap(center.record), reader: auth.markReader,
+                instance: auth.instance.map(WallCaches.partition(for:))).isUsable
+        }
+    }
+
     private func recordingClosed() {
-        Task { model.recordingClosed((try? await PackageStore().load()) ?? []) }
+        Task { model.recordingClosed(await ownPackages()) }
     }
 
     private func reloadPackage() {
-        Task { model.packageChanged((try? await PackageStore().load()) ?? []) }
+        Task { model.packageChanged(await ownPackages()) }
     }
 }

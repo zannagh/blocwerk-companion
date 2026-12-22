@@ -36,6 +36,23 @@ struct PanelPhotoOwnerTests {
         #expect(before.access(for: PanelPhotoOwner(accountId: UUID(), keyTag: "b")) == .someoneElses)
     }
 
+    /// Merged, then a new key, and the photos' page was not opened in between.
+    @Test func theNextSignInFindsThePhotosByTheMergedAccount() throws {
+        let partition = "merge-\(UUID().uuidString)"
+        defer { PanelPhotoSupport.discardAll(partition: partition) }
+        let before = PanelPhotoOwner(accountId: UUID(), keyTag: "a")
+        let merged = PanelPhotoOwner(accountId: UUID(), keyTag: "a")
+        let other = PanelPhotoOwner(accountId: UUID(), keyTag: "other")
+        let (mine, theirs) = (UUID(), UUID())
+        for (wall, owner) in [(mine, before), (theirs, other)] {
+            try PanelPhotoStore(partition: partition, wallId: wall).save(PanelPhotoDraft(wallId: wall, owner: owner, waiting: ["a.jpg"]))
+        }
+        PanelPhotoStore.signIn(merged, partition: partition)
+        let later = PanelPhotoOwner(accountId: merged.accountId, keyTag: "new")
+        #expect(PanelPhotoStore.drafts(partition: partition, of: later).compactMap { $0.load()?.wallId } == [mine])
+        #expect(PanelPhotoStore(partition: partition, wallId: theirs).load()?.owner == other)
+    }
+
     @Test func offlineNobodyElseSeesOrDeletesThePhotos() async {
         defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let mine = PanelPhotoOwner(accountId: nil, keyTag: "a")

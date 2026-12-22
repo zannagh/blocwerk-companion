@@ -6,9 +6,18 @@ struct PackageRow: View {
     var onDeleted: () -> Void = {}
 
     @Environment(ScanUploadCenter.self) private var uploads
+    @Environment(AuthStore.self) private var auth
     @State private var showsUpload = false
 
+    private var access: ScanAccess {
+        .of(package, record: package.scanId.flatMap(uploads.record), reader: auth.markReader,
+            instance: auth.instance.map(WallCaches.partition(for:)))
+    }
+
     private var upload: ScanUploadText? {
+        if let text = access.text {
+            return text
+        }
         guard let scanId = package.scanId else {
             return nil
         }
@@ -73,9 +82,15 @@ struct PackageRow: View {
                 Label("Upload", systemImage: "icloud.and.arrow.up")
             }
             .buttonStyle(.bwIcon)
-            .disabled(!package.isComplete)
+            .disabled(!package.isComplete || !access.isUsable)
             SharePackageButton(package: package.url)
                 .buttonStyle(.bwIcon)
+                .disabled(!access.isUsable)
+        }
+        .onAppear {
+            if DebugLaunch.scanSample == "sheet", package.name == "sample-old" {
+                showsUpload = true
+            }
         }
         .sheet(isPresented: $showsUpload) {
             ScanUploadSheet(package: package, onDeleted: onDeleted)

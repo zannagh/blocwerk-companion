@@ -18,6 +18,8 @@ struct ScanUploadCenterTests {
         let stoppedScans = Recorder<UUID>()
         let swept = Recorder<Set<UUID>>()
         let client: APIClient
+        let reader = MarkReader(accountId: UUID(), keyTag: "k")
+        let owners = ScanOwners(file: .temporaryDirectory.appending(path: "owners-\(UUID().uuidString).json"))
 
         init(network: ScanNetwork = .wifi, pause: Duration = .zero) throws {
             folder = try ScanUploadKit.package()
@@ -35,7 +37,7 @@ struct ScanUploadCenterTests {
             let stoppedScans = stoppedScans
             let swept = swept
             let center = ScanUploadCenter(
-                store: store, network: network, scansRoot: folder.deletingLastPathComponent(),
+                store: store, network: network, scansRoot: folder.deletingLastPathComponent(), owners: owners,
                 stopBackground: { origin in
                     _ = stopped.add(origin)
                     await stopping?.wait()
@@ -57,7 +59,7 @@ struct ScanUploadCenterTests {
         func start(_ center: ScanUploadCenter, cellular: Bool = false) {
             center.start(
                 folder: folder, scanId: package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
-                allowsCellular: cellular, client: client)
+                allowsCellular: cellular, client: client, reader: reader)
         }
     }
 
@@ -158,7 +160,7 @@ struct ScanUploadCenterTests {
         try await Task.sleep(for: .milliseconds(300))
         #expect(rig.server.commits == 0)
 
-        center.resume(rig.package.scanId, client: rig.client)
+        center.resume(rig.package.scanId, client: rig.client, reader: rig.reader)
 
         #expect(await eventually(15) { center.record(rig.package.scanId)?.status.isReceived == true })
         #expect(rig.server.commits == 1)
@@ -171,7 +173,7 @@ struct ScanUploadCenterTests {
         rig.start(center)
         #expect(await eventually { center.record(rig.package.scanId)?.status == .stopped(message: "Another upload of yours is open.") })
 
-        center.resume(rig.package.scanId, client: rig.client)
+        center.resume(rig.package.scanId, client: rig.client, reader: rig.reader)
 
         #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
     }
@@ -186,11 +188,11 @@ struct ScanUploadCenterTests {
         rig.store.save(records)
 
         let relaunched = rig.center()
-        relaunched.reconcile(client: nil)
+        relaunched.reconcile(client: nil, reader: MarkReader())
         #expect(!relaunched.isRunning(rig.package.scanId))
-        relaunched.reconcile(client: ScanUploadKit.client(rig.server.session, URL(string: "https://other.test")!))
+        relaunched.reconcile(client: ScanUploadKit.client(rig.server.session, URL(string: "https://other.test")!), reader: rig.reader)
         #expect(!relaunched.isRunning(rig.package.scanId))
-        relaunched.reconcile(client: rig.client)
+        relaunched.reconcile(client: rig.client, reader: rig.reader)
 
         #expect(await eventually { relaunched.record(rig.package.scanId)?.status.isReceived == true })
     }
@@ -202,7 +204,7 @@ struct ScanUploadCenterTests {
         center.pause(rig.package.scanId)
         try FileManager.default.removeItem(at: rig.folder)
 
-        center.reconcile(client: rig.client)
+        center.reconcile(client: rig.client, reader: rig.reader)
 
         #expect(center.records.isEmpty)
         #expect(rig.store.load().isEmpty)
@@ -214,12 +216,12 @@ struct ScanUploadCenterTests {
         rig.start(center)
         #expect(await eventually { !rig.sender.requests.isEmpty })
 
-        await center.clientChanged(nil)
+        await center.clientChanged(nil, reader: MarkReader())
 
         #expect(!center.isRunning(rig.package.scanId))
         #expect(rig.stopped.all == [nil])
         #expect(center.record(rig.package.scanId)?.status == .uploading)
-        await center.clientChanged(rig.client)
+        await center.clientChanged(rig.client, reader: rig.reader)
         #expect(center.isRunning(rig.package.scanId))
     }
 
@@ -230,9 +232,9 @@ struct ScanUploadCenterTests {
         rig.start(center)
         #expect(await eventually { !rig.sender.requests.isEmpty })
 
-        let switching = Task { await center.clientChanged(rig.client) }
+        let switching = Task { await center.clientChanged(rig.client, reader: rig.reader) }
         #expect(await eventually { rig.stopped.all.count == 1 })
-        center.reconcile(client: rig.client)
+        center.reconcile(client: rig.client, reader: rig.reader)
         let startedDuringTheStop = center.isRunning(rig.package.scanId)
         gate.open()
         await switching.value
@@ -250,9 +252,9 @@ struct ScanUploadCenterTests {
             rig.start(center)
             #expect(await eventually { center.isRunning(rig.package.scanId) })
 
-            let toFirst = Task { await center.clientChanged(first) }
+            let toFirst = Task { await center.clientChanged(first, reader: rig.reader) }
             #expect(await eventually { rig.stopped.all.count % 2 == 1 })
-            let toNewest = Task { await center.clientChanged(newest) }
+            let toNewest = Task { await center.clientChanged(newest, reader: rig.reader) }
             #expect(await eventually { rig.stopped.all.count % 2 == 0 })
             gate.open()
             await toFirst.value
@@ -268,13 +270,13 @@ struct ScanUploadCenterTests {
         let rig = try Rig()
         let center = rig.center()
 
-        await center.start(client: nil)
+        await center.start(client: nil, reader: MarkReader())
         #expect(rig.stopped.all == [nil])
 
         rig.start(center)
         center.pause(rig.package.scanId)
-        center.resume(rig.package.scanId, client: rig.client)
-        await center.start(client: rig.client)
+        center.resume(rig.package.scanId, client: rig.client, reader: rig.reader)
+        await center.start(client: rig.client, reader: rig.reader)
         #expect(rig.stopped.all == [nil])
         #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
         // Each launch first clears the chunk files an app kill left, keeping the uploading scans' folders.
@@ -287,7 +289,7 @@ struct ScanUploadCenterTests {
         let gate = Gate()
         let center = rig.center(sweeping: gate)
 
-        let launching = Task { await center.start(client: rig.client) }
+        let launching = Task { await center.start(client: rig.client, reader: rig.reader) }
         #expect(await eventually { rig.swept.all.count == 1 })
         rig.start(center)
         try await Task.sleep(for: .milliseconds(200))
@@ -307,11 +309,11 @@ struct ScanUploadCenterTests {
         rig.store.save([received])
         let center = rig.center()
 
-        center.reconcile(client: nil)
+        center.reconcile(client: nil, reader: MarkReader())
         #expect(center.records.map(\.scanId) == [received.scanId])
 
         try FileManager.default.removeItem(at: rig.folder)
-        center.reconcile(client: nil)
+        center.reconcile(client: nil, reader: MarkReader())
         #expect(center.records.isEmpty)
         #expect(await eventually { rig.stoppedScans.all == [received.scanId] })
     }
@@ -324,7 +326,7 @@ struct ScanUploadCenterTests {
 
         try await center.prepareAndStart(
             folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
-            allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: PanelCell(col: 0, row: 0))], client: rig.client)
+            allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: PanelCell(col: 0, row: 0))], client: rig.client, reader: rig.reader)
 
         #expect(center.preparing.isEmpty)
         #expect(center.record(rig.package.scanId) != nil)
@@ -347,7 +349,7 @@ struct ScanUploadCenterTests {
 
         try await center.prepareAndStart(
             folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
-            allowsCellular: false, photos: [], client: rig.client)
+            allowsCellular: false, photos: [], client: rig.client, reader: rig.reader)
 
         #expect(try Data(contentsOf: rig.folder.appending(path: "manifest.json")) == before)
         #expect(ScanPhotoAdder.listedCount(in: rig.folder) == 1)
@@ -359,7 +361,7 @@ struct ScanUploadCenterTests {
 
         try await center.prepareAndStart(
             folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
-            allowsCellular: false, photos: [], client: rig.client)
+            allowsCellular: false, photos: [], client: rig.client, reader: rig.reader)
 
         #expect(rig.stoppedScans.all.first == rig.package.scanId)
     }
@@ -372,7 +374,7 @@ struct ScanUploadCenterTests {
         await #expect(throws: (any Error).self) {
             try await center.prepareAndStart(
                 folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
-                allowsCellular: false, photos: [], client: rig.client)
+                allowsCellular: false, photos: [], client: rig.client, reader: rig.reader)
         }
         #expect(center.record(rig.package.scanId) == nil)
         #expect(!FileManager.default.fileExists(atPath: rig.folder.path(percentEncoded: false)))
@@ -412,7 +414,7 @@ struct ScanUploadCenterTests {
 
         try await center.prepareAndStart(
             folder: rig.folder, scanId: rig.package.scanId, wallId: ScanUploadKit.wall, wallName: "The Attic",
-            allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: nil)], client: rig.client)
+            allowsCellular: false, photos: [ScanPhotoSource(url: photo, cell: nil)], client: rig.client, reader: rig.reader)
 
         #expect(try ScanUploadPackage.read(rig.folder).files.keys.allSatisfy { !$0.hasPrefix("photos/") })
     }

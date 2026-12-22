@@ -10,7 +10,7 @@ struct BlocwerkCompanionApp: App {
     @State private var demoWall = DebugLaunch.makeDemoWallReader()
     @State private var appLinks = AppLinkModel()
     @State private var uploads: UploadCenter
-    @State private var scanUploads = ScanUploadCenter()
+    @State private var scanUploads: ScanUploadCenter
     @State private var moderation = ModerationStore()
     @State private var appLock: AppLock
 
@@ -27,6 +27,8 @@ struct BlocwerkCompanionApp: App {
         let appLock = DebugLaunch.makeAppLock()
         _instances = State(initialValue: instances)
         _uploads = State(initialValue: uploads)
+        DebugLaunch.writeScanSamples(instance: instances.active)
+        _scanUploads = State(initialValue: ScanUploadCenter())
         _appLock = State(initialValue: appLock)
         // Before launching ends, so that a launch caused by a new workout in Health gets it.
         HealthKitWorkoutObserver.shared.start(HealthBackgroundCheck(saver: .shared) {

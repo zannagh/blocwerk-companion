@@ -8,6 +8,7 @@ struct PackageStore: Sendable {
 
     var root = PackageStore.defaultRoot
     var sizes = PackageSizeCache.shared
+    var owners = ScanOwners.app
 
     /// `packages()` off the main actor: sizing a capture walks thousands of files.
     @concurrent
@@ -20,10 +21,15 @@ struct PackageStore: Sendable {
         guard FileManager.default.fileExists(atPath: root.path) else {
             return []
         }
+        let owners = owners.all()
         return try FileManager.default
             .contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey])
             .filter { try $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true }
-            .map(describe)
+            .map { url in
+                var package = describe(url)
+                package.owner = owners[url.lastPathComponent]
+                return package
+            }
             .sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
     }
 
@@ -47,6 +53,7 @@ struct PackageStore: Sendable {
     func delete(_ package: CapturePackage) throws {
         try FileManager.default.removeItem(at: package.url)
         sizes.remove(package.url)
+        owners.set(nil, for: package.url.lastPathComponent)
     }
 
     private func describe(_ url: URL) -> CapturePackage {
