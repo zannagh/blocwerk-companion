@@ -23,7 +23,6 @@ extension AuthStore {
         } catch {
             throw .keyNotStored
         }
-        MarkQueues.nameOldWrites(on: instance, keyTag: nil)
         key = issued.token
         state = .signedIn(nil)
         offersAppleLink = true

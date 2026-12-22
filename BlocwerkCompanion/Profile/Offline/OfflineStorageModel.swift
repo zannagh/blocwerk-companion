@@ -40,7 +40,7 @@ final class OfflineStorageModel {
         guard let instance else {
             return
         }
-        WallCaches.clear(for: instance, discardingQueue: false)
+        WallCaches.clear(for: instance)
         await refresh(instance: instance)
     }
 

@@ -49,13 +49,4 @@ extension MarkQueue {
             save()
         }
     }
-
-    /// See `MarkQueueFile.nameOldWrites`.
-    func nameOldWrites(_ keyTag: String) {
-        var stored = MarkQueueFile(entries: entries)
-        if stored.nameOldWrites(keyTag) {
-            entries = stored.entries
-            save()
-        }
-    }
 }

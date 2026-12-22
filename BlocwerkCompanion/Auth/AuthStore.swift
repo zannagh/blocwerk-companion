@@ -108,9 +108,6 @@ final class AuthStore {
         guard self.instance == instance else {
             return false
         }
-        if let instance, let loaded {
-            MarkQueues.nameOldWrites(on: instance, keyTag: MarkReader.tag(of: loaded))
-        }
         key = loaded
         state = key == nil ? .signedOut : .signedIn(nil)
         keyReadFor = instance
@@ -147,7 +144,7 @@ final class AuthStore {
         }
         try? credentials.delete(for: instance)
         forgetBackgroundAccount(on: instance)
-        WallCaches.clear(for: instance, discardingQueue: false)
+        WallCaches.clear(for: instance)
         healthMemory.forget(instance: instance, keepsSaving: true)
         scanFirstMemory.forget(instance: instance, account: readerId)
         key = nil

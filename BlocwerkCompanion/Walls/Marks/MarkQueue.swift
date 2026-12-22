@@ -7,7 +7,7 @@ import Observation
 /// write refused for the community rules stays and waits for the agreement.
 /// Each write remembers the account and the key that made it and is sent only for them: a 401 keeps the queue, and
 /// another account never sends it. One made under an earlier sign-in that was never named waits for the reader's word
-/// (`unclear`). Only an explicit sign-out discards the queue.
+/// (`unclear`). An explicit sign-out deletes the writes of that account and no others.
 @MainActor
 @Observable
 final class MarkQueue {
@@ -94,7 +94,10 @@ final class MarkQueue {
         }
         draining = Task { [weak self] in
             await self?.drain()
-            self?.draining = nil
+            // Cancelled, another send may be running already.
+            if !Task.isCancelled {
+                self?.draining = nil
+            }
         }
     }
 
@@ -121,11 +124,25 @@ final class MarkQueue {
         save()
     }
 
-    /// Stops sending and forgets everything (an explicit sign-out).
+    /// The reader signed out: their writes go, those of another account and the unclear ones stay. Nothing is sent until
+    /// the next sign-in, not even with a key the instance could not be told to revoke.
+    func signOut(_ reader: MarkReader) {
+        entries.removeAll(where: reader.leavesWith)
+        forgetReader()
+        self.reader = MarkReader()
+        writer = SignedOutMarkWriter()
+    }
+
+    /// Stops sending and forgets everything (the samples).
     func discard() {
+        entries = []
+        forgetReader()
+    }
+
+    private func forgetReader() {
         draining?.cancel()
         draining = nil
-        entries = []
+        failures = 0
         parkedForTerms = []
         ratings = [:]
         recentlyApplied = []
@@ -143,7 +160,9 @@ final class MarkQueue {
             inFlight = head.id
             let sentFor = reader
             let outcome = await writer.send(head)
-            inFlight = nil
+            if inFlight == head.id {
+                inFlight = nil
+            }
             guard entries.contains(where: { $0.id == head.id }) else {
                 continue
             }
@@ -159,6 +178,9 @@ final class MarkQueue {
                 guard (try? await wait(ReconnectDelays.network(failures: failures, jitter: jitter()))) != nil else {
                     return
                 }
+            case .needsTerms where reader != sentFor:
+                // The answer is for the reader before: asked again, or left waiting for them.
+                break
             case .needsTerms:
                 // Kept and skipped, not retried on a back-off: what is behind it still goes, and it is sent again after
                 // the agreement or the next launch. The sheet is asked for once per pause.

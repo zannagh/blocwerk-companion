@@ -1,8 +1,8 @@
 import Foundation
 
-/// The words for writes made under an earlier sign-in.
+/// The words for writes the app cannot tell the owner of.
 enum UnclearWrites {
-    static let title = "Logged before you signed in again"
+    static let title = "Are these yours?"
 
     /// "3 changes on this iPhone were not sent: 2 logs, 1 comment (Dec 20 to Dec 22)."
     static func summary(_ marks: [QueuedMark]) -> String {

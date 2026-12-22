@@ -35,25 +35,6 @@ enum MarkQueues {
         queue(for: source, reader: reader).signIn(reader, writer: writer(for: source))
     }
 
-    /// Writes from builds that stored neither account nor key belong to the key this iPhone still has from then
-    /// (`keyTag`). With nil, that key is gone and another is about to be used: they wait for the reader's word.
-    static func nameOldWrites(on instance: URL, keyTag: String?) {
-        let partition = WallCaches.partition(for: instance)
-        let tag = keyTag ?? QueuedMark.unknownTag
-        if let queue = queues[partition] {
-            queue.nameOldWrites(tag)
-            return
-        }
-        let url = MarkQueueFile.url(partition: partition)
-        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
-            return
-        }
-        var stored = MarkQueueFile.load(from: url)
-        if stored.nameOldWrites(tag) {
-            stored.save(to: url)
-        }
-    }
-
     /// Who sends a source's writes: its instance, never for the fixtures or a read-only reader (whose share-token
     /// client must not be asked to write).
     static func writer(for source: any WallDataSource) -> any MarkWriter {
@@ -73,15 +54,31 @@ enum MarkQueues {
         queues[partition]
     }
 
-    /// How many writes wait for `instance`, loaded or only on disk.
-    static func unsentCount(for instance: URL) -> Int {
-        let partition = WallCaches.partition(for: instance)
-        return queues[partition]?.entries.count ?? MarkQueueFile.unsentCount(partition: partition)
+    /// How many writes of `reader` wait for `instance`, loaded or only on disk: those a sign-out deletes.
+    static func unsentCount(for instance: URL, reader: MarkReader) -> Int {
+        waiting(for: instance).count(where: reader.leavesWith)
     }
 
-    /// Drops an instance's queue and its file, sent or not.
-    static func discard(_ partition: String) {
-        queues.removeValue(forKey: partition)?.discard()
-        try? FileManager.default.removeItem(at: MarkQueueFile.url(partition: partition))
+    /// Every write waiting for `instance`, whoever made it.
+    static func waiting(for instance: URL) -> [QueuedMark] {
+        let partition = WallCaches.partition(for: instance)
+        return queues[partition]?.entries ?? MarkQueueFile.load(from: MarkQueueFile.url(partition: partition)).entries
+    }
+
+    /// `reader` signed out: deletes their waiting writes, loaded or only on disk. All others stay.
+    static func signOut(_ reader: MarkReader, of partition: String) {
+        let url = MarkQueueFile.url(partition: partition)
+        let stored: MarkQueueFile
+        if let queue = queues[partition] {
+            queue.signOut(reader)
+            stored = MarkQueueFile(entries: queue.entries)
+        } else {
+            stored = MarkQueueFile(entries: MarkQueueFile.load(from: url).entries.filter { !reader.leavesWith($0) })
+        }
+        if stored.entries.isEmpty {
+            try? FileManager.default.removeItem(at: url)
+        } else {
+            stored.save(to: url)
+        }
     }
 }

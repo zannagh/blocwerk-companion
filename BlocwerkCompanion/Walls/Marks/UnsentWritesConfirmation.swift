@@ -44,7 +44,8 @@ struct UnsentWritesConfirmation: ViewModifier {
         isChecking = true
         keepsHealth = !(await auth.finishHealthSwitchOff(for: instance))
         isChecking = false
-        unsent = MarkQueues.unsentCount(for: instance)
+        let reader = await auth.markReader(on: instance)
+        unsent = MarkQueues.unsentCount(for: instance, reader: reader)
             + PanelPhotoStore.photoCount(partition: WallCaches.partition(for: instance))
         if unsent == 0, !keepsHealth {
             finish(instance)

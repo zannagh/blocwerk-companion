@@ -10,9 +10,7 @@ struct QueuedMark: Codable, Hashable, Sendable, Identifiable {
     /// The account that made it; only that account sends it. Nil while the instance had not said who is signed in (the
     /// app was opened without a signal).
     var ownerId: UUID?
-    /// The fingerprint of the key it was made under (`MarkReader.tag`), never the key. Nil from older builds.
+    /// The fingerprint of the key it was made under (`MarkReader.tag`), never the key. Nil from older builds: without an account
+    /// too, the reader is asked.
     var ownerTag: String?
-
-    /// Stands for a key nobody knows any more: it matches no fingerprint.
-    static let unknownTag = "unknown"
 }

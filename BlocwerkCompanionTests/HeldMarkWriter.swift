@@ -1,11 +1,16 @@
 import Foundation
 @testable import Blocwerk
 
-/// Holds the first write until the test lets it go, and answers it as a key that stopped working.
+/// Holds the first write until the test lets it go, then answers it.
 actor HeldMarkWriter: MarkWriter {
     private var waiting: CheckedContinuation<Void, Never>?
     private(set) var isHolding = false
     private var letsGo = false
+    private let answer: MarkOutcome
+
+    init(_ answer: MarkOutcome = .signedOut) {
+        self.answer = answer
+    }
 
     func send(_ mark: QueuedMark) async -> MarkOutcome {
         isHolding = true
@@ -13,7 +18,7 @@ actor HeldMarkWriter: MarkWriter {
         if !letsGo {
             await withCheckedContinuation { waiting = $0 }
         }
-        return .signedOut
+        return answer
     }
 
     func letGo() {

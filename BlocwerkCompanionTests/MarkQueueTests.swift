@@ -116,14 +116,13 @@ struct MarkQueueTests {
 
     @Test func aSignOutDiscardsTheWrites() async {
         let partition = "discard-\(UUID().uuidString)"
-        let queue = MarkQueues.queue(for: partition) { ScriptedMarkWriter([.signedOut]) }
+        let reader = MarkReader(accountId: UUID(), keyTag: "a")
+        let queue = MarkQueues.queue(for: partition, reader: reader) { ScriptedMarkWriter([.signedOut]) }
         queue.add(mark(.setFavorite(true)))
         await queue.settle()
-        MarkQueues.discard(partition)
+        MarkQueues.signOut(reader, of: partition)
         #expect(queue.entries.isEmpty)
-        #expect(MarkQueueFile.load(from: MarkQueueFile.url(partition: partition)).entries.isEmpty)
-        #expect(MarkQueues.queue(for: partition) { ScriptedMarkWriter([]) } !== queue)
-        MarkQueues.discard(partition)
+        #expect(!FileManager.default.fileExists(atPath: MarkQueueFile.url(partition: partition).path(percentEncoded: false)))
     }
 
     @Test func onlyTheAccountThatMadeAWriteSendsIt() async {

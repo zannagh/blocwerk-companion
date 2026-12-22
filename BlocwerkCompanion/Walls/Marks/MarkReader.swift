@@ -12,6 +12,11 @@ struct MarkReader: Hashable, Sendable {
         SHA256.hash(data: Data("mark-queue:\(key)".utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Whether signing this reader out deletes `mark`: only what is surely theirs.
+    func leavesWith(_ mark: QueuedMark) -> Bool {
+        (accountId != nil || keyTag != nil) && ownership(of: mark) == .mine
+    }
+
     /// Whose write `mark` is, for this reader.
     func ownership(of mark: QueuedMark) -> MarkOwnership {
         if let owner = mark.ownerId {

@@ -45,7 +45,6 @@ extension AuthStore {
             }
             try credentials.save(issued.token, for: instance)
             forgetBackgroundAccount(on: instance)
-            MarkQueues.nameOldWrites(on: instance, keyTag: nil)
             key = issued.token
             state = .signedIn(nil)
             offersAppleLink = true
@@ -67,6 +66,8 @@ extension AuthStore {
 
     /// Revokes the key on the instance when it can be reached, and always forgets it here.
     func signOut() async {
+        // Now: a 401 on the way out forgets the key, and with it whose writes these are.
+        let leaving = markReader
         if let instance, let client, key != nil {
             await removePushToken(client, instance)
             await revoke(client, of: instance)
@@ -74,7 +75,7 @@ extension AuthStore {
         if let instance {
             try? credentials.delete(for: instance)
             forgetBackgroundAccount(on: instance)
-            WallCaches.clear(for: instance, discardingQueue: true)
+            WallCaches.clear(for: instance, signingOut: leaving)
             healthMemory.forget(instance: instance)
             scanFirstMemory.forget(instance: instance, account: readerId)
         }
@@ -121,7 +122,7 @@ extension AuthStore {
         await revoke(client, of: other)
         try? credentials.delete(for: other)
         forgetBackgroundAccount(on: other)
-        WallCaches.clear(for: other, discardingQueue: true)
+        WallCaches.clear(for: other, signingOut: MarkReader(keyTag: MarkReader.tag(of: storedKey)))
         healthMemory.forget(instance: other)
         // Who was signed in there is not known here: every wall waiting on that instance goes.
         scanFirstMemory.forget(instance: other, account: nil)

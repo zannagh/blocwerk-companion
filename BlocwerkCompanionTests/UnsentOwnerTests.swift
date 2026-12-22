@@ -5,8 +5,6 @@ import Testing
 /// Writes that wait on this iPhone while the sign-in changes: never sent as someone else's, never lost.
 @MainActor
 struct UnsentOwnerTests {
-    private nonisolated static let account = #"{"id":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a10","displayName":"Alex","email":"a@x.test","avatarUrl":null,"keyName":"iPhone"}"#
-    private nonisolated static let issued = #"{"token":"bwk_new","keyId":"6f1c1a52-6d55-4bb4-9b39-1f0f7d1b8a11","name":"iPhone"}"#
     private let first = MarkReader.tag(of: "bwk_first")
     private let second = MarkReader.tag(of: "bwk_second")
 
@@ -138,8 +136,8 @@ struct UnsentOwnerTests {
     // MARK: Updating the app with writes waiting
 
     /// Written by a build without key fingerprints: one write with an account, one without.
-    private func oldFile(on base: URL) throws -> URL {
-        let url = MarkQueueFile.url(partition: WallCaches.partition(for: base))
+    private func oldFile() throws -> URL {
+        let url = file()
         let old = """
             {"entries":[
               {"id":"6F1C1A52-6D55-4BB4-9B39-1F0F7D1B8A01","wallId":"6F1C1A52-6D55-4BB4-9B39-1F0F7D1B8A02",
@@ -149,52 +147,48 @@ struct UnsentOwnerTests {
                "ownerId":"6F1C1A52-6D55-4BB4-9B39-1F0F7D1B8A10"}],
              "ratings":[]}
             """
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(old.utf8).write(to: url)
         return url
     }
 
-    private func store() -> (AuthStore, InMemoryCredentialStore, URL) {
-        let (session, base) = StubURLProtocol.session { request in
-            request.url?.path() == "/api/device-link/token" ? (200, Data(Self.issued.utf8)) : (200, Data(Self.account.utf8))
-        }
-        let credentials = InMemoryCredentialStore()
-        let auth = AuthStore(credentials: credentials, authenticator: FakeWebAuthenticator.approving(code: "c"), session: session)
-        return (auth, credentials, base)
-    }
-
-    @Test func anUpdateKeepsTheOldQueueAndSendsItWithTheKeyFromBefore() async throws {
-        let (auth, credentials, base) = store()
-        let url = try oldFile(on: base)
-        defer { try? FileManager.default.removeItem(at: url) }
-        try credentials.save("bwk_first", for: base)
-        await auth.load(instance: base)
-        let stored = MarkQueueFile.load(from: url).entries
-        #expect(stored.count == 2 && stored.map(\.ownerTag) == [first, nil])
-        #expect(try !String(contentsOf: url, encoding: .utf8).contains("bwk_"))
-
+    @Test func anUpdateSendsWhatHasANameAndAsksAboutTheRest() async throws {
+        let url = try oldFile()
         let writer = ScriptedMarkWriter([])
         let queue = MarkQueue(writer: writer, file: url)
-        queue.signIn(auth.markReader)
+        // Before the instance says who it is, nothing proves whose they are.
+        queue.signIn(MarkReader(keyTag: first))
+        await queue.settle()
+        #expect(writer.sent.withLock { $0.isEmpty } && queue.unclear.count == 1)
+
+        let me = MarkReader(accountId: UUID(uuidString: "6F1C1A52-6D55-4BB4-9B39-1F0F7D1B8A10"), keyTag: first)
+        queue.signIn(me)
+        await queue.settle()
+        #expect(writer.sent.withLock { $0.map(\.action) } == [.setProject(true)])
+        #expect(writer.sent.withLock { $0.map(\.ownerId) } == [me.accountId])
+        #expect(queue.unclear.count == 1 && MarkQueueFile.load(from: url).entries.count == 1)
+
+        queue.claimUnclear()
         await queue.settle()
         #expect(writer.sent.withLock { $0.count } == 2 && queue.entries.isEmpty)
     }
 
-    @Test func anUpdateWithTheOldKeyGoneAsks() async throws {
-        let (auth, _, base) = store()
-        let url = try oldFile(on: base)
-        defer { try? FileManager.default.removeItem(at: url) }
-        await auth.load(instance: base)
-        auth.prepareSignIn()
-        await auth.signIn()
-        // Started again: the key of the new sign-in must not pass for the one from before.
-        await auth.load(instance: base)
-        let writer = ScriptedMarkWriter([])
-        let queue = MarkQueue(writer: writer, file: url)
-        queue.signIn(auth.markReader)
+    @Test func anAnswerForTheFirstPersonDoesNotHoldBackTheSecondOnesRules() async {
+        let held = HeldMarkWriter(.needsTerms)
+        let queue = MarkQueue(writer: held, file: nil)
+        var asked: [UUID?] = []
+        queue.onTermsRequired = { asked.append($0) }
+        queue.signIn(MarkReader(accountId: UUID(), keyTag: first))
+        queue.add(log())
+        while await !held.isHolding {
+            await Task.yield()
+        }
+        let sam = UUID()
+        queue.signIn(MarkReader(accountId: sam, keyTag: second), writer: ScriptedMarkWriter([.needsTerms]))
+        let sams = log()
+        queue.add(sams)
+        await held.letGo()
         await queue.settle()
-        #expect(writer.sent.withLock { $0.count } == 1)
-        #expect(queue.unclear.count == 1 && queue.entries.count == 1)
+        #expect(asked == [sam] && queue.parkedForTerms == [sams.id] && queue.entries.count == 2)
     }
 
     @Test func theFingerprintIsNoPartOfTheKey() {
