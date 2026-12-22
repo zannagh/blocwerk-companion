@@ -28,7 +28,7 @@ struct PanelPhotosSendTests {
     }
 
     private func clean() {
-        PanelPhotosModels.discard(partition: source.cacheIdentity)
+        PanelPhotosModels.signOut(Support.reader, of: source.cacheIdentity)
     }
 
     @Test func sentPhotosStayAndCanBeSentAgain() async throws {
@@ -110,7 +110,7 @@ struct PanelPhotosSendTests {
         await gate.open()
         await sending.value
         #expect(await stub.uploads.isEmpty)
-        #expect(PanelPhotoStore.photoCount(partition: source.cacheIdentity) == 0)
+        #expect(PanelPhotoStore.drafts(partition: source.cacheIdentity).isEmpty)
     }
 
     @Test func anotherReaderDoesNotSeeARunningSend() async {

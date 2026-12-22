@@ -30,7 +30,7 @@ struct PanelPhotoOwnerTests {
     }
 
     @Test func offlineNobodyElseSeesOrDeletesThePhotos() async {
-        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let mine = PanelPhotoOwner(accountId: nil, keyTag: "a")
         await model(mine).add(Support.jpeg())
         let stranger = PanelPhotoOwner(accountId: nil, keyTag: "b")
@@ -48,7 +48,7 @@ struct PanelPhotoOwnerTests {
     }
 
     @Test func anotherReaderCannotSendThePhotos() async {
-        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let model = await model(Support.reader)
         model.matcher = FixedPanelMatcher()
         model.readyDelay = .zero

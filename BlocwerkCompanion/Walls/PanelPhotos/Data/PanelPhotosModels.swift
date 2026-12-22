@@ -16,11 +16,11 @@ enum PanelPhotosModels {
         return made
     }
 
-    /// Deletes an instance's photos; a send still running for it stops.
-    static func discard(partition: String) {
+    /// `reader` signed out: a send still running for the instance stops, and their photos are deleted. All others stay.
+    static func signOut(_ reader: PanelPhotoOwner?, of partition: String) {
         for key in models.keys.filter({ $0.hasPrefix(partition + "/") }) {
             models.removeValue(forKey: key)?.forget()
         }
-        PanelPhotoStore.discardAll(partition: partition)
+        PanelPhotoStore.drafts(partition: partition, of: reader).forEach { $0.discard() }
     }
 }

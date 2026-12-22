@@ -95,7 +95,7 @@ struct ScanFileCacheTests {
         let instance = URL(string: "https://scan-clear.test")!
         let store = WallCaches.scanFiles(partition: WallCaches.partition(for: instance))
         store.save(Data("x".utf8), for: "k")
-        WallCaches.clear(for: instance, signingOut: MarkReader())
+        WallCaches.clear(for: instance, signingOut: LeavingReader())
         #expect(store.data(for: "k") == nil)
 
         let client = APIClient(baseURL: instance)

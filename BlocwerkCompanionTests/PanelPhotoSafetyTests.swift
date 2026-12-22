@@ -16,7 +16,7 @@ struct PanelPhotoSafetyTests {
     }
 
     @Test func aDamagedListKeepsItsPhotosUntilTheReaderDeletesThem() async throws {
-        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let first = await model()
         await first.add(Support.jpeg())
         let store = try #require(first.store)
@@ -24,13 +24,16 @@ struct PanelPhotoSafetyTests {
         let second = await model()
         await second.add(Support.jpeg())
         #expect(second.access == .unreadable && store.isUnreadable && store.photoCount == 1)
-        #expect(PanelPhotoStore.photoCount(partition: source.cacheIdentity) == 1)
+        // Nobody can say whose they are: a sign-out neither counts nor deletes them.
+        #expect(PanelPhotoStore.photoCount(partition: source.cacheIdentity, of: Support.reader) == 0)
+        PanelPhotosModels.signOut(Support.reader, of: source.cacheIdentity)
+        #expect(store.photoCount == 1)
         second.deleteAll(reader: Support.reader)
         #expect(second.access == .mine && store.photoCount == 0)
     }
 
     @Test func aPhotoIsAddedOnceAndKeepsItsNameWhenAddedAgain() async throws {
-        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let model = await model()
         await model.add(Support.jpeg())
         let name = try #require(model.draft.waiting.first)
@@ -45,7 +48,7 @@ struct PanelPhotoSafetyTests {
     }
 
     @Test func theNextChangeClearsAnOldError() async {
-        defer { PanelPhotoStore.discardAll(partition: source.cacheIdentity) }
+        defer { PanelPhotoSupport.discardAll(partition: source.cacheIdentity) }
         let model = await model()
         await model.add(Data("no photo".utf8))
         #expect(model.failure != nil)

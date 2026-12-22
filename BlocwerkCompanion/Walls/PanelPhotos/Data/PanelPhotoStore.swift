@@ -85,17 +85,23 @@ struct PanelPhotoStore: Sendable {
 }
 
 extension PanelPhotoStore {
-    private static func walls(_ partition: String) -> [URL] {
+    /// Every wall of an instance that has a list of photos on this iPhone, whoever took them.
+    static func drafts(partition: String) -> [PanelPhotoStore] {
         let base = root.appending(path: partition, directoryHint: .isDirectory)
-        return (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+        let walls = (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+        return walls.map(PanelPhotoStore.init(folder:)).filter { $0.isUnreadable || $0.load() != nil }
     }
 
-    /// How many photos wait on this iPhone for an instance's walls.
-    static func photoCount(partition: String) -> Int {
-        walls(partition).reduce(0) { $0 + PanelPhotoStore(folder: $1).photoCount }
+    /// Those that are surely `reader`'s: what a sign-out deletes. A list that cannot be read or names nobody is not.
+    static func drafts(partition: String, of reader: PanelPhotoOwner?) -> [PanelPhotoStore] {
+        guard let reader else {
+            return []
+        }
+        return drafts(partition: partition).filter { $0.load()?.owner?.access(for: reader) == .mine }
     }
 
-    static func discardAll(partition: String) {
-        walls(partition).forEach { PanelPhotoStore(folder: $0).discard() }
+    /// How many photos of `reader` wait on this iPhone for an instance's walls.
+    static func photoCount(partition: String, of reader: PanelPhotoOwner?) -> Int {
+        drafts(partition: partition, of: reader).reduce(0) { $0 + $1.photoCount }
     }
 }
