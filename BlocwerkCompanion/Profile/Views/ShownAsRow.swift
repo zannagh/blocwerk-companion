@@ -14,11 +14,11 @@ struct ShownAsRow: View {
             HStack(alignment: .firstTextBaseline, spacing: BWSpace.l) {
                 Image(systemName: isMarked ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(isMarked ? Color.bwAccent : .bwTextSecondary)
+                    .opacity(isEnabled || isMarked ? 1 : 0.4)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: BWSpace.xs) {
                     Text(title)
-                        .bwFont(.secondary)
-                        .fontWeight(.semibold)
+                        .bwFont(.compactButton)
                         .foregroundStyle(isEnabled ? Color.bwTextHeading : .bwTextSecondary)
                     Text(detail)
                         .bwFont(.small)
@@ -28,9 +28,8 @@ struct ShownAsRow: View {
                 Spacer(minLength: 0)
             }
             .frame(minHeight: 44)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bwRow)
         .accessibilityAddTraits(isMarked ? .isSelected : [])
     }
 }

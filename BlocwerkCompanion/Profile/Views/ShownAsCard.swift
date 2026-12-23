@@ -87,6 +87,7 @@ struct ShownAsCard: View {
             Text("What stays the same")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextHeading)
+                .multilineTextAlignment(.leading)
                 .frame(minHeight: 44)
         }
         .tint(.bwTextSecondary)
