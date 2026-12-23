@@ -54,14 +54,23 @@ struct HealthAttemptsCard: View {
         .onDisappear {
             // Asked once: closed without a weight, 70 kg it is.
             if asksWeight {
-                HealthBodyWeight.declined()
+                do {
+                    try HealthBodyWeight.declined()
+                } catch {
+                    HealthSaver.log.error("Could not note that the weight was asked for: \(error.localizedDescription, privacy: .public)")
+                }
             }
         }
     }
 
     private func save() {
         if asksWeight {
-            HealthBodyWeight.enter(HealthBodyWeight.parse(weight))
+            do {
+                try HealthBodyWeight.enter(HealthBodyWeight.parse(weight))
+            } catch {
+                self.error = "Could not keep the weight. Try again."
+                return
+            }
         }
         guard let service = APIHealthService.current(instances, auth),
               let count = Int(attempts.trimmingCharacters(in: .whitespaces)), count >= 0

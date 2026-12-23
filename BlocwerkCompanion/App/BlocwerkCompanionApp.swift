@@ -30,6 +30,7 @@ struct BlocwerkCompanionApp: App {
         DebugLaunch.writeScanSamples(instance: instances.active)
         _scanUploads = State(initialValue: ScanUploadCenter())
         _appLock = State(initialValue: appLock)
+        HealthWeightMemory().moveOld()
         // Before launching ends, so that a launch caused by a new workout in Health gets it.
         HealthKitWorkoutObserver.shared.start(HealthBackgroundCheck(saver: .shared) {
             await HealthBackgroundService.current(instances, appLock)
