@@ -14,21 +14,19 @@ struct PasswordSignInSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: BWSpace.xl) {
-            header
-            if let explanation {
-                Text(explanation)
-                    .bwFont(.secondary)
-                    .foregroundStyle(.bwTextSecondary)
+        ScrollViewReader { reader in
+            ScrollView {
+                content
             }
-            if let message = model.message {
-                BWNotice(text: message, kind: .warning)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: model.message) { _, message in
+                // With large text the reason would stay out of sight.
+                if message != nil {
+                    withAnimation { reader.scrollTo(Self.reason, anchor: .top) }
+                }
             }
-            fields
-            submitButton
-            Spacer(minLength: 0)
         }
-        .padding(BWSpace.xxxl)
         .presentationBackground(.bwBgSurface)
         .presentationDetents([.large])
         .interactiveDismissDisabled(model.isWorking)
@@ -37,6 +35,25 @@ struct PasswordSignInSheet: View {
                 dismiss()
             }
         }
+    }
+
+    private static let reason = "reason"
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: BWSpace.xl) {
+            header
+            if let explanation {
+                Text(explanation)
+                    .bwFont(.secondary)
+                    .foregroundStyle(.bwTextSecondary)
+            }
+            if let message = model.message {
+                BWNotice(text: message, kind: .warning).id(Self.reason)
+            }
+            fields
+            submitButton
+        }
+        .padding(BWSpace.xxxl)
     }
 
     private var header: some View {
@@ -108,7 +125,7 @@ struct PasswordSignInSheet: View {
     }
 
     private func link(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
+        Button(action: action) { Text(title).multilineTextAlignment(.leading) }
             .bwFont(.secondary)
             .foregroundStyle(.bwAccent)
             .disabled(model.isWorking)

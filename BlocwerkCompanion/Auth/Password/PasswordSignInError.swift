@@ -34,7 +34,7 @@ enum PasswordSignInError: Error, Equatable {
         case .invalidTotp:
             "That code did not work. Enter the code your authenticator app shows now."
         case .lastRecoveryCode(let message):
-            message ?? "This is your last recovery code. Sign in with the browser to use it: there it switches two-factor off as well, so you don't lock yourself out."
+            message ?? "This is your last recovery code. Sign in with the browser to use it: there you can switch two-factor off as well, so you don't lock yourself out."
         case .invalidRequest:
             "Enter your username or e-mail and your password."
         case .rateLimited:

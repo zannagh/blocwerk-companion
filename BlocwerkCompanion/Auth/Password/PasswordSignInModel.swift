@@ -15,6 +15,8 @@ final class PasswordSignInModel: Identifiable {
         case browser
     }
 
+    static let wrongRecoveryCode = "That code did not work. Each recovery code works only once: try another one. After 5 wrong tries, signing in is paused for 15 minutes."
+
     var login = ""
     var password = ""
     var code = ""
@@ -24,8 +26,9 @@ final class PasswordSignInModel: Identifiable {
     /// Signed in: the sheet closes.
     private(set) var finished = false
 
-    init(login: String = "", step: Step = .credentials, message: String? = nil) {
+    init(login: String = "", password: String = "", step: Step = .credentials, message: String? = nil) {
         self.login = login
+        self.password = password
         self.step = step
         self.message = message
     }
@@ -95,7 +98,7 @@ final class PasswordSignInModel: Identifiable {
         case .invalidTotp:
             code = ""
             message = step == .recoveryCode
-                ? "That code did not work. Each recovery code works only once: try another one. After 5 wrong tries, signing in is paused for 15 minutes."
+                ? Self.wrongRecoveryCode
                 : error.message
         case .lastRecoveryCode:
             step = .browser

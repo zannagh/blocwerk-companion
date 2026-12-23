@@ -57,7 +57,7 @@ struct RecoveryCodeSignInTests {
         let model = model(Self.right)
         await model.submit(with: auth)
         #expect(model.step == .recoveryCode && model.code.isEmpty && !model.password.isEmpty)
-        #expect(model.message?.contains("Each recovery code works only once") == true)
+        #expect(model.message == PasswordSignInModel.wrongRecoveryCode)
         model.switchCode()
         #expect(model.step == .code && model.message == nil)
     }
@@ -75,6 +75,6 @@ struct RecoveryCodeSignInTests {
     }
 
     @Test func theLastCode_withoutASentence_saysThatTwoFactorGoesOff() {
-        #expect(PasswordSignInError.lastRecoveryCode(nil).message?.contains("switches two-factor off") == true)
+        #expect(PasswordSignInError.lastRecoveryCode(nil).message?.contains("switch two-factor off") == true)
     }
 }
