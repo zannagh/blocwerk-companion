@@ -2,7 +2,7 @@ import Foundation
 
 /// `manifest.json` of a capture package, schema `blocwerk-scan/1` as the server defines it
 /// (`docs/scan-package.md` in the Blocwerk repository). ARKit conventions, unconverted; times
-/// are seconds on the session clock (`ARFrame.timestamp`).
+/// are seconds since the recording started (`ARFrame.timestamp` less the start's).
 struct CaptureManifest: Codable, Equatable, Sendable {
     static let schemaName = "blocwerk-scan/1"
     static let fileName = "manifest.json"

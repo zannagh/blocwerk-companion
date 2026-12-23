@@ -17,6 +17,8 @@ actor CaptureRecorder: FrameRecording {
     /// Seconds per video piece.
     let pieceDuration: TimeInterval
     let framesPerSecond: Int
+    /// The session time of the recording's start. The package counts from it.
+    let origin: TimeInterval
 
     let package: PackageWriter
     var manifest: CaptureManifest
@@ -35,13 +37,14 @@ actor CaptureRecorder: FrameRecording {
 
     init(
         root: URL, manifest: CaptureManifest, firstSegment: SegmentPlan = SegmentPlan(),
-        framesPerSecond: Int = 30, pieceDuration: TimeInterval = 60
+        framesPerSecond: Int = 30, pieceDuration: TimeInterval = 60, origin: TimeInterval = 0
     ) {
         directory = root.appending(path: manifest.scanId.uuidString, directoryHint: .isDirectory)
         package = PackageWriter(directory: directory)
         self.manifest = manifest
         self.framesPerSecond = framesPerSecond
         self.pieceDuration = pieceDuration
+        self.origin = origin
         plan = firstSegment
         OpenPackages.shared.open(directory)
     }
@@ -100,6 +103,8 @@ actor CaptureRecorder: FrameRecording {
         guard !isClosed, plan != nil || segment != nil else {
             return false
         }
+        var sample = sample
+        sample.timestamp -= origin
         do {
             return try add(sample)
         } catch {

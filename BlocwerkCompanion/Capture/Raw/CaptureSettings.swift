@@ -3,7 +3,8 @@ import Foundation
 /// How the package was recorded, written into the manifest. The server does not read it (it
 /// drops fields it does not know); it documents the package and its raw streams.
 struct CaptureSettings: Codable, Equatable, Sendable {
-    var clock = "All times are seconds since boot (ARFrame.timestamp, CMLogItem.timestamp, ProcessInfo.systemUptime)."
+    var clock = "All times are seconds since the recording started, on one clock for the frames, the depth maps, the "
+        + "videos and the raw streams; it runs on through pauses."
     var worldAlignment = "gravity"
     var sceneReconstruction = "mesh"
     /// HEVC at 4K30, bits per second.

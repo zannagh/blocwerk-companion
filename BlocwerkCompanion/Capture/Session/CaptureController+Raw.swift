@@ -1,9 +1,9 @@
 import Foundation
 
 extension CaptureController {
-    /// Starts the package's raw streams with the recording.
-    func openRaw(in directory: URL) {
-        let raw = RawCapture(directory: directory)
+    /// Starts the package's raw streams with the recording, on the recorder's clock.
+    func openRaw(for recorder: CaptureRecorder) {
+        let raw = RawCapture(directory: recorder.directory, origin: recorder.origin)
         self.raw = raw
         processor.raw.withLock { $0 = raw }
         raw.start()

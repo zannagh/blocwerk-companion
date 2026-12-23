@@ -16,7 +16,7 @@ struct RawCaptureTests {
 
     @Test func eventsAreJSONLinesOnTheSessionClock() throws {
         let directory = folder()
-        let raw = RawCapture(directory: directory)
+        let raw = RawCapture(directory: directory, origin: 0)
         raw.event("paused", at: 12.5, ["message": "hot"])
         raw.event("tracking", at: 13, ["state": "limited", "reason": "excessiveMotion"])
         raw.close()
@@ -31,9 +31,29 @@ struct RawCaptureTests {
         #expect(try lines(directory.appending(path: RawCapture.eventsFile)).count == 2)
     }
 
+    @Test func theStreamsCountFromTheRecordingsStart() throws {
+        let directory = folder()
+        let raw = RawCapture(directory: directory, origin: 5000)
+        raw.event("paused", at: 5012.5)
+        raw.event("now")
+        raw.anchor("add", LoggedAnchor(
+            id: UUID(), time: 5003, transform: matrix_identity_float4x4, vertexCount: 10, faceCount: 5))
+        raw.close()
+        #expect(raw.motion.origin == 5000)
+        let times = try [RawCapture.eventsFile, RawCapture.anchorsFile].flatMap { name in
+            try lines(directory.appending(path: name)).map { line in
+                (try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["t"] as? Double
+            }
+        }
+        #expect(times.count == 3)
+        #expect(times.first == 12.5 && times.last == 3)
+        // Without a time an event is now, on the same clock.
+        #expect(abs((times[1] ?? 0) - (ProcessInfo.processInfo.systemUptime - 5000)) < 60)
+    }
+
     @Test func anchorUpdatesAreKeptWhenTheAnchorMoves() throws {
         let directory = folder()
-        let raw = RawCapture(directory: directory)
+        let raw = RawCapture(directory: directory, origin: 0)
         let id = UUID()
         var anchor = LoggedAnchor(id: id, time: 1, transform: matrix_identity_float4x4, vertexCount: 10, faceCount: 5)
         raw.anchor("add", anchor)

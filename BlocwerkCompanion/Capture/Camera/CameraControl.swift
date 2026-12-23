@@ -105,7 +105,7 @@ final class CameraControl: @unchecked Sendable {
                 return
             }
             if apply(next) {
-                log("exposure", ["duration": next.duration, "iso": Double(next.iso), "wallLuma": Double(luma), "t": time])
+                log("exposure", ["duration": next.duration, "iso": Double(next.iso), "wallLuma": Double(luma)])
             }
         }
     }

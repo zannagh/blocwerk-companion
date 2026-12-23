@@ -24,7 +24,8 @@ extension CaptureController {
         }
         let free = refreshStorage()
         if let reason = limits.stopReason(freeBytes: free, elapsed: stats.duration) {
-            log("limitReached", ["message": reason.message, "freeBytes": free ?? -1])
+            // Without the free space itself: the log is uploaded, and that number is not to leave the iPhone.
+            log("limitReached", ["message": reason.message])
             errorMessage = reason.message
             await finishRecording()
         }

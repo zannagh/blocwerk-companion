@@ -98,7 +98,7 @@ struct MockScanTests {
         manifest.synthetic = true
         let recorder = CaptureRecorder(
             root: root, manifest: manifest, firstSegment: SegmentPlan(cameraLock: MockFrameRenderer.cameraLock),
-            framesPerSecond: 10)
+            framesPerSecond: 10, origin: MockFrameRenderer.clockStart)
         let renderer = MockFrameRenderer(scene: wall)
         let path = MockCameraPath.standard()
         for index in 0..<6 {
@@ -116,6 +116,7 @@ struct MockScanTests {
         let written = try CaptureManifest.decoder().decode(CaptureManifest.self, from: data)
         #expect(written.isComplete && written.synthetic == true && written.mesh != nil)
         #expect(written.video == VideoFormat(width: 1280, height: 720, fps: 10))
+        #expect(written.frames.first?.t == 0)
         #expect(written.frames.count + (await recorder.stats.droppedFrameCount) == 6)
         #expect(written.depth.first?.width == 256)
         #expect(written.segments.first?.exposureLock?.focusLocked == true)
