@@ -119,6 +119,20 @@ struct EarlierPhotosTests {
         #expect(forgotten == 1)
     }
 
+    /// Somebody else removed it meanwhile: 200 with nil, or a 400 while the list already has it as removed.
+    @Test func aPhotoThatIsGoneAlreadyIsNoFailure() async throws {
+        for answer in [(200, "{\"scanOriginalStays\":null}"), (400, "{\"message\":\"There is no such photo.\"}")] {
+            let (service, _) = removing((answer.0, Data(answer.1.utf8)))
+            let model = EarlierPhotosModel(wallId: wall)
+            await model.load(from: service)
+            model.ask(try #require(model.photos?.first))
+            await model.remove(with: service) {}
+            #expect(model.asked == nil)
+            #expect(model.failure == nil)
+            #expect(model.note == EarlierPhotoText.removed(scanOriginalStays: nil))
+        }
+    }
+
     /// An older server, or a reader who is no admin; a new server is seen on the next read.
     @Test func whereItIsNotOfferedThereIsNoCard() async {
         let body = json(row(first))

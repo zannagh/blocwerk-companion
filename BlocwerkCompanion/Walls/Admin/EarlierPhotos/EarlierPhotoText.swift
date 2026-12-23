@@ -18,8 +18,8 @@ enum EarlierPhotoText {
         "The last update of this wall can still be undone until \(day(until)). Without this photo it no longer can."
     }
 
-    /// What a removal has not reached yet, said right after it. `scanOriginalStays` nil: its answer was lost, so this is
-    /// not known.
+    /// What a removal has not reached yet, said right after it. `scanOriginalStays` nil: not known, because its
+    /// answer was lost or the photo was removed before.
     static func removed(scanOriginalStays: Bool?) -> String {
         let note = "The photo is removed here. A phone or tablet that is offline can keep its copy until it is online again, and "
             + "the iPhone app until it has an update that knows about removed photos. Backups lose the photo within 7 days, its "
