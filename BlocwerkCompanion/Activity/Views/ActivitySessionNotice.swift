@@ -15,7 +15,7 @@ struct ActivitySessionNotice: View {
     }
 
     static func title(of session: ClimbingSession) -> String {
-        if session.wallId == nil, session.gymId == nil {
+        if session.isByGrade {
             return "Session by grade in progress"
         }
         return "Session in progress" + (session.placeName.map { (session.gymId == nil ? " on " : " at ") + $0 } ?? "")

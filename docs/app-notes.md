@@ -16,6 +16,19 @@ mark, redrawn at 1024 pixels by `swift scripts/make-icon.swift`. In debug builds
 arguments in `DebugLaunch` open a tab, tool or settings directly, and `-bwAuthStub signedIn|signedOut|confirming|signingIn`
 shows the Profile with a sample account, the sign-in screen or its match code step without Keychain or network.
 
+## Climbs by grade
+
+*Log by grade* in Activity's add menu starts a session in no place; the session page then has a grade pad (`Activity/Grades`):
+a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
+
+- The menu entry shows only after `GET /api/v1/me/grade-ascents` answered 200; an older instance answers 404.
+- A start ends an open session on the instance. The sheet names that session, and only that one is ended: if another one
+  is live by then, nothing is started.
+- There is no offline queue: a climb that did not get through is not saved. The pad says so and keeps the pick. When the
+  answer was lost it says that it cannot tell; the same tap again repeats the `clientRequestId`, so it does not count twice.
+- The Font/V switch saves the account's scale. It changes only the labels: a 6A picked in Font is sent as 6A.
+- Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
+
 ## Apple Health
 
 Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.

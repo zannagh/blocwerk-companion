@@ -7,6 +7,8 @@ struct ActivityAddMenu: View {
     /// Opens the live session's wall; nil where there is nowhere to open it.
     var goToSession: (() -> Void)?
     let endSession: () -> Void
+    /// Nil where the instance takes no climbs by grade.
+    var logByGrade: (() -> Void)?
 
     var body: some View {
         Menu {
@@ -19,6 +21,9 @@ struct ActivityAddMenu: View {
                 Button("End session", systemImage: "stop.circle", role: .destructive, action: endSession)
             } else {
                 Button("Start session", systemImage: "play.circle", action: startSession)
+            }
+            if let logByGrade {
+                Button("Log by grade", systemImage: "square.grid.3x3", action: logByGrade)
             }
         } label: {
             Image(systemName: "plus")

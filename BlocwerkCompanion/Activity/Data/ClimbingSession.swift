@@ -16,6 +16,11 @@ struct ClimbingSession: Codable, Hashable, Identifiable, Sendable {
     var gymId: UUID? = nil
     var gymName: String? = nil
 
+    /// In no place: its climbs are logged by grade.
+    var isByGrade: Bool {
+        wallId == nil && gymId == nil
+    }
+
     /// Where it is, as the web's session page says it; nil from an instance that does not name the wall.
     var placeName: String? {
         if wallId != nil {

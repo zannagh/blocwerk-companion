@@ -20,6 +20,8 @@ final class ActivityViewModel {
     var notice: String?
     /// False once the instance said it has no route to delete an activity (an older server): the rows stop offering it.
     var canDeleteActivities = true
+    /// Whether the instance takes climbs by grade; nil until it answered.
+    var takesGrades: Bool?
     /// Sent with every attempt to start a session, so a retry cannot start it twice; new after a start.
     var startRequestId = UUID()
 
@@ -70,6 +72,7 @@ final class ActivityViewModel {
             if needsRead(selectedYear) {
                 _ = await readYear(selectedYear)
             }
+            await askForGrades()
         } catch is CancellationError {
             return
         } catch {

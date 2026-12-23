@@ -1,8 +1,8 @@
 import Foundation
 
-/// What the setter's grade picker holds: the grade and the scale it is shown in. The grade stays the text it was opened
-/// with or picked as; switching the scale changes only the label. "V2" is both 5+ and 6A, so a converted grade could not
-/// be read back.
+/// What the setter's grade picker and the grade pad hold: the grade and the scale it is shown in. The grade stays the
+/// text it was opened with or picked as; switching the scale changes only the label. "V2" is both 5+ and 6A, so a
+/// converted grade could not be read back.
 struct SetterGradeChoice {
     /// The grade to send; nil for none.
     private(set) var grade: String?
@@ -34,6 +34,6 @@ struct SetterGradeChoice {
     }
 
     private func label(of grade: String?) -> String? {
-        grade.map { (usesFont ? GradeScale.toFont($0) : GradeScale.toV($0)) ?? $0 }
+        grade.map { GradeScale.label($0, usesFont: usesFont) }
     }
 }

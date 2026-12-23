@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The live session: how long and where, today's project, what was logged, and ending it.
+/// The live session: how long and where, today's project or the grades to log, what was logged, and ending it.
 struct SessionPage: View {
     let session: ClimbingSession
     let service: (any ActivityService)?
@@ -22,6 +22,9 @@ struct SessionPage: View {
             SessionClosingNotice(closesAt: session.closesAt) { await bar.keep(with: service) }
             if session.project != .unsupported, let wallId = session.wallId {
                 SessionProjectCard(session: session, wallId: wallId, toast: $toast) { await bar.setProject(nil, with: service) }
+            }
+            if session.wallId == nil, let service {
+                GradeLogCard(service: service, gymId: session.gymId).id(session.id)
             }
             if let notice = bar.sessionNotice {
                 BWNotice(text: notice, kind: .danger)

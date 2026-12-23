@@ -46,6 +46,12 @@ struct FixtureActivityService: ActivityService {
     func endSession() async throws {}
 
     func day(_ day: CalendarDay) async throws -> DayResponse? {
+        if DebugLaunch.tabSamples?.contains("grades") == true {
+            let climbs = [("6A+", "Flash", 1), ("6B", "Send", 3), ("6C", "Attempt", 2)].map {
+                BoulderAttemptSummary(boulderName: $0.0, grade: $0.0, bestResult: $0.1, attemptCount: $0.2)
+            }
+            return DayResponse(date: day, boulders: climbs, hangboard: [], pullups: [], sessionDurationMinutes: 40)
+        }
         let activities = ActivityFixtures.activities(now: now).filter { $0.date == day }
         let details = activities.compactMap { ActivityFixtures.detail(of: $0.id, now: now) }
         let summary = DaySummary(day: day, details: details)

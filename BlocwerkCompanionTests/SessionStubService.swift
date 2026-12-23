@@ -90,6 +90,17 @@ final class SessionStubService: ActivityService {
         return answer
     }
 
+    func takesGradeClimbs() async throws -> Bool {
+        try note("takes grades")
+        return true
+    }
+
+    func startGradeSession(clientRequestId: UUID) async throws -> ClimbingSession {
+        try note("start by grade")
+        guard let answer else { throw failure ?? APIError.status(404) }
+        return answer
+    }
+
     func walls() async throws -> [MeWall] { [] }
     func saveHangboard(_ request: SaveHangboardRequest) async throws {}
     func savePullups(_ request: SavePullupRequest) async throws {}

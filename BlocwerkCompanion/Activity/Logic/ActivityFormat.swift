@@ -59,8 +59,8 @@ enum ActivityFormat {
         kilograms > 0 ? " +\(kilograms.formatted(.number.precision(.fractionLength(0...1)))) kg" : ""
     }
 
-    static func tries(_ count: Int) -> String? {
-        count > 1 ? "\(count) tries" : nil
+    static func tries(_ count: Int, of what: String = "tries") -> String? {
+        count > 1 ? "\(count) \(what)" : nil
     }
 
     /// `Friday, 28 Nov 2026`, as the web heads a day; the calendar day itself, so GMT whatever the zone.

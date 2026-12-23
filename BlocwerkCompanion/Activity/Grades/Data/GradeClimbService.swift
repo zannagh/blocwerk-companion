@@ -1,0 +1,37 @@
+import Foundation
+
+/// Sessions and climbs by grade. An instance older than these routes answers 404; nothing is then tried on another route,
+/// which could start a session on a wall or lose the gym.
+protocol GradeClimbService: Sendable {
+    /// Whether the instance has these routes.
+    func takesGradeClimbs() async throws -> Bool
+    /// Starts a session in no place; the instance ends one that is still open.
+    func startGradeSession(clientRequestId: UUID) async throws -> ClimbingSession
+    /// Logs a climb in the gym, or in none.
+    func logClimb(_ climb: GradeClimbRequest, gymId: UUID?) async throws -> GradeClimb
+    func deleteClimb(_ id: UUID, gymId: UUID?) async throws
+    /// Saves the account's preferred grading system.
+    func saveGradeScale(usesFont: Bool) async throws
+}
+
+extension GradeClimbService {
+    func takesGradeClimbs() async throws -> Bool {
+        false
+    }
+
+    func startGradeSession(clientRequestId: UUID) async throws -> ClimbingSession {
+        throw APIError.status(404)
+    }
+
+    func logClimb(_ climb: GradeClimbRequest, gymId: UUID?) async throws -> GradeClimb {
+        throw APIError.status(404)
+    }
+
+    func deleteClimb(_ id: UUID, gymId: UUID?) async throws {
+        throw APIError.status(404)
+    }
+
+    func saveGradeScale(usesFont: Bool) async throws {
+        throw APIError.status(404)
+    }
+}

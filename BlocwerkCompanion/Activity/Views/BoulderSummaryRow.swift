@@ -4,8 +4,10 @@ import SwiftUI
 struct BoulderSummaryRow: View {
     let boulder: BoulderAttemptSummary
 
+    @Environment(\.prefersFontGrades) private var prefersFont
+
     var body: some View {
-        SummaryRow(name: boulder.boulderName) {
+        SummaryRow(name: boulder.shownName(usesFont: prefersFont)) {
             if let grade = boulder.shownGrade {
                 Text(grade)
                     .bwFont(.chip)
@@ -15,7 +17,7 @@ struct BoulderSummaryRow: View {
                     .background(.bwAccent, in: .rect(cornerRadius: 3))
             }
             ResultBadge(result: boulder.bestResult)
-            if let tries = ActivityFormat.tries(boulder.attemptCount) {
+            if let tries = ActivityFormat.tries(boulder.attemptCount, of: boulder.isByGrade ? "climbs" : "tries") {
                 Text(tries)
             }
         }

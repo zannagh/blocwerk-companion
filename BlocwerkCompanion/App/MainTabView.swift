@@ -39,6 +39,7 @@ struct MainTabView: View {
                 }
             }
         }
+        .modifier(GradeScaleReader(instance: SessionServices.service(for: instances)?.cacheIdentity))
         .environment(navigator)
         .environment(resets)
         .environment(bar)
