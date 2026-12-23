@@ -15,8 +15,8 @@ protocol ProfileService: Sendable {
     func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile?
     /// A one-time nonce for an Apple link request (the same anonymous route sign-in uses).
     func appleNonce() async throws -> String
-    /// Links the signed-in account to the Apple ID that signed `identityToken`.
-    func linkApple(identityToken: String, nonce: String) async throws
+    /// Links the signed-in account to the Apple ID that signed the request's `identityToken`.
+    func linkApple(_ request: AppleLinkRequest) async throws
     func unlinkApple() async throws
     /// The sign-in set-up (email, password, two-factor, linked logins), read-only.
     func security() async throws -> AccountSecurity
@@ -31,7 +31,7 @@ extension ProfileService {
         throw APIError.status(404)
     }
 
-    func linkApple(identityToken: String, nonce: String) async throws {
+    func linkApple(_ request: AppleLinkRequest) async throws {
         throw APIError.status(404)
     }
 

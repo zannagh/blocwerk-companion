@@ -80,7 +80,7 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
             totpEnabled: true, recoveryCodesLeft: 2, linkedProviders: ["Google"], manageUrl: "/profile?tab=account")
     }
 
-    func linkApple(identityToken: String, nonce: String) async throws {
+    func linkApple(_ request: AppleLinkRequest) async throws {
         setAppleLinked(true)
     }
 

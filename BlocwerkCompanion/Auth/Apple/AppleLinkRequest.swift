@@ -4,4 +4,6 @@ import Foundation
 struct AppleLinkRequest: Encodable, Equatable, Sendable {
     let identityToken: String
     let nonce: String
+    /// Left out when Apple sent none; an instance that does not know it ignores it.
+    var authorizationCode: String?
 }

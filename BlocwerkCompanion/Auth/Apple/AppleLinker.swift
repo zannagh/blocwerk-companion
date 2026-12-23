@@ -8,7 +8,8 @@ import Foundation
 enum AppleLinker {
     static func link(service: any ProfileService, authorizer: any AppleAuthorizing) async throws {
         let nonce = try await service.appleNonce()
-        let token = try await authorizer.identityToken(hashedNonce: AppleNonce.hashed(nonce))
-        try await service.linkApple(identityToken: token, nonce: nonce)
+        let apple = try await authorizer.authorize(hashedNonce: AppleNonce.hashed(nonce))
+        try await service.linkApple(
+            AppleLinkRequest(identityToken: apple.identityToken, nonce: nonce, authorizationCode: apple.authorizationCode))
     }
 }
