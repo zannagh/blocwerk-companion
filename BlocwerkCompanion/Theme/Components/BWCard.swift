@@ -11,6 +11,8 @@ struct BWCard<Content: View>: View {
                 Text(title)
                     .bwFont(.sectionTitle)
                     .foregroundStyle(.bwTextHeading)
+                    // Any larger and a long word ("magnification") breaks in the middle on a small iPhone.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility4)
                     .accessibilityAddTraits(.isHeader)
             }
             content
