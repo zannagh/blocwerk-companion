@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// One gym: its name and address, its walls, and the reader's own climbs there.
+/// One gym: its name and address, its sections and walls, and the reader's own climbs there.
 @MainActor
 @Observable
 final class GymPageModel {
@@ -14,6 +14,10 @@ final class GymPageModel {
     private(set) var error: String?
     private(set) var walls: [GymWall] = []
     private(set) var wallsError: String?
+    private(set) var sections: [GymSection] = []
+    private(set) var sectionsError: String?
+    /// The read of the sections has ended, also with none or an error: only then does the page know where its grade pad goes.
+    private(set) var hasReadSections = false
     private(set) var climbs: [GymClimb]?
     private(set) var climbsError: String?
     private(set) var isDeleting = false
@@ -43,6 +47,7 @@ final class GymPageModel {
         loads += 1
         async let climbs: Void = readClimbs()
         async let walls: Void = readWalls()
+        async let sections: Void = readSections()
         do {
             let found = try await service.gym(gymId)
             (gym, isMissing, error) = (found, found == nil, nil)
@@ -51,7 +56,7 @@ final class GymPageModel {
                 self.error = ActivityError.message(for: error, doing: "load the gym")
             }
         }
-        _ = await (climbs, walls)
+        _ = await (climbs, walls, sections)
     }
 
     func readClimbs() async {
@@ -81,6 +86,19 @@ final class GymPageModel {
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
         } catch {
             climbsError = "The climb was not deleted. Please try again."
+        }
+    }
+
+    /// An instance older than the sections shows the gym without them.
+    private func readSections() async {
+        do {
+            sections = try await service.sections(of: gymId) ?? []
+            (sectionsError, hasReadSections) = (nil, true)
+        } catch {
+            if !Task.isCancelled {
+                sectionsError = ActivityError.message(for: error, doing: "load the sections")
+                hasReadSections = true
+            }
         }
     }
 

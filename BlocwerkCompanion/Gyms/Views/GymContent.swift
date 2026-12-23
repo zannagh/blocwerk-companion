@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// Logging by grade in the gym, the reader's climbs there, and its walls. Every climb belongs to a session: a grade tapped
-/// while none is open here asks for one first.
+/// A gym's sections, logging by grade, the reader's climbs there, and its walls. With sections the grade pad stands folded
+/// under them. Every climb belongs to a session: a grade tapped while none is open here asks for one first.
 struct GymContent: View {
     private let log: any ActivityService
     @State private var model: GymPageModel
     @State private var pad: GradeLogModel
     @State private var session: GymSessionModel
     @State private var asksSession = false
+    /// The grade pad under the sections is unfolded.
+    @State private var showsPad = false
     /// "Log a past session" was tapped: its sheet opens once the one it is on has closed.
     @State private var wantsPast = false
     @State private var pastPick: String?
@@ -86,11 +88,19 @@ struct GymContent: View {
             }
             if gym.isHidden {
                 BWNotice(text: "This gym is hidden: only the people who run it see it, and nothing can be logged in it.")
-            } else {
-                logging(in: gym, reveal: reveal)
+            } else if isOpenHere {
+                sessionHere
             }
-            GymClimbsCard(model: model)
-            GymWallsSection(model: model, gym: gym)
+            if model.hasReadSections {
+                GymSectionsList(model: model)
+                if !gym.isHidden {
+                    logging(in: gym, reveal: reveal)
+                }
+                GymClimbsCard(model: model)
+                GymWallsSection(model: model, gym: gym)
+            } else {
+                BWLoadingText()
+            }
         } else if model.isMissing {
             BWPageTitle("Gym")
             BWEmptyState(message: "Gym not found.")
@@ -104,18 +114,39 @@ struct GymContent: View {
         }
     }
 
-    @ViewBuilder
-    private func logging(in gym: Gym, reveal: @escaping () -> Void) -> some View {
-        if isOpenHere {
-            HStack(spacing: BWSpace.m) {
-                Text("You're in a session here.").bwFont(.secondary).foregroundStyle(.bwText)
-                Spacer(minLength: 0)
-                if let openSession {
-                    Button("Go to session", action: openSession)
-                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                }
+    private var sessionHere: some View {
+        HStack(spacing: BWSpace.m) {
+            Text("You're in a session here.").bwFont(.secondary).foregroundStyle(.bwText)
+            Spacer(minLength: 0)
+            if let openSession {
+                Button("Go to session", action: openSession)
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
             }
         }
+    }
+
+    /// Open where the gym has no sections; under them it is for what stands in none.
+    @ViewBuilder
+    private func logging(in gym: Gym, reveal: @escaping () -> Void) -> some View {
+        if model.sections.isEmpty {
+            gradePad(in: gym, reveal: reveal)
+        } else {
+            DisclosureGroup(isExpanded: $showsPad) {
+                VStack(alignment: .leading, spacing: BWSpace.xl) { gradePad(in: gym, reveal: reveal) }
+                    .padding(.top, BWSpace.m)
+            } label: {
+                Text("Not in a section? Log by grade")
+                    .bwFont(.button)
+                    .foregroundStyle(.bwTextHeading)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .tint(.bwTextSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private func gradePad(in gym: Gym, reveal: @escaping () -> Void) -> some View {
         if gym.syncedFromTopLogger == true {
             BWNotice(text: "You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.")
         }

@@ -47,7 +47,8 @@ struct GradeLogCard: View {
         .disabled(model.isBusy)
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xxl)
-        .onChange(of: prefersFont) { _, font in model.follow(font: font) }
+        // Also when it appears: folded away, it heard nothing of a change.
+        .onChange(of: prefersFont, initial: true) { _, font in model.follow(font: font) }
         .onChange(of: model.choice.grade) { _, grade in
             if grade != nil {
                 bringIntoView()

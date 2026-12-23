@@ -203,7 +203,14 @@ final class GymUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
         }
         row.tap()
-        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 10))
+        // The gym has sections: the pad is folded under them.
+        let fold = app.buttons["Not in a section? Log by grade"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 10))
+        for _ in 0..<14 where !fold.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        fold.tap()
+        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
     }
 
     private func tapGrade(_ grade: String, in app: XCUIApplication) {
