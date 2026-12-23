@@ -5,6 +5,7 @@ struct HealthWeightRow: View {
     @Environment(\.healthSaver) private var saver
     @State private var weight = HealthBodyWeight.entered().map { HealthBodyWeight.number($0) } ?? ""
     @State private var fromHealth: Double?
+    @State private var error: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
@@ -14,6 +15,9 @@ struct HealthWeightRow: View {
             BWInputField(title: "Weight in \(HealthBodyWeight.unit().symbol)", text: $weight)
                 .keyboardType(.decimalPad)
                 .onChange(of: weight) { keep() }
+            if let error {
+                Text(error).bwFont(.small).foregroundStyle(.bwDangerText)
+            }
             Text(caption)
                 .bwFont(.caption)
                 .foregroundStyle(.bwTextSecondary)
@@ -35,6 +39,11 @@ struct HealthWeightRow: View {
 
     /// Kept as it is typed; empty or out of range, 70 kg is used.
     private func keep() {
-        HealthBodyWeight.enter(HealthBodyWeight.parse(weight))
+        do {
+            try HealthBodyWeight.enter(HealthBodyWeight.parse(weight))
+            error = nil
+        } catch {
+            self.error = "Could not keep the weight. The one entered before is still used."
+        }
     }
 }

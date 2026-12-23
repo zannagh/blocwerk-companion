@@ -1,42 +1,36 @@
 import Foundation
 
 /// The body weight behind the energy estimate: the newest in Health, else the one entered in the app (kept on this
-/// device only), else 70 kg.
+/// device only, `HealthWeightMemory`), else 70 kg.
 enum HealthBodyWeight {
     static let fallback = 70.0
     /// What may be entered, in kg.
     static let range = 20.0...300.0
-
-    private static let enteredKey = "healthBodyWeightKg"
-    private static let askedKey = "healthBodyWeightAsked"
 
     static func resolve(health: Double?, entered: Double?) -> Double {
         health ?? entered ?? fallback
     }
 
     /// The weight entered in the app, if any.
-    static func entered(_ defaults: UserDefaults = .standard) -> Double? {
-        let kg = defaults.double(forKey: enteredKey)
-        return range.contains(kg) ? kg : nil
+    static func entered(_ memory: HealthWeightMemory = HealthWeightMemory()) -> Double? {
+        memory.read().kilograms.flatMap { range.contains($0) ? $0 : nil }
     }
 
-    /// nil, or a weight out of range, forgets it.
-    static func enter(_ kg: Double?, _ defaults: UserDefaults = .standard) {
-        if let kg, range.contains(kg) {
-            defaults.set(kg, forKey: enteredKey)
-        } else {
-            defaults.removeObject(forKey: enteredKey)
+    /// nil, or a weight out of range, forgets it. Throws when it cannot be kept; the earlier one then stays.
+    static func enter(_ kg: Double?, _ memory: HealthWeightMemory = HealthWeightMemory()) throws {
+        try memory.update { state in
+            state.kilograms = kg.flatMap { range.contains($0) ? $0 : nil }
+            state.asked = true
         }
-        defaults.set(true, forKey: askedKey)
     }
 
     /// Asked once only, after a session, while Health has no weight.
-    static func wasAsked(_ defaults: UserDefaults = .standard) -> Bool {
-        defaults.bool(forKey: askedKey)
+    static func wasAsked(_ memory: HealthWeightMemory = HealthWeightMemory()) -> Bool {
+        memory.read().asked
     }
 
-    static func declined(_ defaults: UserDefaults = .standard) {
-        defaults.set(true, forKey: askedKey)
+    static func declined(_ memory: HealthWeightMemory = HealthWeightMemory()) throws {
+        try memory.update { $0.asked = true }
     }
 
     /// Pounds where the locale measures in US units, else kilograms. Kept in kg whatever is shown.
