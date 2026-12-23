@@ -18,12 +18,20 @@ struct SectionFilterCard: View {
                     }
                 }
                 if grades.count > 1 {
-                    HStack(spacing: BWSpace.m) {
-                        Text("Grade").bwFont(.small).foregroundStyle(.bwTextSecondary)
-                        Spacer(minLength: 0)
-                        bound("Easiest", $filter.from, grades)
-                        Text("–").foregroundStyle(.bwTextSecondary)
-                        bound("Hardest", $filter.to, grades)
+                    // One under the other where the two do not fit beside each other.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: BWSpace.m) {
+                            gradeLabel
+                            Spacer(minLength: 0)
+                            bound("Easiest", $filter.from, grades)
+                            Text("–").foregroundStyle(.bwTextSecondary)
+                            bound("Hardest", $filter.to, grades)
+                        }
+                        VStack(alignment: .leading, spacing: BWSpace.xs) {
+                            gradeLabel
+                            bound("Easiest", $filter.from, grades)
+                            bound("Hardest", $filter.to, grades)
+                        }
                     }
                 }
             }
@@ -31,6 +39,10 @@ struct SectionFilterCard: View {
             // The bounds are labels of the scale they were picked in.
             .onChange(of: prefersFont) { (filter.from, filter.to) = (nil, nil) }
         }
+    }
+
+    private var gradeLabel: some View {
+        Text("Grade").bwFont(.small).foregroundStyle(.bwTextSecondary)
     }
 
     private func color(_ key: String) -> some View {
@@ -54,6 +66,7 @@ struct SectionFilterCard: View {
         }
         .pickerStyle(.menu)
         .labelsHidden()
+        .fixedSize()
         .accessibilityLabel("\(title) grade")
     }
 }

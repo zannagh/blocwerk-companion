@@ -48,6 +48,15 @@ struct GymSectionTests {
         let model = GymPageModel(gymId: Self.gym, service: service, log: APIActivityService(client: client))
         await model.load()
         #expect(model.gym != nil && model.sections.isEmpty && model.sectionsError == nil && model.error == nil)
+        #expect(model.hasReadSections)
+    }
+
+    @Test func aFailedReadOfTheSectionsStillLetsThePageGoOn() async {
+        let (service, client, _) = service { url in url.path().hasSuffix("/sections") ? (500, "") : (404, "") }
+        let model = GymPageModel(gymId: Self.gym, service: service, log: APIActivityService(client: client))
+        #expect(!model.hasReadSections)
+        await model.load()
+        #expect(model.hasReadSections && model.sections.isEmpty && model.sectionsError != nil)
     }
 
     @Test func aSectionThatIsNotThereIsMissing() async {

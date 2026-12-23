@@ -16,6 +16,8 @@ final class GymPageModel {
     private(set) var wallsError: String?
     private(set) var sections: [GymSection] = []
     private(set) var sectionsError: String?
+    /// The read of the sections has ended, also with none or an error: only then does the page know where its grade pad goes.
+    private(set) var hasReadSections = false
     private(set) var climbs: [GymClimb]?
     private(set) var climbsError: String?
     private(set) var isDeleting = false
@@ -91,10 +93,11 @@ final class GymPageModel {
     private func readSections() async {
         do {
             sections = try await service.sections(of: gymId) ?? []
-            sectionsError = nil
+            (sectionsError, hasReadSections) = (nil, true)
         } catch {
             if !Task.isCancelled {
                 sectionsError = ActivityError.message(for: error, doing: "load the sections")
+                hasReadSections = true
             }
         }
     }

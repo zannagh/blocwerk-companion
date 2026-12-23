@@ -9,6 +9,7 @@ final class GymSectionUITests: XCTestCase {
 
     func testASectionIsFilteredAndItsArchiveOpens() {
         let app = openGym()
+        XCTAssertFalse(app.buttons["6B"].isHittable, "the pad is open above or below the sections")
         let section = row("Slab left of the entrance", in: app)
         scroll(to: section, in: app)
         keep(app, "section-list")
@@ -45,6 +46,7 @@ final class GymSectionUITests: XCTestCase {
         scroll(to: section, in: app, tries: 14)
         section.tap()
         XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
+        keep(app, "section-largest-top")
         app.swipeUp()
         keep(app, "section-largest")
     }
@@ -62,7 +64,7 @@ final class GymSectionUITests: XCTestCase {
         XCTAssertTrue(gym.waitForExistence(timeout: 5))
         scroll(to: gym, in: app)
         gym.tap()
-        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Not in a section? Log by grade"].waitForExistence(timeout: 10))
         return app
     }
 

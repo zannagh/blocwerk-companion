@@ -38,8 +38,8 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
 ## Gyms
 
 The Walls tab has a switch *Gyms | My Walls* (`Gyms`) once `GET /api/v1/gyms` answered 200; that is remembered per instance.
-An older instance answers 404 and shows the walls alone. A gym's page has the grade pad, the gym's sections, the reader's
-own climbs there and the gym's walls.
+An older instance answers 404 and shows the walls alone. A gym's page has the gym's sections, the grade pad, the reader's
+own climbs there and the gym's walls. Where there are sections, the pad is folded under *Not in a section? Log by grade*.
 
 - Every climb belongs to a session. A grade tapped while none is open in this gym asks first: *Climbing now*, or *End it and
   start here* for a session elsewhere, or *Log a past session*. The tapped grade stays picked, also in the past session.
