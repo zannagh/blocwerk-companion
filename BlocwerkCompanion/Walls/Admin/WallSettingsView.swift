@@ -57,6 +57,7 @@ struct WallSettingsView: View {
         LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
         WallRunnersCard(wallId: model.wallId)
+        PublicWallCard(wallId: model.wallId)
     }
 
     /// After an undo or an emptied wall: its settings (the angle changes too) and its documents.
