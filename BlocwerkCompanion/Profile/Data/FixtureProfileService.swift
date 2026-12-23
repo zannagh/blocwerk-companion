@@ -9,7 +9,7 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         customDisplayName: nil, role: "User", memberSince: Date(timeIntervalSince1970: 1_735_689_600), avatarUrl: nil,
         homeWallId: wallId, gradeScale: "font",
         notifications: Dictionary(uniqueKeysWithValues: NotificationOption.allCases.map { ($0.rawValue, $0 != .appOnline) }),
-        appleLinked: false)
+        appleLinked: false, shownOnPublicWalls: .madeUp, shownInGyms: .nothing)
 
     var cacheIdentity: String { "fixture" }
 
@@ -28,11 +28,14 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         case .clear: nil
         case .set(let id): id
         }
-        current = MeProfile(
+        var next = MeProfile(
             id: current.id, name: custom ?? current.accountName, accountName: current.accountName,
             customDisplayName: custom, role: current.role, memberSince: current.memberSince, avatarUrl: current.avatarUrl,
             homeWallId: home, gradeScale: patch.gradeScale ?? current.gradeScale,
             notifications: current.notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: current.appleLinked)
+        next.shownOnPublicWalls = patch.shownOnPublicWalls ?? current.shownOnPublicWalls
+        next.shownInGyms = patch.shownInGyms ?? current.shownInGyms
+        current = next
         return current
     }
 
@@ -63,10 +66,13 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
     }
 
     private func replace(avatarUrl: String?) -> MeProfile {
-        current = MeProfile(
+        var next = MeProfile(
             id: current.id, name: current.name, accountName: current.accountName, customDisplayName: current.customDisplayName,
             role: current.role, memberSince: current.memberSince, avatarUrl: avatarUrl, homeWallId: current.homeWallId,
             gradeScale: current.gradeScale, notifications: current.notifications, appleLinked: current.appleLinked)
+        next.shownOnPublicWalls = current.shownOnPublicWalls
+        next.shownInGyms = current.shownInGyms
+        current = next
         return current
     }
 
