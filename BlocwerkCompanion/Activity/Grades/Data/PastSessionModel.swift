@@ -21,7 +21,8 @@ final class PastSessionModel {
     private(set) var added: SessionFinish?
     private(set) var pad: GradeLogModel?
 
-    /// Until a start is picked the session ended just now, whatever its length.
+    /// Until a start is picked the session ended just now, whatever its length. A start the instance may have counts as
+    /// picked: moved on with the clock, the same length would be another session.
     @ObservationIgnored private var isStartPicked = false
     /// The sessions that were not added, one for each start and length.
     @ObservationIgnored private var unsaved: [UnsavedPastSession] = []
@@ -79,6 +80,7 @@ final class PastSessionModel {
         } catch {
             session.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: session.mayHaveArrived)
             unsaved.append(session)
+            isStartPicked = isStartPicked || session.mayHaveArrived
             self.error = Self.message(for: error, mayHaveArrived: session.mayHaveArrived)
         }
     }
@@ -109,9 +111,15 @@ final class PastSessionModel {
         if mayHaveArrived {
             return "No answer came, so the session may not be added. Please try again with the same times: it won't be added twice."
         }
-        if case APIError.rejected(let message) = error {
+        switch error {
+        case APIError.rejected(let message):
             return "The session was not added. \(message)"
+        case APIError.rateLimited:
+            return "The session was not added: too many requests. Wait a moment and try again."
+        case is APIError:
+            return "The session was not added: the instance refused it."
+        default:
+            return "The session was not added. Check your connection and try again."
         }
-        return "The session was not added. Check your connection and try again."
     }
 }

@@ -55,10 +55,15 @@ struct PastSessionTests {
 
     @Test func theSameTimesKeepTheirKeyOthersAreAnotherSession() async throws {
         let isDown = Mutex(true)
-        let (model, base) = model { _ in isDown.withLock { $0 } ? (502, Data()) : (200, Self.answer) }
+        let (session, base) = StubURLProtocol.session { _ in isDown.withLock { $0 } ? (502, Data()) : (200, Self.answer) }
+        var time = now
+        let model = PastSessionModel(service: APIActivityService(client: APIClient(baseURL: base, session: session)), now: { time })
         await model.add()
+        // The clock goes on, the start does not: the instance may have a session with it.
+        time += 60
         model.pick(length: 60)
         await model.add()
+        time += 60
         model.pick(length: 90)
         isDown.withLock { $0 = false }
         await model.add()
@@ -82,7 +87,23 @@ struct PastSessionTests {
         // Other times were never sent: that session is plainly not added.
         model.pick(length: 60)
         await model.add()
-        #expect(model.error == "The session was not added. Check your connection and try again.")
+        #expect(model.error == "The session was not added: too many requests. Wait a moment and try again.")
+    }
+
+    @Test func aRefusalWithoutWordsDoesNotBlameTheConnection() async {
+        let (model, _) = model { _ in (404, Data()) }
+        await model.add()
+        #expect(model.error == "The session was not added: the instance refused it.")
+    }
+
+    @Test func attemptsAreAskedOnlyForASessionHealthMayGet() throws {
+        let world = HealthSaveWorld()
+        let session = HealthEndedSession(start: HealthTestData.ago(100), end: HealthTestData.ago(40))
+        #expect(!world.saver.mayWrite(session, world.service), "saving is off")
+        try world.switchOn()
+        #expect(world.saver.mayWrite(session, world.service))
+        let earlier = HealthEndedSession(start: HealthTestData.ago(1_500), end: HealthTestData.ago(1_400))
+        #expect(!world.saver.mayWrite(earlier, world.service))
     }
 
     @Test func itsClimbsBelongToItAndHealthHearsOfThem() async throws {

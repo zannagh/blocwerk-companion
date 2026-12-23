@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The grade pad of a live session, or of one added afterwards: a grade is picked, then a tap on how it went saves the climb. What was picked stays
-/// until the instance has it.
+/// The grade pad of a live session, or of one added afterwards: a grade is picked, then a tap on how it went saves the
+/// climb. What was picked stays until the instance has it.
 @MainActor
 @Observable
 final class GradeLogModel {

@@ -31,7 +31,8 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
 - *Log a past session* (in the same sheet) adds a session that is over: start and length first, then its climbs, which
   the instance puts at its start. A live session stays open. *Save to Health* counts it as ended on this iPhone, but
   hears of it only on *Done*, when its climbs are in: a session long over is written at once, with the energy of what
-  was logged by then. If the app is closed before *Done*, the session stays in Blocwerk and is not written to Health.
+  was logged by then. One from before the day *Save to Health* was switched on is never written, and its attempts are
+  not asked for. If the app is closed before *Done*, the session stays in Blocwerk and is not written to Health.
 - Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
 
 ## Apple Health
