@@ -50,6 +50,12 @@ final class WallImageCache: @unchecked Sendable {
         }
         let cost = Int(image.size.width * image.size.height * image.scale * image.scale * 4)
         memory.setObject(image, forKey: "\(source.cacheIdentity)/\(key)" as NSString, cost: cost)
+        // Asked last: a photo named as removed while it was on its way leaves nothing either.
+        guard !RemovedPhotos.isRemoved(sha, of: wallId, in: disk) else {
+            memory.removeObject(forKey: "\(source.cacheIdentity)/\(key)" as NSString)
+            disk.remove(key)
+            return nil
+        }
         return image
     }
 
