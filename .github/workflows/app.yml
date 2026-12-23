@@ -22,13 +22,11 @@ concurrency:
 jobs:
   app:
     name: Build app and tests
-    # Only on the self-hosted Mac that the RUNS_ON variable names, and never for a fork. While it names none, the job is
-    # skipped: GitHub's own Macs cost money for a private repository.
-    if: >-
-      fromJSON(vars.RUNS_ON || '{}').app != null &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '{}').app || 'ubuntu-latest' }}
-    timeout-minutes: 25
+    # Only while the repository is public: GitHub's Macs are free there and cost money for a private one.
+    if: github.event.repository.private == false
+    # GitHub's Mac with Xcode 27; macos-latest still has Xcode 26.
+    runs-on: xcode-27
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,17 +35,16 @@ jobs:
       - name: Show Xcode
         run: xcodebuild -version
 
-      # nice: somebody may be working on this Mac.
       - name: Compile the app and its tests for the simulator
         run: >-
-          nice -n 15 xcodebuild build-for-testing -quiet
+          xcodebuild build-for-testing -quiet
           -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData
           CODE_SIGNING_ALLOWED=NO
 
       - name: Compile the app for the iPhone
-        run: nice -n 15 scripts/build.sh device
+        run: scripts/build.sh device
 
       - name: Run the unit tests
         if: inputs.unit-tests
-        run: nice -n 15 scripts/test.sh
+        run: scripts/test.sh
