@@ -1,0 +1,54 @@
+import SwiftUI
+
+/// Who asked to join the wall, each with the website's four decisions.
+struct JoinRequestsPage: View {
+    let model: JoinRequestsModel
+
+    @Environment(InstanceStore.self) private var instances
+
+    var body: some View {
+        BWPage {
+            BWBackTitle(title: "Requests")
+            if let message = model.message {
+                BWNotice(text: message, kind: .warning)
+            }
+            if model.readFailed {
+                BWNotice(text: "The requests could not be loaded.", kind: .danger)
+                Button("Try again") { Task { await model.load(from: service) } }
+                    .buttonStyle(.bwSecondary)
+            }
+            list
+        }
+        .bwTopBar()
+        .task { await model.load(from: service) }
+        .refreshable { await model.load(from: service) }
+        .onChange(of: model.message) { _, message in
+            if let message {
+                AccessibilityNotification.Announcement(message).post()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        if let requests = model.requests, !requests.isEmpty {
+            Text("Names are not checked. Make sure you know the person.")
+                .bwFont(.secondary)
+                .foregroundStyle(.bwTextSecondary)
+            VStack(spacing: BWSpace.m) {
+                ForEach(requests) { request in
+                    JoinRequestRow(request: request, isWorking: model.working == request.id) { decision in
+                        Task { await model.decide(request, decision, with: service) }
+                    }
+                    .disabled(model.working != nil)
+                }
+            }
+        } else if !model.readFailed {
+            BWEmptyState(title: "Nobody is waiting", message: "New requests to join this wall show up here.")
+        }
+    }
+
+    private var service: (any JoinRequestService)? {
+        JoinRequestServices.current(instances: instances)
+    }
+}
