@@ -2,15 +2,18 @@ import CoreMotion
 import Foundation
 
 /// Records the IMU at 100 Hz into CSV files: raw gyroscope, accelerometer and magnetometer, and
-/// Core Motion's fused device motion. Timestamps are `CMLogItem.timestamp`, seconds since boot:
-/// the same clock as `ARFrame.timestamp`. Needs no permission or entitlement. Sensors the device
-/// lacks (or the simulator) leave only the header.
+/// Core Motion's fused device motion. `CMLogItem.timestamp` is on the same clock as
+/// `ARFrame.timestamp`; the files count from `origin`, as the frames do. Needs no permission or
+/// entitlement. Sensors the device lacks (or the simulator) leave only the header.
 ///
 /// `@unchecked Sendable`: the manager is only started and stopped from the main actor; the
 /// handlers run on `queue` and only append to the logs.
 final class MotionRecorder: @unchecked Sendable {
     static let interval: TimeInterval = 0.01
     static let files = ["raw/imu-gyro.csv", "raw/imu-accel.csv", "raw/imu-mag.csv", "raw/imu-motion.csv"]
+
+    /// The session time the files count from.
+    let origin: TimeInterval
 
     private let manager = CMMotionManager()
     private let queue = OperationQueue()
@@ -19,7 +22,8 @@ final class MotionRecorder: @unchecked Sendable {
     private let mag: RawLog
     private let motion: RawLog
 
-    init(directory: URL) {
+    init(directory: URL, origin: TimeInterval) {
+        self.origin = origin
         queue.maxConcurrentOperationCount = 1
         queue.qualityOfService = .userInitiated
         gyro = RawLog(directory: directory, name: Self.files[0], header: "t,x,y,z (rad/s, raw)")
@@ -42,9 +46,9 @@ final class MotionRecorder: @unchecked Sendable {
             return
         }
         manager.deviceMotionUpdateInterval = Self.interval
-        manager.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: queue) { [motion] data, _ in
+        manager.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: queue) { [motion, origin] data, _ in
             if let data {
-                motion.append(Self.line(data))
+                motion.append(Self.line(data, from: origin))
             }
         }
     }
@@ -66,25 +70,25 @@ final class MotionRecorder: @unchecked Sendable {
     private func startRawSensors() {
         if manager.isGyroAvailable {
             manager.gyroUpdateInterval = Self.interval
-            manager.startGyroUpdates(to: queue) { [gyro] data, _ in
+            manager.startGyroUpdates(to: queue) { [gyro, origin] data, _ in
                 if let data {
-                    gyro.append(Self.line(data.timestamp, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z))
+                    gyro.append(Self.line(data.timestamp - origin, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z))
                 }
             }
         }
         if manager.isAccelerometerAvailable {
             manager.accelerometerUpdateInterval = Self.interval
-            manager.startAccelerometerUpdates(to: queue) { [accel] data, _ in
+            manager.startAccelerometerUpdates(to: queue) { [accel, origin] data, _ in
                 if let data {
-                    accel.append(Self.line(data.timestamp, data.acceleration.x, data.acceleration.y, data.acceleration.z))
+                    accel.append(Self.line(data.timestamp - origin, data.acceleration.x, data.acceleration.y, data.acceleration.z))
                 }
             }
         }
         if manager.isMagnetometerAvailable {
             manager.magnetometerUpdateInterval = Self.interval
-            manager.startMagnetometerUpdates(to: queue) { [mag] data, _ in
+            manager.startMagnetometerUpdates(to: queue) { [mag, origin] data, _ in
                 if let data {
-                    mag.append(Self.line(data.timestamp, data.magneticField.x, data.magneticField.y, data.magneticField.z))
+                    mag.append(Self.line(data.timestamp - origin, data.magneticField.x, data.magneticField.y, data.magneticField.z))
                 }
             }
         }
@@ -94,11 +98,11 @@ final class MotionRecorder: @unchecked Sendable {
         values.map { "\($0)" }.joined(separator: ",")
     }
 
-    private static func line(_ data: CMDeviceMotion) -> String {
+    private static func line(_ data: CMDeviceMotion, from origin: TimeInterval) -> String {
         let q = data.attitude.quaternion
         let field = data.magneticField
         return line(
-            data.timestamp, q.x, q.y, q.z, q.w,
+            data.timestamp - origin, q.x, q.y, q.z, q.w,
             data.gravity.x, data.gravity.y, data.gravity.z,
             data.userAcceleration.x, data.userAcceleration.y, data.userAcceleration.z,
             data.rotationRate.x, data.rotationRate.y, data.rotationRate.z,

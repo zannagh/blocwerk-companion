@@ -17,11 +17,14 @@ extension CaptureController {
         var manifest = CaptureManifest(scanId: UUID(), startedAt: Date(), device: .current)
         manifest.synthetic = false
         manifest.capture = CaptureSettings()
+        let plan = runLocked()
+        // The package counts from here: the time since the iPhone started is not to leave it.
         let recorder = CaptureRecorder(
-            root: PackageStore.defaultRoot, manifest: manifest, firstSegment: runLocked())
+            root: PackageStore.defaultRoot, manifest: manifest, firstSegment: plan,
+            origin: session.currentFrame?.timestamp ?? ProcessInfo.processInfo.systemUptime)
         self.recorder = recorder
         ScanOwners.app.set(scanOwner, for: recorder.directory.lastPathComponent)
-        openRaw(in: recorder.directory)
+        openRaw(for: recorder)
         stats = RecordingStats()
         result = nil
         errorMessage = nil

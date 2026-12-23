@@ -54,6 +54,29 @@ struct SegmentRecordingTests {
             + manifest.depth.map(\.file) + manifest.depth.map(\.confidenceFile)))
     }
 
+    @Test func everyTimeCountsFromTheRecordingsStartAcrossAPause() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let recorder = CaptureRecorder(root: root, manifest: Fixtures.manifest(), origin: 5000)
+        try await record(recorder, from: 5000.5, count: 5)
+        try await recorder.pause()
+        await recorder.resume(SegmentPlan())
+        try await record(recorder, from: 5010, count: 5)
+        try await recorder.finish(mesh: mesh())
+
+        let manifest = try manifest(in: recorder.directory)
+        #expect(manifest.isComplete)
+        #expect(manifest.segments.map(\.startTime) == [0.5, 10])
+        #expect(manifest.segments.flatMap(\.videos).map(\.startTime) == [0.5, 10])
+        #expect(manifest.segments.map(\.exposureLock?.lockedAt) == [0.5, 10])
+        #expect(manifest.exposureLock?.lockedAt == 0.5)
+        #expect(manifest.depth.map(\.t) == [0.5, 10])
+        #expect(manifest.frames.allSatisfy { frame in
+            let segment = manifest.segments[frame.segment]
+            return frame.t >= segment.startTime && frame.t <= segment.endTime && frame.t < 11
+        })
+    }
+
     @Test func cutsALongSegmentIntoVideoPieces() async throws {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }

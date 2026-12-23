@@ -468,7 +468,8 @@ also takes: `wallBoxReach` (`frontMeters`, `backMeters`), `synthetic`, `coverage
 `patchSizeMeters`, `bins`: patches seen per view bin), each segment's `exposureLock` with
 `exposureLocked`, `whiteBalanceLocked` and `focusLocked`, and each frame's `camera` (lens position,
 ISO, exposure duration, white-balance gains) to check that the lock held. Times are
-`ARFrame.timestamp` seconds. All segments of a package share one ARKit origin.
+seconds since the recording started (`ARFrame.timestamp` less the start's), in the manifest and in `raw/`; the
+clock runs on through pauses. Packages of older builds count from the start of the iPhone. All segments of a package share one ARKit origin.
 
 How depth pixels map onto the 16:9 video frame (the app assumes the video is the middle band of
 the 4:3 depth map) is an assumption of the app; the server's `docs/scan-package.md` is the reference.

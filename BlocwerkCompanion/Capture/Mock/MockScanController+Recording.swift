@@ -9,7 +9,7 @@ extension MockScanController {
         manifest.synthetic = true
         recorder = CaptureRecorder(
             root: root, manifest: manifest, firstSegment: SegmentPlan(cameraLock: MockFrameRenderer.cameraLock),
-            framesPerSecond: Int(path.framesPerSecond))
+            framesPerSecond: Int(path.framesPerSecond), origin: MockFrameRenderer.clockStart)
         frameIndex = 0
         stats = RecordingStats()
         errorMessage = nil
