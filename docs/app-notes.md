@@ -148,7 +148,7 @@ count and of the setter picker.
 Signed in, other people's comments, beta videos, gallery snapshots and profiles have a ⋯ menu with *Report* and
 *Block* (or *Unblock*); a boulder has *Report this boulder* at the foot of its page. The report sheet asks for a reason
 (the server's `Blocked` reason is never offered), an optional note of up to 500 characters, and sends
-`POST /api/v1/reports`; it then promises a review within 24 hours and offers *Also block*.
+`POST /api/v1/reports`; it then promises a review as soon as possible and offers *Also block*.
 
 - A reported comment, clip or photo is hidden on this iPhone at once. A reported boulder stays on the wall, and a
   reported person stays visible until blocked.

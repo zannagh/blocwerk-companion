@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Report this …": the reasons, an optional note, Send; then the promise to look at it within 24 hours and "Also
+/// "Report this …": the reasons, an optional note, Send; then the promise to look at it as soon as possible and "Also
 /// block".
 struct ReportSheet: View {
     @State var model: ReportModel
