@@ -12,6 +12,21 @@ struct ActivityParityTests {
         #expect(ActivityFormat.dayTitle(CalendarDay(year: 2026, month: 11, day: 1)) == "Sunday, 1 Nov 2026")
     }
 
+    @Test func trainingSaysItsTotalOverAllSets() {
+        func hangs(_ sets: Int, _ seconds: Double, weight: Double = 0) -> String {
+            ActivityFormat.hangboard(HangboardSession(
+                id: UUID(), edgeSizeMm: 20, additionalWeightKg: weight, durationSeconds: seconds, sets: sets, timestamp: now, notes: nil))
+        }
+        func pullups(_ sets: Int, _ reps: Int) -> String {
+            ActivityFormat.pullupName(PullupSession(
+                id: UUID(), repetitions: reps, additionalWeightKg: 0, sets: sets, timestamp: now, notes: nil))
+        }
+        #expect(hangs(5, 50.2) == "5 sets, 50 s in all")
+        #expect(hangs(1, 10, weight: 5) == "1 set, 10 s +5 kg")
+        #expect(pullups(3, 15) == "3 sets, 15 reps in all")
+        #expect(pullups(1, 1) == "1 set, 1 rep")
+    }
+
     @Test func aSessionThatStartedSaysSoAndOneThatFailedSaysWhy() async {
         let started = ActivityViewModel(
             service: FixtureActivityService(now: now), today: CalendarDay.today(now: now))

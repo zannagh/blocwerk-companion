@@ -40,18 +40,24 @@ enum ActivityFormat {
         }
     }
 
-    /// `6 x 42s +5 kg`: the sets and the whole time over them.
+    /// `6 sets, 42 s in all +5 kg`: the time is the whole over all sets.
     static func hangboard(_ session: HangboardSession) -> String {
         let seconds = Int(session.durationSeconds.rounded())
-        return "\(session.sets) x \(seconds)s" + weight(session.additionalWeightKg)
+        return inSets(session.sets, "\(seconds) s") + weight(session.additionalWeightKg)
     }
 
     static func pullups(_ session: PullupSession) -> String {
         weight(session.additionalWeightKg).trimmingCharacters(in: .whitespaces)
     }
 
+    /// `3 sets, 15 reps in all`: the repetitions of all sets.
     static func pullupName(_ session: PullupSession) -> String {
-        "\(session.sets) x \(session.repetitions) reps"
+        inSets(session.sets, session.repetitions == 1 ? "1 rep" : "\(session.repetitions) reps")
+    }
+
+    /// As the web says a total over the sets (its TrainingText).
+    private static func inSets(_ sets: Int, _ total: String) -> String {
+        sets == 1 ? "1 set, \(total)" : "\(sets) sets, \(total) in all"
     }
 
     /// ` +5 kg` or nothing.
