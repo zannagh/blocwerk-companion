@@ -69,7 +69,7 @@ switching on, at most 14 days back. A workout changed or deleted in Health does 
 - The settings say how many activities take their length from Health.
 
 *Save to Health* is a second switch, also off by default and per account of an instance. It writes a climbing session the
-climber ended on this iPhone as an indoor climbing workout with its start, end, time zone, effort rating and estimated
+climber ended on this iPhone, or added there afterwards, as an indoor climbing workout with its start, end, time zone, effort rating and estimated
 active energy, and nothing else, when no climbing workout of another source (a Watch, another app) shares any time with it. Workouts of other
 kinds do not count:
 
