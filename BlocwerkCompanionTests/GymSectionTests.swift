@@ -83,6 +83,20 @@ struct GymSectionTests {
         #expect(names(SectionFilter(from: "6B", to: "6A")).isEmpty)
     }
 
+    @Test func theFilterDropsWhatIsNoLongerOffered() {
+        func left(_ filter: SectionFilter, _ boulders: [SectionBoulder]) -> SectionFilter {
+            var filter = filter
+            filter.dropGone(from: boulders)
+            return filter
+        }
+        let all = [boulder("a", "5+", "red"), boulder("b", "6A", "blue"), boulder("c", "6B", "red")]
+        #expect(left(SectionFilter(color: "red", from: "6A", to: "6B"), all) == SectionFilter(color: "red", from: "6A", to: "6B"))
+        #expect(left(SectionFilter(from: "V2", to: "V9"), all) == SectionFilter(from: "V2"))
+        #expect(left(SectionFilter(color: "green", from: "7A"), all) == SectionFilter())
+        // One colour and one grade: the card offers neither.
+        #expect(left(SectionFilter(color: "red", to: "6A"), [boulder("a", "6A", "red"), boulder("b", nil)]) == SectionFilter())
+    }
+
     @Test func theBouldersComeByTheDayTheyWereSet() {
         let sets = SectionSet.sets(of: [
             boulder("a", nil, on: "2026-12-20"), boulder("b", nil, on: "2026-12-20"), boulder("c", nil, on: "2025-11-02"), boulder("d", nil),

@@ -26,6 +26,7 @@ final class SectionPageModel {
         do {
             let found = try await service.boulders(of: sectionId, in: gymId, archived: isArchive)
             (section, isMissing, error) = (found, found == nil, nil)
+            filter.dropGone(from: found?.boulders ?? [])
         } catch {
             if !Task.isCancelled {
                 self.error = ActivityError.message(for: error, doing: "load the boulders")

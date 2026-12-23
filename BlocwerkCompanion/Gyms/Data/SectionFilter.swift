@@ -19,6 +19,17 @@ struct SectionFilter: Equatable, Sendable {
         return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
     }
 
+    /// Drops what the card offers no more once the boulders were read again: nothing would switch it off.
+    mutating func dropGone(from boulders: [SectionBoulder]) {
+        func offered(_ values: [String], _ value: String) -> Bool {
+            values.count > 1 && values.contains(value)
+        }
+        let scales = [true, false].map { Self.grades(of: boulders, usesFont: $0) }
+        color = color.flatMap { offered(Self.colors(of: boulders), $0) ? $0 : nil }
+        from = from.flatMap { bound in scales.contains { offered($0, bound) } ? bound : nil }
+        to = to.flatMap { bound in scales.contains { offered($0, bound) } ? bound : nil }
+    }
+
     func matches(in boulders: [SectionBoulder], usesFont: Bool) -> [SectionBoulder] {
         let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
         let low = from.flatMap(scale.firstIndex(of:))
