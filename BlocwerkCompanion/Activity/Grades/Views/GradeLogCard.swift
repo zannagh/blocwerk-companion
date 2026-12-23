@@ -2,33 +2,48 @@ import SwiftUI
 
 /// The grades of one scale to tap, then how it went, as the web's grade pad; under them the climb just logged, with Undo.
 struct GradeLogCard: View {
+    /// The buttons and what a tap on them brought, to be scrolled to.
+    static let answer = "grade-log-answer"
+
     @State private var model: GradeLogModel
+    /// Scrolls to `answer` once a grade is picked and after a tap: on a small iPhone, or with large text, it stands below
+    /// the screen's edge. Where it is in view already, nothing moves.
+    private let reveal: () -> Void
 
     @Environment(TabBarState.self) private var bar
     @Environment(\.prefersFontGrades) private var prefersFont
 
-    init(service: any ActivityService, gymId: UUID?) {
+    init(service: any ActivityService, gymId: UUID?, reveal: @escaping () -> Void) {
+        self.reveal = reveal
         _model = State(initialValue: GradeLogModel(service: service, gymId: gymId))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             head
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: BWSpace.m)], spacing: BWSpace.m) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 54), spacing: BWSpace.m)], spacing: BWSpace.m) {
                 ForEach(model.grades, id: \.self, content: gradeButton)
             }
-            // Always there, so nothing moves when a grade is picked.
-            AttemptBar(climb: model.choice.label ?? "the grade you pick") { type in
-                Task { await model.log(type) }
+            VStack(alignment: .leading, spacing: BWSpace.xl) {
+                // Always there, so nothing moves when a grade is picked.
+                AttemptBar(climb: model.choice.label ?? "the grade you pick") { type in
+                    Task { await model.log(type) }
+                }
+                .disabled(model.choice.grade == nil)
+                .opacity(model.choice.grade == nil ? 0.45 : 1)
+                result
             }
-            .disabled(model.choice.grade == nil)
-            .opacity(model.choice.grade == nil ? 0.45 : 1)
-            result
+            .id(Self.answer)
         }
         .disabled(model.isBusy)
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xxl)
         .onChange(of: prefersFont) { _, font in model.follow(font: font) }
+        .onChange(of: model.choice.grade) { _, grade in
+            if grade != nil {
+                bringIntoView()
+            }
+        }
         .onChange(of: model.error) { _, error in announce(error) }
         .onChange(of: model.last) { announce(model.lastLogged) }
     }
@@ -90,8 +105,15 @@ struct GradeLogCard: View {
     }
 
     private func announce(_ text: String?) {
-        if let text {
-            AccessibilityNotification.Announcement(text).post()
+        guard let text else {
+            return
         }
+        AccessibilityNotification.Announcement(text).post()
+        bringIntoView()
+    }
+
+    /// Once it is laid out.
+    private func bringIntoView() {
+        Task { withAnimation { reveal() } }
     }
 }

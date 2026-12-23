@@ -13,8 +13,8 @@ final class GradeLogModel {
     private(set) var isBusy = false
     private(set) var error: String?
 
-    /// The climb the last save did not get through with.
-    @ObservationIgnored private var unsaved: GradeClimbRequest?
+    /// The climbs that did not get through since the last one that did, one for each grade and result.
+    @ObservationIgnored private var unsaved: [UnsavedClimb] = []
     private let service: any ActivityService
     private let gymId: UUID?
     private let defaults: UserDefaults
@@ -47,19 +47,23 @@ final class GradeLogModel {
         guard !isBusy, let grade = choice.grade else {
             return
         }
-        var climb = GradeClimbRequest(grade: grade, type: type)
-        if let unsaved, unsaved.grade == grade, unsaved.type == type {
-            climb = unsaved
-        }
-        unsaved = climb
+        let index = unsaved.firstIndex { $0.request.grade == grade && $0.request.type == type }
+        var climb = index.map { unsaved.remove(at: $0) } ?? UnsavedClimb(request: GradeClimbRequest(grade: grade, type: type))
         await busy {
             do {
-                last = try await service.logClimb(climb, gymId: gymId)
-                unsaved = nil
+                last = try await service.logClimb(climb.request, gymId: gymId)
+                unsaved = []
                 choice.label = nil
                 NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             } catch {
-                self.error = GradeLogError.message(for: error, saving: title(of: grade, type), type: type)
+                climb.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: climb.mayHaveArrived)
+                unsaved.append(climb)
+                self.error = GradeLogError.message(
+                    for: error, saving: title(of: grade, type), type: type, mayHaveArrived: climb.mayHaveArrived)
+                if climb.mayHaveArrived {
+                    // "Logged today" then shows whether it did.
+                    NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+                }
             }
         }
     }
@@ -124,5 +128,7 @@ final class GradeLogModel {
         error = nil
         await work()
         isBusy = false
+        // Changed elsewhere meanwhile: `follow` did not listen.
+        choice.usesFont = GradeScalePreference.prefersFont(instance: service.cacheIdentity, defaults: defaults)
     }
 }

@@ -7,7 +7,13 @@ import Testing
 @MainActor
 struct GradeLogTests {
     private nonisolated static let climbId = "6b1b0c2e-1111-4a6f-9c11-00000000c001"
-    private let defaults = UserDefaults(suiteName: "GradeLogTests-\(UUID().uuidString)")!
+    private let suite: String
+    private let defaults: UserDefaults
+
+    init() {
+        suite = "GradeLogTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)!
+    }
 
     private nonisolated static func climb(_ grade: String, _ type: String = "Send") -> Data {
         Data(#"{"id":"\#(climbId)","gymId":null,"grade":"\#(grade)","type":"\#(type)","loggedAt":"2026-12-23T07:30:00+00:00","clientRequestId":null,"activityId":null,"withoutGym":true}"#.utf8)
@@ -53,13 +59,14 @@ struct GradeLogTests {
         model.pick("6B")
         await model.log(.send)
         let keys = try sent(base).map(\.clientRequestId)
-        // Another tap in between is another climb; after a save the same grade is a new one.
-        #expect(keys.count == 5 && keys[2] == keys[3] && Set(keys).count == 4)
+        // Send, Flash by mistake, Send twice more: one Send. After a save the same grade is a new climb.
+        #expect(keys.count == 5 && keys[0] == keys[2] && keys[2] == keys[3] && Set(keys).count == 3)
     }
 
     @Test func theScaleChangesTheLabelsNotTheGrade() async throws {
         let (model, base) = pad { $0.httpMethod == "PATCH" ? (500, Data()) : (200, Self.climb("6A")) }
         model.pick("6A")
+        GradeScalePreference.remember("v", instance: WallCaches.partition(for: base), defaults: defaults)
         model.follow(font: false)
         #expect(model.choice.label == "V2" && model.grades.contains("V5"))
         await model.log(.send)
@@ -88,13 +95,53 @@ struct GradeLogTests {
     }
 
     @Test func aFailureSaysWhatIsKnown() {
-        func said(_ error: any Error) -> String { GradeLogError.message(for: error, saving: "6B · Send", type: .send) }
+        func said(_ error: any Error) -> String { 
+            GradeLogError.message(
+                for: error, saving: "6B · Send", type: .send,
+                mayHaveArrived: GradeLogError.mayHaveArrived(error, before: false))
+        }
         #expect(said(URLError(.notConnectedToInternet)) == "6B · Send was not saved. Check your connection and tap Send again.")
         #expect(said(APIError.rejected(message: "No.")) == "6B · Send was not saved. No.")
         for lost in [URLError(.timedOut), URLError(.networkConnectionLost), APIError.status(502)] as [any Error] {
             #expect(said(lost) == "No answer came, so 6B · Send may not be saved. Please tap Send again: it won't count twice.")
         }
         #expect(said(APIError.status(403)).contains("was not saved"))
+    }
+
+    @Test func aClimbThatMayHaveArrivedStaysSoUntilTheInstanceAnswers() {
+        let offline = URLError(.notConnectedToInternet)
+        #expect(!GradeLogError.mayHaveArrived(offline, before: false) && GradeLogError.mayHaveArrived(offline, before: true))
+        // Refused before the climb was looked at: still open. Refused itself: it is not there.
+        #expect(GradeLogError.mayHaveArrived(APIError.rateLimited(retryAfter: nil), before: true))
+        #expect(!GradeLogError.mayHaveArrived(APIError.rejected(message: "No."), before: true))
+    }
+
+    @Test func aLostAnswerIsStillSaidAfterATryThatNeverLeft() async {
+        let status = Mutex(503)
+        let (model, _) = pad { _ in (status.withLock { $0 }, Data()) }
+        model.pick("6B")
+        await model.log(.send)
+        let first = model.error
+        #expect(first?.contains("may not be saved") == true)
+        status.withLock { $0 = 429 }
+        await model.log(.send)
+        #expect(model.error == first)
+        // Another climb was never sent: that one is plainly not saved.
+        await model.log(.flash)
+        #expect(model.error?.hasPrefix("6B · Flash was not saved") == true)
+    }
+
+    @Test func aScaleChangedDuringASaveIsShownAfterIt() async {
+        let suite = suite
+        let (model, base) = pad { request in
+            let base = URL(string: "https://\(request.url?.host() ?? "")")!
+            GradeScalePreference.remember("v", instance: WallCaches.partition(for: base), defaults: UserDefaults(suiteName: suite)!)
+            return (200, Self.climb("6B"))
+        }
+        model.pick("6B")
+        await model.log(.send)
+        #expect(model.choice.usesFont == GradeScalePreference.prefersFont(instance: WallCaches.partition(for: base), defaults: defaults))
+        #expect(!model.choice.usesFont)
     }
 
     @Test func onlyAnInstanceWithTheRoutesTakesClimbsByGrade() async throws {

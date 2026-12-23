@@ -25,7 +25,8 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
 - A start ends an open session on the instance. The sheet names that session, and only that one is ended: if another one
   is live by then, nothing is started.
 - There is no offline queue: a climb that did not get through is not saved. The pad says so and keeps the pick. When the
-  answer was lost it says that it cannot tell; the same tap again repeats the `clientRequestId`, so it does not count twice.
+  answer was lost it says that it cannot tell, also after a later try that never left the phone. The same tap again repeats
+  the `clientRequestId`, so it does not count twice, also when another tap failed in between.
 - The Font/V switch saves the account's scale. It changes only the labels: a 6A picked in Font is sent as 6A.
 - Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
 

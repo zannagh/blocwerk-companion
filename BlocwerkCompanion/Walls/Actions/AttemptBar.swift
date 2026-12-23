@@ -6,6 +6,8 @@ struct AttemptBar: View {
     var climb = "this boulder"
     let log: (AscentType) -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         HStack(spacing: BWSpace.l) {
             button(.attempt, "Attempt", symbol: "minus.circle", colour: .bwLabelTry)
@@ -14,14 +16,20 @@ struct AttemptBar: View {
         }
     }
 
+    /// Larger text goes under the symbol, where all three labels fit in one size.
+    private var layout: AnyLayout {
+        textSize > .large ? AnyLayout(VStackLayout(spacing: BWSpace.xxs)) : AnyLayout(HStackLayout(spacing: BWSpace.xs))
+    }
+
     private func button(_ type: AscentType, _ title: String, symbol: String, colour: Color) -> some View {
         Button { log(type) } label: {
-            HStack(spacing: BWSpace.s) {
-                Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
+            layout {
+                Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).frame(height: 24)
                 Text(title).bwFont(.button).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(colour)
-            .padding(.horizontal, BWSpace.m)
+            .padding(.horizontal, BWSpace.xs)
+            .padding(.vertical, BWSpace.m)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
             .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorder, lineWidth: 2) }

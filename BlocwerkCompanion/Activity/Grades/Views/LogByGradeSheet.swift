@@ -11,6 +11,16 @@ struct LogByGradeSheet: View {
     @State private var loadError: String?
 
     var body: some View {
+        ScrollView {
+            content
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(.bwBgSurface)
+        .task { await load() }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             Text("Log by grade")
                 .bwFont(.sectionTitle)
@@ -31,9 +41,6 @@ struct LogByGradeSheet: View {
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
         }
         .padding(BWSpace.xxxl)
-        .presentationDetents([.medium])
-        .presentationBackground(.bwBgSurface)
-        .task { await load() }
     }
 
     @ViewBuilder

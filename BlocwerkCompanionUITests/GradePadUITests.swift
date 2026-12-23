@@ -13,12 +13,17 @@ final class GradePadUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Send"].isEnabled, "Send works before a grade is picked")
         keep(app, "pad")
         let grade = app.buttons["6B"].frame
+        let hadButtons = isInView(app.buttons["Send"], of: app)
         app.buttons["6B"].tap()
         XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["6B"].frame, grade, "the grades moved when one was picked")
+        XCTAssertTrue(isInView(app.buttons["Send"], of: app), "the buttons stand below the edge")
+        if hadButtons {
+            XCTAssertEqual(app.buttons["6B"].frame, grade, "the grades moved when one was picked")
+        }
         keep(app, "pad-picked")
-        app.buttons["Send"].tap()
+        tapSend(in: app)
         XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForExistence(timeout: 5))
+        XCTAssertTrue(isInView(app.buttons["Undo Logged 6B · Send"], of: app), "Undo stands below the edge")
         keep(app, "pad-logged")
         app.buttons["Undo Logged 6B · Send"].tap()
         XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForNonExistence(timeout: 5))
@@ -28,9 +33,11 @@ final class GradePadUITests: XCTestCase {
         let app = launch(["-bwTabSamples", "session,grades,failing"])
         openSession(in: app)
         app.buttons["6B"].tap()
-        app.buttons["Send"].tap()
+        tapSend(in: app)
         let said = app.staticTexts["6B · Send was not saved. Check your connection and tap Send again."]
         XCTAssertTrue(said.waitForExistence(timeout: 5))
+        XCTAssertTrue(isInView(said, of: app), "the failure stands below the edge")
+        XCTAssertTrue(isInView(app.buttons["Send"], of: app), "Send is out of view")
         XCTAssertTrue(app.buttons["6B"].isSelected && app.buttons["Send"].isEnabled)
         keep(app, "pad-failed")
     }
@@ -55,6 +62,69 @@ final class GradePadUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["You're in a session at Home Wall."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["End it and start here"].exists)
         keep(app, "sheet")
+    }
+
+    /// Also at a large text size: nothing cut, nothing below the edge.
+    func testAFailureIsInViewWithLargeText() {
+        let app = launch(["-bwTabSamples", "session,grades,failing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        openSession(in: app)
+        app.buttons["6B"].tap()
+        tapSend(in: app)
+        let said = app.staticTexts["6B · Send was not saved. Check your connection and tap Send again."]
+        XCTAssertTrue(said.waitForExistence(timeout: 5))
+        XCTAssertTrue(isInView(said, of: app), "the failure stands below the edge")
+        keep(app, "pad-failed-large")
+    }
+
+    func testTheSheetWithTheLargestText() {
+        let app = launch([
+            "-bwInitialTab", "activity", "-bwActivityFixtures", "YES", "-bwActivitySession", "YES",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let add = app.buttons["Add training or session"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        let entry = app.buttons["Log by grade"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !entry.isHittable {
+            app.swipeUp()
+        }
+        entry.tap()
+        let start = app.buttons["End it and start here"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !app.buttons["Cancel"].isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["Cancel"].isHittable)
+        keep(app, "sheet-largest")
+    }
+
+    /// The bar on a boulder's page, for its picture.
+    func testTheBarOnABouldersPage() {
+        let app = launch([
+            "-bwInitialTab", "walls", "-bwWallFixtures", "YES",
+            "-bwOpenWall", "5c97d764-de30-4729-876a-057113711c6a", "-bwOpenBoulder", "7ec12dff-470d-4173-a9fd-e5addb1db58c",
+        ])
+        XCTAssertTrue(app.buttons["Attempt"].waitForExistence(timeout: 20))
+        for _ in 0..<3 where !isInView(app.buttons["Attempt"], of: app) {
+            app.swipeUp(velocity: .slow)
+        }
+        keep(app, "boulder")
+    }
+
+    /// On a small iPhone the buttons are below the grades' last rows: a climber scrolls to them first.
+    private func tapSend(in app: XCUIApplication) {
+        let send = app.buttons["Send"]
+        for _ in 0..<3 where !isInView(send, of: app) {
+            app.swipeUp(velocity: .slow)
+        }
+        send.tap()
+    }
+
+    /// Wholly above the bottom bar, once the page has stopped moving.
+    private func isInView(_ element: XCUIElement, of app: XCUIApplication) -> Bool {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.7))
+        return element.frame.minY >= 0 && element.frame.maxY <= app.buttons["Activity"].firstMatch.frame.minY
     }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {
