@@ -13,11 +13,15 @@ struct JoinRequest: Codable, Hashable, Identifiable, Sendable {
 
     /// "account 12 days old", in the website's words.
     var accountAge: String {
-        let age = switch accountAgeDays {
+        Self.accountAge(days: accountAgeDays)
+    }
+
+    static func accountAge(days: Int) -> String {
+        let age = switch days {
         case ...0: "made today"
         case 1: "1 day old"
-        case ..<60: "\(accountAgeDays) days old"
-        default: "\(accountAgeDays / 30) months old"
+        case ..<60: "\(days) days old"
+        default: "\(days / 30) months old"
         }
         return "account \(age)"
     }

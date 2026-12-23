@@ -41,15 +41,22 @@ struct JoinRequestTests {
     @Test func aDecisionSendsItsWordAndTakesTheRequestOff() async throws {
         for decision in [JoinRequestDecision.approve, .approveAsGuest, .decline, .declineAndBlock] {
             let body = json([first, second])
-            let (service, base) = service { $0.httpMethod == "GET" ? (200, body) : (200, Data("{}".utf8)) }
+            let left = json([second])
+            let isDecided = Mutex(false)
+            let (service, base) = service { request in
+                if request.httpMethod == "POST" {
+                    isDecided.withLock { $0 = true }
+                    return (200, Data("{}".utf8))
+                }
+                return request.url?.lastPathComponent == "blocked" ? (404, Data()) : (200, isDecided.withLock { $0 } ? left : body)
+            }
             let model = JoinRequestsModel(wallId: wall)
             await model.load(from: service)
             await model.decide(try #require(model.requests?.first), decision, with: service)
             #expect(model.requests?.map(\.id) == [second])
             #expect(model.message == nil)
             #expect(model.working == nil)
-            let sent = try #require(StubURLProtocol.recorded(for: base).last)
-            #expect(sent.httpMethod == "POST")
+            let sent = try #require(StubURLProtocol.recorded(for: base).last { $0.httpMethod == "POST" })
             #expect(sent.url?.path() == "/api/v1/walls/\(WallPaths.id(wall))/access-requests/\(WallPaths.id(first))/decision")
             #expect(try JSONDecoder().decode([String: String].self, from: sent.httpBody ?? Data()) == ["action": "\(decision)"])
         }
@@ -62,6 +69,9 @@ struct JoinRequestTests {
         let (service, _) = service { request in
             guard request.httpMethod == "GET" else {
                 return (409, Data("{\"message\":\"This request was decided already.\"}".utf8))
+            }
+            guard request.url?.lastPathComponent == "pending" else {
+                return (404, Data())
             }
             return (200, reads.withLock { $0 += 1; return $0 } == 1 ? before : after)
         }
@@ -82,6 +92,39 @@ struct JoinRequestTests {
         await model.decide(try #require(model.requests?.first), .decline, with: service)
         #expect(model.requests?.map(\.id) == [first])
         #expect(model.message == "The instance could not save this now. Try again later.")
+    }
+
+    @Test func blockedAccountsAreListedAndCanBeFreed() async throws {
+        let nobody = json([])
+        let blocked = Data("[{\"id\":\"\(first)\",\"name\":\"Sam\",\"accountAgeDays\":3,\"blockedAt\":\"2026-12-16T10:00:00+00:00\"}]".utf8)
+        let (service, base) = service { request in
+            guard request.httpMethod == "GET" else {
+                return (200, Data("{}".utf8))
+            }
+            return (200, request.url?.lastPathComponent == "blocked" ? blocked : nobody)
+        }
+        let model = JoinRequestsModel(wallId: wall)
+        await model.load(from: service)
+        #expect(model.isShown)
+        #expect(model.canUnblock)
+        await model.unblock(try #require(model.blocked.first), with: service)
+        #expect(model.blocked.isEmpty)
+        #expect(model.message == "Unblocked. This account can ask to join again.")
+        let sent = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(sent.httpMethod == "POST")
+        #expect(sent.url?.path() == "/api/v1/walls/\(WallPaths.id(wall))/access-requests/\(WallPaths.id(first))/unblock")
+    }
+
+    @Test func aServerWithoutTheBlockedListStillShowsWhoWaits() async {
+        let body = json([first])
+        for status in [404, 500] {
+            let (service, _) = service { $0.url?.lastPathComponent == "blocked" ? (status, Data()) : (200, body) }
+            let model = JoinRequestsModel(wallId: wall)
+            await model.load(from: service)
+            #expect(model.requests?.map(\.id) == [first])
+            #expect(!model.canUnblock)
+            #expect(!model.readFailed)
+        }
     }
 
     /// Public walls switched off, not an admin, or an older server.
@@ -109,7 +152,12 @@ struct JoinRequestTests {
     @Test func aFailedReadSaysSoAndKeepsWhatWasRead() async {
         let body = json([first])
         let reads = Mutex(0)
-        let (service, _) = service { _ in reads.withLock { $0 += 1; return $0 } == 1 ? (200, body) : (500, Data()) }
+        let (service, _) = service { request in
+            guard request.url?.lastPathComponent == "pending" else {
+                return (404, Data())
+            }
+            return reads.withLock { $0 += 1; return $0 } == 1 ? (200, body) : (500, Data())
+        }
         let model = JoinRequestsModel(wallId: wall)
         await model.load(from: service)
         await model.load(from: service)

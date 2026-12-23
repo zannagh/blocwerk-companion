@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Who asked to join the wall, each with the website's four decisions.
+/// Who asked to join the wall, each with the website's four decisions, and who is blocked from asking.
 struct JoinRequestsPage: View {
     let model: JoinRequestsModel
 
@@ -18,6 +18,7 @@ struct JoinRequestsPage: View {
                     .buttonStyle(.bwSecondary)
             }
             list
+            blocked
         }
         .bwTopBar()
         .task { await model.load(from: service) }
@@ -37,7 +38,7 @@ struct JoinRequestsPage: View {
                 .foregroundStyle(.bwTextSecondary)
             VStack(spacing: BWSpace.m) {
                 ForEach(requests) { request in
-                    JoinRequestRow(request: request, isWorking: model.working == request.id) { decision in
+                    JoinRequestRow(request: request, isWorking: model.working == request.id, canUnblock: model.canUnblock) { decision in
                         Task { await model.decide(request, decision, with: service) }
                     }
                     .disabled(model.working != nil)
@@ -45,6 +46,22 @@ struct JoinRequestsPage: View {
             }
         } else if !model.readFailed {
             BWEmptyState(title: "Nobody is waiting", message: "New requests to join this wall show up here.")
+        }
+    }
+
+    @ViewBuilder
+    private var blocked: some View {
+        if !model.blocked.isEmpty {
+            Text("Blocked from asking")
+                .bwFont(.sectionTitle)
+                .foregroundStyle(.bwTextHeading)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: BWSpace.m) {
+                ForEach(model.blocked) { person in
+                    BlockedRequesterRow(person: person) { Task { await model.unblock(person, with: service) } }
+                        .disabled(model.working != nil)
+                }
+            }
         }
     }
 

@@ -16,11 +16,27 @@ actor FixtureJoinRequestService: JoinRequestService {
             note: nil, createdAt: .now),
     ]
 
+    private var barred = [
+        BlockedRequester(id: UUID(), name: "Alex Example", accountAgeDays: 400, blockedAt: .now.addingTimeInterval(-2_000_000))
+    ]
+
     func pending(wallId: UUID) async throws -> [JoinRequest]? {
         waiting
     }
 
     func decide(wallId: UUID, requestId: UUID, _ decision: JoinRequestDecision) async throws {
+        if decision == .declineAndBlock, let request = waiting.first(where: { $0.id == requestId }) {
+            barred.insert(
+                BlockedRequester(id: request.id, name: request.name, accountAgeDays: request.accountAgeDays, blockedAt: .now), at: 0)
+        }
         waiting.removeAll { $0.id == requestId }
+    }
+
+    func blocked(wallId: UUID) async throws -> [BlockedRequester]? {
+        barred
+    }
+
+    func unblock(wallId: UUID, requestId: UUID) async throws {
+        barred.removeAll { $0.id == requestId }
     }
 }

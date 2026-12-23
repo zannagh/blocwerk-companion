@@ -4,6 +4,8 @@ import SwiftUI
 struct JoinRequestRow: View {
     let request: JoinRequest
     let isWorking: Bool
+    /// A block can be taken back on this page; otherwise only on the website.
+    let canUnblock: Bool
     let decide: (JoinRequestDecision) -> Void
 
     @State private var asksBlock = false
@@ -42,7 +44,7 @@ struct JoinRequestRow: View {
         ) {
             Button("Decline and block", role: .destructive) { decide(.declineAndBlock) }
         } message: {
-            Text("You can unblock it later in the wall settings on the website.")
+            Text(canUnblock ? "You can unblock it here later." : "You can unblock it later in the wall settings on the website.")
         }
     }
 

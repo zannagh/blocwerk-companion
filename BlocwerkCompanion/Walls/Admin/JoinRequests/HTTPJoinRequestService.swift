@@ -7,10 +7,28 @@ struct HTTPJoinRequestService: JoinRequestService {
     private struct Decided: Decodable {}
 
     func pending(wallId: UUID) async throws -> [JoinRequest]? {
-        let (data, http) = try await client.response("\(AccessRequestAPI.path(wallId))/pending", method: "GET")
+        try await list(wallId, "pending")
+    }
+
+    func blocked(wallId: UUID) async throws -> [BlockedRequester]? {
+        try await list(wallId, "blocked")
+    }
+
+    func decide(wallId: UUID, requestId: UUID, _ decision: JoinRequestDecision) async throws {
+        let path = "\(AccessRequestAPI.path(wallId))/\(WallPaths.id(requestId))/decision"
+        let _: Decided = try await client.worded("POST", path, body: ["action": decision])
+    }
+
+    func unblock(wallId: UUID, requestId: UUID) async throws {
+        let path = "\(AccessRequestAPI.path(wallId))/\(WallPaths.id(requestId))/unblock"
+        let _: Decided = try await client.worded("POST", path)
+    }
+
+    private func list<Item: Decodable>(_ wallId: UUID, _ which: String) async throws -> [Item]? {
+        let (data, http) = try await client.response("\(AccessRequestAPI.path(wallId))/\(which)", method: "GET")
         switch http.statusCode {
         case 200..<300:
-            return try DocumentDecoder.decode([JoinRequest].self, from: data)
+            return try DocumentDecoder.decode([Item].self, from: data)
         case 401:
             await client.onUnauthorized()
             throw APIError.unauthorized
@@ -20,10 +38,5 @@ struct HTTPJoinRequestService: JoinRequestService {
         default:
             throw APIError.status(http.statusCode)
         }
-    }
-
-    func decide(wallId: UUID, requestId: UUID, _ decision: JoinRequestDecision) async throws {
-        let path = "\(AccessRequestAPI.path(wallId))/\(WallPaths.id(requestId))/decision"
-        let _: Decided = try await client.worded("POST", path, body: ["action": decision])
     }
 }

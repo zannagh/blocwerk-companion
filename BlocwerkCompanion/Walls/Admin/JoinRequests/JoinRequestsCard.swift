@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Wall Settings › Requests: how many people asked to join, and the way to them. No card when nobody waits.
+/// Wall Settings › Requests: how many people asked to join, and the way to them. No card when nobody
+/// waits or is blocked.
 struct JoinRequestsCard: View {
     @Environment(InstanceStore.self) private var instances
     @State private var model: JoinRequestsModel
