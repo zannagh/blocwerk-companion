@@ -4,6 +4,8 @@ import Foundation
 enum MarkOutcome: Equatable, Sendable {
     /// Stored now, or by an earlier replay of the same request.
     case applied
+    /// Stored, but not quite as sent: the instance's sentence for the setter.
+    case noted(String)
     /// Refused for good (a bad body, not the reader's wall, a boulder that is gone): the queue drops it and says why.
     case permanent(String)
     /// Not now (offline, a server error, a rate limit): the queue keeps it and tries again later.

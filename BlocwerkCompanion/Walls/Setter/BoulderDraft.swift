@@ -6,6 +6,9 @@ struct BoulderDraft: Codable, Hashable, Sendable {
     var id: UUID
     var name: String
     var grade: String?
+    /// A circuit's grades of two and more laps. Nil leaves them to the server (as in a queue stored before circuits); a
+    /// revise sends an empty list to remove them.
+    var lapGrades: [String]? = nil
     var isDraft: Bool
     var kickboardFootholdsOn = true
     var handsFollowFeet = true

@@ -18,6 +18,8 @@ struct WallDocument: Codable, Hashable, Sendable {
     var maintenanceByUserId: UUID?
     /// The wall's segments in its order. Optional so a document without the list still reads.
     var segments: [WallDocumentSegment]?
+    /// The wall allows grades in between ("6B+/6C"); absent means no.
+    var inBetweenGrades: Bool?
 }
 
 extension WallDocument {
@@ -37,5 +39,6 @@ extension WallDocument {
         maintenanceByUserId = try container.decodeIfPresent(UUID.self, forKey: .maintenanceByUserId)
         let listed = try? container.decodeIfPresent([LenientDocumentItem<WallDocumentSegment>].self, forKey: .segments)
         segments = listed?.compactMap(\.value)
+        inBetweenGrades = try container.decodeIfPresent(Bool.self, forKey: .inBetweenGrades)
     }
 }

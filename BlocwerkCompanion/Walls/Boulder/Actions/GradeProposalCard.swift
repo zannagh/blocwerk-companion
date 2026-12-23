@@ -5,6 +5,7 @@ import SwiftUI
 struct GradeProposalCard: View {
     let state: GradeProposalState
     let currentGrade: String?
+    let inBetween: Bool
     let isBusy: Bool
     let accept: () -> Void
     let reject: () -> Void
@@ -41,7 +42,7 @@ struct GradeProposalCard: View {
     private var proposeRow: some View {
         if isProposing {
             VStack(alignment: .leading, spacing: BWSpace.m) {
-                SetterGradePicker(grade: $grade)
+                SetterGradePicker(grade: $grade, inBetween: inBetween, keeping: currentGrade)
                 HStack(spacing: BWSpace.m) {
                     Button("Propose") {
                         Task {
