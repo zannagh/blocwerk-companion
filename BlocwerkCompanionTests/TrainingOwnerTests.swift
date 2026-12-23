@@ -74,7 +74,8 @@ struct TrainingOwnerTests {
         let log = logged(alex, reps: 5)
         let id = log.clientRequestId
         log.open(for: seat(alexLater))
-        #expect(log.sets == [5] && log.clientRequestId == id && store.all(instance: "fixtures").isEmpty)
+        #expect(log.sets == [5] && log.clientRequestId == id)
+        #expect(store.all(instance: "fixtures").map(\.id) == [id])
     }
 
     /// Logged without a signal: once the instance names the account, the next key finds the session.

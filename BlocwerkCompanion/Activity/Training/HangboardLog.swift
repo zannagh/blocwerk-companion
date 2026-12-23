@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// A hangboard session in progress: the edge and weight, a stopwatch, and the sets timed so far. Saving sends the
-/// whole time over all sets and the number of sets, as the web page does.
+/// A hangboard session in progress: the edge and weight, a stopwatch, and the sets timed so far. Each set
+/// is saved when it is finished: the whole time over all sets and their number, as on the web page.
 @MainActor
 @Observable
 final class HangboardLog {
@@ -15,8 +15,8 @@ final class HangboardLog {
     private(set) var isSaving = false
     private(set) var isFinished = false
     var notice: String?
-    /// Sent with every save of this session, so a retry cannot double it.
-    private(set) var clientRequestId = UUID()
+    private(set) var progress = TrainingProgress()
+    let sync: TrainingSync<HangboardDraft>
 
     private let now: @Sendable () -> Date
     private let store: TrainingDraftStore
@@ -26,6 +26,7 @@ final class HangboardLog {
     init(now: @escaping @Sendable () -> Date = { .now }, store: TrainingDraftStore = TrainingDraftStore()) {
         self.now = now
         self.store = store
+        sync = TrainingSync(store: store)
     }
 
     var isRunning: Bool {
@@ -36,18 +37,27 @@ final class HangboardLog {
         sets.reduce(0, +)
     }
 
-    var request: SaveHangboardRequest {
-        SaveHangboardRequest(
-            edgeSizeMm: edgeSize, additionalWeightKg: weight, durationSeconds: totalSeconds, sets: sets.count,
-            clientRequestId: clientRequestId)
+    var clientRequestId: UUID {
+        progress.key
     }
 
     func stepEdge(by delta: Int) {
-        edgeSize = max(Self.minimumEdge, edgeSize + delta)
+        setLoad(edge: max(Self.minimumEdge, edgeSize + delta), weight: weight)
     }
 
     func stepWeight(by delta: Double) {
-        weight = max(0, weight + delta)
+        setLoad(edge: edgeSize, weight: max(0, weight + delta))
+    }
+
+    private func setLoad(edge: Int, weight newWeight: Double) {
+        guard edge != edgeSize || newWeight != weight else {
+            return
+        }
+        (edgeSize, weight) = (edge, newWeight)
+        if !sets.isEmpty {
+            progress.loadChanged()
+            keep()
+        }
     }
 
     func start() {
@@ -58,16 +68,25 @@ final class HangboardLog {
         guard let startedAt else {
             return
         }
-        sets.append(now().timeIntervalSince(startedAt))
+        let stopped = now()
+        sets.append(stopped.timeIntervalSince(startedAt))
         self.startedAt = nil
+        progress.setFinished(at: stopped)
+        keep()
     }
 
+    /// The reader throws the session away. The instance hears of it from `sendThrownAway`.
     func discard(instance: String? = nil) {
-        let thrownAway = clientRequestId
+        let thrownAway = sets.isEmpty ? nil : clientRequestId
         sets.removeAll()
         startedAt = nil
-        clientRequestId = UUID()
-        if let instance {
+        progress = TrainingProgress()
+        guard let instance, let thrownAway else {
+            return
+        }
+        if let seat {
+            store.throwAway(thrownAway, kind: HangboardDraft.kind, instance: instance, reader: seat.reader)
+        } else {
             store.clear(thrownAway, instance: instance)
         }
     }
@@ -86,8 +105,8 @@ final class HangboardLog {
     }
 
     private func leave(for before: TrainingSeat) {
-        if !sets.isEmpty, !isFinished {
-            store.save(draft, instance: before.instance, reader: before.reader)
+        if !sets.isEmpty, !isFinished, !sync.isSaved(progress) {
+            store.save(draft, instance: before.instance, reader: before.reader, savedId: sync.savedId(of: progress))
         }
         discard()
         edgeSize = 20
@@ -103,7 +122,7 @@ final class HangboardLog {
         edgeSize = draft.edgeSize
         weight = draft.weight
         sets = draft.sets
-        clientRequestId = draft.clientRequestId
+        progress = TrainingProgress(draft)
         notice = "Restored your unsent session."
     }
 
@@ -112,35 +131,66 @@ final class HangboardLog {
     }
 
     private var draft: HangboardDraft {
-        HangboardDraft(edgeSize: edgeSize, weight: weight, sets: sets, clientRequestId: clientRequestId)
+        HangboardDraft(
+            edgeSize: edgeSize, weight: weight, sets: sets, clientRequestId: clientRequestId, revision: progress.revision,
+            firstSetAt: progress.firstSetAt, lastSetAt: progress.lastSetAt)
+    }
+
+    /// Sends the sets so far with the key of `reader`; the screen says how it stands, and Finish says what went wrong.
+    func autosave(using service: (any ActivityService)?, reader: MarkReader) async {
+        guard let service, reader.isKnown, !sets.isEmpty, !isFinished, isStillOpen(on: service, for: reader) else {
+            return
+        }
+        _ = await sync.push(using: service) { unsent }
     }
 
     /// Sends the sets with the key of `reader`, who has to be the person who logged them.
     func finish(using service: (any ActivityService)?, reader: MarkReader) async {
-        guard let service, !sets.isEmpty, !isSaving else {
-            return
-        }
-        let instance = service.cacheIdentity
-        let shown = clientRequestId
-        open(for: TrainingSeat(instance: instance, reader: reader))
-        guard clientRequestId == shown else {
+        guard let service, !sets.isEmpty, !isSaving, isStillOpen(on: service, for: reader) else {
             return
         }
         // Kept: the screen may be somebody else's when the answer comes.
-        let sent = draft
+        let sent = clientRequestId
+        if !sync.isSaved(progress) {
+            store.save(
+                draft, instance: service.cacheIdentity, reader: reader.isKnown ? reader : seat?.reader ?? reader,
+                savedId: sync.savedId(of: progress))
+        }
         isSaving = true
         defer { isSaving = false }
-        do {
-            try await service.saveHangboard(request)
-            store.clear(sent.clientRequestId, instance: instance)
-            if clientRequestId == sent.clientRequestId {
-                isFinished = true
-            }
-        } catch {
-            store.save(sent, instance: instance, reader: reader)
-            if clientRequestId == sent.clientRequestId {
-                notice = TrainingSaveError.message(for: error)
-            }
+        let failure = await sync.finish(using: service) { clientRequestId == sent ? unsent : nil }
+        guard clientRequestId == sent else {
+            return
+        }
+        if let failure {
+            notice = TrainingSaveError.message(for: failure)
+        } else {
+            isFinished = true
+        }
+    }
+
+    /// Tells the instance about sessions that were discarded.
+    func sendThrownAway(using service: (any ActivityService)?, reader: MarkReader) async {
+        if let service, reader.isKnown {
+            await sync.sendThrownAway(using: service, reader: reader)
+        }
+    }
+
+    /// Whether the sets on the screen are still there once the screen knows who is signed in.
+    private func isStillOpen(on service: any ActivityService, for reader: MarkReader) -> Bool {
+        let shown = clientRequestId
+        open(for: TrainingSeat(instance: service.cacheIdentity, reader: reader))
+        return clientRequestId == shown
+    }
+
+    private var unsent: HangboardDraft? {
+        sets.isEmpty ? nil : draft
+    }
+
+    /// Every change is on this iPhone before it is sent.
+    private func keep() {
+        if let seat, !sets.isEmpty {
+            store.save(draft, instance: seat.instance, reader: seat.reader, savedId: sync.savedId(of: progress))
         }
     }
 }
