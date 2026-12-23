@@ -22,6 +22,15 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwLensOnWall YES`: `-bwLensAt` shows the magnifier on the wall's page too.
+    static var lensOnWall: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwLensOnWall")
+        #else
+        false
+        #endif
+    }
+
     /// `-bwLensAgainAt 0.4,0.5`: 10 s after opening, the magnifier closes and, 2 s later, opens again there.
     static var lensAgainAt: CGPoint? {
         #if DEBUG

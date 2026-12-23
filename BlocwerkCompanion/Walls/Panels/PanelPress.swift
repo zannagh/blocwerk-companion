@@ -4,24 +4,25 @@ import Foundation
 /// A press on the panel photo on its way to the magnifier: where it started and is now, whether it moved too far
 /// to be a press, and the lens once it shows.
 struct PanelPress {
-    /// The photo's frame, and the viewer's part its scroll view shows, in the viewer's space.
+    /// The photo's frame in the viewer's space.
     var content = CGRect.zero
-    var bounds = CGRect.zero
     var armedAt: Date?
     private(set) var location = CGPoint.zero
     private(set) var cancelled = false
     private(set) var lens: PanelLensPoint?
     /// The last press that ended was a tap: short, still and without the lens.
     private(set) var endedAsTap = false
+    /// Two fingers pulled the photo during this touch. It stays set after the pull and the press have ended, until the
+    /// next press begins: the other finger may lift later, and its way is no swipe.
+    private(set) var wasPulled = false
 
     /// The slop before the lens shows, as the web's `LENS_SLOP`.
     static let slop: CGFloat = 8
     /// Longer than this and it was a long press, as the web's `TAP_MS`.
     static let tapTime: TimeInterval = 0.5
 
-    init(content: CGRect = .zero, bounds: CGRect = .zero) {
+    init(content: CGRect = .zero) {
         self.content = content
-        self.bounds = bounds
     }
 
     /// The lens at a point of the photo given as fractions (debug screenshots).
@@ -41,6 +42,16 @@ struct PanelPress {
         }
     }
 
+    /// A finger came down; `isPulled` when that is during a pull.
+    mutating func begin(at time: Date, isPulled: Bool) {
+        armedAt = time
+        wasPulled = isPulled
+    }
+
+    mutating func pulled() {
+        wasPulled = true
+    }
+
     /// Shows the lens if this is still the same press and it stayed put.
     mutating func arm(_ started: Date) {
         guard armedAt == started, !cancelled, content.width > 0 else {
@@ -51,8 +62,9 @@ struct PanelPress {
 
     /// The finger is up: ready for the next press.
     func ended(at now: Date) -> PanelPress {
-        var next = PanelPress(content: content, bounds: bounds)
+        var next = PanelPress(content: content)
         next.endedAsTap = isTap(at: now)
+        next.wasPulled = wasPulled
         return next
     }
 
@@ -62,12 +74,6 @@ struct PanelPress {
             return endedAsTap
         }
         return !cancelled && lens == nil && now.timeIntervalSince(armedAt) <= Self.tapTime
-    }
-
-    /// Where the lens may sit: the photo as far as the viewer shows it (zoomed in, the photo is larger than the viewer).
-    var lensArea: CGRect {
-        let shown = content.intersection(bounds)
-        return shown.isNull ? .zero : shown
     }
 
     func lensPoint(at point: CGPoint) -> PanelLensPoint {
