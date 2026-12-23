@@ -25,9 +25,9 @@ enum WallCaches {
     }
 
     /// The demo wall's folders for `instance`, under the app's caches or (tests) under `root`.
-    static func demoFolders(for instance: URL, root: URL? = nil) -> DemoCacheFolders {
+    static func demoFolders(for instance: URL, root: URL? = nil) -> WallCacheFolders {
         let partition = demoPartition(for: instance)
-        return DemoCacheFolders(
+        return WallCacheFolders(
             documents: store("wall-documents/\(partition)", root: root),
             scanFiles: store("scan-files/\(partition)", root: root),
             images: store("wall-images/\(partition)", root: root))
@@ -39,7 +39,7 @@ enum WallCaches {
         clearDemo(demoFolders(for: instance, root: root), memory: memory)
     }
 
-    static func clearDemo(_ folders: DemoCacheFolders, memory: WallMemoryCaches = .shared) {
+    static func clearDemo(_ folders: WallCacheFolders, memory: WallMemoryCaches = .shared) {
         folders.documents.removeAll()
         folders.images.removeAll()
         ScanFileGenerations.removeAll(folders.scanFiles)

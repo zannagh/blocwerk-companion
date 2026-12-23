@@ -8,9 +8,15 @@ protocol DocumentWallDataSource: WallDataSource {
     func savedCopy(_ path: String) -> Data?
     /// The body at such a route, asked again against the kept one.
     func revalidate(_ path: String) async throws -> Data?
+    /// Where what this source read is kept; nil when it keeps nothing.
+    var cacheFolders: WallCacheFolders? { get }
 }
 
 extension DocumentWallDataSource {
+    var cacheFolders: WallCacheFolders? {
+        nil
+    }
+
     func savedCopy(_ path: String) -> Data? {
         nil
     }
@@ -43,7 +49,7 @@ extension DocumentWallDataSource {
 
     /// The index, the documents it names and the reader's marks.
     func readWall(_ id: UUID) async throws -> WallData {
-        let index: DataDocumentIndex = try await decoded(WallPaths.index(id))
+        let index = try await index(of: id)
         async let holds: HoldsDocument? = optional(id, .holds, in: index)
         async let boulders: BouldersDocument? = optional(id, .boulders, in: index)
         async let comments: CommentsDocument? = optional(id, .comments, in: index)
@@ -62,7 +68,7 @@ extension DocumentWallDataSource {
     }
 
     func readGallery(_ wallId: UUID) async throws -> GalleryDocument? {
-        let index: DataDocumentIndex = try await decoded(WallPaths.index(wallId))
+        let index = try await index(of: wallId)
         return try await optional(wallId, .gallery, in: index)
     }
 
@@ -76,13 +82,29 @@ extension DocumentWallDataSource {
 
     /// A card from the wall and boulders documents only; nil without a wall document.
     private func summary(of wallId: UUID) async throws -> WallSummary? {
-        guard let index: DataDocumentIndex = try? await decoded(WallPaths.index(wallId)),
+        guard let index = try? await index(of: wallId),
               let wall: WallDocument = try await optional(wallId, .wall, in: index)
         else {
             return nil
         }
         let boulders: BouldersDocument? = try await optional(wallId, .boulders, in: index)
         return WallSummary(wall: wall, boulders: boulders)
+    }
+
+    /// The wall's index. The photos it names as removed leave this iPhone before anything else is read.
+    private func index(of wallId: UUID) async throws -> DataDocumentIndex {
+        let index: DataDocumentIndex = try await decoded(WallPaths.index(wallId))
+        if let cacheFolders {
+            let caches = [URLCache.shared, instanceSource?.client.session.configuration.urlCache].compactMap { $0 }
+            await forgetPhotos(index.removedPhotos, of: wallId, in: cacheFolders, http: caches)
+        }
+        return index
+    }
+
+    /// Off the main actor: it lists and deletes files.
+    @concurrent
+    private func forgetPhotos(_ shas: [String]?, of wallId: UUID, in folders: WallCacheFolders, http: [URLCache]) async {
+        RemovedPhotos.forget(shas, of: wallId, in: folders, http: http)
     }
 
     private func optional<T: Decodable>(

@@ -12,6 +12,11 @@ struct PublicWallDataSource: DocumentWallDataSource {
 
     var instanceSource: HTTPWallDataSource? { http }
 
+    var cacheFolders: WallCacheFolders? {
+        WallCacheFolders(
+            documents: http.store, scanFiles: http.scanStore, images: WallCaches.images(partition: cacheIdentity, root: root))
+    }
+
     init(wallId: UUID, origin: URL = PublicWallsAPI.origin, session: URLSession? = nil, root: URL? = nil) {
         self.wallId = wallId
         scope = .wall(wallId)

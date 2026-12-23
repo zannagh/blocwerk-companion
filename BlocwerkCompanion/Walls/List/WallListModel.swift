@@ -36,7 +36,8 @@ final class WallListModel {
     }
 
     /// Reads every wall once, so its documents are on the iPhone when the instance cannot be reached. Documents come
-    /// from disk by sha, so a wall that did not change costs its index and marks. Stops when the list goes away.
+    /// from disk by sha, so a wall that did not change costs its index and marks. Its index also names the photos that
+    /// must leave this iPhone (`RemovedPhotos`), so when the list goes away before the last wall, the next load reads on.
     private func prefetch(_ walls: [WallSummary], from source: any WallDataSource) async {
         guard prefetched != source.cacheIdentity else {
             return
@@ -44,6 +45,9 @@ final class WallListModel {
         prefetched = source.cacheIdentity
         for wall in walls where !Task.isCancelled {
             _ = try? await source.wall(wall.id)
+        }
+        if Task.isCancelled, prefetched == source.cacheIdentity {
+            prefetched = nil
         }
     }
 

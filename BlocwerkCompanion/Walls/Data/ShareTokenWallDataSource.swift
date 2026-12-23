@@ -45,6 +45,10 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
         WallCaches.demoPartition(for: instance)
     }
 
+    var cacheFolders: WallCacheFolders? {
+        folders
+    }
+
     var isReadOnly: Bool {
         true
     }
@@ -103,7 +107,11 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
 
     /// Forgets the demo's documents, photos and scan files; a signed-in account's cache is not touched.
     func clearSaved() {
-        WallCaches.clearDemo(DemoCacheFolders(documents: http.store, scanFiles: http.scanStore, images: images))
+        WallCaches.clearDemo(folders)
+    }
+
+    private var folders: WallCacheFolders {
+        WallCacheFolders(documents: http.store, scanFiles: http.scanStore, images: images)
     }
 
     private func reads(_ path: String) -> Bool {

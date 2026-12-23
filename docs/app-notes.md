@@ -201,6 +201,9 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   `/api/v1/me/walls/{w}/mine` (the reader's marks). A document is kept on disk only when its bytes hash to its sha;
   documents and photos are cached per instance (by its normalised address) and cleared when that instance signs
   out. Signed out, the tab shows the sign-in card; switching instance starts again from My Walls.
+  The index also names the photos an admin removed for good (`removedPhotos`): each read of an index deletes their
+  copies in every size (`RemovedPhotos`), and the first time also that reader's scan files, whose close-up tiles do
+  not say which photo they are from. A wall this device may no longer read names nothing; its copies go at sign-out.
 - `FixtureWallDataSource` reads the same documents captured from a local instance (the browser harness's seeded
   world, as its dev owner, through the cookie routes the offline client uses: its wall list is built from
   `/api/me/cache-summary` and each wall's documents): the `bwfx-*` files in `Walls/Fixtures`, left out of release

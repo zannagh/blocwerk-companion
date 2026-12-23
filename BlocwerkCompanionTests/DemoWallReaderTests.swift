@@ -20,7 +20,7 @@ struct DemoWallReaderTests {
     }
 
     /// A file in each of the demo's folders, as reading the wall leaves them.
-    private func saveDemoFiles(for instance: URL) -> DemoCacheFolders {
+    private func saveDemoFiles(for instance: URL) -> WallCacheFolders {
         let folders = WallCaches.demoFolders(for: instance, root: root)
         for store in [folders.documents, folders.images, folders.scanFiles] {
             store.save(Data("x".utf8), for: "index-file")
@@ -28,7 +28,7 @@ struct DemoWallReaderTests {
         return folders
     }
 
-    private func isEmpty(_ folders: DemoCacheFolders) -> Bool {
+    private func isEmpty(_ folders: WallCacheFolders) -> Bool {
         [folders.documents, folders.images, folders.scanFiles].allSatisfy { $0.data(for: "index-file") == nil }
     }
 

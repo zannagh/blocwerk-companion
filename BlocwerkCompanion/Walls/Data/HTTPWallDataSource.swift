@@ -25,6 +25,10 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         WallCaches.partition(for: client.baseURL)
     }
 
+    var cacheFolders: WallCacheFolders? {
+        WallCacheFolders(documents: store, scanFiles: scanStore, images: WallCaches.images(partition: cacheIdentity))
+    }
+
     /// The device key's wall list (`/api/v1/me/walls`), in the web's order, with member counts.
     func wallSummaries() async throws -> [WallSummary] {
         guard let data = try await fetch(WallPaths.meWalls) else {
