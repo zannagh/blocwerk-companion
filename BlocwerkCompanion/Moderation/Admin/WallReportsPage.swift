@@ -10,8 +10,8 @@ struct WallReportsPage: View {
         @Bindable var model = model
         BWPage {
             BWBackTitle(title: "Reports")
-            Text("Act within 24 hours: remove what breaks the community rules, or dismiss the report. Remove a person from "
-                + "the wall on the Members page.")
+            Text("Please act as soon as possible: remove what breaks the community rules, or dismiss the report. Remove "
+                + "a person from the wall on the Members page.")
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
             Toggle("Show handled reports", isOn: $model.showsAll)

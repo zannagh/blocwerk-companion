@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// After sending: the 24-hour promise, what became of the item, and "Also block" whom it is by.
+/// After sending: the promise to review it as soon as possible, what became of the item, and "Also block" whom it is by.
 struct ReportSentStep: View {
     let model: ReportModel
     let block: () -> Void
@@ -9,7 +9,7 @@ struct ReportSentStep: View {
     @Environment(\.moderation) private var moderation
 
     var body: some View {
-        BWNotice(text: "We review every report within 24 hours.", kind: .success)
+        BWNotice(text: "Thanks. We review every report as soon as possible.", kind: .success)
         Text(hiddenText)
             .bwFont(.secondary)
             .foregroundStyle(.bwTextSecondary)
