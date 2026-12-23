@@ -118,8 +118,10 @@ struct HoldEditorTests {
     @Test func aTapPicksTheSmallestHoldUnderIt() async {
         let model = model { _ in .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [])) }
         await model.load()
-        #expect(model.hold(atX: 0.21, y: 0.5)?.id == first)
-        #expect(model.hold(atX: 0.4, y: 0.5) == nil)
+        let viewport = StageViewport(photo: CGSize(width: 1000, height: 1000), view: CGSize(width: 1000, height: 1000))
+        let hit = { (x: Double) in HoldHitTest.hold(at: CGPoint(x: x * 1000, y: 500), in: model.holds, viewport: viewport)?.id }
+        #expect(hit(0.21) == first)
+        #expect(hit(0.4) == nil)
     }
 
     @Test func aSendWithoutAnswerIsResentWithTheSameClientIds() async throws {

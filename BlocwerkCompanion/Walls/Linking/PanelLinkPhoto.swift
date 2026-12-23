@@ -33,7 +33,7 @@ struct PanelLinkPhoto: View {
         let shown = model.preview?.pair
         return Canvas { context, _ in
             for hold in holds {
-                let path = HoldEditorCanvas.path(EditedHold(hold), in: size)
+                let path = HoldOutline.path(EditedHold(hold), in: size)
                 let state = model.state(hold.id)
                 let strong = hold.id == model.pick(side) || shown?.involves(hold.id) == true
                 let color = hold.id == model.pick(side) ? Color.bwAccent : Self.color(state)
