@@ -4,6 +4,7 @@ import SwiftUI
 /// mode, the kiosk tablet and the 3D runners. The panel photos and the marker work stay on the web.
 struct WallSettingsView: View {
     @Environment(\.wallAdmin) private var service
+    @Environment(\.wallDataSource) private var source
     @State private var model: WallAdminModel
 
     init(wallId: UUID) {
@@ -49,8 +50,18 @@ struct WallSettingsView: View {
                 isOn: settings.underMaintenance
             ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
         }
+        if model.isAdmin {
+            UpdateUndoCard(wallId: model.wallId) { await readAgain() }
+            StartAgainCard(wallId: model.wallId) { await readAgain() }
+        }
         LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
         WallRunnersCard(wallId: model.wallId)
+    }
+
+    /// After an undo or an emptied wall: its settings (the angle changes too) and its documents.
+    private func readAgain() async {
+        await model.loadSettings(service)
+        _ = try? await source?.wall(model.wallId)
     }
 }
