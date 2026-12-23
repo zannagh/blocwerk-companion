@@ -1,0 +1,50 @@
+# Compiles the app and its tests for every pull request and for main. Nothing is signed or uploaded here.
+name: App
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      unit-tests:
+        description: Also run the unit tests on a simulator
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  app:
+    name: Build app and tests
+    # Only while the repository is public: GitHub's Macs are free there and cost money for a private one.
+    if: github.event.repository.private == false
+    # GitHub's Mac with Xcode 27; macos-latest still has Xcode 26.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Compile the app and its tests for the simulator
+        run: >-
+          xcodebuild build-for-testing -quiet
+          -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Compile the app for the iPhone
+        run: scripts/build.sh device
+
+      - name: Run the unit tests
+        if: inputs.unit-tests
+        run: scripts/test.sh
