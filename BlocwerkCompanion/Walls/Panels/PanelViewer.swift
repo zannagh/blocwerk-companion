@@ -3,7 +3,8 @@ import SwiftUI
 /// A wall's photos one at a time, as the web app's panel viewer: the photo with the hold overlay, the outdated chip,
 /// a chevron to each neighbouring panel and, on the wall view, "Show all holds". On a boulder it draws the boulder's
 /// holds alone, steps only to the panels carrying them (also by a swipe), offers the focus dim and opens full
-/// screen. A long press shows the magnifier.
+/// screen. A long press shows the magnifier; on the wall view a tap on a hold outlines it and says how many boulders
+/// use it.
 struct PanelViewer: View {
     let wallId: UUID
     let grid: WallPanelGrid
@@ -29,6 +30,8 @@ struct PanelViewer: View {
     @State private var zoom = DebugLaunch.panelZoom
     @State private var press = PanelPress()
     @GestureState private var pressing = false
+    /// The tapped hold of the wall view.
+    @State private var pick: HoldTapPick?
     @State private var showsFullScreen = false
     @State private var showsHeat = DebugLaunch.showsHeat
     @State private var showsHeatCounts = DebugLaunch.showsHeat
@@ -102,7 +105,8 @@ struct PanelViewer: View {
         ) { image in
             ZStack {
                 ZoomableArea(
-                    aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil
+                    aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil,
+                    onTap: isTappable ? { point, size in tap(at: point, size: size, on: shown) } : nil
                 ) { size in
                     ZStack {
                         Image(uiImage: image).resizable()
@@ -121,6 +125,11 @@ struct PanelViewer: View {
                                 holds: grid.holds(on: shown), counts: usageCounts, max: usageCounts.values.max() ?? 0,
                                 aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts)
                                 .frame(width: size.width, height: size.height)
+                        }
+                        if let pick {
+                            HoldTapLayer(
+                                pick: pick, size: size, hasLeft: step(from: shown, dCol: -1, dRow: 0) != nil,
+                                hasRight: step(from: shown, dCol: 1, dRow: 0) != nil, showsHeat: showsHeat)
                         }
                     }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
@@ -155,12 +164,15 @@ struct PanelViewer: View {
             .simultaneousGesture(swipe(from: shown), including: roles != nil && zoom <= 1 ? .all : .subviews)
             .onChange(of: pressing) { _, now in
                 if !now {
-                    press = PanelPress(content: press.content, bounds: press.bounds)
+                    press = press.ended(at: .now)
                 }
             }
         }
+        .onChange(of: shown) { pick = nil }
+        .onChange(of: grid) { pick = nil }
+        .onChange(of: usageCounts) { pick = nil }
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
-        .accessibilityValue(pullWords(on: shown))
+        .accessibilityValue(pick?.words ?? pullWords(on: shown))
     }
 
     /// On a boulder, its holds' pull directions and squeeze axes in words (the photo's own aspect, as drawn).
@@ -169,6 +181,23 @@ struct PanelViewer: View {
             return ""
         }
         return HoldPullWords.summary(holds(on: shown), roles: roles, aspect: photoAspect) ?? ""
+    }
+
+    /// A tap on a hold tells about it on the wall view, where the boulders per hold are known.
+    private var isTappable: Bool {
+        roles == nil && usageCounts != nil
+    }
+
+    /// Outlines the hold under a tap; a tap beside every hold takes the outline away.
+    private func tap(at point: CGPoint, size: CGSize, on shown: WallPanel) {
+        guard press.isTap(at: .now) else {
+            return
+        }
+        let holds = HoldTap(grid.holds(on: shown))
+        pick = holds.hold(at: point, size: size).map { HoldTapPick($0, of: holds, counts: usageCounts ?? [:]) }
+        if let pick {
+            AccessibilityNotification.Announcement(pick.words).post()
+        }
     }
 
     /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release (or when the system

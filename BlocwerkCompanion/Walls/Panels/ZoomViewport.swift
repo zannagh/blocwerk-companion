@@ -17,6 +17,13 @@ struct ZoomViewport: Equatable {
             zoom: size.width / max(base.width, 1),
             visible: CGRect(x: x, y: y, width: base.width / size.width, height: base.height / size.height))
     }
+
+    /// The content's point (as shares of it) under a point of the frame of `base`.
+    func share(at point: CGPoint, in base: CGSize) -> CGPoint {
+        CGPoint(
+            x: visible.minX + point.x / max(base.width, 1) * visible.width,
+            y: visible.minY + point.y / max(base.height, 1) * visible.height)
+    }
 }
 
 extension EnvironmentValues {
