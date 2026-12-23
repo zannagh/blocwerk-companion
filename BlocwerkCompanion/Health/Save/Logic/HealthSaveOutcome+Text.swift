@@ -47,7 +47,7 @@ extension HealthSaveHold {
         case .deletedInHealth:
             "you deleted it in Health."
         case .notEndedHere:
-            "this session was not noted as ended on this iPhone. Only the device that ends a session saves it."
+            "this session was not noted as ended on this iPhone. Only the device that ends or adds a session saves it."
         case .beforeSwitchOn:
             "it is from before Save to Health was switched on."
         case .ownWorkout:

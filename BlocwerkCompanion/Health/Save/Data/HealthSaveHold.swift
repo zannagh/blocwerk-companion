@@ -8,7 +8,7 @@ enum HealthSaveHold: String, Codable, Sendable {
     case otherWorkout
     /// The climber deleted it in Health.
     case deletedInHealth
-    /// This iPhone did not note the session as ended here: only the device that ends a session saves it.
+    /// This iPhone did not note the session as ended or added here: only the device that ends or adds one saves it.
     case notEndedHere
     /// From before "Save to Health" was switched on.
     case beforeSwitchOn
