@@ -14,15 +14,21 @@ struct GradeLogCard: View {
     @Environment(\.prefersFontGrades) private var prefersFont
 
     init(service: any ActivityService, gymId: UUID?, reveal: @escaping () -> Void) {
+        self.init(model: GradeLogModel(service: service, gymId: gymId), reveal: reveal)
+    }
+
+    init(model: GradeLogModel, reveal: @escaping () -> Void) {
         self.reveal = reveal
-        _model = State(initialValue: GradeLogModel(service: service, gymId: gymId))
+        _model = State(initialValue: model)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             head
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 54), spacing: BWSpace.m)], spacing: BWSpace.m) {
-                ForEach(model.grades, id: \.self, content: gradeButton)
+                ForEach(model.grades, id: \.self) { grade in
+                    GradeButton(title: grade, isPicked: grade == model.choice.label) { model.pick(grade) }
+                }
             }
             VStack(alignment: .leading, spacing: BWSpace.xl) {
                 // Always there, so nothing moves when a grade is picked.
@@ -68,22 +74,6 @@ struct GradeLogCard: View {
             .pickerStyle(.segmented)
             .frame(width: 104)
         }
-    }
-
-    private func gradeButton(_ grade: String) -> some View {
-        let isPicked = grade == model.choice.label
-        let shape = RoundedRectangle(cornerRadius: BWRadius.md)
-        return Button { model.pick(grade) } label: {
-            Text(grade)
-                .bwFont(.button)
-                .foregroundStyle(isPicked ? .bwTextHeading : .bwText)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background(isPicked ? Color.bwAccentSoft : .bwBgSurface, in: shape)
-                .overlay { shape.strokeBorder(isPicked ? Color.bwAccent : .bwBorder, lineWidth: isPicked ? 2 : 1) }
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 
     @ViewBuilder

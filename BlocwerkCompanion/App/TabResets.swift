@@ -12,6 +12,9 @@ extension EnvironmentValues {
     /// Opens a wall, or a boulder on it, on the Walls tab. Nil where there are no tabs.
     @Entry var openOnWalls: ((WallRequest) -> Void)?
 
+    /// Opens an activity on the Activity tab. Nil outside it.
+    @Entry var openActivity: ((UUID) -> Void)?
+
     /// Ends the live session with this id and asks how it was. Nil where there are no tabs.
     @Entry var endSession: ((UUID) async -> SessionEndResult)?
 }

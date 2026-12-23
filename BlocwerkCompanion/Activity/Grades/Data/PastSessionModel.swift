@@ -1,0 +1,117 @@
+import Foundation
+import Observation
+
+/// A session added afterwards: when it began and how long it was, then its climbs by grade.
+@MainActor
+@Observable
+final class PastSessionModel {
+    static let lengths = [60, 90, 120, 180]
+    /// What the instance takes.
+    static let allowed = 10...720
+    /// How far ahead of the instance's clock the end may be.
+    private static let slack: TimeInterval = 300
+
+    private(set) var start: Date
+    /// One of `lengths`, or what was typed; nil while that is no number.
+    private(set) var minutes: Int? = 90
+    private(set) var isTyped = false
+    private(set) var isAdding = false
+    private(set) var error: String?
+    /// The session once the instance has it, and the pad for its climbs.
+    private(set) var added: SessionFinish?
+    private(set) var pad: GradeLogModel?
+
+    /// Until a start is picked the session ended just now, whatever its length.
+    @ObservationIgnored private var isStartPicked = false
+    /// The sessions that were not added, one for each start and length.
+    @ObservationIgnored private var unsaved: [UnsavedPastSession] = []
+    private let service: any ActivityService
+    private let now: () -> Date
+
+    init(service: any ActivityService, now: @escaping () -> Date = { .now }) {
+        self.service = service
+        self.now = now
+        start = now()
+        endNow()
+    }
+
+    func pick(start: Date) {
+        self.start = start
+        isStartPicked = true
+    }
+
+    func pick(length: Int) {
+        isTyped = false
+        take(length)
+    }
+
+    /// "Other": the length is typed, beginning with the one picked before.
+    func typeLength() {
+        isTyped = true
+    }
+
+    func type(length: String) {
+        take(Int(length.trimmingCharacters(in: .whitespaces)))
+    }
+
+    func add() async {
+        guard !isAdding, added == nil else {
+            return
+        }
+        error = nil
+        guard let minutes, Self.allowed.contains(minutes) else {
+            error = "A session lasts between 10 minutes and 12 hours."
+            return
+        }
+        guard start.addingTimeInterval(Double(minutes) * 60) <= now().addingTimeInterval(Self.slack) else {
+            error = "This session would end in the future. Please check the start and the length."
+            return
+        }
+        let request = PastSessionRequest(start: start, minutes: minutes)
+        let index = unsaved.firstIndex { $0.request.startedAt == request.startedAt && $0.request.minutes == request.minutes }
+        var session = index.map { unsaved.remove(at: $0) } ?? UnsavedPastSession(request: request)
+        isAdding = true
+        defer { isAdding = false }
+        do {
+            let done = try await service.addPastSession(session.request)
+            pad = GradeLogModel(service: service, gymId: nil, sessionId: done.session.id)
+            added = done
+        } catch {
+            session.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: session.mayHaveArrived)
+            unsaved.append(session)
+            self.error = Self.message(for: error, mayHaveArrived: session.mayHaveArrived)
+        }
+    }
+
+    /// The session for "Save to Health", which takes it as ended on this iPhone. Only once its climbs are in: a session
+    /// long over is written at the next look, with the energy of what was logged by then.
+    var ended: HealthEndedSession? {
+        guard let session = added?.session, let end = session.endedAt else {
+            return nil
+        }
+        return HealthEndedSession(start: session.startedAt, end: end, activity: added?.activity?.id, logged: pad?.climbs.count)
+    }
+
+    private func take(_ length: Int?) {
+        minutes = length
+        endNow()
+    }
+
+    private func endNow() {
+        guard !isStartPicked, let minutes, Self.allowed.contains(minutes) else {
+            return
+        }
+        let begin = now().addingTimeInterval(Double(-minutes) * 60).timeIntervalSinceReferenceDate
+        start = Date(timeIntervalSinceReferenceDate: (begin / 60).rounded(.down) * 60)
+    }
+
+    private static func message(for error: any Error, mayHaveArrived: Bool) -> String {
+        if mayHaveArrived {
+            return "No answer came, so the session may not be added. Please try again with the same times: it won't be added twice."
+        }
+        if case APIError.rejected(let message) = error {
+            return "The session was not added. \(message)"
+        }
+        return "The session was not added. Check your connection and try again."
+    }
+}

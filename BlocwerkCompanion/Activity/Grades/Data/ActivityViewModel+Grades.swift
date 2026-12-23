@@ -28,6 +28,13 @@ extension ActivityViewModel {
         }
     }
 
+    /// A past session was added, or may have been when its answer was lost: the page reads again, and "Save to Health"
+    /// hears of it.
+    func finished(_ past: PastSessionModel) async {
+        past.ended?.post()
+        await reloadSession()
+    }
+
     /// Asked once: an older instance has no climbs by grade, and "Log by grade" is not offered there.
     func askForGrades() async {
         if takesGrades == nil {

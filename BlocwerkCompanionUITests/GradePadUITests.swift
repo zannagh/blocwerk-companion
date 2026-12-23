@@ -112,6 +112,43 @@ final class GradePadUITests: XCTestCase {
         keep(app, "boulder")
     }
 
+    func testAPastSessionTakesItsClimbsAndOpensItsActivity() {
+        let app = launch(["-bwInitialTab", "activity", "-bwActivityFixtures", "YES"])
+        let add = app.buttons["Add training or session"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        app.buttons["Log by grade"].tap()
+        let past = app.buttons["Log a past session"]
+        XCTAssertTrue(past.waitForExistence(timeout: 5))
+        keep(app, "past-choice")
+        past.tap()
+        let next = app.buttons["Next: add climbs"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        keep(app, "past-form")
+        app.buttons["Other"].tap()
+        XCTAssertTrue(app.textFields["Minutes"].waitForExistence(timeout: 5))
+        keep(app, "past-other")
+        app.buttons["2 h"].tap()
+        next.tap()
+        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
+        app.buttons["6B"].tap()
+        XCTAssertTrue(isInView(app.buttons["Send"], of: app), "the buttons stand below the edge")
+        tapSend(in: app)
+        XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForExistence(timeout: 5))
+        XCTAssertTrue(isInView(app.buttons["Undo Logged 6B · Send"], of: app), "Undo stands below the edge")
+        keep(app, "past-climbs")
+        // The session exists: a swipe down does not lose the way to Done.
+        app.staticTexts["Past session"].swipeDown(velocity: .fast)
+        let done = app.buttons["Done"]
+        for _ in 0..<3 where !done.isHittable {
+            app.swipeUp()
+        }
+        keep(app, "past-end")
+        done.tap()
+        let started = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Started '")).firstMatch
+        XCTAssertTrue(started.waitForExistence(timeout: 10), "its activity did not open")
+    }
+
     /// On a small iPhone the buttons are below the grades' last rows: a climber scrolls to them first.
     private func tapSend(in app: XCUIApplication) {
         let send = app.buttons["Send"]
@@ -121,10 +158,11 @@ final class GradePadUITests: XCTestCase {
         send.tap()
     }
 
-    /// Wholly above the bottom bar, once the page has stopped moving.
+    /// Wholly above the bottom bar, or on a sheet above the screen's edge, once the page has stopped moving.
     private func isInView(_ element: XCUIElement, of app: XCUIApplication) -> Bool {
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
-        return element.frame.minY >= 0 && element.frame.maxY <= app.buttons["Activity"].firstMatch.frame.minY
+        let bar = app.buttons["Activity"].firstMatch
+        return element.frame.minY >= 0 && element.frame.maxY <= (bar.exists ? bar.frame.minY : app.frame.maxY)
     }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {

@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// "Log by grade": starts a session in no place, after saying which one it would end.
+/// "Log by grade": starts a session in no place, after saying which one it would end, or adds one that is over.
 struct LogByGradeSheet: View {
     let model: ActivityViewModel
+    let logPast: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSession) private var openSession
@@ -34,6 +35,11 @@ struct LogByGradeSheet: View {
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
                 choice
+                Button("Log a past session") {
+                    logPast()
+                    dismiss()
+                }
+                .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             } else {
                 BWLoadingText()
             }

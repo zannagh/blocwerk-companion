@@ -27,6 +27,7 @@ struct ActivityTab: View {
                         }
                 }
                 .environment(\.activityService, service)
+                .environment(\.openActivity) { path = [.activity($0, day: nil)] }
             } else {
                 BWPage {
                     BWPageTitle("Activity")

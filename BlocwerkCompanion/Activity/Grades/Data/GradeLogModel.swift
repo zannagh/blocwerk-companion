@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The grade pad of a live session: a grade is picked, then a tap on how it went saves the climb. What was picked stays
+/// The grade pad of a live session, or of one added afterwards: a grade is picked, then a tap on how it went saves the climb. What was picked stays
 /// until the instance has it.
 @MainActor
 @Observable
@@ -10,6 +10,8 @@ final class GradeLogModel {
     private(set) var choice = SetterGradeChoice(opened: nil)
     /// The climb logged last, to be taken back.
     private(set) var last: GradeClimb?
+    /// Every climb logged here and not taken back, in the order they were tapped.
+    private(set) var climbs: [GradeClimb] = []
     private(set) var isBusy = false
     private(set) var error: String?
 
@@ -17,11 +19,13 @@ final class GradeLogModel {
     @ObservationIgnored private var unsaved: [UnsavedClimb] = []
     private let service: any ActivityService
     private let gymId: UUID?
+    private let sessionId: UUID?
     private let defaults: UserDefaults
 
-    init(service: any ActivityService, gymId: UUID?, defaults: UserDefaults = .standard) {
+    init(service: any ActivityService, gymId: UUID?, sessionId: UUID? = nil, defaults: UserDefaults = .standard) {
         self.service = service
         self.gymId = gymId
+        self.sessionId = sessionId
         self.defaults = defaults
         choice.usesFont = GradeScalePreference.prefersFont(instance: service.cacheIdentity, defaults: defaults)
     }
@@ -48,10 +52,13 @@ final class GradeLogModel {
             return
         }
         let index = unsaved.firstIndex { $0.request.grade == grade && $0.request.type == type }
-        var climb = index.map { unsaved.remove(at: $0) } ?? UnsavedClimb(request: GradeClimbRequest(grade: grade, type: type))
+        var climb = index.map { unsaved.remove(at: $0) }
+            ?? UnsavedClimb(request: GradeClimbRequest(grade: grade, type: type, sessionId: sessionId))
         await busy {
             do {
-                last = try await service.logClimb(climb.request, gymId: gymId)
+                let logged = try await service.logClimb(climb.request, gymId: gymId)
+                last = logged
+                climbs.append(logged)
                 unsaved = []
                 choice.label = nil
                 NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
@@ -79,6 +86,7 @@ final class GradeLogModel {
                     try await service.deleteClimb(climb.id, gymId: gymId)
                 } catch APIError.status(404) {}
                 last = nil
+                climbs.removeAll { $0.id == climb.id }
                 NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             } catch {
                 self.error = "\(title(of: climb.grade, climb.type)) was not taken back. Please try again."

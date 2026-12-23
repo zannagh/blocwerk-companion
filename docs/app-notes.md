@@ -28,6 +28,10 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
   answer was lost it says that it cannot tell, also after a later try that never left the phone. The same tap again repeats
   the `clientRequestId`, so it does not count twice, also when another tap failed in between.
 - The Font/V switch saves the account's scale. It changes only the labels: a 6A picked in Font is sent as 6A.
+- *Log a past session* (in the same sheet) adds a session that is over: start and length first, then its climbs, which
+  the instance puts at its start. A live session stays open. *Save to Health* counts it as ended on this iPhone, but
+  hears of it only on *Done*, when its climbs are in: a session long over is written at once, with the energy of what
+  was logged by then. If the app is closed before *Done*, the session stays in Blocwerk and is not written to Health.
 - Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
 
 ## Apple Health

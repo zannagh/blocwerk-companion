@@ -8,8 +8,14 @@ struct ActivityOverviewPage: View {
 
     @State private var showsWallPicker = false
     @State private var showsLogByGrade = false
+    /// "Log a past session" was tapped: its sheet opens once the one it is on has closed.
+    @State private var wantsPastSession = false
+    @State private var showsPastSession = false
+    /// A past session's sheet was closed, by its buttons.
+    @State private var past: PastSessionModel?
     @Environment(\.openSession) private var openSession
     @Environment(\.endSession) private var endSession
+    @Environment(\.openActivity) private var openActivity
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -52,9 +58,32 @@ struct ActivityOverviewPage: View {
         .sheet(isPresented: $showsWallPicker) {
             WallPickerSheet(model: model)
         }
-        .sheet(isPresented: $showsLogByGrade) {
-            LogByGradeSheet(model: model)
+        .sheet(isPresented: $showsLogByGrade, onDismiss: {
+            showsPastSession = wantsPastSession
+            wantsPastSession = false
+        }) {
+            LogByGradeSheet(model: model) { wantsPastSession = true }
         }
+        .sheet(isPresented: $showsPastSession, onDismiss: finishPast) {
+            PastSessionSheet(service: model.service) { closed in
+                past = closed
+                showsPastSession = false
+            }
+        }
+    }
+
+    /// Only after the sheet has gone: "Save to Health" may ask for the attempts in a sheet of its own.
+    private func finishPast() {
+        guard let closed = past else {
+            // Swiped away: an answer lost before that may hide a session that was added.
+            Task { await model.load() }
+            return
+        }
+        past = nil
+        if let activity = closed.added?.activity {
+            openActivity?(activity.id)
+        }
+        Task { await model.finished(closed) }
     }
 
     /// Through the bar, which asks how it was; the plain way when the bar does not have this session.
