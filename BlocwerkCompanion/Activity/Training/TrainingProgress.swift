@@ -2,6 +2,9 @@ import Foundation
 
 /// Which session the sets on the screen belong to, and how often it changed.
 struct TrainingProgress: Equatable, Sendable {
+    /// A set later than this after the last one starts a new session, as on the website.
+    static let longestBreak: TimeInterval = 4 * 3600
+
     /// Made here, once per session: every send of it carries this key, so none can save it twice.
     private(set) var key = UUID()
     /// Counts up with every change; 0 while there is no set.
@@ -17,6 +20,11 @@ struct TrainingProgress: Equatable, Sendable {
         revision = max(draft.revision ?? 1, 1)
         firstSetAt = draft.firstSetAt
         lastSetAt = draft.lastSetAt
+    }
+
+    /// Whether a set finished at `time` still belongs to this session.
+    func goesOn(at time: Date) -> Bool {
+        lastSetAt.map { time.timeIntervalSince($0) <= Self.longestBreak } ?? true
     }
 
     mutating func setFinished(at time: Date) {

@@ -69,6 +69,7 @@ final class HangboardLog {
             return
         }
         let stopped = now()
+        startAnew(at: stopped)
         sets.append(stopped.timeIntervalSince(startedAt))
         self.startedAt = nil
         progress.setFinished(at: stopped)
@@ -141,7 +142,10 @@ final class HangboardLog {
         guard let service, reader.isKnown, !sets.isEmpty, !isFinished, isStillOpen(on: service, for: reader) else {
             return
         }
-        _ = await sync.push(using: service) { unsent }
+        if case .failed = await sync.push(using: service, current: { unsent }) {
+            return
+        }
+        await sync.sendWaiting(using: service, reader: reader, except: clientRequestId)
     }
 
     /// Sends the sets with the key of `reader`, who has to be the person who logged them.
@@ -185,6 +189,15 @@ final class HangboardLog {
 
     private var unsent: HangboardDraft? {
         sets.isEmpty ? nil : draft
+    }
+
+    /// A set long after the last one belongs to a new session; the earlier one is kept and sent as it is.
+    private func startAnew(at time: Date) {
+        if !sets.isEmpty, !progress.goesOn(at: time) {
+            sets.removeAll()
+            progress = TrainingProgress()
+            notice = "This set starts a new session. The earlier sets are kept as their own."
+        }
     }
 
     /// Every change is on this iPhone before it is sent.

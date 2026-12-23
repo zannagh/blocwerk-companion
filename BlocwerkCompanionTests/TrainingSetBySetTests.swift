@@ -76,6 +76,56 @@ struct TrainingSetBySetTests {
         #expect(store.all(instance: "test").isEmpty)
     }
 
+    /// With bad reception each try takes a minute, and Finish waits for all of them.
+    @Test func afterAFailedSend_TheWaitingOnesTryOnce_AndFinishOnceMore() async {
+        let log = opened()
+        service.holds = true
+        addSet(5, to: log)
+        var sends = [Task { await autosave(log) }]
+        while service.sends.isEmpty { await Task.yield() }
+        for _ in 0..<4 {
+            log.stepWeight(by: 2.5)
+            sends.append(Task { await autosave(log) })
+            await Task.yield()
+        }
+        service.failure = APIError.status(500)
+        service.letGo()
+        for send in sends { await send.value }
+        #expect(service.sends == [1, 5])
+        await log.finish(using: service, reader: reader)
+        #expect(service.sends == [1, 5, 5] && !log.isFinished)
+    }
+
+    /// The instance refuses a session longer than a day: yesterday's sets must not end up in today's.
+    @Test func aSetOfAnotherDay_StartsANewSession_AndTheEarlierOneIsSentToo() async {
+        let clock = ClockBox(Date(timeIntervalSince1970: 1_800_000_000))
+        func open() -> PullupLog {
+            let log = PullupLog(now: { clock.now }, store: store)
+            log.open(for: TrainingSeat(instance: "test", reader: reader))
+            return log
+        }
+        service.failure = APIError.status(500)
+        let monday = open()
+        addSet(5, to: monday)
+        clock.now.addTimeInterval(TrainingProgress.longestBreak)
+        addSet(4, to: monday)
+        #expect(monday.sets == [5, 4], "still the same session")
+        await autosave(monday)
+
+        clock.now.addTimeInterval(48 * 3600)
+        let wednesday = open()
+        #expect(wednesday.sets == [5, 4])
+        addSet(3, to: wednesday)
+        #expect(wednesday.sets == [3] && wednesday.clientRequestId != monday.clientRequestId && wednesday.notice != nil)
+        #expect(store.unsentCount(instance: "test", reader: reader) == 2)
+        service.failure = nil
+        await autosave(wednesday)
+        #expect(service.saved[monday.clientRequestId]?.repetitions == 9)
+        #expect(service.saved[wednesday.clientRequestId]?.repetitions == 3)
+        #expect(wednesday.sync.isSaved(wednesday.progress), "sending Monday's says nothing about today's")
+        #expect(store.all(instance: "test").isEmpty)
+    }
+
     @Test func discardDeletesWhatWasSaved_AlsoWhenTheInstanceHearsOfItLater() async {
         let log = opened()
         addSet(5, to: log)

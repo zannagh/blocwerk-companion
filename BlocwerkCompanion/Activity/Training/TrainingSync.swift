@@ -7,12 +7,13 @@ import Observation
 @Observable
 final class TrainingSync<Draft: SessionDraft> {
     private(set) var isSending = false
-    private var savedKey: UUID?
-    private var savedRevision = 0
-    private var savedId: UUID?
+    /// What the instance has, by session key: the newest state and the session's id there.
+    private var saved: [UUID: (revision: Int, id: UUID)] = [:]
     /// An instance without the route.
     private var savesWholeOn: String?
 
+    /// The state that could not be sent last.
+    @ObservationIgnored private var failed: TrainingProgress?
     @ObservationIgnored private var sending: Task<TrainingSendOutcome, Never>?
     @ObservationIgnored private let store: TrainingDraftStore
 
@@ -26,21 +27,28 @@ final class TrainingSync<Draft: SessionDraft> {
     }
 
     func isSaved(_ progress: TrainingProgress) -> Bool {
-        savedKey == progress.key && savedRevision >= progress.revision
+        (saved[progress.key]?.revision ?? 0) >= max(progress.revision, 1)
     }
 
     /// The session on the instance, once any state of it was saved there.
     func savedId(of progress: TrainingProgress) -> UUID? {
-        savedKey == progress.key ? savedId : nil
+        saved[progress.key]?.id
     }
 
-    /// Sends what `current` says once it is this send's turn; nil means there is nothing any more.
-    func push(using service: any ActivityService, current: @MainActor () -> Draft?) async -> TrainingSendOutcome {
+    /// Sends what `current` says once it is this send's turn; nil means there is nothing any more. One that waited gives
+    /// up when the send before it failed with the same state, unless `insists`: with bad reception each try takes a minute.
+    func push(
+        using service: any ActivityService, insists: Bool = false, current: @MainActor () -> Draft?
+    ) async -> TrainingSendOutcome {
+        var outcome = TrainingSendOutcome.saved
         while let sending {
-            _ = await sending.value
+            outcome = await sending.value
         }
         guard let draft = current(), !isSaved(TrainingProgress(draft)) else {
             return .saved
+        }
+        if !insists, case .failed = outcome, failed == TrainingProgress(draft) {
+            return outcome
         }
         guard savesWholeOn != service.cacheIdentity else {
             return .noRoute
@@ -54,7 +62,7 @@ final class TrainingSync<Draft: SessionDraft> {
 
     /// Sends what is left. The session is complete on the instance when this answers nil.
     func finish(using service: any ActivityService, current: @MainActor () -> Draft?) async -> (any Error)? {
-        switch await push(using: service, current: current) {
+        switch await push(using: service, insists: true, current: current) {
         case .saved:
             return nil
         case .failed(let error):
@@ -69,6 +77,17 @@ final class TrainingSync<Draft: SessionDraft> {
                 return nil
             } catch {
                 return error
+            }
+        }
+    }
+
+    /// Sends the reader's sessions that are not on the screen, for example yesterday's when today's set began a new one.
+    func sendWaiting(using service: any ActivityService, reader: MarkReader, except key: UUID) async {
+        for draft in store.waiting(Draft.self, except: key, instance: service.cacheIdentity, reader: reader) {
+            // Still there: it may have been discarded or sent since.
+            let isThere = { [store] in store.has(draft.clientRequestId, instance: service.cacheIdentity) }
+            if await finish(using: service, current: { isThere() ? draft : nil }) != nil {
+                return
             }
         }
     }
@@ -100,18 +119,19 @@ final class TrainingSync<Draft: SessionDraft> {
             let request = draft.soFar
             let id = try await service.saveTraining(Draft.kind, key: key, soFar: request)
             store.settle(key, revision: request.revision, savedId: id, instance: instance)
-            (savedKey, savedRevision, savedId) = (key, request.revision, id)
+            saved[key] = (request.revision, id)
             return .saved
         } catch APIError.status(404) where !wasSaved(key, instance), APIError.status(405) where !wasSaved(key, instance) {
             savesWholeOn = instance
             return .noRoute
         } catch {
+            failed = TrainingProgress(draft)
             return .failed(error)
         }
     }
 
     /// A session the instance has in part is never posted whole: it would answer with that part and drop the rest.
     private func wasSaved(_ key: UUID, _ instance: String) -> Bool {
-        savedKey == key || store.savedId(key, instance: instance) != nil
+        saved[key] != nil || store.savedId(key, instance: instance) != nil
     }
 }
