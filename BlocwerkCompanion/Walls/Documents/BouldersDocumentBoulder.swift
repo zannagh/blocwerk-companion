@@ -25,6 +25,8 @@ struct BouldersDocumentBoulder: Codable, Hashable, Sendable, Identifiable {
     let parentBoulderId: UUID?
     let holdType: String?
     let holdTypes: [String]?
+    /// For a circuit, the grades of two, three and more laps, `grade` being the one of one lap; absent otherwise.
+    var lapGrades: [String]? = nil
 
     var isDraft: Bool {
         draft == true

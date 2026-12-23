@@ -51,7 +51,7 @@ enum ActivityText {
         let name = entry.userName
         switch entry.type {
         case "AttemptLogged":
-            return go(entry.details, by: name)
+            return go(entry.details, by: name, laps: entry.laps)
         case "CommentAdded": return "\(name) commented"
         case "CommentRemoved": return "\(name) removed a comment"
         case "BoulderCreated": return "\(name) created this"
@@ -62,10 +62,10 @@ enum ActivityText {
         }
     }
 
-    /// "Sam sent this", from `Flash`, `Send` or `Attempt`.
-    static func go(_ type: String?, by name: String) -> String {
+    /// "Sam sent this", from `Flash`, `Send` or `Attempt`; ", 3 laps" on a circuit.
+    static func go(_ type: String?, by name: String, laps: Int? = nil) -> String {
         let verb = ["Flash": "flashed", "Send": "sent", "Attempt": "attempted"][type ?? ""] ?? "tried"
-        return "\(name) \(verb) this"
+        return "\(name) \(verb) this" + (laps.map { ", \(LapGrades.count($0))" } ?? "")
     }
 
     /// "climbed Nov 28, 2026" for a go logged on another day than it was climbed.

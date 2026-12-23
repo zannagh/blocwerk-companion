@@ -44,10 +44,23 @@ enum BoulderFamilies {
     }
 
     private static func row(of head: BouldersDocumentBoulder, variants: [BouldersDocumentBoulder]) -> BoulderFamily {
-        let grades = [head.grade] + variants.map(\.grade)
-        let scores = grades.map(GradeScoring.score).filter { $0 > 0 }
+        let oneLap = [head.grade] + variants.map(\.grade)
+        let grades = oneLap + ([head] + variants).flatMap { $0.lapGrades ?? [] }
+        let scores = oneLap.map(GradeScoring.score).filter { $0 > 0 }
+        let circuits = variants.filter { LapGrades.isCircuit($0.lapGrades) }.map(\.name)
         return BoulderFamily(
             variantCount: variants.count, gradeRange: gradeRange(grades), lowestScore: scores.min() ?? 0,
-            grades: grades, variantNames: variants.map(\.name), variantIds: variants.map(\.id))
+            grades: grades, variantNames: variants.map(\.name), variantIds: variants.map(\.id),
+            circuit: circuitTag(head, circuits), circuitVariants: circuits)
+    }
+
+    private static func circuitTag(_ head: BouldersDocumentBoulder, _ variantNames: [String]) -> String? {
+        if LapGrades.isCircuit(head.lapGrades) {
+            return "circuit"
+        }
+        guard let first = variantNames.first else {
+            return nil
+        }
+        return variantNames.count == 1 ? "circuit: \(first)" : "\(variantNames.count) circuit variants"
     }
 }

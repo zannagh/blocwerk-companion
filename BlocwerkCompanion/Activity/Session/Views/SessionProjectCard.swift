@@ -33,7 +33,7 @@ struct SessionProjectCard: View {
     private func content(_ project: SessionProject) -> some View {
         HStack(spacing: BWSpace.m) {
             Text(project.name).bwFont(.sectionTitle).foregroundStyle(.bwTextHeading).lineLimit(2)
-            if let grade = project.grade, !grade.isEmpty {
+            if let grade = LapGrades.label(project.grade, lapGrades: project.lapGrades), !grade.isEmpty {
                 BWGradePill(grade: grade)
             }
             Spacer(minLength: 0)
@@ -43,12 +43,14 @@ struct SessionProjectCard: View {
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
             .accessibilityLabel("Open \(project.name)")
         }
-        AttemptBar { type in
+        CircuitAttemptBar(grade: project.grade, lapGrades: project.lapGrades) { type, laps in
             queue.add(QueuedMark(
                 wallId: project.wallId, boulderId: project.boulderId,
-                action: .logAttempt(type: type, requestId: UUID(), at: .now)))
+                action: .logAttempt(type: type, requestId: UUID(), at: .now, laps: laps)))
             toast = "\(type.rawValue) logged"
         }
+        // Another project starts at one lap again.
+        .id(project.boulderId)
         QueueStatus(
             waiting: queue.pending(for: project.boulderId).count,
             failure: queue.refusals.first { $0.boulderId == project.boulderId }?.message)

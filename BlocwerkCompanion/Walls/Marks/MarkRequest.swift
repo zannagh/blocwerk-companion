@@ -9,12 +9,14 @@ struct MarkRequest: Equatable, Sendable {
     init(_ mark: QueuedMark) {
         let boulder = WallPaths.id(mark.boulderId)
         switch mark.action {
-        case .logAttempt(let type, let requestId, let at):
-            self.init("POST", "/api/v1/me/attempts", [
+        case .logAttempt(let type, let requestId, let at, let laps):
+            var body: [String: JSONValue] = [
                 "boulderId": .string(boulder), "type": .string(type.rawValue),
                 "clientRequestId": .string(WallPaths.id(requestId)),
                 "timestamp": .string(at.formatted(.iso8601)),
-            ])
+            ]
+            body["laps"] = laps.map { .number(Double($0)) }
+            self.init("POST", "/api/v1/me/attempts", body)
         case .setRating(let stars?):
             self.init("POST", "/api/v1/me/ratings", ["boulderId": .string(boulder), "stars": .number(Double(stars))])
         case .setRating(nil):

@@ -6,11 +6,13 @@ struct StubActivityLogService: ActivityLogService {
 
     func wall(_ wallId: UUID, page: Int, pageSize: Int) async throws -> ActivityLogPage {
         let boulders = try await source.wall(wallId).visibleBoulders
-        let rows = boulders.enumerated().flatMap { index, boulder in
-            [
+        let rows = boulders.enumerated().flatMap { index, boulder -> [ActivityEntry] in
+            var go = entry("AttemptLogged", by: "Sam Sender", boulder: boulder.id, details: index % 2 == 0 ? "Send" : "Flash",
+                           at: boulder.createdAt.addingTimeInterval(3600))
+            go.laps = LapGrades.isCircuit(boulder.lapGrades) ? 3 : nil
+            return [
                 entry("BoulderCreated", by: boulder.setBy, boulder: boulder.id, at: boulder.createdAt),
-                entry("AttemptLogged", by: "Sam Sender", boulder: boulder.id, details: index % 2 == 0 ? "Send" : "Flash",
-                      at: boulder.createdAt.addingTimeInterval(3600)),
+                go,
                 own(boulder.id, at: boulder.createdAt.addingTimeInterval(7200)),
             ]
         } + [entry("MemberJoined", by: "Robin Dyno", at: Date().addingTimeInterval(-86_400))]

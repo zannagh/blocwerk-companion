@@ -21,4 +21,6 @@ struct ActivityEntry: Codable, Hashable, Identifiable, Sendable {
     var climbedOn: CalendarDay? = nil
     /// The moment of a go logged later than it was climbed (never together with `climbedOn`).
     var climbedAt: Date? = nil
+    /// The laps of a go on a circuit; nil otherwise, and from an older server.
+    var laps: Int? = nil
 }

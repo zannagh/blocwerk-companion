@@ -7,7 +7,7 @@ extension MarkAction {
         switch self {
         case .addComment, .createBoulder:
             true
-        case .logAttempt(let type, _, _):
+        case .logAttempt(let type, _, _, _):
             type != .attempt
         default:
             false

@@ -21,7 +21,7 @@ struct VariantChoices: Equatable, Sendable {
         unlistedVariants = boulders.count { $0.parentBoulderId == boulderId && ($0.isDraft || $0.isArchived || $0.isHistoric) }
         choices = current.filter { $0.id != boulderId }.map { boulder in
             VariantChoice(
-                id: boulder.id, name: boulder.name, grade: boulder.grade,
+                id: boulder.id, name: boulder.name, grade: LapGrades.label(boulder.grade, lapGrades: boulder.lapGrades),
                 isVariant: boulder.parentBoulderId == boulderId,
                 isParent: me?.parentBoulderId == boulder.id,
                 isSibling: me?.parentBoulderId != nil && boulder.parentBoulderId == me?.parentBoulderId,
