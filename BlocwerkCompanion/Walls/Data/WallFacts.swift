@@ -10,8 +10,9 @@ struct WallFacts: Hashable, Sendable {
     var isAdmin: Bool?
     /// The reader may edit the wall's holds (admin or moderator); nil when the instance does not say.
     var mayEditHolds: Bool?
-    /// Holds linked across panels, as pairs of ids: one physical hold each (the usage heat counts them once).
-    var linkPairs: [[UUID]] = []
+    /// Holds linked across panels, as pairs of ids: one physical hold each (the usage counts take them once). Nil when they
+    /// could not be read, which is not the same as having none.
+    var linkPairs: [[UUID]]?
 
     static let unknown = WallFacts()
 }

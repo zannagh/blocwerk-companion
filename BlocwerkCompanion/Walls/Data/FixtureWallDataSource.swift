@@ -20,6 +20,11 @@ struct FixtureWallDataSource: DocumentWallDataSource {
         readOnlyWall != nil
     }
 
+    /// The captured walls have no linked holds.
+    func facts(_ id: UUID) async -> WallFacts {
+        WallFacts(linkPairs: [])
+    }
+
     func wall(_ id: UUID) async throws -> WallData {
         var data = try await readWall(id)
         data.savedAt = savedAt

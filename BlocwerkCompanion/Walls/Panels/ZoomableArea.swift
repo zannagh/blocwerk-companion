@@ -8,6 +8,9 @@ struct ZoomableArea<Content: View>: View {
     @Binding var zoom: CGFloat
     /// The magnifier is up: a drag moves the lens, not the photo.
     var locksPan = false
+    /// A single tap: the content's point under it (as shares) and the content's size. It waits until no second tap
+    /// follows, so a double tap only zooms.
+    var onTap: ((CGPoint, CGSize) -> Void)?
     @ViewBuilder var content: (CGSize) -> Content
 
     @GestureState private var pinch: CGFloat = 1
@@ -33,6 +36,10 @@ struct ZoomableArea<Content: View>: View {
             .gesture(magnify(base: base))
             .simultaneousGesture(pan(base: base), including: zoom > 1 && !locksPan ? .all : .subviews)
             .onTapGesture(count: 2) { toggle(base: base) }
+            .gesture(
+                SpatialTapGesture().onEnded { tap in
+                    onTap?(ZoomViewport.of(base: base, size: size, offset: shift).share(at: tap.location, in: base), size)
+                }, including: onTap == nil ? .subviews : .all)
         }
         .aspectRatio(aspect, contentMode: .fit)
         .clipped()

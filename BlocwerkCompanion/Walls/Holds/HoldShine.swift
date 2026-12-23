@@ -27,6 +27,15 @@ enum HoldShine {
         context.stroke(path, with: .color(.white.opacity(0.75)), style: line(1))
     }
 
+    /// A hold on or over the tapped one: darker and without the shine; the light casing keeps it readable on a dark panel.
+    static func strokeDark(_ path: Path, colour hex: UInt32, in context: inout GraphicsContext) {
+        func mix(_ shift: UInt32) -> Double {
+            0.42 * Double((hex >> shift) & 0xFF) / 255
+        }
+        context.stroke(path, with: .color(.white.opacity(0.45)), style: line(4.5))
+        context.stroke(path, with: .color(Color(red: mix(16), green: mix(8), blue: mix(0))), style: line(2.5))
+    }
+
     private static func line(_ width: CGFloat, dash: [CGFloat] = []) -> StrokeStyle {
         StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
     }

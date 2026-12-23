@@ -34,7 +34,7 @@ struct WallParityTests {
             client: APIClient(baseURL: base, session: session), store: ShaFileStore(folder: folder))
         #expect(await http.facts(id) == WallFacts(memberCount: 2))
         #expect(await http.facts(UUID()) == WallFacts(memberCount: nil))
-        #expect(await FixtureWallDataSource().facts(id) == .unknown)
+        #expect(await FixtureWallDataSource().facts(id) == WallFacts(linkPairs: []))
     }
 
     @Test(arguments: [("Admin", true), ("Moderator", true), ("Member", false)])
@@ -48,6 +48,6 @@ struct WallParityTests {
         let model = WallViewModel(wallId: WallFixtureIDs.wide)
         await model.load(from: FixtureWallDataSource())
         #expect(model.state == .loaded)
-        #expect(model.facts == .unknown)
+        #expect(model.facts == WallFacts(linkPairs: []))
     }
 }
