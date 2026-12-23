@@ -31,6 +31,8 @@ extension APIClient {
             return .totpRequired
         case (400, "invalid_totp"):
             return .invalidTotp
+        case (400, "last_recovery_code"):
+            return .lastRecoveryCode(refusal?.message)
         case (400, "invalid_request"):
             return .invalidRequest
         case (403, _):
