@@ -26,12 +26,12 @@ Needs a current Xcode (the project was last upgraded with Xcode 27.2); there are
 
 ```sh
 scripts/build.sh    # unsigned compile check for simulator and device
-scripts/test.sh     # unit tests on a simulator
+scripts/test.sh     # unit tests on the iPhone 17 simulator (SIMULATOR="<name>" picks another)
 ```
 
-To run on a device, open `BlocwerkCompanion.xcodeproj`, select your own team under *Signing & Capabilities* (`Signing.xcconfig` holds the team and the version) and run on a LiDAR iPhone with Developer Mode on. The simulator cannot record a wall; debug builds offer a *Mock scan* instead.
+To run on a device, open `BlocwerkCompanion.xcodeproj`, select your own team under *Signing & Capabilities* (`Signing.xcconfig` holds the team, the bundle id and the version; you may need a bundle id of your own) and run on a LiDAR iPhone with Developer Mode on. The app uses push notifications, Sign in with Apple and associated domains, which a free Apple account cannot sign: use a paid developer team, or remove those entries from `BlocwerkCompanion.entitlements`. The simulator cannot record a wall; debug builds offer a *Mock scan* instead.
 
-How the capture, the package format, Apple Health, sign-in, offline replay and the TestFlight release work is written down in [`docs/app-notes.md`](docs/app-notes.md).
+[`docs/app-notes.md`](docs/app-notes.md) describes how the capture, the package format, Apple Health, sign-in and offline replay work, and how to ship your own build.
 
 ## Privacy
 
@@ -39,7 +39,7 @@ Apple Health access is off until you switch it on, per instance and account. Wha
 
 ## Problems and questions
 
-Open an issue on the [GitHub repository](https://github.com/zannagh/blocwerk-companion/issues). Problems with a hosted instance or a wall's content can also be reported in the app or at `/support` on that instance.
+Report security faults privately, see [SECURITY.md](SECURITY.md). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). For everything else, open an issue on the [GitHub repository](https://github.com/zannagh/blocwerk-companion/issues). Problems with a hosted instance or a wall's content can also be reported in the app or at `/support` on that instance.
 
 ## License
 

@@ -26,7 +26,7 @@ fi
 
 for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH; do
   if [[ -z "${!name:-}" ]]; then
-    echo "error: $name is not set (see README, Release)" >&2
+    echo "error: $name is not set (see the comment at the top of this script)" >&2
     exit 64
   fi
 done
