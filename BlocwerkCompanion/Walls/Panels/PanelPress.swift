@@ -12,6 +12,9 @@ struct PanelPress {
     private(set) var lens: PanelLensPoint?
     /// The last press that ended was a tap: short, still and without the lens.
     private(set) var endedAsTap = false
+    /// Two fingers pulled the photo during this touch. It stays set after the pull and the press have ended, until the
+    /// next press begins: the other finger may lift later, and its way is no swipe.
+    private(set) var wasPulled = false
 
     /// The slop before the lens shows, as the web's `LENS_SLOP`.
     static let slop: CGFloat = 8
@@ -39,6 +42,16 @@ struct PanelPress {
         }
     }
 
+    /// A finger came down; `isPulled` when that is during a pull.
+    mutating func begin(at time: Date, isPulled: Bool) {
+        armedAt = time
+        wasPulled = isPulled
+    }
+
+    mutating func pulled() {
+        wasPulled = true
+    }
+
     /// Shows the lens if this is still the same press and it stayed put.
     mutating func arm(_ started: Date) {
         guard armedAt == started, !cancelled, content.width > 0 else {
@@ -51,6 +64,7 @@ struct PanelPress {
     func ended(at now: Date) -> PanelPress {
         var next = PanelPress(content: content)
         next.endedAsTap = isTap(at: now)
+        next.wasPulled = wasPulled
         return next
     }
 

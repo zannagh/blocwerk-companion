@@ -19,10 +19,9 @@ struct ZoomableArea<Content: View>: View {
     @ViewBuilder var content: (CGSize) -> Content
 
     @GestureState private var pinch: CGFloat = 1
-    @GestureState private var drag = CGSize.zero
-    /// The two fingers' way so far.
-    @State private var pull = CGSize.zero
-    @State private var offset = CGSize.zero
+    /// The one-finger drag's way so far; nil while none runs.
+    @GestureState private var drag: CGSize?
+    @State private var place = PhotoPull()
 
     private static var maxZoom: CGFloat { 5 }
 
@@ -31,7 +30,7 @@ struct ZoomableArea<Content: View>: View {
             let base = proxy.size
             let scale = min(max(zoom * pinch, 1), Self.maxZoom)
             let size = CGSize(width: base.width * scale, height: base.height * scale)
-            let shift = Self.clamped(offset + drag + pull, base: base, size: size, pulls: pulls)
+            let shift = clamp(base: base, size: size)(place.shift(drag: drag))
             ZStack {
                 content(size)
                     .frame(width: size.width, height: size.height)
@@ -42,7 +41,7 @@ struct ZoomableArea<Content: View>: View {
             .contentShape(.rect)
             .gesture(magnify(base: base))
             .simultaneousGesture(pan(base: base), including: zoom > 1 && !locksPan ? .all : .subviews)
-            .gesture(twoFingers(base: base))
+            .gesture(twoFingers(base: base, size: size))
             .onTapGesture(count: 2) { toggle(base: base) }
             .gesture(
                 SpatialTapGesture().onEnded { tap in
@@ -51,8 +50,16 @@ struct ZoomableArea<Content: View>: View {
         }
         .aspectRatio(aspect, contentMode: .fit)
         .clipped()
+        .onChange(of: drag == nil) { _, isOver in
+            if isOver {
+                place.dragIsOver()
+            }
+        }
         .accessibilityZoomAction { action in
             zoom = min(max(zoom * (action.direction == .zoomIn ? 1.5 : 1 / 1.5), 1), Self.maxZoom)
+            if zoom == 1 {
+                place.reset()
+            }
         }
     }
 
@@ -63,22 +70,24 @@ struct ZoomableArea<Content: View>: View {
                 let was = zoom
                 zoom = min(max(zoom * value.magnification, 1), Self.maxZoom)
                 // Zoomed all the way out, the photo sits in its frame again.
-                offset = was > 1 && zoom == 1 ? .zero : Self.clamped(offset, base: base, size: base * zoom, pulls: pulls)
+                if was > 1 && zoom == 1 {
+                    place.reset()
+                } else {
+                    place.pinchEnded(clamp: clamp(base: base, size: base * zoom))
+                }
             }
     }
 
-    private func twoFingers(base: CGSize) -> TwoFingerPan {
+    private func twoFingers(base: CGSize, size: CGSize) -> TwoFingerPan {
         TwoFingerPan(
             isEnabled: pulls && !locksPan,
             changed: { way in
-                if pull == .zero {
+                if place.pulled(way, drag: drag, clamp: clamp(base: base, size: size)) {
                     onPull?(true)
                 }
-                pull = way
             },
             ended: {
-                offset = Self.clamped(offset + pull, base: base, size: base * zoom, pulls: pulls)
-                pull = .zero
+                place.pullEnded(drag: drag, clamp: clamp(base: base, size: size))
                 onPull?(false)
             })
     }
@@ -87,15 +96,19 @@ struct ZoomableArea<Content: View>: View {
         DragGesture(minimumDistance: 4)
             .updating($drag) { value, state, _ in state = value.translation }
             .onEnded { value in
-                offset = Self.clamped(offset + value.translation, base: base, size: base * zoom, pulls: pulls)
+                place.dragEnded(value.translation, clamp: clamp(base: base, size: base * zoom))
             }
     }
 
     private func toggle(base: CGSize) {
         withAnimation(.easeOut(duration: 0.2)) {
             zoom = zoom > 1 ? 1 : 2.5
-            offset = .zero
+            place.reset()
         }
+    }
+
+    private func clamp(base: CGSize, size: CGSize) -> (CGSize) -> CGSize {
+        { Self.clamped($0, base: base, size: size, pulls: pulls) }
     }
 
     /// Keeps the zoomed photo covering the frame, or with `pulls` at least its middle.
@@ -110,10 +123,6 @@ struct ZoomableArea<Content: View>: View {
 }
 
 private extension CGSize {
-    static func + (lhs: CGSize, rhs: CGSize) -> CGSize {
-        CGSize(width: lhs.width + rhs.width, height: lhs.height + rhs.height)
-    }
-
     static func * (lhs: CGSize, rhs: CGFloat) -> CGSize {
         CGSize(width: lhs.width * rhs, height: lhs.height * rhs)
     }

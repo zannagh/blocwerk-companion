@@ -110,7 +110,7 @@ struct PanelViewer: View {
             ZStack {
                 ZoomableArea(
                     aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil, pulls: true,
-                    onPull: { isPulled = $0 },
+                    onPull: { isPulled = $0; press.pulled() },
                     onTap: isTappable ? { point, size in tap(at: point, size: size, on: shown) } : nil
                 ) { size in
                     ZStack {
@@ -173,7 +173,7 @@ struct PanelViewer: View {
                 }
             }
         }
-        .onChange(of: shown) { pick = nil }
+        .onChange(of: shown) { pick = nil; isPulled = false }
         // A live reload keeps the pick, with what is known now.
         .onChange(of: grid) { pickAgain(on: shown) }
         .onChange(of: usageCounts) { pickAgain(on: shown) }
@@ -221,7 +221,7 @@ struct PanelViewer: View {
                 press.track(value.location, from: value.startLocation)
                 if press.armedAt == nil {
                     let started = Date()
-                    press.armedAt = started
+                    press.begin(at: started, isPulled: isPulled)
                     Task {
                         try? await Task.sleep(for: .milliseconds(450))
                         press.arm(started)
@@ -246,12 +246,12 @@ struct PanelViewer: View {
     }
 
     /// A swipe over a boulder's photo steps to the neighbouring panel carrying its holds, as the chevrons do; not
-    /// while zoomed in (the drag pans) or while the magnifier is up. Up and down only in full screen. Touches in the
+    /// while zoomed in (the drag pans), after a pull or while the magnifier is up. Up and down only in full screen. Touches in the
     /// left-edge strip are the swipe back's.
     private func swipe(from shown: WallPanel) -> some Gesture {
         DragGesture(minimumDistance: 20, coordinateSpace: .global)
             .onEnded { value in
-                guard zoom <= 1, press.lens == nil, !isPulled,
+                guard zoom <= 1, press.lens == nil, !press.wasPulled,
                       let move = PanelSwipe.step(
                         translation: value.translation, predicted: value.predictedEndTranslation, allowsVertical: isFullScreen,
                         startX: value.startLocation.x),
