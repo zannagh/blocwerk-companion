@@ -24,7 +24,7 @@ struct HoldEditorCanvas: View {
     private func overlay(in size: CGSize) -> some View {
         Canvas { context, _ in
             for hold in model.holds {
-                let path = Self.path(hold, in: size)
+                let path = HoldOutline.path(hold, in: size)
                 let selected = hold.id == model.selectedId
                 let marked = model.marked.contains(hold.id)
                 let stroke = selected ? Color.bwAccent : marked ? .orange : HoldPalette.rgb(HoldPalette.color(hold.color).strokeHex)
@@ -46,7 +46,7 @@ struct HoldEditorCanvas: View {
         let x = point.x / max(size.width, 1)
         let y = point.y / max(size.height, 1)
         if let tools, case .pickingSecond = tools.step {
-            if let second = model.hold(atX: x, y: y) {
+            if let second = hold(at: point, in: size) {
                 Task { await tools.pickSecond(second.id) }
             }
             return
@@ -60,7 +60,11 @@ struct HoldEditorCanvas: View {
             isAdding = false
             return
         }
-        model.selectedId = model.hold(atX: x, y: y)?.id
+        model.selectedId = hold(at: point, in: size)?.id
+    }
+
+    private func hold(at point: CGPoint, in size: CGSize) -> EditedHold? {
+        HoldHitTest.hold(at: point, in: model.holds, viewport: StageViewport(photo: size, view: size))
     }
 
     /// Moves the picked hold with the finger; a drag that does not start on it does nothing.
@@ -84,6 +88,7 @@ struct HoldEditorCanvas: View {
                         return
                     }
                     dragStart = CGPoint(x: selected.x, y: selected.y)
+                    model.beginStep()
                 }
                 guard let start = dragStart else {
                     return
@@ -97,23 +102,10 @@ struct HoldEditorCanvas: View {
             }
             .onEnded { _ in
                 dragStart = nil
+                model.endStep()
                 if let tools, case .drawing = tools.step {
                     Task { await tools.endStroke() }
                 }
             }
-    }
-
-    /// The hold's outline when it has one, else its circle (an ellipse on a photo that is not square).
-    static func path(_ hold: EditedHold, in size: CGSize) -> Path {
-        let centre = CGPoint(x: hold.x * size.width, y: hold.y * size.height)
-        if let outline = hold.shapePoints, outline.count >= 3 {
-            var path = Path()
-            path.addLines(outline.map { CGPoint(x: centre.x + $0.dx * size.width, y: centre.y + $0.dy * size.height) })
-            path.closeSubpath()
-            return path
-        }
-        let half = CGSize(width: hold.radius * size.width, height: hold.radius * size.height)
-        let box = CGRect(x: centre.x - half.width, y: centre.y - half.height, width: half.width * 2, height: half.height * 2)
-        return hold.isFoot ? Path(roundedRect: box, cornerRadius: 2) : Path(ellipseIn: box)
     }
 }

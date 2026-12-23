@@ -27,6 +27,7 @@ final class HoldEditorModel {
     private(set) var isSaving = false
     var failure: String?
     var notice: String?
+    private(set) var history = HoldEditorHistory()
 
     init(panelId: UUID, source: PanelHoldSource) {
         self.panelId = panelId
@@ -54,6 +55,30 @@ final class HoldEditorModel {
         !batch.isEmpty
     }
 
+    /// Opens a step that lasts while a finger is down: what changes until `endStep` is undone at once.
+    func beginStep() {
+        history.begin(snapshot)
+    }
+
+    func endStep() {
+        history.end(snapshot)
+    }
+
+    /// Puts back what the open step changed.
+    func cancelStep() {
+        restore(history.cancel())
+    }
+
+    func undo() {
+        endStep()
+        restore(history.undo(from: snapshot))
+    }
+
+    func redo() {
+        endStep()
+        restore(history.redo(from: snapshot))
+    }
+
     func load() async {
         do {
             take(try await source.load(panelId))
@@ -67,42 +92,45 @@ final class HoldEditorModel {
     }
 
     /// A new circle at the spot, selected.
-    func add(x: Double, y: Double) {
-        let hold = EditedHold(x: min(max(x, 0), 1), y: min(max(y, 0), 1))
-        holds.append(hold)
+    func add(x: Double, y: Double, radius: Double = 0.02, category: String = "Hand") {
+        let hold = EditedHold(x: min(max(x, 0), 1), y: min(max(y, 0), 1), radius: radius, category: category)
+        record {
+            holds.append(hold)
+        }
         selectedId = hold.id
-    }
-
-    /// The hold under a spot: the smallest that contains it.
-    func hold(atX x: Double, y: Double) -> EditedHold? {
-        holds.filter { $0.contains(x: x, y: y) }.min { $0.radius < $1.radius }
     }
 
     func change(_ id: UUID, _ edit: (inout EditedHold) -> Void) {
         guard let index = holds.firstIndex(where: { $0.id == id }) else {
             return
         }
-        edit(&holds[index])
+        record {
+            edit(&holds[index])
+        }
     }
 
     func delete(_ id: UUID) {
         guard let hold = holds.first(where: { $0.id == id }) else {
             return
         }
-        holds.removeAll { $0.id == id }
-        marked.removeAll { $0 == id }
-        if !hold.isNew {
-            deleted.append(id)
+        record {
+            holds.removeAll { $0.id == id }
+            marked.removeAll { $0 == id }
+            if !hold.isNew {
+                deleted.append(id)
+            }
         }
         selectedId = nil
     }
 
     /// "Mark as changed": the hold's boulders are flagged for review when saved.
     func toggleMarked(_ id: UUID) {
-        if marked.contains(id) {
-            marked.removeAll { $0 == id }
-        } else if original[id] != nil {
-            marked.append(id)
+        record {
+            if marked.contains(id) {
+                marked.removeAll { $0 == id }
+            } else if original[id] != nil {
+                marked.append(id)
+            }
         }
     }
 
@@ -111,6 +139,7 @@ final class HoldEditorModel {
         deleted = []
         marked = []
         selectedId = nil
+        history = HoldEditorHistory()
     }
 
     func save() async {
@@ -119,7 +148,11 @@ final class HoldEditorModel {
             return
         }
         isSaving = true
-        defer { isSaving = false }
+        // Whatever the instance wrote cannot be undone here, so a save ends the history.
+        defer {
+            isSaving = false
+            history = HoldEditorHistory()
+        }
         do {
             switch try await source.save(panelId, batch) {
             case .saved(let saved):
@@ -142,6 +175,7 @@ final class HoldEditorModel {
         holds = edited
         deleted = []
         marked = []
+        history = HoldEditorHistory()
         dropGoneSelection()
     }
 
@@ -225,6 +259,32 @@ final class HoldEditorModel {
             let meanwhile = HoldEditorText.changedMeanwhile(stale: stale.count, clashes: clashes)
             // A 409's own message says what this one says; after another stop, why it stopped stays first.
             failure = stale.isEmpty ? [failure, meanwhile].compactMap(\.self).joined(separator: " ") : meanwhile
+        }
+    }
+
+    private var snapshot: HoldEditorSnapshot {
+        HoldEditorSnapshot(holds: holds, deleted: deleted, marked: marked)
+    }
+
+    /// An edit of its own is a step; one inside an open step belongs to that.
+    private func record(_ edit: () -> Void) {
+        let isPart = history.isOpen
+        beginStep()
+        edit()
+        if !isPart {
+            endStep()
+        }
+    }
+
+    private func restore(_ state: HoldEditorSnapshot?) {
+        guard let state else {
+            return
+        }
+        holds = state.holds
+        deleted = state.deleted
+        marked = state.marked
+        if let selectedId, !holds.contains(where: { $0.id == selectedId }) {
+            self.selectedId = nil
         }
     }
 
