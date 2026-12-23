@@ -29,7 +29,11 @@ struct StubWallCardsService: WallCardsService {
 
     func lookOver(_ wallId: UUID) async throws -> WallLookOver {
         WallLookOver(
-            pending: DebugLaunch.lookOverSample, openFindings: 3, canLookOver: true, bouldersMarked: 2, moreBoulders: 1,
-            missingHolds: 1)
+            pending: DebugLaunch.lookOverSample, openFindings: DebugLaunch.lookOverOpen ?? 3, canLookOver: !DebugLaunch.lookOverAsMember,
+            bouldersMarked: 2, moreBoulders: 1, missingHolds: 1, uncheckedHolds: DebugLaunch.lookOverUnchecked)
+    }
+
+    func finishLookOver(_ wallId: UUID) async throws -> WallLookOver? {
+        nil
     }
 }

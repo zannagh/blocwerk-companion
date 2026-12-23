@@ -30,7 +30,8 @@ struct WallOverviewPage: View {
                 WallProgressCard(wallId: model.wallId)
             }
             if gates.showsLookOverBanner {
-                WallLookOverBanner(wallId: model.wallId)
+                WallLookOverBanner(
+                    wallId: model.wallId, mayEditHolds: model.facts.mayEditHolds == true || DebugLaunch.usesWallFixtures)
             }
             VStack(alignment: .leading, spacing: BWSpace.xl) {
                 if let description = data.wall.description, !description.isEmpty {
