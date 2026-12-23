@@ -57,7 +57,7 @@ final class TabBarState {
         let seen = changes
         let profiles = APIProfileService(client: client)
         async let profile = try? await profiles.profile()
-        async let live: ClimbingSession?? = try? await APIActivityService(client: client).activeSession()
+        async let live = Self.liveSession(from: APIActivityService(client: client))
         // What could not be read keeps its last value.
         let home = await profile
         let answer = await live
@@ -67,6 +67,16 @@ final class TabBarState {
         apply(home: home.map(\.homeWallId), session: answer)
         if let home {
             await takeZone(of: home) { try await profiles.update($0) }
+        }
+    }
+
+    /// What the instance says, an inner `nil` for "none"; `nil` when it could not be read. `try?` alone would make both
+    /// "none", and the session page, with what was picked on it, would go away with the connection.
+    static func liveSession(from service: any ActivityService) async -> ClimbingSession?? {
+        do {
+            return .some(try await service.activeSession())
+        } catch {
+            return nil
         }
     }
 
