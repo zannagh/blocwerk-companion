@@ -4,11 +4,17 @@ import SwiftUI
 struct PastSessionSheet: View {
     /// Called with the model when the sheet is done or cancelled.
     let close: (PastSessionModel) -> Void
+    /// The gym's name; nil in no place.
+    private let place: String?
     @State private var model: PastSessionModel
 
-    init(service: any ActivityService, close: @escaping (PastSessionModel) -> Void) {
+    init(
+        service: any ActivityService, gymId: UUID? = nil, place: String? = nil, pick: String? = nil,
+        close: @escaping (PastSessionModel) -> Void
+    ) {
         self.close = close
-        _model = State(initialValue: PastSessionModel(service: service))
+        self.place = place
+        _model = State(initialValue: PastSessionModel(service: service, gymId: gymId, pick: pick))
     }
 
     var body: some View {
@@ -27,6 +33,9 @@ struct PastSessionSheet: View {
                     .bwFont(.pageTitle)
                     .foregroundStyle(.bwTextHeading)
                     .accessibilityAddTraits(.isHeader)
+                if let place {
+                    Text(place).bwFont(.secondary).foregroundStyle(.bwText)
+                }
                 if let session = model.added?.session {
                     Text(Self.times(of: session)).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
                 }

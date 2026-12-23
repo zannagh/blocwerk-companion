@@ -7,7 +7,9 @@ protocol GradeClimbService: Sendable {
     func takesGradeClimbs() async throws -> Bool
     /// Starts a session in no place; the instance ends one that is still open.
     func startGradeSession(clientRequestId: UUID) async throws -> ClimbingSession
-    /// Adds a session that is over, in no place; one that is live stays open.
+    /// Starts a session in the gym; the instance ends one that is still open. The same key again answers the session it started.
+    func startGymSession(gymId: UUID, clientRequestId: UUID) async throws -> ClimbingSession
+    /// Adds a session that is over, in a gym or in no place; one that is live stays open.
     func addPastSession(_ session: PastSessionRequest) async throws -> SessionFinish
     /// Logs a climb in the gym, or in none.
     func logClimb(_ climb: GradeClimbRequest, gymId: UUID?) async throws -> GradeClimb
@@ -22,6 +24,10 @@ extension GradeClimbService {
     }
 
     func startGradeSession(clientRequestId: UUID) async throws -> ClimbingSession {
+        throw APIError.status(404)
+    }
+
+    func startGymSession(gymId: UUID, clientRequestId: UUID) async throws -> ClimbingSession {
         throw APIError.status(404)
     }
 

@@ -35,6 +35,22 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
   not asked for. If the app is closed before *Done*, the session stays in Blocwerk and is not written to Health.
 - Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
 
+## Gyms
+
+The Walls tab has a switch *Gyms | My Walls* (`Gyms`) once `GET /api/v1/gyms` answered 200; that is remembered per instance.
+An older instance answers 404 and shows the walls alone. A gym's page has the grade pad, the reader's own climbs there and
+the gym's walls.
+
+- Every climb belongs to a session. A grade tapped while none is open in this gym asks first: *Climbing now*, or *End it and
+  start here* for a session elsewhere, or *Log a past session*. The tapped grade stays picked, also in the past session.
+  With a session open here nothing is asked.
+- As in no place, only the session that was shown is ended. A start whose answer was lost is found at the next try.
+- A wall of the reader's own list, or any wall for the gym's admins and moderators, opens with the account; another one opens
+  read-only as a public wall, on an instance other than blocwerk.app in the browser.
+- Suggesting a gym, its settings and its sections are on the web.
+- Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
+  open in the first gym), `failing`.
+
 ## Apple Health
 
 Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.

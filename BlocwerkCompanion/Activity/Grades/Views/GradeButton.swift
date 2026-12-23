@@ -11,6 +11,8 @@ struct GradeButton: View {
         Button(action: pick) {
             Text(title)
                 .bwFont(.button)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
                 .foregroundStyle(isPicked ? .bwTextHeading : .bwText)
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .background(isPicked ? Color.bwAccentSoft : .bwBgSurface, in: shape)

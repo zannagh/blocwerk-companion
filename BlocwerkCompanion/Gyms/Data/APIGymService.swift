@@ -1,0 +1,30 @@
+import Foundation
+
+/// The gyms of one instance, read with the device key.
+struct APIGymService: GymService {
+    let client: APIClient
+
+    var cacheIdentity: String {
+        WallCaches.partition(for: client.baseURL)
+    }
+
+    func gyms(page: Int) async throws -> GymsResponse? {
+        try await client.getOptional(GymPaths.list(page: page))
+    }
+
+    func search(name: String, town: String) async throws -> [Gym] {
+        try await client.getDocument(GymPaths.search(name: name, town: town))
+    }
+
+    func gym(_ id: UUID) async throws -> Gym? {
+        try await client.getOptional(GymPaths.gym(id))
+    }
+
+    func walls(of gymId: UUID) async throws -> [GymWall] {
+        try await client.getDocument(GymPaths.walls(gymId))
+    }
+
+    func climbs(in gymId: UUID) async throws -> [GymClimb] {
+        try await client.getDocument(GymPaths.climbs(gymId), as: GymClimbsResponse.self).ascents
+    }
+}

@@ -58,6 +58,7 @@ struct GradeLogCard: View {
         HStack(spacing: BWSpace.l) {
             Text(model.isBusy ? "Saving..." : model.choice.grade == nil ? "Which grade?" : "How did it go?")
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .bwFont(.button)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)

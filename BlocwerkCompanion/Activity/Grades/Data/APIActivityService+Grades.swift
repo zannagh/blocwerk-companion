@@ -16,6 +16,11 @@ extension APIActivityService {
         return try DocumentDecoder.decode(ClimbingSession.self, from: try await client.postDocument(ActivityPaths.gradeSessions, body: body))
     }
 
+    func startGymSession(gymId: UUID, clientRequestId: UUID) async throws -> ClimbingSession {
+        let body = StartGradeSessionRequest(clientRequestId: clientRequestId)
+        return try DocumentDecoder.decode(ClimbingSession.self, from: try await client.postDocument(ActivityPaths.gymSessions(gymId), body: body))
+    }
+
     func addPastSession(_ session: PastSessionRequest) async throws -> SessionFinish {
         try DocumentDecoder.decode(SessionFinish.self, from: try await client.postDocument(ActivityPaths.pastSessions, body: session))
     }

@@ -4,6 +4,8 @@ import Foundation
 /// activity stays gone while the app runs (`ActivityFixtureDeletions`).
 struct FixtureActivityService: ActivityService {
     var hasActiveSession = false
+    /// The session that is open, when it is not the one on the sample wall.
+    var active: ClimbingSession? = nil
     var now = Date.now
 
     var cacheIdentity: String { "fixture" }
@@ -34,7 +36,10 @@ struct FixtureActivityService: ActivityService {
     }
 
     func activeSession() async throws -> ClimbingSession? {
-        hasActiveSession
+        if let active {
+            return active
+        }
+        return hasActiveSession
             ? ClimbingSession(id: ActivityFixtures.sessionId, wallId: ActivityFixtures.wallId, startedAt: now.addingTimeInterval(-2_400), endedAt: nil, wallName: "Home Wall")
             : nil
     }

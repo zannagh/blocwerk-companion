@@ -4,7 +4,7 @@ extension DebugLaunch {
     /// `-bwTabSamples home,session` shows the bottom bar's Home and Session items without an instance. More words:
     /// `project` (one is set), `old` (an instance without session projects), `closing` (about to time out), `ended` (the
     /// sheet after ending), `gym` or `grades` (the session is in a gym, or in no place), `failing`
-    /// (no climb by grade is saved).
+    /// (no climb by grade is saved), `gyms` (the sample gyms, `FixtureGymService`).
     static var tabSamples: Set<String>? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "bwTabSamples").map { Set($0.split(separator: ",").map(String.init)) }
@@ -19,11 +19,11 @@ extension DebugLaunch {
         if samples.contains("gym") || samples.contains("grades") {
             let isGym = samples.contains("gym")
             return ClimbingSession(
-                id: UUID(), wallId: nil, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, project: .empty,
-                gymId: isGym ? UUID() : nil, gymName: isGym ? "Boulder Gym" : nil)
+                id: isGym ? sampleGymSessionId : UUID(), wallId: nil, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, project: .empty,
+                gymId: isGym ? FixtureGymService.gymId : nil, gymName: isGym ? "Boulder Gym" : nil)
         }
         return ClimbingSession(
-            id: UUID(), wallId: sampleWallId, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, wallName: "Wide",
+            id: sampleSessionId, wallId: sampleWallId, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, wallName: "Wide",
             project: samples.contains("old") ? .unsupported : SessionProjectState(samples.contains("project") ? project : nil),
             closesAt: samples.contains("closing") ? .now.addingTimeInterval(600) : nil)
     }
@@ -32,5 +32,8 @@ extension DebugLaunch {
         FixtureActivityService.finish(of: sampleSession([]))
     }
 
+    /// Fixed: the sheets compare the session they showed with the one that is open.
+    private static let sampleSessionId = UUID()
+    private static let sampleGymSessionId = UUID()
     static let sampleWallId = UUID(uuidString: "5c97d764-de30-4729-876a-057113711c6a")!
 }
