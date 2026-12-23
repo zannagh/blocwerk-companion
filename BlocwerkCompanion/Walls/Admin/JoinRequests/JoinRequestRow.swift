@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// One request: the name, how old the account is, the note, and the four decisions. Only the block asks again.
+/// One request: the name, how old the account is, the note, the four decisions and Report. Only the block asks again.
 struct JoinRequestRow: View {
     let request: JoinRequest
     let isWorking: Bool
     /// A block can be taken back on this page; otherwise only on the website.
     let canUnblock: Bool
     let decide: (JoinRequestDecision) -> Void
+    let report: () -> Void
 
     @State private var asksBlock = false
 
@@ -66,5 +67,8 @@ struct JoinRequestRow: View {
         Button("Decline and block") { asksBlock = true }
             .buttonStyle(BWDangerButtonStyle(compact: true))
             .accessibilityLabel("Decline and block \(request.name)")
+        Button("Report", action: report)
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            .accessibilityLabel("Report the request of \(request.name)")
     }
 }

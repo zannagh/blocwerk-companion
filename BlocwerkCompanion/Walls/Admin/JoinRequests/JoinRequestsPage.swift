@@ -5,6 +5,7 @@ struct JoinRequestsPage: View {
     let model: JoinRequestsModel
 
     @Environment(InstanceStore.self) private var instances
+    @State private var reporting: ReportTarget?
 
     var body: some View {
         BWPage {
@@ -21,6 +22,9 @@ struct JoinRequestsPage: View {
             blocked
         }
         .bwTopBar()
+        .sheet(item: $reporting) { target in
+            ReportSheet(model: ReportModel(target: target) { model.hide(target.targetId) })
+        }
         .task { await model.load(from: service) }
         .refreshable { await model.load(from: service) }
         .onChange(of: model.message) { _, message in
@@ -40,6 +44,8 @@ struct JoinRequestsPage: View {
                 ForEach(requests) { request in
                     JoinRequestRow(request: request, isWorking: model.working == request.id, canUnblock: model.canUnblock) { decision in
                         Task { await model.decide(request, decision, with: service) }
+                    } report: {
+                        reporting = ReportTarget(kind: .accessRequest, targetId: request.id, wallId: model.wallId)
                     }
                     .disabled(model.working != nil)
                 }

@@ -165,6 +165,37 @@ struct JoinRequestTests {
         #expect(model.requests?.map(\.id) == [first])
     }
 
+    @Test func aReportedRequestLeavesThisAdminsListAndStaysOff() async throws {
+        let body = json([first, second])
+        let (service, _) = service { $0.url?.lastPathComponent == "blocked" ? (404, Data()) : (200, body) }
+        let model = JoinRequestsModel(wallId: wall)
+        await model.load(from: service)
+        let target = ReportTarget(kind: .accessRequest, targetId: first, wallId: wall)
+        #expect(target.isReportable)
+        let store = ModerationStore { FileManager.default.temporaryDirectory.appending(path: "\(UUID())-\($0).json") }
+        let report = ReportModel(target: target) { model.hide(target.targetId) }
+        report.reason = .spam
+        await report.send(with: nil, store: store)
+        #expect(model.requests?.map(\.id) == [first, second])
+        await report.send(with: FixtureModerationService(), store: store)
+        #expect(report.step == .sent)
+        #expect(model.requests?.map(\.id) == [second])
+        await model.load(from: service)
+        #expect(model.requests?.map(\.id) == [second])
+    }
+
+    @Test func aReportedRequestIsSentAndHandledInItsOwnWords() throws {
+        let sent = ReportBody(ReportTarget(kind: .accessRequest, targetId: first, wallId: wall), reason: .spam, note: "")
+        #expect(sent.kind == "AccessRequest")
+        #expect(ReportKind.accessRequest.noun == "request")
+        let report = WallReport(
+            id: UUID(), wallId: wall, kind: "AccessRequest", targetId: first, targetUserId: nil, targetUserName: nil,
+            reason: "Spam", note: nil, snapshot: nil, status: "Open", createdAt: .now, handledAt: nil)
+        // The server declines the request when the report is acted on.
+        #expect(report.removeLabel == "Decline request")
+        #expect(!report.removesContent)
+    }
+
     @Test func theWordsAreTheWebsites() {
         let ages = [0: "account made today", 1: "account 1 day old", 59: "account 59 days old", 60: "account 2 months old"]
         for (days, text) in ages {

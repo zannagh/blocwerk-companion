@@ -19,6 +19,8 @@ final class JoinRequestsModel {
     private(set) var message: String?
     /// The request being decided.
     private(set) var working: UUID?
+    /// What this admin reported: it still waits for the others, so a later read must not bring it back here.
+    @ObservationIgnored private var hidden: Set<UUID> = []
     /// Counts reads and decisions: an answer from before either must not bring a decided request back.
     @ObservationIgnored private var generation = 0
 
@@ -44,7 +46,7 @@ final class JoinRequestsModel {
             guard asked == generation, !Task.isCancelled else {
                 return
             }
-            requests = answer
+            requests = answer?.filter { !hidden.contains($0.id) }
             blocked = barred ?? []
             canUnblock = barred != nil
             readFailed = false
@@ -75,6 +77,12 @@ final class JoinRequestsModel {
             // Decided by another admin, or by this one with the answer lost: the list says which requests still wait.
             await load(from: service)
         }
+    }
+
+    /// Takes a request off this admin's list, after they reported it.
+    func hide(_ requestId: UUID) {
+        hidden.insert(requestId)
+        requests?.removeAll { $0.id == requestId }
     }
 
     func unblock(_ person: BlockedRequester, with service: (any JoinRequestService)?) async {
