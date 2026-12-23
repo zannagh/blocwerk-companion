@@ -5,7 +5,7 @@ import Testing
 
 struct PanelLensTests {
     @Test func aStillPressShowsTheLensAtThePhotoPoint() {
-        var press = PanelPress(content: CGRect(x: 10, y: 20, width: 200, height: 100), bounds: CGRect(x: 0, y: 0, width: 220, height: 140))
+        var press = PanelPress(content: CGRect(x: 10, y: 20, width: 200, height: 100))
         let started = Date()
         press.armedAt = started
         press.track(CGPoint(x: 112, y: 72), from: CGPoint(x: 110, y: 70))
@@ -30,16 +30,6 @@ struct PanelLensTests {
         other.armedAt = Date()
         other.arm(started)
         #expect(other.lens == nil)
-    }
-
-    @Test func theLensStaysInsideThePhotoAsTheViewerShowsIt() {
-        // Zoomed in: the photo is larger than the viewer, which the page scrolled half out of sight.
-        let press = PanelPress(content: CGRect(x: -100, y: -50, width: 600, height: 400), bounds: CGRect(x: 0, y: 120, width: 360, height: 120))
-        #expect(press.lensArea == CGRect(x: 0, y: 120, width: 360, height: 120))
-        // Not zoomed, letterboxed: the photo alone.
-        let small = PanelPress(content: CGRect(x: 30, y: 0, width: 300, height: 240), bounds: CGRect(x: 0, y: 0, width: 360, height: 240))
-        #expect(small.lensArea == CGRect(x: 30, y: 0, width: 300, height: 240))
-        #expect(PanelPress(content: .zero, bounds: CGRect(x: 0, y: 0, width: 10, height: 10)).lensArea == .zero)
     }
 
     @MainActor

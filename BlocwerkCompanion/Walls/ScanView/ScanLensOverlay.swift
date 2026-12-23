@@ -12,7 +12,6 @@ struct ScanLensOverlay: View {
     let shown: CGSize
     let holds: [HoldsDocumentHold]
     let roles: [UUID: HoldRole]?
-    let bounds: CGRect
     let dial: Int
     let panel: ScanViewPanel
     let mesh: ScanViewMesh
@@ -33,9 +32,9 @@ struct ScanLensOverlay: View {
         let at = held ?? point
         ZStack {
             PanelLens(
-                image: image, point: at, shown: shown, holds: holds, roles: roles, bounds: bounds, dial: dial,
+                image: image, point: at, shown: shown, holds: holds, roles: roles, dial: dial,
                 showsMarks: !hidesPhotoMarks)
-            if let session, held != nil, let placement = PanelLens.placement(for: at.location, in: bounds) {
+            if let session, held != nil, let placement = PanelLens.placement(for: at.location) {
                 ScanLensPicture(session: session, size: placement.diameter)
                     .clipShape(Circle().inset(by: PanelLens.ring))
                     .opacity(showsPicture ? 1 : 0)

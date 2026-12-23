@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The web's long-press magnifier: a circle of up to 140 pt beside the finger (`LensPlacement`: above it, else to the
-/// side, always inside the photo) showing the photo around the pressed point, magnified, with the boulder's holds
+/// The web's long-press magnifier: a circle of 140 pt straight above the finger (`LensPlacement`), over the page
+/// where the photo is a part of one, showing the photo around the pressed point, magnified, with the boulder's holds
 /// baked in on a boulder (the wall view's lens is the photo alone).
 struct PanelLens: View {
     let image: UIImage
@@ -10,8 +10,6 @@ struct PanelLens: View {
     let shown: CGSize
     let holds: [HoldsDocumentHold]
     let roles: [UUID: HoldRole]?
-    /// The image view's visible part, in the viewer's space: the lens stays inside it.
-    let bounds: CGRect
     /// The magnifier dial from Profile > App (the web's "Zoom lens magnification").
     var dial = AppSettings.defaultLensDial
     /// Off once the 3D picture, which draws the marks itself, has faded in over the photo.
@@ -22,7 +20,7 @@ struct PanelLens: View {
     static let ring: CGFloat = 3
 
     var body: some View {
-        if let placement = Self.placement(for: point.location, in: bounds) {
+        if let placement = Self.placement(for: point.location) {
             lens(diameter: placement.diameter)
                 .position(placement.center)
         }
@@ -42,6 +40,8 @@ struct PanelLens: View {
             x: diameter / 2 - point.fraction.x * magnified.width,
             y: diameter / 2 - point.fraction.y * magnified.height)
         .frame(width: diameter, height: diameter, alignment: .topLeading)
+        // Past the photo's edge there is nothing to show, and the page below must not show through.
+        .background(.black)
         .clipShape(.circle)
         .overlay { Circle().strokeBorder(.white, lineWidth: Self.ring) }
         .bwShadow(.md)
@@ -59,9 +59,8 @@ struct PanelLens: View {
         min(max(CGFloat(dial) * 0.25 * pixelWidth / max(shownWidth, 1), 1.5), 24)
     }
 
-    /// Where the lens sits for the finger at `finger` over the image view's visible part `area`; nil when the view is
-    /// too small for one.
-    static func placement(for finger: CGPoint, in area: CGRect) -> LensPlacement? {
-        LensPlacement.place(finger: finger, in: area, size: size)
+    /// Where the lens stands for the finger at `finger`.
+    static func placement(for finger: CGPoint) -> LensPlacement? {
+        LensPlacement.place(finger: finger, size: size)
     }
 }

@@ -32,6 +32,8 @@ struct PanelViewer: View {
     @State private var zoom = DebugLaunch.panelZoom
     @State private var press = PanelPress()
     @GestureState private var pressing = false
+    /// Two fingers pull the photo.
+    @State private var isPulled = false
     /// The tapped hold of the wall view.
     @State private var pick: HoldTapPick?
     @State private var showsFullScreen = false
@@ -69,7 +71,7 @@ struct PanelViewer: View {
                 }
             }
             .frame(minHeight: 120)
-            .preference(key: PanelLensShownKey.self, value: press.lens != nil)
+            .preference(key: PanelLensShownKey.self, value: press.lens != nil || isPulled)
             .task {
                 if let col = DebugLaunch.panelColumn, panel == nil {
                     panel = grid.panels.first { $0.col == col }
@@ -80,7 +82,7 @@ struct PanelViewer: View {
                 }
                 if let again = DebugLaunch.lensAgainAt {
                     try? await Task.sleep(for: .seconds(10))
-                    press = PanelPress(content: press.content, bounds: press.bounds)
+                    press = PanelPress(content: press.content)
                     try? await Task.sleep(for: .seconds(2))
                     press.show(at: again)
                 }
@@ -107,7 +109,8 @@ struct PanelViewer: View {
         ) { image in
             ZStack {
                 ZoomableArea(
-                    aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil,
+                    aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil, pulls: true,
+                    onPull: { isPulled = $0 },
                     onTap: isTappable ? { point, size in tap(at: point, size: size, on: shown) } : nil
                 ) { size in
                     ZStack {
@@ -142,7 +145,7 @@ struct PanelViewer: View {
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
                         press.content = $0
                         photoAspect = $0.width / max($0.height, 1)
-                        if let fraction = DebugLaunch.lensAt, press.lens == nil, roles != nil || isFullScreen {
+                        if let fraction = DebugLaunch.lensAt, press.lens == nil, roles != nil || isFullScreen || DebugLaunch.lensOnWall {
                             press.show(at: fraction)
                         }
                     }
@@ -153,20 +156,15 @@ struct PanelViewer: View {
                     if let scan = scanPanel(for: shown), scan.camera != nil, let mesh = scanView?.mesh {
                         ScanLensOverlay(
                             wallId: wallId, image: image, point: lens, shown: press.content.size, holds: holds(on: shown),
-                            roles: roles, bounds: press.lensArea, dial: settings.lensMagnification, panel: scan, mesh: mesh)
+                            roles: roles, dial: settings.lensMagnification, panel: scan, mesh: mesh)
                     } else {
                         PanelLens(
                             image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
-                            bounds: press.lensArea, dial: settings.lensMagnification)
+                            dial: settings.lensMagnification)
                     }
                 }
             }
             .coordinateSpace(.named(Self.space))
-            .onGeometryChange(for: CGRect.self) {
-                // The viewer's own frame, cut to what its scroll view shows: the lens never leaves the image view.
-                let own = CGRect(origin: .zero, size: $0.size)
-                return own.intersection($0.bounds(of: .scrollView) ?? own)
-            } action: { press.bounds = $0 }
             .simultaneousGesture(lensGesture)
             .simultaneousGesture(swipe(from: shown), including: roles != nil && zoom <= 1 ? .all : .subviews)
             .onChange(of: pressing) { _, now in
@@ -253,7 +251,7 @@ struct PanelViewer: View {
     private func swipe(from shown: WallPanel) -> some Gesture {
         DragGesture(minimumDistance: 20, coordinateSpace: .global)
             .onEnded { value in
-                guard zoom <= 1, press.lens == nil,
+                guard zoom <= 1, press.lens == nil, !isPulled,
                       let move = PanelSwipe.step(
                         translation: value.translation, predicted: value.predictedEndTranslation, allowsVertical: isFullScreen,
                         startX: value.startLocation.x),

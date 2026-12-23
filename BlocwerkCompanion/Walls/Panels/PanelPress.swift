@@ -4,9 +4,8 @@ import Foundation
 /// A press on the panel photo on its way to the magnifier: where it started and is now, whether it moved too far
 /// to be a press, and the lens once it shows.
 struct PanelPress {
-    /// The photo's frame, and the viewer's part its scroll view shows, in the viewer's space.
+    /// The photo's frame in the viewer's space.
     var content = CGRect.zero
-    var bounds = CGRect.zero
     var armedAt: Date?
     private(set) var location = CGPoint.zero
     private(set) var cancelled = false
@@ -19,9 +18,8 @@ struct PanelPress {
     /// Longer than this and it was a long press, as the web's `TAP_MS`.
     static let tapTime: TimeInterval = 0.5
 
-    init(content: CGRect = .zero, bounds: CGRect = .zero) {
+    init(content: CGRect = .zero) {
         self.content = content
-        self.bounds = bounds
     }
 
     /// The lens at a point of the photo given as fractions (debug screenshots).
@@ -51,7 +49,7 @@ struct PanelPress {
 
     /// The finger is up: ready for the next press.
     func ended(at now: Date) -> PanelPress {
-        var next = PanelPress(content: content, bounds: bounds)
+        var next = PanelPress(content: content)
         next.endedAsTap = isTap(at: now)
         return next
     }
@@ -62,12 +60,6 @@ struct PanelPress {
             return endedAsTap
         }
         return !cancelled && lens == nil && now.timeIntervalSince(armedAt) <= Self.tapTime
-    }
-
-    /// Where the lens may sit: the photo as far as the viewer shows it (zoomed in, the photo is larger than the viewer).
-    var lensArea: CGRect {
-        let shown = content.intersection(bounds)
-        return shown.isNull ? .zero : shown
     }
 
     func lensPoint(at point: CGPoint) -> PanelLensPoint {
