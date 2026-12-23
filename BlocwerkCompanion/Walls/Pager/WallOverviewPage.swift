@@ -38,7 +38,8 @@ struct WallOverviewPage: View {
                     Text(description).bwFont(.secondary).foregroundStyle(.bwText)
                 }
                 PanelViewer(
-                    wallId: model.wallId, grid: grid, usageCounts: model.usageCounts, showsKeptHolds: showsKeptHolds)
+                    wallId: model.wallId, grid: grid, usageCounts: model.usageCounts, knowsUsage: model.knowsUsage,
+                    showsKeptHolds: showsKeptHolds)
             }
             .bwCard(padding: BWSpace.xl)
             // Over the rows below, so the magnifier may hang past the photo.

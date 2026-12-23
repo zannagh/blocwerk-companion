@@ -11,9 +11,13 @@ struct PanelPress {
     private(set) var location = CGPoint.zero
     private(set) var cancelled = false
     private(set) var lens: PanelLensPoint?
+    /// The last press that ended was a tap: short, still and without the lens.
+    private(set) var endedAsTap = false
 
     /// The slop before the lens shows, as the web's `LENS_SLOP`.
     static let slop: CGFloat = 8
+    /// Longer than this and it was a long press, as the web's `TAP_MS`.
+    static let tapTime: TimeInterval = 0.5
 
     init(content: CGRect = .zero, bounds: CGRect = .zero) {
         self.content = content
@@ -43,6 +47,21 @@ struct PanelPress {
             return
         }
         lens = lensPoint(at: location)
+    }
+
+    /// The finger is up: ready for the next press.
+    func ended(at now: Date) -> PanelPress {
+        var next = PanelPress(content: content, bounds: bounds)
+        next.endedAsTap = isTap(at: now)
+        return next
+    }
+
+    /// Whether the press is a tap: the one under way, or the last one when it has ended already.
+    func isTap(at now: Date) -> Bool {
+        guard let armedAt else {
+            return endedAsTap
+        }
+        return !cancelled && lens == nil && now.timeIntervalSince(armedAt) <= Self.tapTime
     }
 
     /// Where the lens may sit: the photo as far as the viewer shows it (zoomed in, the photo is larger than the viewer).

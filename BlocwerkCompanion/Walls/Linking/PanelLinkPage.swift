@@ -101,7 +101,7 @@ struct PanelLinkPage: View {
 
     private func source(_ data: WallData, panelCount: Int) async -> HoldLinkSource? {
         if DebugLaunch.usesWallFixtures, let dataSource {
-            return .fixture(data, pairs: await dataSource.facts(wallId).linkPairs, panelCount: panelCount)
+            return .fixture(data, pairs: await dataSource.facts(wallId).linkPairs ?? [], panelCount: panelCount)
         }
         return instances.client.map { HoldLinkSource.instance($0, wallId: wallId) }
     }

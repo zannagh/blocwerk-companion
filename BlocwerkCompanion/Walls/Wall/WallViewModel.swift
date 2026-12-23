@@ -14,6 +14,11 @@ final class WallViewModel {
     private(set) var families: [UUID: BoulderFamily] = [:]
     /// Boulders per hold, for the overview's usage heat.
     private(set) var usageCounts: [UUID: Int] = [:]
+    /// The linked hold pairs read last; a read that fails later leaves them. Nil until one worked.
+    @ObservationIgnored private var linkPairs: [[UUID]]?
+    /// Whether `usageCounts` says it for every hold: not without the boulders, and on several photos not before the links
+    /// were read, as a hold in the overlap is on two of them and a boulder names one.
+    private(set) var knowsUsage = false
     private(set) var list = BoulderListResult(active: [], archived: [])
     private(set) var facets: [UUID: BoulderFacets] = [:]
     private(set) var browseCounts = BoulderBrowseCounts()
@@ -94,10 +99,7 @@ final class WallViewModel {
         async let facts = source.facts(wallId)
         do {
             show(try await source.wall(wallId))
-            self.facts = await facts
-            if let data, !self.facts.linkPairs.isEmpty {
-                usageCounts = WallUsageHeat.counts(data.visibleBoulders, holds: data.holds, pairs: self.facts.linkPairs)
-            }
+            take(await facts)
             meta = await BoulderMetas.refresh(wallId, in: source)
             applyFilter()
         } catch is CancellationError {
@@ -112,14 +114,28 @@ final class WallViewModel {
         guard let source else {
             return
         }
-        facts = await source.facts(wallId)
+        take(await source.facts(wallId))
+    }
+
+    private func take(_ read: WallFacts) {
+        facts = read
+        linkPairs = read.linkPairs ?? linkPairs
+        countUsage()
+    }
+
+    private func countUsage() {
+        guard let data else {
+            return
+        }
+        usageCounts = WallUsageHeat.counts(data.visibleBoulders, holds: data.holds, pairs: linkPairs ?? [])
+        knowsUsage = data.boulders != nil && (linkPairs != nil || (grid?.panels.count ?? 0) <= 1)
     }
 
     func show(_ wall: WallData) {
         data = wall
         grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)
         families = BoulderFamilies.rows(wall.visibleBoulders)
-        usageCounts = WallUsageHeat.counts(wall.visibleBoulders, holds: wall.holds)
+        countUsage()
         let styles = wall.styleCatalog
         facets = BoulderFacetIndex.facets(
             wall.visibleBoulders, families: families, holds: wall.holds, styles: styles, holdTypes: wall.holdTypeCatalog)
