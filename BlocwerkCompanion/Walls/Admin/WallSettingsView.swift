@@ -38,6 +38,9 @@ struct WallSettingsView: View {
         WallPhotoCard(wallId: model.wallId, settings: settings) { data, type, autoDetect in
             Task { await model.uploadPhoto(service, data: data, contentType: type, autoDetect: autoDetect) }
         }
+        if model.isAdmin {
+            EarlierPhotosCard(wallId: model.wallId)
+        }
         WallAngleCard(angle: settings.angle) { angle in
             Task { await model.change(service, WallSettingsChange(angle: angle)) }
         }

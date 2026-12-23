@@ -1,0 +1,109 @@
+import Foundation
+import Observation
+
+/// A wall's earlier photos and the removal of one. The list shows only what the instance said, and what a removal did
+/// not reach is said after every one.
+@MainActor
+@Observable
+final class EarlierPhotosModel {
+    let wallId: UUID
+    /// Nil until read, and where the instance does not offer it.
+    private(set) var photos: [EarlierPhoto]?
+    private(set) var readFailed = false
+    /// The photo the question is about.
+    private(set) var asked: EarlierPhoto?
+    private(set) var isRemoving = false
+    /// Why the asked photo was not removed.
+    private(set) var failure: String?
+    /// What to know after a removal.
+    private(set) var note: String?
+    /// Counts reads: only the newest one's answer is shown.
+    @ObservationIgnored private var generation = 0
+
+    init(wallId: UUID) {
+        self.wallId = wallId
+    }
+
+    /// The photos under the update that replaced them, the newest first.
+    var updates: [[EarlierPhoto]] {
+        Dictionary(grouping: photos ?? [], by: \.replacedBy).sorted { $0.key > $1.key }.map(\.value)
+    }
+
+    func load(from service: (any EarlierPhotoService)?) async {
+        guard let service else {
+            return
+        }
+        generation += 1
+        let asked = generation
+        do {
+            let answer = try await service.photos(wallId: wallId)
+            guard asked == generation, !Task.isCancelled else {
+                return
+            }
+            photos = answer
+            readFailed = false
+        } catch {
+            guard asked == generation, !Task.isCancelled else {
+                return
+            }
+            readFailed = true
+        }
+    }
+
+    func ask(_ photo: EarlierPhoto) {
+        guard photo.canBeRemoved, !isRemoving else {
+            return
+        }
+        asked = photo
+        failure = nil
+    }
+
+    /// Not while a removal is under way: its answer belongs to this question.
+    func dismiss() {
+        guard !isRemoving else {
+            return
+        }
+        asked = nil
+        failure = nil
+    }
+
+    /// Removes the asked photo for good. `forget` drops this iPhone's own copies once it is gone.
+    func remove(with service: (any EarlierPhotoService)?, forget: () async -> Void) async {
+        guard let photo = asked, let service, !isRemoving else {
+            return
+        }
+        isRemoving = true
+        failure = nil
+        note = nil
+        defer { isRemoving = false }
+        do {
+            let removal = try await service.remove(wallId: wallId, photo)
+            await finish(removal.scanOriginalStays, with: service, forget: forget)
+        } catch {
+            await load(from: service)
+            // The answer was lost, but the photo is gone: that is what was asked for.
+            if photos?.first(where: { $0.id == photo.id && $0.kind == photo.kind })?.removedAt != nil {
+                await finish(nil, with: nil, forget: forget)
+            } else {
+                failure = Self.message(for: error)
+            }
+        }
+    }
+
+    private func finish(_ scanOriginalStays: Bool?, with service: (any EarlierPhotoService)?, forget: () async -> Void) async {
+        note = EarlierPhotoText.removed(scanOriginalStays: scanOriginalStays)
+        asked = nil
+        await forget()
+        await load(from: service)
+    }
+
+    private static func message(for error: any Error) -> String {
+        switch error {
+        case APIError.rejected(let message): message
+        case APIError.rateLimited, APIError.status(429): "Too many tries. Try again later."
+        case APIError.unauthorized: "Sign in again to remove the photo."
+        case APIError.status: "The photo could not be removed. Try again."
+        default: "No answer arrived, so the photo may or may not be removed. Try again."
+        }
+    }
+}
