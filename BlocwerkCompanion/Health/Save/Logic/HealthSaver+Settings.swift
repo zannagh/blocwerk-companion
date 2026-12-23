@@ -22,6 +22,14 @@ extension HealthSaver {
         (try? memory.read(service.partition))?.isOn ?? false
     }
 
+    /// Whether saving is on and `session` is not from before the day it was switched on: earlier ones are never written.
+    nonisolated func mayWrite(_ session: HealthEndedSession, _ service: any HealthService) -> Bool {
+        guard let state = try? memory.read(service.partition), state.isOn, let since = state.since else {
+            return false
+        }
+        return session.start >= since
+    }
+
     /// What the last run did with `activity`, while saving is on.
     nonisolated func outcome(of activity: UUID, _ service: any HealthService) -> HealthSaveOutcome? {
         guard let state = try? memory.read(service.partition), state.isOn else {

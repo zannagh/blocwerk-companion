@@ -2,6 +2,7 @@ import Foundation
 
 extension ActivityPaths {
     static let gradeSessions = "\(sessions)/grades"
+    static let pastSessions = "\(sessions)/past"
 
     static func climbs(gymId: UUID?) -> String {
         gymId.map { "/api/v1/gyms/\(WallPaths.id($0))/ascents" } ?? "/api/v1/me/grade-ascents"

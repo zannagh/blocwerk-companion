@@ -86,6 +86,13 @@ struct GradeLogTests {
         #expect(StubURLProtocol.recorded(for: base).first?.url?.path() == "/api/v1/gyms/\(gym.uuidString.lowercased())/ascents")
     }
 
+    @Test func climbsAreListedByGradeWithTheirBest() {
+        func climb(_ grade: String, _ type: AscentType) -> GradeClimb { GradeClimb(id: UUID(), grade: grade, type: type) }
+        let rows = GradeClimb.summaries(of: [climb("6B", .attempt), climb("6C", .attempt), climb("6B", .send), climb("6A", .flash)])
+        #expect(rows.map(\.boulderName) == ["6A", "6B", "6C"])
+        #expect(rows.map(\.bestResult) == ["Flash", "Send", "Attempt"] && rows.map(\.attemptCount) == [1, 2, 1])
+    }
+
     @Test func aClimbTheInstanceNoLongerHasIsTakenBack() async {
         let (model, _) = pad { $0.httpMethod == "DELETE" ? (404, Data()) : (200, Self.climb("6B")) }
         model.pick("6B")

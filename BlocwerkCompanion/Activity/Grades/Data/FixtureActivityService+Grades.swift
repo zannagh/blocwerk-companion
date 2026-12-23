@@ -12,6 +12,15 @@ extension FixtureActivityService {
         DebugLaunch.sampleSession(["grades"])
     }
 
+    func addPastSession(_ session: PastSessionRequest) async throws -> SessionFinish {
+        if isFailing {
+            throw URLError(.notConnectedToInternet)
+        }
+        let start = try Date(session.startedAt, strategy: .iso8601)
+        return Self.finish(of: ClimbingSession(
+            id: UUID(), wallId: nil, startedAt: start, endedAt: start.addingTimeInterval(Double(session.minutes) * 60)))
+    }
+
     func logClimb(_ climb: GradeClimbRequest, gymId: UUID?) async throws -> GradeClimb {
         if isFailing {
             throw URLError(.notConnectedToInternet)

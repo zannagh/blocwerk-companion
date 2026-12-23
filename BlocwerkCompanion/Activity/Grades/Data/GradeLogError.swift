@@ -20,8 +20,9 @@ enum GradeLogError {
         }
     }
 
-    /// Whether the instance may have the climb: this try's answer was lost, broken or a server error, or an earlier
-    /// try's was. Only a refusal of the climb itself settles that: a climb the instance had would have been its answer.
+    /// Whether the instance may have what was sent: this try's answer was lost, broken or a server error, or an earlier
+    /// try's was. Only a refusal of the climb or session itself settles that: one the instance had would have been its
+    /// answer.
     static func mayHaveArrived(_ error: any Error, before earlier: Bool) -> Bool {
         switch error {
         case APIError.rejected: false

@@ -74,7 +74,7 @@ struct MainTabView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionEnded)) { note in
             if let ended = note.object as? HealthEndedSession, let service = APIHealthService.current(instances, auth),
-               saver.isOn(service) {
+               saver.mayWrite(ended, service) {
                 asksAttempts = ended
             }
         }
