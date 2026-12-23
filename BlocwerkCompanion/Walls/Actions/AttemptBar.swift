@@ -9,22 +9,22 @@ struct AttemptBar: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(spacing: BWSpace.l) {
+        HStack(spacing: BWSpace.m) {
             button(.attempt, "Attempt", symbol: "minus.circle", colour: .bwLabelTry)
             button(.send, "Send", symbol: "checkmark.circle", colour: .bwLabelSend)
             button(.flash, "Flash", symbol: "bolt", colour: .bwLabelFlash)
         }
     }
 
-    /// Larger text goes under the symbol, where all three labels fit in one size.
+    /// Tight beside each other, so that "Attempt" keeps clear of its edges on a small iPhone. Larger text goes under the symbol, where all three labels fit in one size.
     private var layout: AnyLayout {
-        textSize > .large ? AnyLayout(VStackLayout(spacing: BWSpace.xxs)) : AnyLayout(HStackLayout(spacing: BWSpace.xs))
+        textSize > .large ? AnyLayout(VStackLayout(spacing: BWSpace.xxs)) : AnyLayout(HStackLayout(spacing: BWSpace.xxs))
     }
 
     private func button(_ type: AscentType, _ title: String, symbol: String, colour: Color) -> some View {
         Button { log(type) } label: {
             layout {
-                Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).frame(height: 24)
+                Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(height: 24)
                 Text(title).bwFont(.button).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(colour)

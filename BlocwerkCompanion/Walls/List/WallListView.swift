@@ -2,12 +2,14 @@ import SwiftUI
 
 /// My Walls: "+ New Wall", the reader's walls as cards, then what this iPhone saved for offline, and the invite box.
 /// With no wall yet, the instance's demo wall is offered below; it goes (with its files) with the first wall of one's
-/// own. Signed out, the demo is the list, under the hint to sign in.
+/// own. Signed out, the demo is the list, under the hint to sign in. Signed in to an instance with gyms, a switch leads to them.
 struct WallListView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(WallLiveCenter.self) private var live
     @Environment(MarkQueue.self) private var queue
     @State private var model = WallListModel()
+    @State private var gyms = GymListModel()
+    @State private var wantsGyms = false
     @Environment(\.wallGates) private var gates
     @Environment(DemoWallReader.self) private var demoWall
     @Environment(InstanceStore.self) private var instances
@@ -17,31 +19,65 @@ struct WallListView: View {
             if gates.isReadOnly {
                 SignInBanner()
             }
-            BWPageTitle(title: gates.isReadOnly ? "Walls" : "My Walls") {
-                if gates.offersNewWall {
-                    NavigationLink(value: WallRoute.createWall) {
-                        Label("New Wall", systemImage: "plus")
-                    }
-                    .buttonStyle(BWPrimaryButtonStyle(compact: true))
-                }
+            title
+            if gyms.isOffered {
+                GymSwitch(showsGyms: $wantsGyms)
             }
-            if !gates.isReadOnly {
-                UnclearWritesCard(queue: queue)
+            if showsGyms {
+                GymListSection(model: gyms, service: gymService)
+            } else {
+                walls
             }
-            content
-            if gates.offersJoinCard {
-                JoinWallCard()
-            }
-            if WallsTabRules.demoSwitch(isReadOnly: gates.isReadOnly, list: model.state) == .offer {
-                DemoWallOffer()
-            }
-            PublicWallsSection()
         }
-        .refreshable { await model.load(from: source) }
+        .refreshable {
+            if showsGyms {
+                await gyms.load(from: gymService)
+            } else {
+                await model.load(from: source)
+            }
+        }
+        .task(id: [gymService?.cacheIdentity, gyms.name, gyms.town]) { await gyms.load(from: gymService) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {
             await model.load(from: source)
         }
         .task(id: model.state) { await switchDemo() }
+    }
+
+    private var showsGyms: Bool {
+        wantsGyms && gyms.isOffered
+    }
+
+    /// Gyms are read with the account's key.
+    private var gymService: (any GymService)? {
+        gates.isReadOnly ? nil : GymServices.service(for: instances)
+    }
+
+    private var title: some View {
+        BWPageTitle(title: showsGyms ? "Gyms" : gates.isReadOnly ? "Walls" : "My Walls") {
+            if showsGyms {
+                SuggestGymButton()
+            } else if gates.offersNewWall {
+                NavigationLink(value: WallRoute.createWall) {
+                    Label("New Wall", systemImage: "plus")
+                }
+                .buttonStyle(BWPrimaryButtonStyle(compact: true))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var walls: some View {
+        if !gates.isReadOnly {
+            UnclearWritesCard(queue: queue)
+        }
+        content
+        if gates.offersJoinCard {
+            JoinWallCard()
+        }
+        if WallsTabRules.demoSwitch(isReadOnly: gates.isReadOnly, list: model.state) == .offer {
+            DemoWallOffer()
+        }
+        PublicWallsSection()
     }
 
     /// Offers the demo below an empty list, and forgets it once the reader has a wall of their own.

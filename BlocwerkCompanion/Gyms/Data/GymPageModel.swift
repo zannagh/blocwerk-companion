@@ -1,0 +1,97 @@
+import Foundation
+import Observation
+
+/// One gym: its name and address, its walls, and the reader's own climbs there.
+@MainActor
+@Observable
+final class GymPageModel {
+    /// The climbs shown until "Show more", so the walls below stay near.
+    static let firstShown = 5
+
+    private(set) var gym: Gym?
+    /// The instance has no such gym, or hides it from this reader.
+    private(set) var isMissing = false
+    private(set) var error: String?
+    private(set) var walls: [GymWall] = []
+    private(set) var wallsError: String?
+    private(set) var climbs: [GymClimb]?
+    private(set) var climbsError: String?
+    private(set) var isDeleting = false
+    /// Counts the loads, so what the page reads beside this model is read again with it.
+    private(set) var loads = 0
+    var showsAll = false
+
+    let gymId: UUID
+    private let service: any GymService
+    private let log: any ActivityService
+
+    init(gymId: UUID, service: any GymService, log: any ActivityService) {
+        self.gymId = gymId
+        self.service = service
+        self.log = log
+    }
+
+    var shownClimbs: [GymClimb] {
+        showsAll ? climbs ?? [] : Array((climbs ?? []).prefix(Self.firstShown))
+    }
+
+    var hasMoreClimbs: Bool {
+        shownClimbs.count < (climbs?.count ?? 0)
+    }
+
+    func load() async {
+        loads += 1
+        async let climbs: Void = readClimbs()
+        async let walls: Void = readWalls()
+        do {
+            let found = try await service.gym(gymId)
+            (gym, isMissing, error) = (found, found == nil, nil)
+        } catch {
+            if !Task.isCancelled {
+                self.error = ActivityError.message(for: error, doing: "load the gym")
+            }
+        }
+        _ = await (climbs, walls)
+    }
+
+    func readClimbs() async {
+        do {
+            climbs = try await service.climbs(in: gymId)
+            climbsError = nil
+        } catch {
+            if !Task.isCancelled {
+                climbsError = ActivityError.message(for: error, doing: "load your climbs here")
+            }
+        }
+    }
+
+    /// Deletes one of the reader's climbs; one the instance no longer has is gone already.
+    func delete(_ climb: GymClimb) async {
+        guard !isDeleting else {
+            return
+        }
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            do {
+                try await log.deleteClimb(climb.id, gymId: gymId)
+            } catch APIError.status(404) {}
+            climbs?.removeAll { $0.id == climb.id }
+            climbsError = nil
+            NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+        } catch {
+            climbsError = "The climb was not deleted. Please try again."
+        }
+    }
+
+    private func readWalls() async {
+        do {
+            walls = try await service.walls(of: gymId)
+            wallsError = nil
+        } catch {
+            if !Task.isCancelled {
+                wallsError = ActivityError.message(for: error, doing: "load the walls")
+            }
+        }
+    }
+}

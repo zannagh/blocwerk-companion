@@ -10,6 +10,8 @@ enum WallRoute: Hashable {
     case member(UUID, wallId: UUID? = nil)
     /// "+ New Wall".
     case createWall
+    /// A public gym.
+    case gym(UUID)
     /// The setter form: a new boulder, or a variant of one.
     case newBoulder(wallId: UUID, variantOf: UUID?)
     /// The setter form for an existing boulder (revise, or edit a draft).
@@ -45,6 +47,8 @@ enum WallRoute: Hashable {
             "/profile/\(WallPaths.id(userId))"
         case .createWall:
             "/walls/create"
+        case .gym(let gymId):
+            "/gyms/\(WallPaths.id(gymId))"
         case .newBoulder(let wallId, let origin):
             "/walls/\(WallPaths.id(wallId))/boulders/create" + (origin.map { "?variantOf=\(WallPaths.id($0))" } ?? "")
         case .editBoulder(let wallId, let boulderId):
@@ -62,7 +66,7 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/inventory"
         }
     }
-    /// The wall the page belongs to; nil for pages of no wall (a profile, "+ New Wall").
+    /// The wall the page belongs to; nil for pages of no wall (a profile, "+ New Wall", a gym).
     var wallId: UUID? {
         switch self {
         case .wall(let id), .wallSettings(let id), .wallScan(let id), .scanFirst(let id), .panelPhotos(let id),
@@ -71,7 +75,7 @@ enum WallRoute: Hashable {
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):
             id
-        case .member, .createWall:
+        case .member, .createWall, .gym:
             nil
         }
     }

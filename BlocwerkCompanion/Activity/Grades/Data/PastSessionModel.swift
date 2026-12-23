@@ -27,10 +27,15 @@ final class PastSessionModel {
     /// The sessions that were not added, one for each start and length.
     @ObservationIgnored private var unsaved: [UnsavedPastSession] = []
     private let service: any ActivityService
+    private let gymId: UUID?
+    /// The grade tapped before the session was asked for, as the pad labels it; it is picked once the session is there.
+    private let pick: String?
     private let now: () -> Date
 
-    init(service: any ActivityService, now: @escaping () -> Date = { .now }) {
+    init(service: any ActivityService, gymId: UUID? = nil, pick: String? = nil, now: @escaping () -> Date = { .now }) {
         self.service = service
+        self.gymId = gymId
+        self.pick = pick
         self.now = now
         start = now()
         endNow()
@@ -68,14 +73,18 @@ final class PastSessionModel {
             error = "This session would end in the future. Please check the start and the length."
             return
         }
-        let request = PastSessionRequest(start: start, minutes: minutes)
+        let request = PastSessionRequest(start: start, minutes: minutes, gymId: gymId)
         let index = unsaved.firstIndex { $0.request.startedAt == request.startedAt && $0.request.minutes == request.minutes }
         var session = index.map { unsaved.remove(at: $0) } ?? UnsavedPastSession(request: request)
         isAdding = true
         defer { isAdding = false }
         do {
             let done = try await service.addPastSession(session.request)
-            pad = GradeLogModel(service: service, gymId: nil, sessionId: done.session.id)
+            let pad = GradeLogModel(service: service, gymId: gymId, sessionId: done.session.id)
+            if let pick {
+                pad.pick(pick)
+            }
+            self.pad = pad
             added = done
         } catch {
             session.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: session.mayHaveArrived)

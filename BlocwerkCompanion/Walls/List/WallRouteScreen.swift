@@ -18,6 +18,8 @@ struct WallRouteScreen: View {
             MemberProfileView(userId: userId, wallId: wallId)
         case .createWall:
             WallCreateView()
+        case .gym(let gymId):
+            GymPage(gymId: gymId)
         case .newBoulder(let wallId, let origin):
             BoulderEditorView(wallId: wallId, mode: .create(variantOf: origin))
         case .editBoulder(let wallId, let boulderId):

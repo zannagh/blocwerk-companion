@@ -1,0 +1,234 @@
+import XCTest
+
+/// Gyms on the Walls tab (`-bwTabSamples gyms`): finding one, and the session a tapped grade asks for.
+@MainActor
+final class GymUITests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testClimbingNowKeepsTheGradeAndLogsWithoutAQuestionAfterwards() {
+        let app = launch("gyms")
+        openGym(in: app)
+        keep(app, "gym-page")
+        tapGrade("6B", in: app)
+        XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Log a past session"].exists)
+        keep(app, "gym-asks")
+        app.buttons["Climbing now"].tap()
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["6B"].isSelected, "the grade was let go")
+        keep(app, "gym-picked")
+        tapSend(in: app)
+        XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForExistence(timeout: 5))
+        keep(app, "gym-logged")
+        tapGrade("6C", in: app)
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Climbing now"].exists, "asked again")
+    }
+
+    func testCancelLogsNothing() {
+        let app = launch("gyms")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let cancel = app.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(app.staticTexts["Which grade?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Send"].isEnabled)
+        tapGrade("6B", in: app)
+        XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5), "not asked a second time")
+    }
+
+    func testASessionElsewhereIsNamedBeforeItIsEnded() {
+        let app = launch("gyms,session")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        XCTAssertTrue(app.staticTexts["You're in a session at Wide."].waitForExistence(timeout: 5))
+        keep(app, "gym-elsewhere")
+        app.buttons["End it and start here"].tap()
+        XCTAssertTrue(app.staticTexts["You're in a session here."].waitForExistence(timeout: 5))
+    }
+
+    func testAnOpenSessionHereAsksNothing() {
+        let app = launch("gyms,session,gym")
+        openGym(in: app)
+        XCTAssertTrue(app.staticTexts["You're in a session here."].exists)
+        keep(app, "gym-here")
+        tapGrade("6B", in: app)
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Log a past session"].exists)
+    }
+
+    /// The rating comes alone, and the next grade asks again.
+    func testEndingTheSessionWithAGradePickedAsksNothing() {
+        let app = launch("gyms")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let start = app.buttons["Climbing now"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
+        let session = app.buttons["Go to session"]
+        for _ in 0..<5 where !session.isHittable {
+            app.swipeDown(velocity: .slow)
+        }
+        session.tap()
+        let end = app.buttons["End session"].firstMatch
+        XCTAssertTrue(end.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !end.isHittable {
+            app.swipeUp()
+        }
+        end.tap()
+        XCTAssertTrue(app.staticTexts["End this session?"].waitForExistence(timeout: 5))
+        app.buttons.matching(identifier: "End session").allElementsBoundByIndex.last { $0.isHittable }?.tap()
+        XCTAssertTrue(app.staticTexts["Session ended"].waitForExistence(timeout: 5), "the rating did not come")
+        XCTAssertFalse(app.buttons["Climbing now"].exists, "asked without a tap")
+        keep(app, "gym-ended")
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.staticTexts["Session ended"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Which grade?"].waitForExistence(timeout: 5), "the grade stayed picked")
+        XCTAssertFalse(app.buttons["Climbing now"].exists, "asked without a tap")
+        tapGrade("6C", in: app)
+        XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5), "the next grade did not ask")
+    }
+
+    func testAFailedStartSaysSoInTheSheet() {
+        let app = launch("gyms,failing")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let start = app.buttons["Climbing now"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        let said = app.staticTexts["Could not start the session. Check your connection and try again."]
+        XCTAssertTrue(said.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.isEnabled)
+        keep(app, "gym-start-failed")
+    }
+
+    func testAPastSessionInTheGymTakesTheGradeAlong() {
+        let app = launch("gyms")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let past = app.buttons["Log a past session"]
+        XCTAssertTrue(past.waitForExistence(timeout: 5))
+        past.tap()
+        let next = app.buttons["Next: add climbs"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        keep(app, "gym-past-form")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5), "the grade was not taken along")
+        tapSend(in: app)
+        XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForExistence(timeout: 5))
+        keep(app, "gym-past-climbs")
+        let done = app.buttons["Done"]
+        for _ in 0..<3 where !done.isHittable {
+            app.swipeUp()
+        }
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Which grade?"].waitForExistence(timeout: 5))
+    }
+
+    func testTheListIsSearchedAndTheClimbsAndWallsAreBelowThePad() {
+        let app = launch("gyms")
+        XCTAssertTrue(app.buttons["Gyms"].waitForExistence(timeout: 20))
+        keep(app, "gym-mywalls")
+        openGyms(in: app)
+        keep(app, "gym-list")
+        let field = app.textFields["Search by name"]
+        field.tap()
+        field.typeText("block")
+        XCTAssertTrue(gym("Boulder Gym", in: app).waitForNonExistence(timeout: 5))
+        XCTAssertTrue(gym("Blockhaus", in: app).exists)
+        keep(app, "gym-search")
+        gym("Blockhaus", in: app).tap()
+        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
+        keep(app, "gym-toplogger")
+        let more = app.buttons["Show more"]
+        for _ in 0..<5 where !more.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        keep(app, "gym-climbs")
+        app.buttons["Delete the 6B climb"].firstMatch.tap()
+        let delete = app.buttons["Delete 6B · Send"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        keep(app, "gym-delete")
+        delete.tap()
+        XCTAssertTrue(delete.waitForNonExistence(timeout: 5))
+        app.swipeUp()
+        app.swipeUp()
+        XCTAssertTrue(gym("Spray wall", in: app).exists)
+        keep(app, "gym-walls")
+    }
+
+    func testThePageAndTheSheetWithTheLargestText() {
+        let app = launch("gyms,session", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openGym(in: app)
+        keep(app, "gym-page-largest")
+        tapGrade("6B", in: app)
+        XCTAssertTrue(app.buttons["End it and start here"].waitForExistence(timeout: 5))
+        for _ in 0..<3 where !app.buttons["Cancel"].isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["Cancel"].isHittable)
+        keep(app, "gym-asks-largest")
+    }
+
+    private func launch(_ samples: String, _ more: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "walls",
+            "-bwWallFixtures", "YES", "-bwTabSamples", samples,
+        ] + more
+        app.launch()
+        return app
+    }
+
+    private func gym(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    private func openGyms(in app: XCUIApplication) {
+        let gyms = app.buttons["Gyms"]
+        XCTAssertTrue(gyms.waitForExistence(timeout: 20))
+        gyms.tap()
+        XCTAssertTrue(gym("Boulder Gym", in: app).waitForExistence(timeout: 5))
+    }
+
+    private func openGym(in app: XCUIApplication) {
+        openGyms(in: app)
+        let row = gym("Boulder Gym", in: app)
+        for _ in 0..<3 where !row.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        row.tap()
+        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 10))
+    }
+
+    private func tapGrade(_ grade: String, in app: XCUIApplication) {
+        let button = app.buttons[grade]
+        for _ in 0..<5 where !button.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        button.tap()
+    }
+
+    /// On a small iPhone the buttons are below the grades' last rows: a climber scrolls to them first.
+    private func tapSend(in app: XCUIApplication) {
+        // A sheet's pad stands over the page's own, where no grade is picked.
+        let send = app.buttons.matching(NSPredicate(format: "label == 'Send' AND enabled == true")).firstMatch
+        for _ in 0..<3 where !send.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        send.tap()
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

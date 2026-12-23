@@ -47,6 +47,13 @@ final class GradeLogModel {
         choice.label = label == choice.label ? nil : label
     }
 
+    /// Lets the picked grade go.
+    func letGo() {
+        if !isBusy {
+            choice.label = nil
+        }
+    }
+
     func log(_ type: AscentType) async {
         guard !isBusy, let grade = choice.grade else {
             return
