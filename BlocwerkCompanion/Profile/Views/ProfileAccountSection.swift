@@ -9,6 +9,13 @@ struct ProfileAccountSection: View {
         VStack(spacing: BWSpace.xxl) {
             AppleIDCard(profile: profile, model: model)
             AccountSecurityCard(service: model.service)
+            if let answer = profile.shownOnPublicWalls {
+                ShownAsCard(holding: answer, card: model.publicWalls, model: model)
+                    .revealedForPublicSharing()
+            }
+            if let answer = profile.shownInGyms {
+                ShownAsCard(holding: answer, card: model.gyms, model: model)
+            }
             BWCard(title: "API keys") {
                 Text("Keys for the public REST API and for wall sensors that upload readings.")
                     .bwFont(.small)

@@ -7,6 +7,7 @@ struct ProfileSignedIn: View {
     let service: (any ProfileService)?
 
     @State private var model: ProfileViewModel?
+    @Environment(ProfileNavigator.self) private var navigator
 
     var body: some View {
         Group {
@@ -24,6 +25,12 @@ struct ProfileSignedIn: View {
             let model = ProfileViewModel(service: service)
             self.model = model
             await model.load()
+        }
+        // Asked for from elsewhere: the tab with the public walls card, once the profile says which that is.
+        .onChange(of: navigator.showsPublicSharing && model?.profile != nil, initial: true) { _, wanted in
+            if wanted, let profile = model?.profile {
+                section = profile.publicSharingSection
+            }
         }
     }
 
