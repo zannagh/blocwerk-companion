@@ -124,6 +124,15 @@ final class HoldStageView: UIView {
         CATransaction.commit()
     }
 
+    /// Stops where the photo is now, with the holds drawn for that place.
+    func settle() {
+        if flightTarget != nil {
+            stopFlight()
+            redrawHolds()
+            follow()
+        }
+    }
+
     func stopFlight() {
         flight?.cancel()
         flight = nil

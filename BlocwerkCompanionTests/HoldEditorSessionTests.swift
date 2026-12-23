@@ -48,7 +48,9 @@ struct HoldEditorSessionTests {
         session.choose(.mark)
         session.tap(id, at: .zero)
         session.choose(.colour)
-        session.paint = "red"
+        session.tap(id, at: .zero)
+        #expect(model.batch.updated.isEmpty)
+        session.paint = HoldPaint(color: "red")
         session.tap(id, at: .zero)
         let edited = model.batch
         session.choose(.remove)
@@ -64,6 +66,46 @@ struct HoldEditorSessionTests {
         model.undo()
         #expect(model.batch == edited)
         #expect(model.selectedId == nil)
+    }
+
+    @Test func besideThePhotoNothingIsAdded() async {
+        let session = await session()
+        session.choose(.add)
+        for point in [CGPoint(x: -0.01, y: 0.5), CGPoint(x: 0.5, y: 1.2)] {
+            session.tap(nil, at: point)
+        }
+        #expect(!session.model.hasChanges)
+        session.tap(nil, at: CGPoint(x: 1, y: 0))
+        #expect(session.model.batch.added.count == 1)
+    }
+
+    /// Undo, or another tool, while a finger still drags: the rest of that drag moves nothing.
+    @Test(arguments: [true, false])
+    func whatInterruptsADragEndsIt(byUndo: Bool) async {
+        let session = await session()
+        let model = session.model
+        model.selectedId = id
+        #expect(session.beginDrag(at: CGPoint(x: 0.2, y: 0.5), onPicked: true))
+        session.drag(to: CGPoint(x: 0.3, y: 0.5))
+        if byUndo {
+            session.undo()
+        } else {
+            session.choose(.mark)
+        }
+        let batch = model.batch
+        #expect(model.hasChanges != byUndo)
+        session.drag(to: CGPoint(x: 0.6, y: 0.5))
+        session.endDrag()
+        #expect(model.batch == batch)
+        #expect(model.history.canUndo != byUndo)
+    }
+
+    @Test func theSecondHoldIsNeverTheFirstAgain() {
+        let first = EditedHold(x: 0.4, y: 0.5), second = EditedHold(x: 0.41, y: 0.5)
+        var state = HoldStageState(holds: [first, second])
+        #expect(state.tappable.count == 2)
+        state.toolStep = .pickingSecond(first.id)
+        #expect(state.tappable.map(\.id) == [second.id])
     }
 
     @Test func theTitleNamesColourAndKind() {

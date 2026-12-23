@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hold colours as round buttons, "No color" first. Laid out by the row around it.
 struct HoldSwatches: View {
-    let selected: String?
+    let selected: HoldPaint?
     let pick: (String?) -> Void
 
     var body: some View {
@@ -13,7 +13,7 @@ struct HoldSwatches: View {
     }
 
     private func swatch(_ key: String?) -> some View {
-        let isOn = selected?.lowercased() == key
+        let isOn = selected.map { $0.color?.lowercased() == key } ?? false
         return Button { pick(key) } label: {
             Circle()
                 .fill(key == nil ? Color.bwBgSurface : HoldPalette.fill(key, alpha: 1))

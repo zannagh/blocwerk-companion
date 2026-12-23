@@ -99,12 +99,12 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        settle()
         guard let viewport else {
             return
         }
-        stopFlight()
         let point = tap.location(in: self)
-        let hit = HoldHitTest.hold(at: point, in: state.holds, viewport: viewport)
+        let hit = HoldHitTest.hold(at: point, in: state.tappable, viewport: viewport)
         // A double tap on empty photo comes closer (not while adding, where each tap is a hold).
         if hit == nil, session.tool != .add, !session.isToolBusy, Date.now.timeIntervalSince(lastTap) < 0.3 {
             lastTap = .distantPast

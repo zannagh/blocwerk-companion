@@ -13,7 +13,8 @@ final class HoldEditorSession {
     private(set) var tool = HoldEditorTool.select
     var addsFoot = false
     var addRadius = 0.02
-    var paint: String?
+    /// The colour each tapped hold gets; nil until one is chosen.
+    var paint: HoldPaint?
     var showsOutlines = true
     var showsMore = false
     /// Counted up each time the whole photo is asked for.
@@ -36,8 +37,20 @@ final class HoldEditorSession {
         tool == .select && !isToolBusy ? model.selected : nil
     }
 
+    /// Undo, redo and another tool end a drag that a finger still holds: what it moves from then on is not counted.
+    func undo() {
+        endMove()
+        model.undo()
+    }
+
+    func redo() {
+        endMove()
+        model.redo()
+    }
+
     func choose(_ next: HoldEditorTool) {
-        model.endStep()
+        endMove()
+        tools?.putAway()
         tool = next
         showsMore = false
         if !next.keepsSelection {
@@ -63,11 +76,18 @@ final class HoldEditorSession {
             }
             model.selectedId = holdId
         case .add:
-            model.add(x: point.x, y: point.y, radius: addRadius, category: addsFoot ? "Foot" : "Hand")
+            // The stage is larger than the photo: beside it there is nothing to add to.
+            if (0...1).contains(point.x), (0...1).contains(point.y) {
+                model.add(x: point.x, y: point.y, radius: addRadius, category: addsFoot ? "Foot" : "Hand")
+            }
         case .remove:
             holdId.map { model.delete($0) }
         case .colour:
-            holdId.map { paintHold($0, paint) }
+            if let paint {
+                holdId.map { paintHold($0, paint.color) }
+            } else if holdId != nil {
+                model.notice = "Pick a colour first, then tap holds."
+            }
         case .mark:
             holdId.map { model.toggleMarked($0) }
         }
@@ -84,6 +104,11 @@ final class HoldEditorSession {
     /// photo.
     func beginDrag(at point: CGPoint, onPicked: Bool) -> Bool {
         if isToolBusy {
+            // The finger's first points come before the drag is known as one: the cut starts where the finger did.
+            if isDrawing {
+                tools?.clearStroke()
+                tools?.draw(NormalizedPoint(x: point.x, y: point.y))
+            }
             return isDrawing
         }
         guard tool == .select, onPicked, let hold = model.selected else {
@@ -109,6 +134,10 @@ final class HoldEditorSession {
         if let tools, isDrawing {
             Task { await tools.endStroke() }
         }
+        endMove()
+    }
+
+    private func endMove() {
         drag = nil
         model.endStep()
     }

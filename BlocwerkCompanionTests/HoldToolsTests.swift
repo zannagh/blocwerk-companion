@@ -31,8 +31,15 @@ struct HoldToolsTests {
         let merge = try #require(StubURLProtocol.recorded(for: base).last)
         let body = try #require(try JSONSerialization.jsonObject(with: merge.httpBody ?? Data()) as? [String: String])
         #expect(body == ["firstId": "7a000000-0000-4000-8000-000000000002", "secondId": "7a000000-0000-4000-8000-000000000001"])
-        #expect(tools.message == "Holds merged; 2 boulders moved onto the hold that stays.")
+        #expect(tools.message == "Holds joined; 2 boulders moved onto the hold that stays.")
+        // Closed, it leaves the photo free and can still be undone; what the undo says shows again until it is closed.
+        #expect(tools.showsPanel)
+        tools.putAway()
+        #expect(!tools.showsPanel && tools.last != nil)
         #expect(await tools.undo())
+        #expect(tools.showsPanel && tools.message == "Undone.")
+        tools.putAway()
+        #expect(!tools.showsPanel)
         #expect(StubURLProtocol.recorded(for: base).last?.url?.path()
             == "/api/v1/walls/5c97d764-de30-4729-876a-057113711c6a/holds/tools/7a000000-0000-4000-8000-0000000000ba/undo")
     }

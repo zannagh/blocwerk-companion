@@ -33,6 +33,12 @@ struct HoldEditorPage: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
+            // The wall could not be read again (after a crop): the photo shown may be the old one.
+            if session != nil, let failure {
+                Button { self.failure = nil } label: { BWNotice(text: failure, kind: .danger) }
+                    .buttonStyle(.plain)
+                    .padding(BWSpace.m)
+            }
             workArea
             if let session {
                 if session.carded == nil {
@@ -163,6 +169,7 @@ struct HoldEditorPage: View {
         do {
             let loaded = try await dataSource.wall(wallId)
             data = loaded
+            failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
             if session == nil, let first = panels.first {
                 open(first)

@@ -12,12 +12,23 @@ struct HoldToolsPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            if let message = tools.message {
+            if tools.step == .idle {
+                HStack(alignment: .top, spacing: BWSpace.m) {
+                    if let message = tools.message {
+                        BWNotice(text: message, kind: .info)
+                    }
+                    Spacer(minLength: 0)
+                    Button("Close", systemImage: "xmark") { tools.putAway() }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .foregroundStyle(.bwTextSecondary)
+                }
+            } else if let message = tools.message {
                 BWNotice(text: message, kind: .info)
             }
             step
             if tools.last != nil, tools.step == .idle {
-                Button("Undo merge or split") { Task { if await tools.undo() { await changed() } } }
+                Button(HoldToolsText.undoLabel) { Task { if await tools.undo() { await changed() } } }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .disabled(hasUnsavedChanges)
                 if hasUnsavedChanges {
@@ -65,7 +76,7 @@ struct HoldToolsPanel: View {
             .pickerStyle(.segmented)
             HStack {
                 Button("Cancel") { tools.cancel() }.buttonStyle(BWSecondaryButtonStyle())
-                Button("Merge") { Task { if await tools.merge(keeping: stays) { await changed() } } }
+                Button("Join") { Task { if await tools.merge(keeping: stays) { await changed() } } }
                     .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
             }
         }
@@ -90,7 +101,7 @@ struct HoldToolsPanel: View {
                 }
                 HStack {
                     Button("Cancel") { tools.cancel() }.buttonStyle(BWSecondaryButtonStyle())
-                    Button("Split") { Task { if await tools.split() { await changed() } } }
+                    Button("Cut") { Task { if await tools.split() { await changed() } } }
                         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 }
             }

@@ -64,7 +64,7 @@ struct HoldEditorCard: View {
             }
             .pickerStyle(.segmented)
             FlowRow(spacing: BWSpace.xs) {
-                HoldSwatches(selected: hold.color) { session.paintHold(hold.id, $0) }
+                HoldSwatches(selected: HoldPaint(color: hold.color)) { session.paintHold(hold.id, $0) }
             }
             if hold.shapePoints == nil {
                 Text("Size").bwFont(.secondary).foregroundStyle(.bwText)
@@ -79,6 +79,10 @@ struct HoldEditorCard: View {
                 .onDisappear { model.endStep() }
                 .accessibilityLabel("Size")
                 .accessibilityValue("\(Int((hold.radius * 1_000).rounded())) per mille of the photo width")
+            }
+            if hold.shapePoints != nil {
+                Text("This hold has an outline; it moves with the hold. Reshape it in the web's hold editor.")
+                    .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             // An added hold gets its kickboard once it is saved (the add does not carry it).
             if !hold.isNew {

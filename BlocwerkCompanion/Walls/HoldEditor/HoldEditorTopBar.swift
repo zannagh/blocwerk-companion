@@ -17,9 +17,9 @@ struct HoldEditorTopBar: View {
             if let session {
                 switcher(session.model.panelId)
                 Spacer(minLength: 0)
-                icon("Undo", "arrow.uturn.backward") { session.model.undo() }
+                icon("Undo", "arrow.uturn.backward") { session.undo() }
                     .disabled(!session.model.history.canUndo || session.isToolBusy || session.model.isSaving)
-                icon("Redo", "arrow.uturn.forward") { session.model.redo() }
+                icon("Redo", "arrow.uturn.forward") { session.redo() }
                     .disabled(!session.model.history.canRedo || session.isToolBusy || session.model.isSaving)
                 menu(session)
                     .disabled(session.model.isSaving)
@@ -57,6 +57,16 @@ struct HoldEditorTopBar: View {
             if let redetect {
                 Button("Re-detect", systemImage: "wand.and.stars", action: redetect)
                     .disabled(model.hasChanges || session.isToolBusy)
+            }
+            if let tools = session.tools, tools.last != nil {
+                Button(HoldToolsText.undoLabel, systemImage: "arrow.uturn.backward") {
+                    Task {
+                        if await tools.undo() {
+                            await model.load()
+                        }
+                    }
+                }
+                .disabled(model.hasChanges || session.isToolBusy || tools.isBusy)
             }
             Button("Discard", systemImage: "arrow.counterclockwise", role: .destructive) { model.discard() }
                 .disabled(!model.hasChanges)

@@ -14,6 +14,14 @@ struct HoldStageState: Equatable {
     var obscuredBottom: CGFloat = 0
     var label = ""
 
+    /// The holds a tap can mean: while the second of two is asked for, not the first again.
+    var tappable: [EditedHold] {
+        guard case .pickingSecond(let first) = toolStep else {
+            return holds
+        }
+        return holds.filter { $0.id != first }
+    }
+
     var picked: EditedHold? {
         holds.first { $0.id == selectedId }
     }

@@ -41,7 +41,7 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
 Mark); the active one tapped again shows its relatives (Remove, Cut in two, Join two). One finger moves the picked hold when
 the drag starts on it, else the photo; two fingers always move and zoom, up to 9 times. Each edge of the photo can be
 brought to the middle of the screen. Undo and redo cover the unsaved
-edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo. The stage is
+edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo, also in the menu. The stage is
 UIKit, because redrawing hundreds of outlines is too slow for every frame: during a gesture they are only transformed.
 
 ## Gyms

@@ -11,7 +11,7 @@ struct HoldEditorOptionsRow: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: BWSpace.l) {
-                Text(session.tool.title).bwFont(.secondary).foregroundStyle(.bwTextHeading)
+                Text(session.tool == .colour ? "Pick a colour" : session.tool.title).bwFont(.secondary).foregroundStyle(.bwTextHeading)
                 options
             }
             .padding(.horizontal, BWSpace.xl)
@@ -41,7 +41,7 @@ struct HoldEditorOptionsRow: View {
         case .shape:
             shape
         case .colour:
-            HoldSwatches(selected: session.paint) { session.paint = $0 }
+            HoldSwatches(selected: session.paint) { session.paint = HoldPaint(color: $0) }
         case .mark:
             hint("Tap holds that changed.")
         }

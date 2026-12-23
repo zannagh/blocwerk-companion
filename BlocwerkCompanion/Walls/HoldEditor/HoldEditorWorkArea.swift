@@ -16,7 +16,7 @@ struct HoldEditorWorkArea: View {
 
     /// The merge or split under way, or its undo.
     private var tools: HoldToolsModel? {
-        session.tools.flatMap { $0.step != .idle || $0.last != nil || $0.message != nil ? $0 : nil }
+        session.tools.flatMap { $0.showsPanel ? $0 : nil }
     }
 
     private var carded: EditedHold? {
