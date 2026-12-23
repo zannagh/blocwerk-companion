@@ -26,12 +26,15 @@ final class ActivityViewModel {
     var startRequestId = UUID()
 
     let service: any ActivityService
+    /// Read again with every load, as it shares the progression's window and grouping.
+    let effort: EffortStatisticsModel
     private let today: CalendarDay
     /// Counts the taps on the grid: an answer that arrives after a newer tap is dropped.
     private var daySelection = 0
 
     init(service: any ActivityService, today: CalendarDay = .today()) {
         self.service = service
+        effort = EffortStatisticsModel(service: service)
         self.today = today
     }
 
@@ -72,6 +75,7 @@ final class ActivityViewModel {
             if needsRead(selectedYear) {
                 _ = await readYear(selectedYear)
             }
+            await effort.read()
             await askForGrades()
         } catch is CancellationError {
             return

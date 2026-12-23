@@ -16,6 +16,7 @@ struct ProgressionSection: View {
             if let data = model.chartData {
                 charts(data)
             }
+            EffortStatisticsSection(model: model.effort)
         }
         .sheet(isPresented: $showsInfo) { ScoreInfoSheet() }
     }
