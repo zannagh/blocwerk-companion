@@ -1,6 +1,7 @@
 import Foundation
 
-/// A grade's score for ordering and ranges (the server's `GradeScoring`): Font grades, V grades through the scale.
+/// A grade's score for ordering and ranges (the server's `GradeScoring`): Font grades, V grades through the scale,
+/// an in-between grade the mean of its neighbours.
 /// Zero for no grade or one it does not know.
 enum GradeScoring {
     private static let fontScores: [String: Int] = [
@@ -13,6 +14,9 @@ enum GradeScoring {
     static func score(_ grade: String?) -> Int {
         guard let grade, !grade.isEmpty else {
             return 0
+        }
+        if let between = InBetweenGrades.neighbours(grade) {
+            return (score(between.lower) + score(between.upper)) / 2
         }
         let font = grade.hasPrefix("V") ? GradeScale.toFont(grade) : grade
         return font.flatMap { fontScores[$0] } ?? 0

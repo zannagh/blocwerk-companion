@@ -34,6 +34,12 @@ final class BoulderEditorModel {
 
     var name = ""
     var grade: String?
+    /// The grades of two and more laps as picked, kept while there is no grade (see `BoulderEditorModel+Laps`).
+    var lapGrades: [String] = []
+    /// The lap grades the form opened with: a revised boulder's, or those a variant starts with.
+    private(set) var openedLapGrades: [String] = []
+    /// The scale the grade picker shows, which the lap grades follow.
+    var usesFont = true
     var kickboardFootholdsOn = true
     var handsFollowFeet = true
     var footColorOnly: String?
@@ -191,7 +197,7 @@ final class BoulderEditorModel {
             variantOf = origin
         }
         return BoulderDraft(
-            id: boulderId, name: name.trimmingCharacters(in: .whitespaces), grade: grade, isDraft: isDraft,
+            id: boulderId, name: name.trimmingCharacters(in: .whitespaces), grade: grade, lapGrades: savedLapGrades, isDraft: isDraft,
             kickboardFootholdsOn: kickboardFootholdsOn, handsFollowFeet: handsFollowFeet,
             footColorOnly: footColorOnly, noMatch: noMatch, customRule: rule.isEmpty ? nil : String(rule.prefix(Self.customRuleLimit)),
             styles: styles,
@@ -218,6 +224,8 @@ final class BoulderEditorModel {
 
     private func fill(from boulder: BouldersDocumentBoulder, holds: HoldsDocument?) {
         grade = boulder.grade
+        openedLapGrades = boulder.lapGrades ?? []
+        lapGrades = openedLapGrades
         kickboardFootholdsOn = boulder.kickboardFootholdsOn
         handsFollowFeet = boulder.handsFollowFeet
         footColorOnly = boulder.footColorOnly

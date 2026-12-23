@@ -22,6 +22,10 @@ struct MeProfile: Codable, Equatable, Sendable {
     var appleLinked: Bool? = nil
     /// "Allow sharing my info on public walls": false until the person turns it on; nil from an instance that does not say.
     var sharesInfoOnPublicWalls: Bool? = nil
+    /// What visitors of public walls see; nil from an instance that does not say, or an answer this app does not know.
+    var shownOnPublicWalls: ShownAs? = nil
+    /// The same for the sections of gyms.
+    var shownInGyms: ShownAs? = nil
     /// The zone the instance counts this person's days in.
     var timeZone = ProfileTimeZone.unsupported
 
@@ -31,6 +35,16 @@ struct MeProfile: Codable, Equatable, Sendable {
 
     var prefersFontGrades: Bool {
         gradeScale != "v"
+    }
+
+    /// The public walls switch: only where the instance has it and does not say the answer itself.
+    var showsSharingSwitch: Bool {
+        sharesInfoOnPublicWalls != nil && shownOnPublicWalls == nil
+    }
+
+    /// The Profile's tab with the public walls card, whichever of the two this instance gets.
+    var publicSharingSection: ProfileSection {
+        shownOnPublicWalls == nil ? .app : .account
     }
 
     func receives(_ option: NotificationOption) -> Bool {
@@ -54,6 +68,8 @@ struct MeProfile: Codable, Equatable, Sendable {
             memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
             notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked,
             sharesInfoOnPublicWalls: patch.sharesInfoOnPublicWalls ?? sharesInfoOnPublicWalls,
+            // Never the patch's answers: what others see changes only once the instance said so.
+            shownOnPublicWalls: shownOnPublicWalls, shownInGyms: shownInGyms,
             timeZone: patch.timeZone.map(ProfileTimeZone.known) ?? timeZone)
     }
 }

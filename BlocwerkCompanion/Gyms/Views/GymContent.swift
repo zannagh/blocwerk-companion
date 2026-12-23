@@ -80,7 +80,11 @@ struct GymContent: View {
     private func page(reveal: @escaping () -> Void) -> some View {
         if let gym = model.gym {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
-                BWPageTitle(gym.name)
+                BWPageTitle(title: gym.name) {
+                    if gym.offersReport {
+                        ModerationMenu(target: ReportTarget(kind: .gym, targetId: gym.id, wallId: nil))
+                    }
+                }
                 Text(gym.address).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
             if let error = model.error {
