@@ -69,6 +69,13 @@ final class HoldToolsModel {
         step = .drawing(holdId, stroke + [point])
     }
 
+    /// Drops what was drawn of the cut so far.
+    func clearStroke() {
+        if case .drawing(let holdId, _) = step {
+            step = .drawing(holdId, [])
+        }
+    }
+
     func endStroke() async {
         guard case .drawing(let holdId, let stroke) = step, stroke.count >= 2 else {
             return

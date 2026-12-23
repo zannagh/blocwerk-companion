@@ -1,0 +1,191 @@
+import SwiftUI
+import UIKit
+
+/// The editor's photo with its holds: one layer for the photo, one for all holds but the picked one, and one for the
+/// picked hold, which is redrawn on every frame.
+final class HoldStageView: UIView {
+    let session: HoldEditorSession
+    private let photoView = UIImageView()
+    private let holdsView = HoldLayerView()
+    private let pickedLayer = CAShapeLayer()
+    private let toolLayer = CALayer()
+    private(set) var state = HoldStageState()
+    var viewport: StageViewport?
+    private var flight: Task<Void, Never>?
+    private var flightTarget: StageViewport?
+    /// A card went or shrank: the photo comes down once the stage has its new size.
+    private var isUncovered = false
+    /// A finger is moving or zooming the photo: the holds wait to be redrawn.
+    var isMoving = false
+    /// The tool's own drag is under way.
+    var isDragging = false
+    var lastTap = Date.distantPast
+
+    init(session: HoldEditorSession) {
+        self.session = session
+        super.init(frame: .zero)
+        clipsToBounds = true
+        photoView.contentMode = .scaleToFill
+        holdsView.isOpaque = false
+        holdsView.isUserInteractionEnabled = false
+        holdsView.contentMode = .redraw
+        addSubview(photoView)
+        addSubview(holdsView)
+        layer.addSublayer(pickedLayer)
+        layer.addSublayer(toolLayer)
+        isAccessibilityElement = true
+        accessibilityTraits = .allowsDirectInteraction
+        addGestures()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("not used")
+    }
+
+    func show(_ photo: UIImage, _ next: HoldStageState) {
+        photoView.image = photo
+        accessibilityLabel = next.label
+        let old = state
+        state = next
+        guard viewport != nil else {
+            setNeedsLayout()
+            return
+        }
+        viewport?.obscuredBottom = next.obscuredBottom
+        if old.others != next.others || old.marked != next.marked {
+            redrawHolds()
+        }
+        follow()
+        if next.wholePhotoRequests != old.wholePhotoRequests, let shown = viewport {
+            var whole = StageViewport(photo: shown.photo, view: shown.view)
+            whole.obscuredBottom = shown.obscuredBottom
+            fly(to: whole)
+        } else if next.followsSelection, next.selectedId != nil, next.selectedId != old.selectedId || next.obscuredBottom > old.obscuredBottom {
+            bringPickedIntoSight()
+        } else if next.obscuredBottom < old.obscuredBottom {
+            isUncovered = true
+            setNeedsLayout()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, bounds.height > 0, let photo = photoView.image else {
+            return
+        }
+        if viewport?.view != bounds.size {
+            fit(photo.size)
+        }
+        if isUncovered, let shown = viewport {
+            isUncovered = false
+            if shown.covering() != shown {
+                fly(to: shown.covering())
+            }
+        }
+    }
+
+    /// Opens the photo in the stage, or keeps it where it is in a stage of a new size.
+    private func fit(_ photo: CGSize) {
+        if viewport == nil {
+            viewport = .opening(photo: photo, view: bounds.size)
+            viewport?.obscuredBottom = state.obscuredBottom
+        } else {
+            viewport?.resize(to: bounds.size)
+            // A flight under way was meant for the old size.
+            if var target = flightTarget {
+                target.resize(to: bounds.size)
+                fly(to: target)
+            }
+        }
+        holdsView.transform = .identity
+        holdsView.frame = bounds.insetBy(dx: -bounds.width * HoldLayerView.margin, dy: -bounds.height * HoldLayerView.margin)
+        redrawHolds()
+        follow()
+    }
+
+    func redrawHolds() {
+        if let viewport {
+            holdsView.show(state.others, marked: state.marked, viewport: viewport)
+        }
+    }
+
+    /// Puts every layer where the viewport says, without redrawing the other holds.
+    func follow() {
+        guard let viewport else {
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        photoView.frame = viewport.frame
+        holdsView.transform = holdsView.drawn.map { viewport.transform(from: $0) } ?? .identity
+        showPicked(viewport)
+        showToolStrokes(viewport)
+        CATransaction.commit()
+    }
+
+    func stopFlight() {
+        flight?.cancel()
+        flight = nil
+        flightTarget = nil
+    }
+
+    func fly(to target: StageViewport) {
+        stopFlight()
+        guard let start = viewport, !UIAccessibility.isReduceMotionEnabled else {
+            viewport = target
+            redrawHolds()
+            follow()
+            return
+        }
+        flightTarget = target
+        flight = Task { [weak self] in
+            for frame in 1...15 {
+                try? await Task.sleep(for: .milliseconds(16))
+                guard !Task.isCancelled else {
+                    return
+                }
+                self?.viewport = start.interpolated(to: target, at: CGFloat(frame) / 15)
+                self?.follow()
+            }
+            self?.flightTarget = nil
+            self?.redrawHolds()
+            self?.follow()
+        }
+    }
+
+    private func bringPickedIntoSight() {
+        guard !isDragging, let viewport, let hold = state.picked else {
+            return
+        }
+        let box = HoldOutline.box(hold)
+        if viewport.needsFlight(to: box) {
+            fly(to: viewport.flying(to: box))
+        }
+    }
+
+    private func showPicked(_ viewport: StageViewport) {
+        guard let hold = state.picked else {
+            pickedLayer.path = nil
+            return
+        }
+        pickedLayer.path = HoldOutline.path(hold, in: viewport.size).offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath
+        pickedLayer.fillColor = UIColor(HoldPalette.fill(hold.color, alpha: 0.35)).cgColor
+        pickedLayer.strokeColor = UIColor(Color.bwAccent).resolvedColor(with: traitCollection).cgColor
+        pickedLayer.lineWidth = 3
+        pickedLayer.lineDashPattern = hold.isNew ? [5, 3] : nil
+    }
+
+    private func showToolStrokes(_ viewport: StageViewport) {
+        toolLayer.sublayers = HoldToolsDrawing.strokes(state.toolStep, size: viewport.size).map { stroke in
+            let shape = CAShapeLayer()
+            shape.path = stroke.path.offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath
+            shape.fillColor = nil
+            shape.strokeColor = UIColor(stroke.color).resolvedColor(with: traitCollection).cgColor
+            shape.lineWidth = stroke.width
+            shape.lineCap = .round
+            shape.lineDashPattern = stroke.dash.isEmpty ? nil : stroke.dash.map { NSNumber(value: $0) }
+            return shape
+        }
+    }
+}

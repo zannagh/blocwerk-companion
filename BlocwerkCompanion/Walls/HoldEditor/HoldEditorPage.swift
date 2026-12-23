@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Edit holds" for the wall's hold editors, one panel photo at a time as on the web: pick a hold to change it, add
-/// one where it is missing, then save the panel's changes together. Switching panels with unsaved changes asks first.
+/// "Edit holds" for the wall's hold editors, full screen, one panel photo at a time as on the web: pick a tool, change
+/// holds, then save the panel's changes together. Leaving or switching photos with unsaved changes asks first.
 struct HoldEditorPage: View {
     let wallId: UUID
 
@@ -9,54 +9,54 @@ struct HoldEditorPage: View {
     @Environment(InstanceStore.self) private var instances
     @State private var panels: [WallPanel] = []
     @State private var data: WallData?
-    @State private var model: HoldEditorModel?
-    @State private var isAdding = false
+    @State private var session: HoldEditorSession?
     @State private var asksToSwitch: WallPanel?
     @State private var failure: String?
     @State private var asksToLeave = false
     /// Where "Discard & leave" goes: back (nil), or what the top bar's Blocwerk asked for.
     @State private var leaving: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.goToWalls) private var goToWalls
+    @Environment(TabBarState.self) private var bar: TabBarState?
     @State private var cropping: WallPanel?
     /// A crop or its undo was saved while the crop sheet was open: the panel reopens when it closes.
     @State private var cropChanged = false
     @State private var redetecting: WallPanel?
-    @State private var tools: HoldToolsModel?
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
     @State private var guardToken = UUID()
 
+    private var model: HoldEditorModel? {
+        session?.model
+    }
+
     var body: some View {
-        BWPage {
-            BWPageTitle("Edit holds")
-            if let failure {
-                BWNotice(text: failure, kind: .danger)
-            }
-            if panels.count > 1 {
-                panelPicker
-            }
-            if let model, let panel = panels.first(where: { $0.id == model.panelId }) {
-                HoldEditorPanel(wallId: wallId, panel: panel, model: model, isAdding: $isAdding, tools: tools,
-                                crop: isAdmin && instances.client != nil && !DebugLaunch.usesWallFixtures ? { cropping = panel } : nil,
-                                redetect: instances.client != nil && !DebugLaunch.usesWallFixtures ? { redetecting = panel } : nil)
-            } else if failure == nil {
-                BWLoadingText()
+        VStack(spacing: 0) {
+            topBar
+            workArea
+            if let session {
+                if session.carded == nil {
+                    HoldEditorOptionsRow(session: session).disabled(session.model.isSaving)
+                }
+                HoldEditorToolBar(session: session).disabled(session.model.isSaving)
             }
         }
-        .bwTopBar()
-        // The top bar's Blocwerk (back to all walls) asks first too, as the swipe back does.
-        .environment(\.goToWalls, goToWalls.map { go in { leave(then: go) } })
+        .background(.bwBg)
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
             armGuard(unsaved)
         }
         // A tab switch takes the page off screen and back without a change: the guard is set again when it shows.
-        .onAppear { armGuard(model?.hasChanges ?? false) }
+        .onAppear {
+            bar?.isHidden = true
+            armGuard(model?.hasChanges ?? false)
+        }
         // Off screen (another tab, a pushed page) the swipe back is not this page's; the question for clearing the stack
         // stays until the editor leaves the Walls stack (WallsTab ends it then).
-        .onDisappear { WallsLeaveGuard.releaseBack(guardToken) }
+        .onDisappear {
+            bar?.isHidden = false
+            WallsLeaveGuard.releaseBack(guardToken)
+        }
         .accessibilityAction(.escape) {
             leave(then: nil)
         }
@@ -102,28 +102,38 @@ struct HoldEditorPage: View {
         }
     }
 
-    private var panelPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: BWSpace.s) {
-                ForEach(panels, id: \.self) { panel in
-                    let isOn = panel.id == model?.panelId
-                    let title = "Panel \(panel.col + 1)·\(panel.row + 1)"
-                    if isOn {
-                        Button(title) {}
-                            .buttonStyle(BWPrimaryButtonStyle(compact: true))
-                            .accessibilityAddTraits(.isSelected)
-                    } else {
-                        Button(title) {
-                            if model?.hasChanges == true {
-                                asksToSwitch = panel
-                            } else {
-                                open(panel)
-                            }
-                        }
-                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    }
+    private var topBar: some View {
+        let isLive = instances.client != nil && !DebugLaunch.usesWallFixtures
+        let panel = panels.first { $0.id == model?.panelId }
+        return HoldEditorTopBar(
+            session: session, panels: panels, close: { leave(then: nil) },
+            show: { next in
+                if model?.hasChanges == true {
+                    asksToSwitch = next
+                } else {
+                    open(next)
+                }
+            },
+            crop: isAdmin && isLive ? { cropping = panel } : nil,
+            redetect: isLive ? { redetecting = panel } : nil)
+    }
+
+    @ViewBuilder
+    private var workArea: some View {
+        if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
+            HoldEditorWorkArea(wallId: wallId, sha: panel.sha, session: session)
+                .disabled(session.model.isSaving)
+                // A panel opened anew starts over: its own stage and zoom.
+                .id(ObjectIdentifier(session))
+        } else {
+            Group {
+                if let failure {
+                    BWNotice(text: failure, kind: .danger).padding(BWSpace.xl)
+                } else {
+                    BWLoadingText()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -154,7 +164,7 @@ struct HoldEditorPage: View {
             let loaded = try await dataSource.wall(wallId)
             data = loaded
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
-            if model == nil, let first = panels.first {
+            if session == nil, let first = panels.first {
                 open(first)
             } else if panels.isEmpty {
                 failure = "This wall has no panel photo to edit holds on."
@@ -184,10 +194,9 @@ struct HoldEditorPage: View {
         guard let panelId = panel.id, let source = holdSource else {
             return
         }
-        isAdding = false
-        tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
+        let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         let next = HoldEditorModel(panelId: panelId, source: source)
-        model = next
+        session = HoldEditorSession(model: next, tools: tools)
         Task { await next.load() }
     }
 

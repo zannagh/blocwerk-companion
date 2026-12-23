@@ -1,0 +1,25 @@
+import CoreGraphics
+import Foundation
+
+/// What the stage draws, as the editor hands it over.
+struct HoldStageState: Equatable {
+    var holds: [EditedHold] = []
+    var selectedId: UUID?
+    var marked: [UUID] = []
+    var showsOutlines = true
+    var toolStep = HoldToolsModel.Step.idle
+    /// The picked hold is brought into sight and close enough to work on.
+    var followsSelection = false
+    var wholePhotoRequests = 0
+    var obscuredBottom: CGFloat = 0
+    var label = ""
+
+    var picked: EditedHold? {
+        holds.first { $0.id == selectedId }
+    }
+
+    /// Every hold but the picked one: they share a layer that is redrawn only when one of them changes.
+    var others: [EditedHold] {
+        showsOutlines ? holds.filter { $0.id != selectedId } : []
+    }
+}

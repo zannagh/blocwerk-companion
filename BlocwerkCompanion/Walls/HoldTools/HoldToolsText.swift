@@ -2,8 +2,8 @@ import Foundation
 
 /// The merge and split tools' sentences.
 enum HoldToolsText {
-    static let mergeLabel = "Merge two holds into one"
-    static let splitLabel = "Split a hold in two"
+    static let mergeLabel = "Join two"
+    static let splitLabel = "Cut in two"
     static let pickSecond = "Tap the second hold, the one that is really the same hold."
     static let draw = "Draw the cut across the hold with one finger."
     static let saveFirst = "Save or discard the changes on this panel first: a merge or split is saved at once."

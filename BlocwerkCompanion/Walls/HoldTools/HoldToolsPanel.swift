@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Below the photo while a merge or split is under way: what to do next, the preview and its confirmation, and Undo for
+/// Over the photo while a merge or split is under way: what to do next, the preview and its confirmation, and Undo for
 /// the last one. `changed` reads the panel's holds again after the instance changed them.
 struct HoldToolsPanel: View {
     let tools: HoldToolsModel
@@ -17,7 +17,7 @@ struct HoldToolsPanel: View {
             }
             step
             if tools.last != nil, tools.step == .idle {
-                Button("Undo") { Task { if await tools.undo() { await changed() } } }
+                Button("Undo merge or split") { Task { if await tools.undo() { await changed() } } }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .disabled(hasUnsavedChanges)
                 if hasUnsavedChanges {

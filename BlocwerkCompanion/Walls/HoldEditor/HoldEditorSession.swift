@@ -1,0 +1,131 @@
+import CoreGraphics
+import Foundation
+import Observation
+
+/// One panel open in the editor: the tool and its options, and what a tap or a drag on the photo does with it. Photo
+/// points are 0..1 per axis.
+@MainActor
+@Observable
+final class HoldEditorSession {
+    let model: HoldEditorModel
+    /// The merge and split tools; nil where they cannot be used (the fixtures).
+    let tools: HoldToolsModel?
+    private(set) var tool = HoldEditorTool.select
+    var addsFoot = false
+    var addRadius = 0.02
+    var paint: String?
+    var showsOutlines = true
+    var showsMore = false
+    /// Counted up each time the whole photo is asked for.
+    private(set) var wholePhotoRequests = 0
+    /// Where the picked hold and the finger were when its drag began.
+    private var drag: (hold: CGPoint, finger: CGPoint)?
+
+    init(model: HoldEditorModel, tools: HoldToolsModel?) {
+        self.model = model
+        self.tools = tools
+    }
+
+    /// A merge or split is under way: the holds wait until it is done or cancelled.
+    var isToolBusy: Bool {
+        tools.map { $0.step != .idle } ?? false
+    }
+
+    /// The picked hold whose card shows; it takes the options' place.
+    var carded: EditedHold? {
+        tool == .select && !isToolBusy ? model.selected : nil
+    }
+
+    func choose(_ next: HoldEditorTool) {
+        model.endStep()
+        tool = next
+        showsMore = false
+        if !next.keepsSelection {
+            model.selectedId = nil
+        }
+    }
+
+    func showWholePhoto() {
+        wholePhotoRequests += 1
+    }
+
+    func tap(_ holdId: UUID?, at point: CGPoint) {
+        if let tools, tools.step != .idle {
+            if case .pickingSecond = tools.step, let holdId {
+                Task { await tools.pickSecond(holdId) }
+            }
+            return
+        }
+        switch tool {
+        case .select, .shape:
+            if holdId != model.selectedId {
+                showsMore = false
+            }
+            model.selectedId = holdId
+        case .add:
+            model.add(x: point.x, y: point.y, radius: addRadius, category: addsFoot ? "Foot" : "Hand")
+        case .remove:
+            holdId.map { model.delete($0) }
+        case .colour:
+            holdId.map { paintHold($0, paint) }
+        case .mark:
+            holdId.map { model.toggleMarked($0) }
+        }
+    }
+
+    func paintHold(_ id: UUID, _ color: String?) {
+        model.change(id) {
+            $0.color = color
+            $0.colorStillProposed = false
+        }
+    }
+
+    /// Whether the finger's drag is the tool's: drawing a cut, or moving the picked hold it starts on. Else it moves the
+    /// photo.
+    func beginDrag(at point: CGPoint, onPicked: Bool) -> Bool {
+        if isToolBusy {
+            return isDrawing
+        }
+        guard tool == .select, onPicked, let hold = model.selected else {
+            return false
+        }
+        model.beginStep()
+        drag = (CGPoint(x: hold.x, y: hold.y), point)
+        return true
+    }
+
+    func drag(to point: CGPoint) {
+        if isDrawing {
+            tools?.draw(NormalizedPoint(x: point.x, y: point.y))
+        } else if let drag, let id = model.selectedId {
+            model.change(id) {
+                $0.x = min(max(drag.hold.x + point.x - drag.finger.x, 0), 1)
+                $0.y = min(max(drag.hold.y + point.y - drag.finger.y, 0), 1)
+            }
+        }
+    }
+
+    func endDrag() {
+        if let tools, isDrawing {
+            Task { await tools.endStroke() }
+        }
+        drag = nil
+        model.endStep()
+    }
+
+    /// A second finger came: the hold goes back, the cut is dropped.
+    func cancelDrag() {
+        if isDrawing {
+            tools?.clearStroke()
+        }
+        drag = nil
+        model.cancelStep()
+    }
+
+    private var isDrawing: Bool {
+        if case .drawing = tools?.step {
+            return true
+        }
+        return false
+    }
+}

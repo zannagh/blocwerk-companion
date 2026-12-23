@@ -43,18 +43,21 @@ struct HoldStageTests {
         #expect(viewport.screen(CGPoint(x: 1, y: 1)) == CGPoint(x: 200, y: 400))
     }
 
-    @Test func behindACardTheBottomEdgeComesUpAboveIt() {
+    @Test func behindACardTheBottomEdgeComesUpToTheMiddleOfWhatIsInSight() {
         var viewport = whole
         viewport.obscuredBottom = 500
         viewport.pan(by: CGPoint(x: 0, y: -10_000))
-        #expect(viewport.frame.maxY == 300)
+        #expect(viewport.frame.maxY == 150)
+        let last = CGRect(x: 0.4, y: 0.97, width: 0.02, height: 0.02)
+        let there = viewport.flying(to: last)
+        #expect(abs(there.screen(CGPoint(x: last.midX, y: last.midY)).y - 150) < 0.001)
     }
 
     @Test func theCardGoneThePhotoFillsTheStageAgain() {
         var viewport = StageViewport.opening(photo: whole.photo, view: whole.view)
         viewport.obscuredBottom = 300
         viewport.pan(by: CGPoint(x: 0, y: -10_000))
-        #expect(viewport.frame.maxY == 400)
+        #expect(viewport.frame.maxY == 250)
         viewport.obscuredBottom = 0
         #expect(viewport.covering().frame.maxY == 800)
         // The whole photo, smaller than the stage, comes back to its middle; one that covers it stays.
@@ -84,6 +87,23 @@ struct HoldStageTests {
         #expect(there.zoom > whole.zoom)
         #expect(!there.needsFlight(to: CGRect(x: 0.85, y: 0.85, width: 0.2, height: 0.2)))
         #expect(whole.interpolated(to: there, at: 1) == there)
+    }
+
+    /// The hold runs straight to its place while the photo comes closer; it never leaves the stage on the way.
+    @Test func onTheWayToAHoldItStaysOnAStraightLine() {
+        let start = StageViewport.opening(photo: whole.photo, view: whole.view)
+        let box = CGRect(x: 0.895, y: 0.495, width: 0.01, height: 0.01)
+        let target = start.flying(to: box)
+        let spot = CGPoint(x: box.midX, y: box.midY)
+        let from = start.screen(spot).x, to = target.screen(spot).x
+        #expect(target.zoom > start.zoom * 2 && from > to)
+        var last = from
+        for step in 1...10 {
+            let x = start.interpolated(to: target, at: CGFloat(step) / 10).screen(spot).x
+            #expect(x < last + 0.001 && x > to - 0.001)
+            last = x
+        }
+        #expect(abs(last - to) < 0.001)
     }
 
     @Test func aDrawnLayerIsTransformedToWhereThePhotoNowIs() {

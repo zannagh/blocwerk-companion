@@ -35,6 +35,15 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
   not asked for. If the app is closed before *Done*, the session stays in Blocwerk and is not written to Health.
 - Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
 
+## Hold editor
+
+*Edit holds* fills the screen; the tab bar is away while it shows. Pick a tool at the bottom (Select, Add, Shape, Colour,
+Mark); the active one tapped again shows its relatives (Remove, Cut in two, Join two). One finger moves the picked hold when
+the drag starts on it, else the photo; two fingers always move and zoom, up to 9 times. Each edge of the photo can be
+brought to the middle of the screen. Undo and redo cover the unsaved
+edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo. The stage is
+UIKit, because redrawing hundreds of outlines is too slow for every frame: during a gesture they are only transformed.
+
 ## Gyms
 
 The Walls tab has a switch *Gyms | My Walls* (`Gyms`) once `GET /api/v1/gyms` answered 200; that is remembered per instance.
