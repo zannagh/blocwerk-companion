@@ -39,6 +39,18 @@ struct TabBarTests {
         #expect(bar.session?.wallId == live)
     }
 
+    /// The read itself: only an instance that answers "none" ends what is shown.
+    @Test func anInstanceThatDoesNotAnswerIsNotOneWithoutASession() async {
+        for (status, isGone) in [(503, false), (404, true)] {
+            let (session, base) = StubURLProtocol.session { _ in (status, Data()) }
+            let service = APIActivityService(client: APIClient(baseURL: base, session: session))
+            let bar = TabBarState()
+            bar.apply(home: home, session: self.session(on: live))
+            bar.apply(home: UUID??.none, session: await TabBarState.liveSession(from: service))
+            #expect((bar.session == nil) == isGone)
+        }
+    }
+
     @Test func resettingForAnotherAccountDropsBoth() {
         let bar = TabBarState()
         bar.apply(home: home, session: session(on: live))
