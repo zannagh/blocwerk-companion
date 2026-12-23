@@ -130,6 +130,9 @@ plus its PKCE verifier (S256) at `POST /api/device-link/token` for a personal AP
 - *Profile* shows the account (`/api/v1/me/account`, avatar from `/api/v1/me/avatar`). *Sign out*
   revokes the key on the instance (`DELETE /api/v1/me/api-key`) when it can be reached and always
   deletes it here. The key also shows up under *API keys* on the web and can be revoked there.
+- *Sign in with username* takes the password, then the authenticator's code or a recovery code (from 1.8.0 of the
+  instance on). The last recovery code signs in only in the browser, where it switches two-factor off as well; the
+  sheet says so and goes on there. *Profile > Security* warns at three codes or fewer; new ones are made on the web.
 - Any 401 from the instance means the key stopped working: the app forgets it and shows sign-in.
 - Wall scan needs no account. Debug builds also accept `http://localhost` and `http://127.0.0.1` as
   the instance address, for a server on the same Mac.

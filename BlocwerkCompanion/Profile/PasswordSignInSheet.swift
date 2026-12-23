@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Sign in with username": the account's username (or e-mail) and password, as on the web sign-in form, then the
-/// six-digit code when the account has two-factor on. The fields carry their content types, so AutoFill offers saved
+/// six-digit code, or a recovery code, when the account has two-factor on. The fields carry their content types, so AutoFill offers saved
 /// passwords and one-time codes.
 struct PasswordSignInSheet: View {
     @Environment(AuthStore.self) private var auth
@@ -16,9 +16,11 @@ struct PasswordSignInSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             header
-            Text(explanation)
-                .bwFont(.secondary)
-                .foregroundStyle(.bwTextSecondary)
+            if let explanation {
+                Text(explanation)
+                    .bwFont(.secondary)
+                    .foregroundStyle(.bwTextSecondary)
+            }
             if let message = model.message {
                 BWNotice(text: message, kind: .warning)
             }
@@ -39,7 +41,7 @@ struct PasswordSignInSheet: View {
 
     private var header: some View {
         HStack {
-            Text(model.step == .code ? "Two-factor code" : "Sign in to \(host)")
+            Text(title)
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
@@ -51,10 +53,23 @@ struct PasswordSignInSheet: View {
         }
     }
 
-    private var explanation: String {
-        model.step == .code
-            ? "Enter the 6-digit code from your authenticator app."
-            : "Use the username or e-mail and the password of your Blocwerk account, as on the web."
+    private var title: String {
+        switch model.step {
+        case .credentials: "Sign in to \(host)"
+        case .code: "Two-factor code"
+        case .recoveryCode: "Recovery code"
+        case .browser: "Last recovery code"
+        }
+    }
+
+    private var explanation: String? {
+        switch model.step {
+        case .credentials: "Use the username or e-mail and the password of your Blocwerk account, as on the web."
+        case .code: "Enter the 6-digit code from your authenticator app."
+        case .recoveryCode:
+            "Enter one of your recovery codes. Each works once. The last one works only in the browser, where it switches two-factor off as well."
+        case .browser: nil
+        }
     }
 
     @ViewBuilder
@@ -76,26 +91,55 @@ struct PasswordSignInSheet: View {
             BWInputField(title: "6-digit code", text: $model.code)
                 .textContentType(.oneTimeCode)
                 .keyboardType(.numberPad)
-            Button("Back") { model.back() }
-                .bwFont(.secondary)
-                .foregroundStyle(.bwAccent)
-                .disabled(model.isWorking)
+            link("Use a recovery code instead") { model.switchCode() }
+            link("Back") { model.back() }
+        case .recoveryCode:
+            BWInputField(title: "Recovery code", text: $model.code)
+                .keyboardType(.asciiCapable)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .submitLabel(.go)
+                .onSubmit { submit() }
+            link("Use the authenticator app instead") { model.switchCode() }
+            link("Back") { model.back() }
+        case .browser:
+            EmptyView()
         }
     }
 
+    private func link(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .bwFont(.secondary)
+            .foregroundStyle(.bwAccent)
+            .disabled(model.isWorking)
+    }
+
+    @ViewBuilder
     private var submitButton: some View {
+        if model.step == .browser {
+            Button("Sign in with the browser") {
+                auth.prepareSignIn()
+                dismiss()
+            }
+            .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        } else {
+            sendButton
+        }
+    }
+
+    private var sendButton: some View {
         Button {
             submit()
         } label: {
             if model.isWorking {
                 ProgressView().tint(.bwOnAccent)
             } else {
-                Text(model.step == .code ? "Verify" : "Sign in")
+                Text(model.step == .credentials ? "Sign in" : "Verify")
             }
         }
         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
         .disabled(!model.canSubmit)
-        .accessibilityLabel(model.isWorking ? "Signing in" : (model.step == .code ? "Verify code" : "Sign in to \(host)"))
+        .accessibilityLabel(model.isWorking ? "Signing in" : (model.step == .credentials ? "Sign in to \(host)" : "Verify code"))
     }
 
     private func submit() {

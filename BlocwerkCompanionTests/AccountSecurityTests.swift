@@ -66,4 +66,26 @@ struct AccountSecurityTests {
         #expect(["github", "google", "microsoft", "apple", "other"].map(AccountSecurityCard.providerName)
             == ["GitHub", "Google", "Microsoft", "Apple", "Other"])
     }
+
+    @Test func recoveryCodes_areReadAndWarnedAboutAtThreeOrFewer() throws {
+        let json = """
+            {"email":null,"emailVerified":false,"hasPassword":true,"loginUsername":"alex","totpEnabled":true,
+             "recoveryCodesLeft":3,"linkedProviders":[],"manageUrl":"/profile?tab=account"}
+            """
+        var security = try DocumentDecoder.decode(AccountSecurity.self, from: Data(json.utf8))
+        #expect(security.codesLeft == 3)
+        #expect(security.codesWarning == "3 recovery codes are left. Make new ones on the web, so a lost phone doesn't lock you out.")
+        security.recoveryCodesLeft = 4
+        #expect(security.codesWarning == nil)
+        security.recoveryCodesLeft = 1
+        #expect(security.codesWarning?.contains("switches two-factor off") == true)
+        security.recoveryCodesLeft = 0
+        #expect(security.codesWarning?.hasPrefix("You have no recovery codes.") == true)
+        security.totpEnabled = false
+        #expect(security.codesLeft == nil && security.codesWarning == nil)
+    }
+
+    @Test func anInstanceWithoutRecoveryCodes_showsNothingOfThem() {
+        #expect(sample.totpEnabled && sample.codesLeft == nil && sample.codesWarning == nil)
+    }
 }

@@ -41,6 +41,12 @@ struct AccountSecurityCard: View {
         }
         SecurityValueRow(label: "Password", value: security.hasPassword ? "Set" : "Not set")
         SecurityValueRow(label: "Two-factor", value: security.totpEnabled ? "On" : "Off")
+        if let left = security.codesLeft {
+            SecurityValueRow(label: "Recovery codes", value: "\(left) left")
+        }
+        if let warning = security.codesWarning {
+            BWNotice(text: warning)
+        }
         SecurityValueRow(
             label: "Linked logins",
             value: security.linkedProviders.isEmpty ? "None" : security.linkedProviders.map(Self.providerName).joined(separator: ", "))

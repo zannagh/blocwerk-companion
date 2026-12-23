@@ -9,6 +9,9 @@ enum PasswordSignInError: Error, Equatable {
     case totpRequired
     /// 400 `invalid_totp`: a wrong code, or one already used.
     case invalidTotp
+    /// 400 `last_recovery_code` with the instance's sentence: right, but it signs in only on the web, where two-factor
+    /// goes off in the same step. It was not used up.
+    case lastRecoveryCode(String?)
     /// 400 `invalid_request`: a field is missing.
     case invalidRequest
     case rateLimited
@@ -30,6 +33,8 @@ enum PasswordSignInError: Error, Equatable {
             nil
         case .invalidTotp:
             "That code did not work. Enter the code your authenticator app shows now."
+        case .lastRecoveryCode(let message):
+            message ?? "This is your last recovery code. Sign in with the browser to use it: there it switches two-factor off as well, so you don't lock yourself out."
         case .invalidRequest:
             "Enter your username or e-mail and your password."
         case .rateLimited:
