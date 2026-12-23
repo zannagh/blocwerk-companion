@@ -5,13 +5,14 @@ import SwiftUI
 struct HoldTapLayer: View {
     let pick: HoldTapPick
     let size: CGSize
-    /// What lies over the photo beside "Show all holds": a chevron on either side, the open heat.
-    let hasLeft: Bool
-    let hasRight: Bool
-    let showsHeat: Bool
+    /// What lies over the photo, for the chip to keep clear of.
+    let buttons: HoldTapButtons
 
     @Environment(\.zoomViewport) private var viewport
     @State private var chip = CGSize.zero
+    /// The size of "Last generation · needs update", growing with the text.
+    @ScaledMetric(relativeTo: .caption) private var noticeWidth = 216.0
+    @ScaledMetric(relativeTo: .caption) private var noticeHeight = 26.0
 
     var body: some View {
         ZStack {
@@ -33,7 +34,7 @@ struct HoldTapLayer: View {
                 // The label's own size: the frame around it takes all the width it may have.
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { chip = $0 }
                 .frame(maxWidth: HoldTapChip.maxWidth(in: frame(of: viewport.visible)))
-                .opacity(chip == .zero ? 0 : 1)
+                .opacity(chip == .zero || pick.words.isEmpty ? 0 : 1)
                 .position(place)
         }
         .frame(width: size.width, height: size.height)
@@ -45,7 +46,7 @@ struct HoldTapLayer: View {
         let visible = frame(of: viewport.visible)
         return HoldTapChip.centre(
             of: chip, hold: frame(of: pick.hold.box), visible: visible,
-            buttons: HoldTapChip.buttons(in: visible, hasLeft: hasLeft, hasRight: hasRight, showsHeat: showsHeat))
+            buttons: buttons.frames(in: visible, notice: CGSize(width: noticeWidth, height: noticeHeight)))
     }
 
     private var label: some View {

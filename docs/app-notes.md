@@ -286,7 +286,8 @@ texture stay loaded for 30 s after the lens closes.
 On the wall view a tap on a hold outlines it and says its colour and how many boulders use it, as on the web
 (`HoldTap`, ported from `hold-tap-hit.js`): what sits on it or overlaps it is outlined darker, the hold it sits on dashed.
 A tap beside every hold takes it away. The tap waits for a second one, so a double tap only zooms; a press that showed the
-magnifier picks nothing. VoiceOver reads the picked hold as the photo's value.
+magnifier picks nothing. The number is left out while it is not known: without the boulders, and on a wall with several photos
+until its hold links were read (a hold in the overlap is on two photos, and a boulder names one). VoiceOver reads the picked hold as the photo's value.
 
 The calls are hand-written in `ScanViewAPI.swift` until the generated client covers them. Debug launch arguments:
 `-bwFixtureDir <folder of bwfx files>`, `-bwPanelZoom <zoom>`, `-bwPanelColumn <col>`, `-bwLensTilt <up>,<right>`.

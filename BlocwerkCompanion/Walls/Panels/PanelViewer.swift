@@ -18,6 +18,8 @@ struct PanelViewer: View {
     var isFullScreen = false
     /// Boulders per hold for the usage heat (the wall view); nil offers no heat.
     var usageCounts: [UUID: Int]?
+    /// Whether the counts are complete; a tapped hold's words leave the number out otherwise.
+    var knowsUsage = true
     /// The wall view draws the holds the last update did not find (an editor's choice).
     var showsKeptHolds = false
 
@@ -128,8 +130,13 @@ struct PanelViewer: View {
                         }
                         if let pick {
                             HoldTapLayer(
-                                pick: pick, size: size, hasLeft: step(from: shown, dCol: -1, dRow: 0) != nil,
-                                hasRight: step(from: shown, dCol: 1, dRow: 0) != nil, showsHeat: showsHeat)
+                                pick: pick, size: size,
+                                buttons: HoldTapButtons(
+                                    left: step(from: shown, dCol: -1, dRow: 0) != nil,
+                                    right: step(from: shown, dCol: 1, dRow: 0) != nil,
+                                    up: step(from: shown, dCol: 0, dRow: -1) != nil,
+                                    down: step(from: shown, dCol: 0, dRow: 1) != nil,
+                                    showsHeat: showsHeat, isOutdated: shown.isOutdated))
                         }
                     }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
@@ -169,8 +176,10 @@ struct PanelViewer: View {
             }
         }
         .onChange(of: shown) { pick = nil }
-        .onChange(of: grid) { pick = nil }
-        .onChange(of: usageCounts) { pick = nil }
+        // A live reload keeps the pick, with what is known now.
+        .onChange(of: grid) { pickAgain(on: shown) }
+        .onChange(of: usageCounts) { pickAgain(on: shown) }
+        .onChange(of: knowsUsage) { pickAgain(on: shown) }
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
         .accessibilityValue(pick?.words ?? pullWords(on: shown))
     }
@@ -194,10 +203,14 @@ struct PanelViewer: View {
             return
         }
         let holds = HoldTap(grid.holds(on: shown))
-        pick = holds.hold(at: point, size: size).map { HoldTapPick($0, of: holds, counts: usageCounts ?? [:]) }
-        if let pick {
+        pick = holds.hold(at: point, size: size).map { HoldTapPick($0, of: holds, counts: knowsUsage ? usageCounts : nil) }
+        if let pick, !pick.words.isEmpty {
             AccessibilityNotification.Announcement(pick.words).post()
         }
+    }
+
+    private func pickAgain(on shown: WallPanel) {
+        pick = pick?.again(in: grid.holds(on: shown), counts: knowsUsage ? usageCounts : nil)
     }
 
     /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release (or when the system

@@ -6,11 +6,17 @@ import Testing
 struct HoldTapChipTests {
     private let photo = CGRect(x: 0, y: 0, width: 326, height: 163)
     private let chip = CGSize(width: 140, height: 26)
+    private let sides = HoldTapButtons(left: true, right: true)
+    private let notice = CGSize(width: 210, height: 24)
 
-    private func centre(_ x: CGFloat, _ y: CGFloat, chip: CGSize? = nil, heat: Bool = false) -> CGPoint {
+    private func hold(_ x: CGFloat, _ y: CGFloat) -> CGRect {
+        CGRect(x: x - 8, y: y - 8, width: 16, height: 16)
+    }
+
+    private func centre(_ x: CGFloat, _ y: CGFloat, chip: CGSize? = nil, _ buttons: HoldTapButtons? = nil) -> CGPoint {
         HoldTapChip.centre(
-            of: chip ?? self.chip, hold: CGRect(x: x - 8, y: y - 8, width: 16, height: 16), visible: photo,
-            buttons: HoldTapChip.buttons(in: photo, hasLeft: true, hasRight: true, showsHeat: heat))
+            of: chip ?? self.chip, hold: hold(x, y), visible: photo,
+            buttons: (buttons ?? sides).frames(in: photo, notice: notice))
     }
 
     @Test func itIsCentredOnTheHoldWhereItFits() {
@@ -20,33 +26,66 @@ struct HoldTapChipTests {
     }
 
     @Test func itStartsAndEndsAtThePhotosEdge() {
-        // Near the top there is no room above: it stands below, still over the chevrons.
-        #expect(centre(20, 12, chip: CGSize(width: 140, height: 16)) == CGPoint(x: 74, y: 38))
-        #expect(centre(306, 12, chip: CGSize(width: 140, height: 16)) == CGPoint(x: 252, y: 38))
-        #expect(centre(20, 60).x == 74)
-        #expect(centre(306, 60).x == 252)
+        #expect(centre(20, 60) == CGPoint(x: 74, y: 29))
+        #expect(centre(306, 60) == CGPoint(x: 252, y: 29))
+        // No room above: below the hold, still over the chevrons.
+        let flat = CGSize(width: 140, height: 16)
+        #expect(centre(20, 12, chip: flat) == CGPoint(x: 74, y: 38))
+        #expect(centre(306, 12, chip: flat) == CGPoint(x: 252, y: 38))
     }
 
-    @Test func itKeepsClearOfAButtonAtItsOwnHeight() {
-        // Beside the chevrons in the middle, and beside the tools in the lower corners.
-        #expect(centre(20, 112) == CGPoint(x: 126, y: 81))
-        #expect(centre(306, 112) == CGPoint(x: 200, y: 81))
-        let low = CGSize(width: 140, height: 60)
-        #expect(centre(20, 60, chip: low) == CGPoint(x: 126, y: 108))
-        #expect(centre(20, 60, chip: low, heat: true).x > 126, "the heat's tools take more room")
+    @Test func aChevronAboveMovesIt() {
+        // Where it would stand is the chevron to the panel above: it goes below the hold.
+        #expect(centre(163, 60, HoldTapButtons(up: true, down: true)) == CGPoint(x: 163, y: 91))
     }
 
-    @Test func theLongestWordsFitBetweenTheButtons() {
-        let wide = CGSize(width: HoldTapChip.maxWidth(in: photo), height: 40)
-        for x in [20, 163, 306] as [CGFloat] {
-            #expect(centre(x, 120, chip: wide).x == 163)
+    @Test func theOutdatedNoticeMovesIt() {
+        #expect(centre(78, 60, HoldTapButtons(isOutdated: true)) == CGPoint(x: 78, y: 91))
+    }
+
+    @Test(arguments: [
+        HoldTapButtons(), HoldTapButtons(left: true, right: true), HoldTapButtons(left: true, right: true, up: true, down: true),
+        HoldTapButtons(right: true, isOutdated: true), HoldTapButtons(right: true, showsHeat: true),
+    ])
+    func itIsInViewAndClearOfTheHoldAndEveryButtonWhereverTheHoldIs(buttons: HoldTapButtons) {
+        let frames = buttons.frames(in: photo, notice: notice)
+        for column in 0..<19 {
+            for row in 0..<12 {
+                let x = CGFloat(10 + 17 * column), y = CGFloat(10 + 13 * row)
+                let at = centre(x, y, chip: CGSize(width: 120, height: 26), buttons)
+                let label = CGRect(x: at.x - 60, y: at.y - 13, width: 120, height: 26)
+                #expect(photo.contains(label) && !label.intersects(hold(x, y)), "hold at \(x), \(y)")
+                #expect(!frames.contains { $0.intersects(label) }, "hold at \(x), \(y)")
+            }
         }
     }
 
-    @Test func withTooLittleRoomOnBothSidesItTakesTheRoomierOne() {
+    @Test func theLongestWordsFindAPlaceBesideTheChevrons() {
+        let wide = CGSize(width: HoldTapChip.maxWidth(in: photo), height: 40)
+        for x in [20, 163, 306] as [CGFloat] {
+            let at = centre(x, 120, chip: wide)
+            let label = CGRect(x: at.x - wide.width / 2, y: at.y - 20, width: wide.width, height: 40)
+            #expect(photo.contains(label) && !sides.frames(in: photo, notice: notice).contains { $0.intersects(label) })
+        }
+    }
+
+    @Test func whereNoPlaceIsFreeTheButtonsCoverAsLittleAsCanBe() {
+        let all = HoldTapButtons(left: true, right: true, up: true, down: true, isOutdated: true)
+        let wide = CGSize(width: HoldTapChip.maxWidth(in: photo), height: 42)
+        let at = centre(160, 75, chip: wide, all)
+        let label = CGRect(x: at.x - wide.width / 2, y: at.y - 21, width: wide.width, height: 42)
+        let covered = all.frames(in: photo, notice: notice).map { $0.intersection(label) }.filter { !$0.isNull }
+            .reduce(0) { $0 + $1.width * $1.height }
+        #expect(photo.contains(label) && !label.intersects(hold(160, 75)))
+        #expect(covered < 0.2 * label.width * label.height)
+    }
+
+    @Test func withTooLittleRoomItTakesTheRoomierSide() {
         let tall = CGSize(width: 140, height: 70)
         #expect(centre(163, 72, chip: tall) == CGPoint(x: 163, y: 124))
         #expect(centre(163, 90, chip: tall) == CGPoint(x: 163, y: 39))
+        let filling = HoldTapChip.centre(of: tall, hold: CGRect(x: -50, y: 20, width: 430, height: 200), visible: photo)
+        #expect(filling == CGPoint(x: 165, y: 39))
     }
 
     @Test func zoomedInItStaysInThePartThatShowsAndLeavesWithItsHold() {
