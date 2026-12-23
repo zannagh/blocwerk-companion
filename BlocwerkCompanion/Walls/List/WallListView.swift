@@ -10,6 +10,8 @@ struct WallListView: View {
     @State private var model = WallListModel()
     @State private var gyms = GymListModel()
     @State private var wantsGyms = false
+    @State private var notice = PublicWallNoticeModel()
+    @Environment(AuthStore.self) private var auth
     @Environment(\.wallGates) private var gates
     @Environment(DemoWallReader.self) private var demoWall
     @Environment(InstanceStore.self) private var instances
@@ -20,6 +22,9 @@ struct WallListView: View {
                 SignInBanner()
             }
             title
+            if let shown = notice.notice(for: noticeOwner) {
+                PublicWallNoticeCard(notice: shown, model: notice, owner: noticeOwner)
+            }
             if gyms.isOffered {
                 GymSwitch(showsGyms: $wantsGyms)
             }
@@ -30,6 +35,7 @@ struct WallListView: View {
             }
         }
         .refreshable {
+            await loadNotice()
             if showsGyms {
                 await gyms.load(from: gymService)
             } else {
@@ -41,6 +47,22 @@ struct WallListView: View {
             await model.load(from: source)
         }
         .task(id: model.state) { await switchDemo() }
+        .task(id: noticeOwner) { await loadNotice() }
+    }
+
+    /// The instance and key the notice is read and answered with; nil signed out.
+    private var noticeOwner: String? {
+        if DebugLaunch.usesProfileFixtures {
+            return "fixture"
+        }
+        guard !gates.isReadOnly, auth.state.isSignedIn, let client = instances.client else {
+            return nil
+        }
+        return "\(client.baseURL.absoluteString) \(auth.panelPhotoOwner.keyTag)"
+    }
+
+    private func loadNotice() async {
+        await notice.load(from: PublicWallNoticeServices.current(instances: instances), owner: noticeOwner)
     }
 
     private var showsGyms: Bool {

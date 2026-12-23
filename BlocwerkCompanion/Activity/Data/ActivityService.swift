@@ -45,6 +45,10 @@ protocol ActivityService: GradeClimbService {
     func keepSession(_ live: ClimbingSession) async throws -> ClimbingSession
     /// Sets an activity's session rating (1 to 5); nil clears it.
     func setSessionRating(_ activityId: UUID, rating: Int?) async throws
+    /// nil from an instance without the route.
+    func effortStatistics() async throws -> EffortStatistics?
+    /// Counts ratings from Apple Health in the effort statistics; only after the person said yes to that.
+    func countHealthRatings() async throws
 }
 
 /// An instance or a test double without the newer routes: each says so instead of guessing.
@@ -94,6 +98,14 @@ extension ActivityService {
     }
 
     func setSessionRating(_ activityId: UUID, rating: Int?) async throws {
+        throw APIError.status(404)
+    }
+
+    func effortStatistics() async throws -> EffortStatistics? {
+        nil
+    }
+
+    func countHealthRatings() async throws {
         throw APIError.status(404)
     }
 }

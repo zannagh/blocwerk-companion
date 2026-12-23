@@ -62,15 +62,15 @@ struct ProgressionChartData: Sendable {
     }
 
     var trainingScale: ChartScale {
-        numericScale(trainingPoints) { String(Int($0.rounded())) }
+        Self.numericScale(trainingPoints) { String(Int($0.rounded())) }
     }
 
     var volumeScale: ChartScale {
-        numericScale(volumePoints, format: ActivityFormat.minutes)
+        Self.numericScale(volumePoints, format: ActivityFormat.minutes)
     }
 
     /// Low, middle and high of the data, from zero up.
-    private func numericScale(_ points: [ChartPoint], format: (Double) -> String) -> ChartScale {
+    static func numericScale(_ points: [ChartPoint], format: (Double) -> String) -> ChartScale {
         let values = points.compactMap(\.value)
         guard let top = values.max() else {
             return .empty
@@ -91,13 +91,18 @@ struct ProgressionChartData: Sendable {
     }
 
     private func range(of bucket: ProgressionBucket) -> String {
-        let start = bucket.start.date
-        switch progression.groupBy {
+        Self.span(from: bucket.start, to: bucket.end, groupedBy: progression.groupBy)
+    }
+
+    /// How a tooltip names a day, week or month.
+    static func span(from first: CalendarDay, to last: CalendarDay, groupedBy groupBy: String) -> String {
+        let start = first.date
+        switch groupBy {
         case "Day": return ActivityFormat.formatted(start, "dd.MM.yyyy", in: .gmt)
         case "Month": return ActivityFormat.formatted(start, "MMM yyyy", in: .gmt)
         default:
             return ActivityFormat.formatted(start, "dd.MM", in: .gmt) + "–"
-                + ActivityFormat.formatted(bucket.end.date, "dd.MM.yyyy", in: .gmt)
+                + ActivityFormat.formatted(last.date, "dd.MM.yyyy", in: .gmt)
         }
     }
 }
