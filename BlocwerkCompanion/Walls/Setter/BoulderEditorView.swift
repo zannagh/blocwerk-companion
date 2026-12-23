@@ -60,7 +60,8 @@ struct BoulderEditorView: View {
         BoulderNameField(name: $model.name) { model.shuffleName() }
         VStack(alignment: .leading, spacing: BWSpace.s) {
             Text("Proposed Grade").bwFont(.small).foregroundStyle(.bwTextSecondary)
-            SetterGradePicker(grade: $model.grade)
+            SetterGradePicker(grade: $model.grade, inBetween: model.inBetweenGrades) { model.usesFont = $0 }
+            SetterLapGradesEditor(model: model)
         }
         RevisePrefillNotices(model: model)
         // While the old photo is up the picker takes no touch and is not read out: no hold is picked unseen under it.

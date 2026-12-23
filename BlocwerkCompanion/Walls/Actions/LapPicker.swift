@@ -12,16 +12,13 @@ struct LapPicker: View {
                 .bwFont(.button)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityHidden(true)
-            Picker("Laps", selection: $laps) {
+            BWSelectField(
+                title: "Laps", value: LapGrades.choice(laps, grade: grade, lapGrades: lapGrades), selection: $laps
+            ) {
                 ForEach(1...LapGrades.maxLoggedLaps, id: \.self) { choice in
                     Text(LapGrades.choice(choice, grade: grade, lapGrades: lapGrades)).tag(choice)
                 }
             }
-            .pickerStyle(.menu)
-            .tint(.bwText)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.sm))
-            .overlay { RoundedRectangle(cornerRadius: BWRadius.sm).strokeBorder(.bwBorder) }
         }
     }
 }

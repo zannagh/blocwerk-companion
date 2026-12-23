@@ -56,6 +56,11 @@ struct SyncStatusModifier: ViewModifier {
                 model.isExpanded = model.isExpanded || DebugLaunch.syncExpanded
                 while !Task.isCancelled {
                     model.update(snapshot())
+                    // After the reading, so that "uploaded" does not cover it.
+                    if let sentence = SyncSources.queue(for: instances.active)?.takeNotice() {
+                        model.flash(sentence, tone: .warn, lifetime: 10)
+                        AccessibilityNotification.Announcement(sentence).post()
+                    }
                     try? await Task.sleep(for: .seconds(1))
                 }
             }

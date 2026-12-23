@@ -79,6 +79,20 @@ struct CircuitRuleTests {
         #expect(Self.names(boulders, filter) == ["Circuit"])
     }
 
+    /// As the web's `BoulderListSearch`: the row's variants' grades and a circuit's lap grades count too.
+    @Test func theSearchFindsARowByEveryGradeItStandsFor() {
+        let parent = Self.boulder("Parent", grade: "4", laps: ["6B"])
+        let variant = Self.boulder("Other", grade: "7A", parent: parent.id)
+        let boulders = [parent, variant, Self.boulder("Easy", grade: "5")]
+        var filter = BoulderFilter()
+        for query in ["6b", "7a", "parent 6B 7A"] {
+            filter.search = query
+            #expect(Self.names(boulders, filter) == ["Parent"])
+        }
+        filter.search = "6c"
+        #expect(Self.names(boulders, filter) == [])
+    }
+
     @Test func markVariantShowsTheRange() {
         let origin = Self.boulder("Origin", grade: "6A")
         let circuit = Self.boulder("Circuit", grade: "5", laps: ["6B"])

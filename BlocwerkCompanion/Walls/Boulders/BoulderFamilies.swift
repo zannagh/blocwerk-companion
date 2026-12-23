@@ -28,8 +28,29 @@ enum BoulderFamilies {
 
     /// Ungraded families always match; otherwise one grade must lie in the range.
     static func matchesGradeRange(_ family: BoulderFamily, min: Int?, max: Int?) -> Bool {
-        let scores = family.grades.map(GradeScoring.score).filter { $0 > 0 }
-        return scores.isEmpty || scores.contains { (min == nil || $0 >= min!) && (max == nil || $0 <= max!) }
+        let spans = family.grades.map(span).filter { $0.highest > 0 }
+        return spans.isEmpty || spans.contains { (min == nil || $0.highest >= min!) && (max == nil || $0.lowest <= max!) }
+    }
+
+    /// The lowest score of a grade filter, for `matchesGradeRange`; nil for no bound.
+    static func lowestOf(_ easiest: String?) -> Int? {
+        bound(easiest)
+    }
+
+    /// The highest score of a grade filter: up to V2 reaches 6A, which is V2 as well as 5+ is.
+    static func highestOf(_ hardest: String?) -> Int? {
+        bound(hardest.map(GradeScale.hardestFont))
+    }
+
+    private static func bound(_ grade: String?) -> Int? {
+        let score = GradeScoring.score(grade)
+        return score == 0 ? nil : score
+    }
+
+    /// An in-between grade reaches from one neighbour to the other, so a filter for either finds it.
+    private static func span(_ grade: String?) -> (lowest: Int, highest: Int) {
+        let between = grade.flatMap(InBetweenGrades.neighbours)
+        return (GradeScoring.score(between?.lower ?? grade), GradeScoring.score(between?.upper ?? grade))
     }
 
     private static func isPublishedCurrent(_ boulder: BouldersDocumentBoulder) -> Bool {

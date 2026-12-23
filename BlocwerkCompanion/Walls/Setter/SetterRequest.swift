@@ -13,6 +13,10 @@ enum SetterRequest {
         body["wallId"] = .string(WallPaths.id(wallId))
         body["isDraft"] = .bool(draft.isDraft)
         body["variantOfBoulderId"] = .optional(draft.variantOf.map(WallPaths.id))
+        // A new boulder has no lap grades to remove.
+        if body["lapGrades"] == .array([]) {
+            body["lapGrades"] = nil
+        }
         if let setters = draft.setters {
             body["setters"] = ids(setters)
         }
@@ -66,6 +70,9 @@ enum SetterRequest {
             "styles": .number(Double(draft.styles)),
             "holds": holds(of: draft),
         ]
+        if let lapGrades = draft.lapGrades {
+            fields["lapGrades"] = .array(lapGrades.map { .string($0) })
+        }
         if let holdTypes = draft.holdTypes {
             fields["holdTypes"] = .array(holdTypes.map { .string($0) })
         }
