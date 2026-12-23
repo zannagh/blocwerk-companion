@@ -23,7 +23,7 @@ struct BoulderHeader: View {
                     .foregroundStyle(.bwTextHeading)
                     .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
-                if let grade = boulder.grade, !grade.isEmpty {
+                if let grade = LapGrades.label(boulder.grade, lapGrades: boulder.lapGrades), !grade.isEmpty {
                     BWGradePill(grade: grade, isBadge: true)
                 }
                 BoulderMarkIcon(boulderId: boulder.id, mine: mine)

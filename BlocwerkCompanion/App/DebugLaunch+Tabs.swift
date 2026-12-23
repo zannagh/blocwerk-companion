@@ -15,7 +15,8 @@ extension DebugLaunch {
 
     static func sampleSession(_ samples: Set<String>) -> ClimbingSession {
         let project = SessionProject(
-            boulderId: UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!, wallId: sampleWallId, name: "Pinky To(e) Pinky", grade: "6B")
+            boulderId: UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!, wallId: sampleWallId, name: "Pinky To(e) Pinky", grade: "6B",
+            lapGrades: ["6C", "7A"])
         if samples.contains("gym") || samples.contains("grades") {
             let isGym = samples.contains("gym")
             return ClimbingSession(

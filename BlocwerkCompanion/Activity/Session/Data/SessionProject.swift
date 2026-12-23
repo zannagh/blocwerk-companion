@@ -6,4 +6,6 @@ struct SessionProject: Codable, Hashable, Sendable {
     let wallId: UUID
     let name: String
     let grade: String?
+    /// A circuit's grades for two and more laps; nil for any other boulder, and from an older server.
+    var lapGrades: [String]? = nil
 }

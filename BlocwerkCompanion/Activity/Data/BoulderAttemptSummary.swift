@@ -7,6 +7,8 @@ struct BoulderAttemptSummary: Codable, Hashable, Sendable {
     /// `Attempt`, `Send` or `Flash`.
     let bestResult: String
     let attemptCount: Int
+    /// The laps of the best result on a circuit, where stated.
+    var laps: Int? = nil
 
     /// The grade beside the name; nil where there is none, or where the grade is the name (a climb logged by grade).
     var shownGrade: String? {

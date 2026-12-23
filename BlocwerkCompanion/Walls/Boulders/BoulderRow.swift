@@ -81,6 +81,9 @@ struct BoulderRow: View {
                     BWBadge(text: "needs review", kind: .warning)
                         .accessibilityHint("A hold on this boulder changed — check the boulder still works")
                 }
+                if let family {
+                    CircuitBadge(family: family)
+                }
             }
             Text("\(boulder.holds.count) holds · by \(boulder.setBy)")
                 .bwFont(.small)

@@ -156,16 +156,16 @@ struct BoulderView: View {
     @ViewBuilder
     private func actions(_ boulder: BouldersDocumentBoulder, mine: MineMarks, pending: [QueuedMark]) -> some View {
         if !boulder.isDraft {
-            AttemptBar { type in
-                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now), on: boulder)
+            CircuitAttemptBar(grade: boulder.grade, lapGrades: boulder.lapGrades) { type, laps in
+                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now, laps: laps), on: boulder)
                 toast = "\(type.rawValue) logged"
             }
             TodaysProjectButton(wallId: model.wallId, boulder: boulder)
         }
         BoulderRuleChips(boulder: boulder)
         if !boulder.isDraft {
-            BackdateCard { type, at in
-                enqueue(.logAttempt(type: type, requestId: UUID(), at: at), on: boulder)
+            BackdateCard(grade: boulder.grade, lapGrades: boulder.lapGrades) { type, at, laps in
+                enqueue(.logAttempt(type: type, requestId: UUID(), at: at, laps: laps), on: boulder)
                 toast = "Logged \(type.rawValue) at \(ActivityFormat.formatted(at, "MMM d, HH:mm"))"
             }
         }

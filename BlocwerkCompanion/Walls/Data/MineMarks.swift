@@ -31,7 +31,7 @@ struct MineMarks: Hashable, Sendable {
         for mark in pending {
             let id = mark.boulderId
             switch mark.action {
-            case .logAttempt(let type, _, let at):
+            case .logAttempt(let type, _, let at, _):
                 let old = ticks[id]
                 ticks[id] = MineDocumentTick(
                     boulderId: id, attempts: (old?.attempts ?? 0) + 1, sent: old?.sent == true || type == .send,

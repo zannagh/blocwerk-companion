@@ -21,7 +21,7 @@ struct BoulderActivityCard: View {
                 ForEach(pinned) { go in
                     BoulderActivityRow(
                         author: AuthorAvatar(id: reader?.id, name: readerName, avatarUrl: reader?.avatarUrl),
-                        text: ActivityText.go(go.type.rawValue, by: readerName),
+                        text: ActivityText.go(go.type.rawValue, by: readerName, laps: go.laps),
                         climbed: ActivityText.climbed(at: go.at, loggedAt: .now), moment: go.at, isWaiting: go.isWaiting,
                         delete: go.isWaiting ? { taps.take { takeBack(go) } } : nil)
                 }

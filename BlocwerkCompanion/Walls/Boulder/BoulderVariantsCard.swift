@@ -29,7 +29,7 @@ struct BoulderVariantsCard: View {
                 BWBadge(text: "historic", kind: .info)
             }
             Spacer(minLength: 0)
-            if let grade = member.grade, !grade.isEmpty {
+            if let grade = LapGrades.label(member.grade, lapGrades: member.lapGrades), !grade.isEmpty {
                 BWGradePill(grade: grade)
             }
             Image(systemName: "chevron.right").foregroundStyle(.bwTextSecondary)

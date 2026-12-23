@@ -6,6 +6,7 @@ struct QueuedGo: Hashable, Identifiable {
     let id: UUID
     let type: AscentType
     let at: Date
+    var laps: Int? = nil
     /// True while it waits to be sent; only then can it be taken back.
     let isWaiting: Bool
 
@@ -15,10 +16,10 @@ struct QueuedGo: Hashable, Identifiable {
         let waitingIds = Set(waiting.map(\.id))
         return overlay.compactMap { mark in
             let isSomeoneElses = mark.ownerId != nil && reader != nil && mark.ownerId != reader
-            guard !isSomeoneElses, case .logAttempt(let type, _, let at) = mark.action else {
+            guard !isSomeoneElses, case .logAttempt(let type, _, let at, let laps) = mark.action else {
                 return nil
             }
-            return QueuedGo(id: mark.id, type: type, at: at, isWaiting: waitingIds.contains(mark.id))
+            return QueuedGo(id: mark.id, type: type, at: at, laps: laps, isWaiting: waitingIds.contains(mark.id))
         }
         .sorted { $0.at > $1.at }
     }

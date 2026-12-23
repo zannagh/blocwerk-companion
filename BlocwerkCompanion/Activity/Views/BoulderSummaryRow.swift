@@ -17,6 +17,9 @@ struct BoulderSummaryRow: View {
                     .background(.bwAccent, in: .rect(cornerRadius: 3))
             }
             ResultBadge(result: boulder.bestResult)
+            if let laps = boulder.laps {
+                Text(LapGrades.count(laps))
+            }
             if let tries = ActivityFormat.tries(boulder.attemptCount, of: boulder.isByGrade ? "climbs" : "tries") {
                 Text(tries)
             }
