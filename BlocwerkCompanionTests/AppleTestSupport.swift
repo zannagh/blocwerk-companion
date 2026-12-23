@@ -2,13 +2,14 @@ import Foundation
 import LocalAuthentication
 @testable import Blocwerk
 
-/// Apple's sheet: answers with a token (or an error) and remembers the hashed nonce it was asked with.
+/// Apple's sheet: answers with a token and a code (or an error) and remembers the hashed nonce it was asked with.
 @MainActor
 final class FakeAppleAuthorizer: AppleAuthorizing {
-    var answer: Result<String, AppleSignInError> = .success("apple.identity.token")
+    var answer: Result<AppleAuthorization, AppleSignInError> = .success(
+        AppleAuthorization(identityToken: "apple.identity.token", authorizationCode: "apple-code"))
     private(set) var hashedNonces: [String] = []
 
-    func identityToken(hashedNonce: String) async throws -> String {
+    func authorize(hashedNonce: String) async throws -> AppleAuthorization {
         hashedNonces.append(hashedNonce)
         return try answer.get()
     }

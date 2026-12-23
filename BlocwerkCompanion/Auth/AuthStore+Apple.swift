@@ -14,12 +14,13 @@ extension AuthStore {
         let anonymous = APIClient(baseURL: instance, session: session)
         do {
             let nonce = try await anonymous.appleNonce()
-            let token = try await appleAuthorizer.identityToken(hashedNonce: AppleNonce.hashed(nonce))
+            let apple = try await appleAuthorizer.authorize(hashedNonce: AppleNonce.hashed(nonce))
             // Another instance became active meanwhile: its screen is not this sign-in's to change.
             guard self.instance == instance else {
                 return
             }
-            let issued = try await anonymous.appleSignIn(AppleSignInRequest(identityToken: token, nonce: nonce, device: DeviceName.current))
+            let issued = try await anonymous.appleSignIn(AppleSignInRequest(
+                identityToken: apple.identityToken, nonce: nonce, device: DeviceName.current, authorizationCode: apple.authorizationCode))
             guard self.instance == instance else {
                 return
             }

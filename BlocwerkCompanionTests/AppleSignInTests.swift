@@ -28,7 +28,31 @@ struct AppleSignInTests {
         #expect(body["identityToken"] as? String == "apple.identity.token")
         #expect(body["nonce"] as? String == "server-nonce-1")
         #expect(body["device"] as? String == DeviceName.current)
+        #expect(body["authorizationCode"] as? String == "apple-code")
         #expect(sent?.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
+    /// Apple may send no code: the sign-in goes on, and the field is left out rather than sent empty.
+    @Test func withoutACodeTheFieldIsLeftOut() async throws {
+        let apple = FakeAppleAuthorizer()
+        apple.answer = .success(AppleAuthorization(identityToken: "apple.identity.token", authorizationCode: nil))
+        let (auth, _, _, base) = AppleSignInFixtures.makeStore(apple: apple, handler: AppleSignInFixtures.happy)
+        await auth.load(instance: base)
+        await auth.signInWithApple()
+        #expect(auth.state.isSignedIn)
+        let sent = try #require(StubURLProtocol.recorded(for: base).first { $0.url?.path() == "/api/device-link/apple" }?.httpBody)
+        let body = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
+        #expect(Set(body.keys) == ["identityToken", "nonce", "device"])
+        let link = try JSONEncoder().encode(AppleLinkRequest(identityToken: "t", nonce: "n"))
+        #expect(try #require(try JSONSerialization.jsonObject(with: link) as? [String: String]) == ["identityToken": "t", "nonce": "n"])
+    }
+
+    @Test func applesAnswerNeedsATokenButNoCode() {
+        let token = Data("t".utf8), code = Data("c".utf8), notText = Data([0xFF, 0xFE])
+        #expect(AppleAuthorization(identityToken: token, authorizationCode: code) == AppleAuthorization(identityToken: "t", authorizationCode: "c"))
+        #expect(AppleAuthorization(identityToken: token, authorizationCode: Data?.none)?.authorizationCode == nil)
+        #expect(AppleAuthorization(identityToken: token, authorizationCode: notText)?.authorizationCode == nil)
+        #expect(AppleAuthorization(identityToken: Data?.none, authorizationCode: code) == nil)
     }
 
     @Test func aNotLinkedAnswerShowsTheInstancesSentence() async throws {

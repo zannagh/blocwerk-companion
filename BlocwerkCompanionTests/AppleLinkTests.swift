@@ -18,9 +18,7 @@ struct AppleLinkTests {
         let client = APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_k"), session: session)
         let service = APIProfileService(client: client)
         let apple = FakeAppleAuthorizer()
-        let nonce = try await service.appleNonce()
-        let token = try await apple.identityToken(hashedNonce: AppleNonce.hashed(nonce))
-        try await service.linkApple(identityToken: token, nonce: nonce)
+        try await AppleLinker.link(service: service, authorizer: apple)
         try await service.unlinkApple()
         let requests = StubURLProtocol.recorded(for: base)
         let link = try #require(requests.first { $0.url?.path() == "/api/v1/me/apple" && $0.httpMethod == "POST" })
@@ -29,6 +27,7 @@ struct AppleLinkTests {
         let body = try #require(try JSONSerialization.jsonObject(with: linkBody) as? [String: Any])
         #expect(body["identityToken"] as? String == "apple.identity.token")
         #expect(body["nonce"] as? String == "n-1")
+        #expect(body["authorizationCode"] as? String == "apple-code")
         #expect(requests.last?.httpMethod == "DELETE")
     }
 

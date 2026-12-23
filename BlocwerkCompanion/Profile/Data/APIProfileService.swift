@@ -40,8 +40,8 @@ struct APIProfileService: ProfileService {
         try await client.appleNonce()
     }
 
-    func linkApple(identityToken: String, nonce: String) async throws {
-        try await client.linkApple(AppleLinkRequest(identityToken: identityToken, nonce: nonce))
+    func linkApple(_ request: AppleLinkRequest) async throws {
+        try await client.linkApple(request)
     }
 
     func unlinkApple() async throws {

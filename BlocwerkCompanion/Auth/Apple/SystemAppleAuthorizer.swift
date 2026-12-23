@@ -7,11 +7,11 @@ import UIKit
 final class SystemAppleAuthorizer: NSObject, AppleAuthorizing, ASAuthorizationControllerDelegate,
     ASAuthorizationControllerPresentationContextProviding
 {
-    private var continuation: CheckedContinuation<String, any Error>?
+    private var continuation: CheckedContinuation<AppleAuthorization, any Error>?
     private var controller: ASAuthorizationController?
 
     /// One sheet at a time: a second request while Apple's sheet is open is refused (its nonce is spent by the caller).
-    func identityToken(hashedNonce: String) async throws -> String {
+    func authorize(hashedNonce: String) async throws -> AppleAuthorization {
         guard continuation == nil else {
             throw AppleSignInError.authorizationFailed
         }
@@ -29,9 +29,10 @@ final class SystemAppleAuthorizer: NSObject, AppleAuthorizing, ASAuthorizationCo
     }
 
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-        let token = (authorization.credential as? ASAuthorizationAppleIDCredential)?.identityToken.flatMap { String(data: $0, encoding: .utf8) }
+        let credential = authorization.credential as? ASAuthorizationAppleIDCredential
+        let answer = AppleAuthorization(identityToken: credential?.identityToken, authorizationCode: credential?.authorizationCode)
         Task { @MainActor in
-            finish(token.map(Result.success) ?? .failure(AppleSignInError.authorizationFailed))
+            finish(answer.map(Result.success) ?? .failure(AppleSignInError.authorizationFailed))
         }
     }
 
@@ -49,7 +50,7 @@ final class SystemAppleAuthorizer: NSObject, AppleAuthorizing, ASAuthorizationCo
         }
     }
 
-    private func finish(_ result: Result<String, any Error>) {
+    private func finish(_ result: Result<AppleAuthorization, any Error>) {
         controller = nil
         let waiting = continuation
         continuation = nil
