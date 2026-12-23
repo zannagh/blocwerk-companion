@@ -7,12 +7,14 @@ enum ReportKind: String, Sendable {
     case galleryImage = "GalleryImage"
     case boulder = "Boulder"
     case person = "Person"
+    case gym = "Gym"
 
-    /// A reported comment, clip or photo is hidden from the reader; a boulder stays on the wall, a person until blocked.
+    /// A reported comment, clip or photo is hidden from the reader; a boulder stays on the wall, a person until blocked,
+    /// a gym stays listed.
     var hidesWhenReported: Bool {
         switch self {
         case .comment, .betaVideo, .galleryImage: true
-        case .boulder, .person: false
+        case .boulder, .person, .gym: false
         }
     }
 
@@ -24,6 +26,7 @@ enum ReportKind: String, Sendable {
         case .galleryImage: "photo"
         case .boulder: "boulder"
         case .person: "person"
+        case .gym: "gym"
         }
     }
 }

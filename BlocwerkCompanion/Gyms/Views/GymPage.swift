@@ -9,6 +9,7 @@ struct GymPage: View {
     var body: some View {
         if let gyms = GymServices.service(for: instances), let log = SessionServices.service(for: instances) {
             GymContent(gymId: gymId, gyms: gyms, log: log)
+                .moderationPresenter()
         } else {
             BWPage { BWEmptyState(message: "Sign in to see this gym.") }
         }
