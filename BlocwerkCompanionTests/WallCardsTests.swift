@@ -28,6 +28,41 @@ struct WallCardsTests {
         #expect(done.headline == "This wall was updated. Nothing is open any more." && done.hint.hasPrefix("Every finding"))
     }
 
+    @Test(arguments: [
+        (1, 0, true, "1 hold found, nobody has checked it yet.", "Delete what is not a hold and add what is missing."),
+        (4, 1, true, "4 holds found, nobody has checked them yet.", "Delete what is not a hold and add what is missing. For 1 more question, look over the wall."),
+        (4, 3, true, "4 holds found, nobody has checked them yet.", "Delete what is not a hold and add what is missing. For 3 more questions, look over the wall."),
+        (4, 3, false, "4 holds found, nobody has checked them yet.", "They come from the wall's 3D scan. Some may not be real holds."),
+    ])
+    func aFirstScansHoldsAreSaidToBeUnchecked(holds: Int, open: Int, canLookOver: Bool, headline: String, hint: String) throws {
+        let state = try DocumentDecoder.decode(WallLookOver.self, from: Self.lookOver(open: open, canLookOver: canLookOver, #","uncheckedHolds":\#(holds)"#))
+        #expect(state.headline == headline && state.hint == hint)
+    }
+
+    @Test(arguments: ["", #","uncheckedHolds":null"#])
+    func withoutUncheckedHoldsTheNoticeStaysAsItWas(field: String) throws {
+        let editor = try DocumentDecoder.decode(WallLookOver.self, from: Self.lookOver(open: 0, canLookOver: true, field))
+        #expect(editor.headline == "This wall was updated. Nothing is open any more." && editor.hint.hasPrefix("Every finding is answered"))
+        let member = try DocumentDecoder.decode(WallLookOver.self, from: Self.lookOver(open: 0, canLookOver: false, field))
+        #expect(member.headline == "This wall was updated recently.")
+        #expect(member.hint == "Some boulders may be marked for review until the update has been looked over.")
+    }
+
+    @Test func allCheckedFinishesTheLookOverAndLeavesNothingOpen() async throws {
+        let wall = WallFixtureIDs.wide
+        let (session, base) = StubURLProtocol.session { _ in
+            (200, Data(#"{"pending":false,"openFindings":0,"canLookOver":true,"bouldersMarked":0,"moreBoulders":0,"missingHolds":0}"#.utf8))
+        }
+        let cards = HTTPWallCardsService(client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_test"), session: session))
+        #expect(try await cards.finishLookOver(wall)?.pending == false)
+        let sent = try #require(StubURLProtocol.recorded(for: base).first)
+        #expect(sent.httpMethod == "POST" && sent.url?.path().hasSuffix("/walls/\(WallPaths.id(wall))/look-over/finish") == true)
+    }
+
+    private static func lookOver(open: Int, canLookOver: Bool, _ more: String) -> Data {
+        Data(#"{"pending":true,"openFindings":\#(open),"canLookOver":\#(canLookOver),"bouldersMarked":0,"moreBoulders":0,"missingHolds":0\#(more)}"#.utf8)
+    }
+
     @Test func aMissingBucketBreaksTheLine() {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let buckets = [0, 1, 3, 4].map { index in

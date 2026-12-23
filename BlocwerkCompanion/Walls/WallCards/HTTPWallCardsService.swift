@@ -16,6 +16,10 @@ struct HTTPWallCardsService: WallCardsService {
         try await read(wallId, "look-over")
     }
 
+    func finishLookOver(_ wallId: UUID) async throws -> WallLookOver? {
+        try await client.finishLookOver(wallId, leaveOpen: false)
+    }
+
     private func read<T: Decodable>(_ wallId: UUID, _ rest: String) async throws -> T {
         try DocumentDecoder.decode(T.self, from: try await client.send("/api/v1/walls/\(WallPaths.id(wallId))/\(rest)", method: "GET"))
     }
