@@ -76,6 +76,20 @@ struct PublicWallNoticeTests {
         #expect(!model.isClosing)
     }
 
+    @Test func aReadFromBeforeGotItDoesNotBringTheNoticeBack() async throws {
+        let shown = try notice()
+        let service = SlowNoticeService(notice: shown)
+        let model = PublicWallNoticeModel()
+        await model.load(from: service, owner: "a")
+        await service.holdReads()
+        let late = Task { await model.load(from: service, owner: "a") }
+        await service.waitForHeldRead()
+        await model.close(for: "a")
+        await service.release()
+        await late.value
+        #expect(model.notice(for: "a") == nil)
+    }
+
     @Test func anotherAccountNeitherSeesNorAnswersIt() async {
         let (first, firstBase) = service { _ in (200, Self.body()) }
         let (second, secondBase) = service { _ in (204, Data()) }

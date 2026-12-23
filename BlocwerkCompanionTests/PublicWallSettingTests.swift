@@ -100,10 +100,12 @@ struct PublicWallSettingTests {
         await model.makePublic(with: service)
         #expect(model.isUnclear)
         #expect(model.isShown)
+        #expect(model.message == "The instance could not save this now. Try again later.")
         await model.load(from: service)
         #expect(!model.isUnclear)
         #expect(model.setting?.isPublic == true)
         #expect(!model.isConfirming)
+        #expect(model.message?.hasPrefix("No clear answer arrived.") == true)
     }
 
     /// Switched off, a server without the route, a failed read, or a reader who is not the owner.

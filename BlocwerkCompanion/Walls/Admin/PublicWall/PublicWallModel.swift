@@ -11,6 +11,8 @@ final class PublicWallModel {
     private(set) var setting: PublicWallSetting?
     /// A change got no clear answer and the setting could not be read since: whether the wall is public is not known.
     private(set) var isUnclear = false
+    /// The last change got no clear answer, so its line goes once the setting was read again.
+    @ObservationIgnored private var hasOpenLine = false
     private(set) var isBusy = false
     /// The line after a change: that it was saved, or why not.
     private(set) var message: String?
@@ -32,7 +34,7 @@ final class PublicWallModel {
         }
         isBusy = true
         defer { isBusy = false }
-        await read(service)
+        _ = await read(service)
     }
 
     func startConfirming() {
@@ -73,6 +75,7 @@ final class PublicWallModel {
         }
         isBusy = true
         message = nil
+        hasOpenLine = false
         defer { isBusy = false }
         do {
             setting = try await change(service)
@@ -81,21 +84,37 @@ final class PublicWallModel {
             message = done
         } catch {
             message = Self.message(for: error)
-            isUnclear = true
-            await read(service)
+            hasOpenLine = !Self.isRefusal(error)
+            if await !read(service) {
+                isUnclear = true
+            }
         }
     }
 
     /// A failed first read hides the card, the safe way to be wrong; after an unclear change it stays unclear.
-    private func read(_ service: any PublicWallService) async {
+    private func read(_ service: any PublicWallService) async -> Bool {
         do {
             setting = try await service.setting(wallId: wallId)
             isUnclear = false
         } catch {
-            return
+            return false
+        }
+        if hasOpenLine {
+            hasOpenLine = false
+            message = "No clear answer arrived. The setting was read again: this is how it is now."
         }
         if setting?.isPublic != false {
             cancel()
+        }
+        return true
+    }
+
+    /// The server said no, in whatever words: its line stays.
+    private static func isRefusal(_ error: any Error) -> Bool {
+        switch error {
+        case APIError.rejected, APIError.rateLimited, APIError.unauthorized: true
+        case APIError.status(let status): status < 500
+        default: false
         }
     }
 
