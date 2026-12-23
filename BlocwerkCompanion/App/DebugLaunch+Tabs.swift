@@ -3,7 +3,8 @@ import Foundation
 extension DebugLaunch {
     /// `-bwTabSamples home,session` shows the bottom bar's Home and Session items without an instance. More words:
     /// `project` (one is set), `old` (an instance without session projects), `closing` (about to time out), `ended` (the
-    /// sheet after ending), `gym` or `grades` (the session is in a gym, or in no place).
+    /// sheet after ending), `gym` or `grades` (the session is in a gym, or in no place), `failing`
+    /// (no climb by grade is saved).
     static var tabSamples: Set<String>? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "bwTabSamples").map { Set($0.split(separator: ",").map(String.init)) }

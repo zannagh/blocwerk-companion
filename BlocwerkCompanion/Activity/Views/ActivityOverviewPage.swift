@@ -7,6 +7,7 @@ struct ActivityOverviewPage: View {
     let showAll: () -> Void
 
     @State private var showsWallPicker = false
+    @State private var showsLogByGrade = false
     @Environment(\.openSession) private var openSession
     @Environment(\.endSession) private var endSession
 
@@ -27,11 +28,11 @@ struct ActivityOverviewPage: View {
             BWPageTitle(title: "Activity") {
                 ActivityAddMenu(hasSession: content.session != nil, startSession: {
                     showsWallPicker = true
-                }, goToSession: goToSession) {
+                }, goToSession: goToSession, endSession: {
                     Task {
                         await end()
                     }
-                }
+                }, logByGrade: model.takesGrades == true ? { showsLogByGrade = true } : nil)
             }
             UnsentTrainingNotice()
             if let session = content.session {
@@ -50,6 +51,9 @@ struct ActivityOverviewPage: View {
         .bwToast(Bindable(model).notice)
         .sheet(isPresented: $showsWallPicker) {
             WallPickerSheet(model: model)
+        }
+        .sheet(isPresented: $showsLogByGrade) {
+            LogByGradeSheet(model: model)
         }
     }
 

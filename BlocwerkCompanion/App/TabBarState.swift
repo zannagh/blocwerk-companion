@@ -66,6 +66,7 @@ final class TabBarState {
         }
         apply(home: home.map(\.homeWallId), session: answer)
         if let home {
+            GradeScalePreference.remember(home.gradeScale, instance: profiles.cacheIdentity)
             await takeZone(of: home) { try await profiles.update($0) }
         }
     }
@@ -107,6 +108,11 @@ final class TabBarState {
     func changed(to session: ClimbingSession?) {
         changes += 1
         self.session = session
+    }
+
+    /// Something a read brings was changed: reads begun before do not count.
+    func dropReads() {
+        changes += 1
     }
 
     /// Forgets what was read, for another instance or account; what is kept on disk stays with its instance.

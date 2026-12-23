@@ -12,4 +12,14 @@ struct BoulderAttemptSummary: Codable, Hashable, Sendable {
     var shownGrade: String? {
         grade.flatMap { $0.isEmpty || $0 == boulderName ? nil : $0 }
     }
+
+    /// The grade is the name: climbs logged by grade, one row for each grade.
+    var isByGrade: Bool {
+        grade == boulderName
+    }
+
+    /// The name; for climbs by grade the grade in the reader's scale (the instance sends Font).
+    func shownName(usesFont: Bool) -> String {
+        isByGrade ? GradeScale.label(boulderName, usesFont: usesFont) : boulderName
+    }
 }

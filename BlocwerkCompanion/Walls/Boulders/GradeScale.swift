@@ -20,6 +20,11 @@ enum GradeScale {
         grades.first { $0.font == grade }?.v
     }
 
+    /// The grade in the scale asked for; one that scale does not know stays as it is.
+    static func label(_ grade: String, usesFont: Bool) -> String {
+        (usesFont ? toFont(grade) : toV(grade)) ?? grade
+    }
+
     private static func unique(_ values: [String]) -> [String] {
         var seen = Set<String>()
         return values.filter { seen.insert($0).inserted }
