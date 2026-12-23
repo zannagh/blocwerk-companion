@@ -12,7 +12,7 @@ actor FixtureEarlierPhotoService: EarlierPhotoService {
         if let all {
             return all
         }
-        let shas = (try? await source.wall(wallId))?.wall.panels.map(\.sha) ?? []
+        let shas = (try? await source.wall(wallId))?.wall.panels.compactMap(\.sha) ?? []
         let made = [
             sample("Left panel", 4, days: 3, shas.first, endsUndo: true),
             sample("Right panel", 4, days: 3, shas.last, isTodays: true),
