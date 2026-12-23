@@ -23,7 +23,7 @@ final class SetBySetService: ActivityService {
         waiting.removeAll()
     }
 
-    func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID {
+    @MainActor func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID {
         sends.append(request.revision)
         if holds {
             await withCheckedContinuation { waiting.append($0) }
@@ -42,7 +42,7 @@ final class SetBySetService: ActivityService {
         return id
     }
 
-    func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws {
+    @MainActor func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws {
         if let failure {
             throw failure
         }
@@ -50,8 +50,8 @@ final class SetBySetService: ActivityService {
         gone.insert(key)
     }
 
-    func saveHangboard(_ request: SaveHangboardRequest) async throws { whole.append(request.clientRequestId) }
-    func savePullups(_ request: SavePullupRequest) async throws { whole.append(request.clientRequestId) }
+    @MainActor func saveHangboard(_ request: SaveHangboardRequest) async throws { whole.append(request.clientRequestId) }
+    @MainActor func savePullups(_ request: SavePullupRequest) async throws { whole.append(request.clientRequestId) }
     func progression() async throws -> Progression { try await FixtureActivityService().progression() }
     func activities() async throws -> [ActivitySummary] { [] }
     func activity(_ id: UUID) async throws -> ActivityDetail? { nil }
