@@ -96,7 +96,7 @@ kinds do not count:
   boulder", 2024 Adult Compendium of Physical Activities), the rest of the session at 1.8 MET, less 1 MET resting over
   the whole session, as Active Energy leaves resting energy out; kcal = MET × kg × hours. The attempts are the higher of
   the ones logged and the climber's own count, asked for when the session ends here; the weight is Health's newest,
-  else one entered in the app, else 70 kg. A new workout version gets a new estimate, which replaces the old one.
+  else one entered in the app (one per phone, in a file left out of backups), else 70 kg. A new workout version gets a new estimate, which replaces the old one.
 - Apple does not say whether reading was refused. While Health shows no workout of any other source, nothing is
   written, neither added nor edited; the settings and the screen after a session say so, with how to allow reading.
 - Each recent session says what became of it, on its activity page and in the settings: saved, waiting (and until
