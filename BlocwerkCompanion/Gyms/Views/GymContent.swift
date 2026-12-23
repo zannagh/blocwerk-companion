@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Logging by grade in the gym, the reader's climbs there, and its walls. Every climb belongs to a session: a grade tapped
+/// Logging by grade in the gym, its sections, the reader's climbs there, and its walls. Every climb belongs to a session: a grade tapped
 /// while none is open here asks for one first.
 struct GymContent: View {
     private let log: any ActivityService
@@ -89,6 +89,7 @@ struct GymContent: View {
             } else {
                 logging(in: gym, reveal: reveal)
             }
+            GymSectionsList(model: model)
             GymClimbsCard(model: model)
             GymWallsSection(model: model, gym: gym)
         } else if model.isMissing {
