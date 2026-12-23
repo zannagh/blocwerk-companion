@@ -17,6 +17,8 @@ final class GymPageModel {
     private(set) var climbs: [GymClimb]?
     private(set) var climbsError: String?
     private(set) var isDeleting = false
+    /// Counts the loads, so what the page reads beside this model is read again with it.
+    private(set) var loads = 0
     var showsAll = false
 
     let gymId: UUID
@@ -38,6 +40,7 @@ final class GymPageModel {
     }
 
     func load() async {
+        loads += 1
         async let climbs: Void = readClimbs()
         async let walls: Void = readWalls()
         do {

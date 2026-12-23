@@ -17,6 +17,8 @@ final class GymSessionModel {
     @ObservationIgnored private var requestId = UUID()
     /// The session a start may have ended while its answer was lost.
     @ObservationIgnored private var maybeEnded: HealthEndedSession?
+    /// A start was sent whose answer was lost: a session may be open here that nobody has shown yet.
+    @ObservationIgnored private(set) var mayHaveStarted = false
     @ObservationIgnored private var ended: HealthEndedSession?
 
     init(gymId: UUID, service: any ActivityService) {
@@ -58,17 +60,38 @@ final class GymSessionModel {
         }
         let replaced = shown.map { HealthEndedSession(start: $0.startedAt, end: .now) }
         do {
-            let started = try await service.startGymSession(gymId: gymId, clientRequestId: requestId)
+            let started = try await startOnce()
             requestId = UUID()
-            (ended, maybeEnded) = (replaced, nil)
+            (ended, maybeEnded, mayHaveStarted) = (replaced ?? ended, nil, false)
             return started
         } catch {
             if GradeLogError.mayHaveArrived(error, before: false) {
-                maybeEnded = replaced
+                (maybeEnded, mayHaveStarted) = (replaced ?? maybeEnded, true)
             }
             self.error = Self.message(for: error)
             return nil
         }
+    }
+
+    /// A repeated key is answered with the session it started, also when that one is over by now: then nothing was started
+    /// or ended, and a new key is sent.
+    private func startOnce() async throws -> ClimbingSession {
+        let answer = try await service.startGymSession(gymId: gymId, clientRequestId: requestId)
+        guard answer.endedAt != nil else {
+            return answer
+        }
+        requestId = UUID()
+        // That start did arrive, so it ended the session it was to replace.
+        (ended, maybeEnded, mayHaveStarted) = (maybeEnded, nil, false)
+        return try await service.startGymSession(gymId: gymId, clientRequestId: requestId)
+    }
+
+    /// The bar shows a session here by itself, so a start whose answer was lost did arrive: answers the session it ended,
+    /// once.
+    func takeFound() -> HealthEndedSession? {
+        requestId = UUID()
+        defer { (maybeEnded, mayHaveStarted) = (nil, false) }
+        return maybeEnded
     }
 
     /// The session that a start here ended, once: "Save to Health" hears of it when the sheet has gone, as it may ask for
@@ -87,7 +110,7 @@ final class GymSessionModel {
         }
         // It may be the start whose answer was lost: the next one must not repeat it.
         requestId = UUID()
-        (ended, maybeEnded, elsewhere) = (maybeEnded, nil, nil)
+        (ended, maybeEnded, elsewhere, mayHaveStarted) = (maybeEnded ?? ended, nil, nil, false)
         return live
     }
 

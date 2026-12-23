@@ -10,9 +10,11 @@ struct GymSessionTests {
     private nonisolated static let onWall = session("6b1b0c2e-1111-4a6f-9c11-00000000d001", wall: "6b1b0c2e-1111-4a6f-9c11-00000000b001")
     private nonisolated static let here = session("6b1b0c2e-1111-4a6f-9c11-00000000d002", gym: gym)
 
-    private nonisolated static func session(_ id: String, wall: String? = nil, gym: String? = nil) -> Data {
+    private nonisolated static let over = session("6b1b0c2e-1111-4a6f-9c11-00000000d003", gym: gym, ended: "2026-12-23T10:00:00+00:00")
+
+    private nonisolated static func session(_ id: String, wall: String? = nil, gym: String? = nil, ended: String? = nil) -> Data {
         func text(_ value: String?) -> String { value.map { "\"\($0)\"" } ?? "null" }
-        return Data(#"{"id":"\#(id)","wallId":\#(text(wall)),"wallName":"Cave","startedAt":"2026-12-23T09:00:00+00:00","endedAt":null,"gymId":\#(text(gym)),"gymName":"Boulder Gym"}"#.utf8)
+        return Data(#"{"id":"\#(id)","wallId":\#(text(wall)),"wallName":"Cave","startedAt":"2026-12-23T09:00:00+00:00","endedAt":\#(text(ended)),"gymId":\#(text(gym)),"gymName":"Boulder Gym"}"#.utf8)
     }
 
     /// `active` answers which session is open, `start` the start.
@@ -91,6 +93,54 @@ struct GymSessionTests {
         #expect(await model.start() != nil)
         let sent = try starts(base)
         #expect(sent.count == 2 && sent[0] == sent[1])
+    }
+
+    @Test func aKeyAnsweredWithASessionThatIsOverStartsANewOne() async throws {
+        let answers = Mutex([(502, Data()), (200, Self.over), (200, Self.here)])
+        let isOnWall = Mutex(false)
+        let (model, base) = try model(
+            active: { isOnWall.withLock { $0 } ? Self.onWall : nil }, start: { answers.withLock { $0.removeFirst() } })
+        _ = await model.read()
+        #expect(await model.start() == nil)
+        // The session it started was found by the bar, and is over; now one is open on a wall.
+        isOnWall.withLock { $0 = true }
+        _ = await model.read()
+        #expect(await model.start()?.endedAt == nil)
+        let sent = try starts(base)
+        #expect(sent.count == 3 && sent[0] == sent[1] && sent[1] != sent[2])
+        #expect(model.takeEnded()?.start == model.elsewhere?.startedAt, "the new start ended the one on the wall")
+    }
+
+    @Test func aKeyAnsweredWithASessionThatIsOverEndsNothingWhenTheNextTryFails() async throws {
+        let answers = Mutex([(200, Self.over), (422, Data())])
+        let (model, base) = try model(active: { Self.onWall }, start: { answers.withLock { $0.removeFirst() } })
+        _ = await model.read()
+        #expect(await model.start() == nil)
+        #expect(try starts(base).count == 2)
+        #expect(model.error != nil && model.takeEnded() == nil, "the session on the wall still runs")
+    }
+
+    @Test func aStartWhoseAnswerWasLostIsHandedOverWhenTheBarFindsIt() async throws {
+        let isLost = Mutex(true)
+        let (model, base) = try model(
+            active: { Self.onWall }, start: { isLost.withLock { $0 } ? (502, Data()) : (200, Self.here) })
+        #expect(!model.mayHaveStarted)
+        _ = await model.read()
+        _ = await model.start()
+        #expect(model.mayHaveStarted && model.takeEnded() == nil)
+        #expect(model.takeFound()?.start == model.elsewhere?.startedAt)
+        #expect(!model.mayHaveStarted && model.takeFound() == nil, "once")
+        isLost.withLock { $0 = false }
+        #expect(await model.start() != nil)
+        let sent = try starts(base)
+        #expect(sent.count == 2 && sent[0] != sent[1], "a start that was found keeps no key")
+    }
+
+    @Test func aRefusedStartLeavesNothingToLookFor() async throws {
+        let (model, _) = try model(active: { nil }, start: { (404, Data()) })
+        _ = await model.read()
+        #expect(await model.start() == nil)
+        #expect(!model.mayHaveStarted && model.takeFound() == nil)
     }
 
     @Test func anInstanceThatCannotBeAskedStartsNothing() async throws {

@@ -34,9 +34,17 @@ struct GymContent: View {
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await model.readClimbs() }
         }
-        .onChange(of: needsSession) { _, needs in
-            if needs {
+        // Asked by the tap on a grade alone: a session that ends while one is picked takes the pick along.
+        .onChange(of: pad.choice.grade) {
+            if needsSession {
                 asksSession = true
+            }
+        }
+        .onChange(of: isOpenHere) { _, isOpen in
+            if isOpen {
+                foundHere()
+            } else {
+                pad.letGo()
             }
         }
         .sheet(isPresented: $asksSession, onDismiss: sessionSheetClosed) {
@@ -111,7 +119,7 @@ struct GymContent: View {
         if gym.syncedFromTopLogger == true {
             BWNotice(text: "You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.")
         }
-        GradeLogCard(model: pad, reveal: reveal)
+        GradeLogCard(model: pad, canLog: isOpenHere, reveal: reveal)
     }
 
     private func sessionSheetClosed() {
@@ -121,9 +129,23 @@ struct GymContent: View {
             pastPick = pad.choice.label
             (wantsPast, showsPast) = (false, true)
         }
+        foundHere()
         if needsSession {
             pad.letGo()
         }
+        if session.mayHaveStarted {
+            // The bar then finds the session, if there is one.
+            NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+        }
+    }
+
+    /// The bar found the session of a start whose answer was lost: "Save to Health" hears of the one it ended, once no
+    /// sheet of this page is up.
+    private func foundHere() {
+        guard isOpenHere, !asksSession, !showsPast else {
+            return
+        }
+        session.takeFound()?.post()
     }
 
     /// Only after the sheet has gone: "Save to Health" may ask for the attempts in a sheet of its own.
@@ -133,6 +155,7 @@ struct GymContent: View {
             toast = "Session added"
         }
         past = nil
+        foundHere()
         // Also when it was swiped away: an answer lost before that may hide a session that was added.
         NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
     }

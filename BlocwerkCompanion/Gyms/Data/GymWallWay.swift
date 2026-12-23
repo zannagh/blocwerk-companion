@@ -17,4 +17,16 @@ enum GymWallWay: Equatable {
             self = readsPublicWalls ? .visitor : .web
         }
     }
+
+    /// The walls of the reader's own list; nil when it could not be read, which is not the same as having none.
+    static func ownWalls(from source: (any WallDataSource)?) async -> Set<UUID>? {
+        guard let source else {
+            return []
+        }
+        do {
+            return Set(try await source.wallList().walls.map(\.id))
+        } catch {
+            return nil
+        }
+    }
 }

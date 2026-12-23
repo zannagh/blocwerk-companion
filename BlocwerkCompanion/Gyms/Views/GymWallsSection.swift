@@ -5,8 +5,10 @@ struct GymWallsSection: View {
     let model: GymPageModel
     let gym: Gym
 
-    /// The walls of the reader's own list, which open with their account.
+    /// The walls of the reader's own list, which open with their account; nil until it was read.
     @State private var own: Set<UUID>?
+    /// The list could not be read: which walls are the reader's is not known, so none is offered read-only.
+    @State private var isUnknown = false
     @Environment(\.wallDataSource) private var source
     @Environment(\.openPublicWall) private var openPublicWall
     @Environment(\.openURL) private var openURL
@@ -24,13 +26,23 @@ struct GymWallsSection: View {
                     .accessibilityAddTraits(.isHeader)
                 if let own {
                     ForEach(model.walls) { wall in row(wall, own: own) }
+                } else if isUnknown {
+                    BWNotice(text: "Could not check which of these walls are yours.", kind: .danger)
+                    Button("Try again") { Task { await readOwn() } }
+                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .task {
-                own = Set((try? await source?.wallList())?.walls.map(\.id) ?? [])
-            }
+            .task(id: model.loads) { await readOwn() }
         }
+    }
+
+    private func readOwn() async {
+        let read = await GymWallWay.ownWalls(from: source)
+        guard !Task.isCancelled else {
+            return
+        }
+        (own, isUnknown) = (read ?? own, read == nil)
     }
 
     @ViewBuilder

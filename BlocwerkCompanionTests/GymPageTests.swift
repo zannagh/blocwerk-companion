@@ -60,6 +60,11 @@ struct GymPageTests {
         #expect(model.gym != nil && model.climbs?.count == 7 && model.wallsError != nil && model.climbsError == nil)
     }
 
+    @Test func aWallListThatCannotBeReadIsNotAnEmptyOne() async {
+        #expect(await GymWallWay.ownWalls(from: RefusingWallSource(error: URLError(.timedOut))) == nil)
+        #expect(await GymWallWay.ownWalls(from: nil) == [])
+    }
+
     @Test func aClimbIsDeletedAlsoWhenItIsGoneAlready() async throws {
         let status = Mutex(404)
         let (model, base) = try model { $0.httpMethod == "DELETE" ? (status.withLock { $0 }, "") : Self.answer($0) }

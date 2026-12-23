@@ -60,6 +60,39 @@ final class GymUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Log a past session"].exists)
     }
 
+    /// The rating comes alone, and the next grade asks again.
+    func testEndingTheSessionWithAGradePickedAsksNothing() {
+        let app = launch("gyms")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let start = app.buttons["Climbing now"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
+        let session = app.buttons["Go to session"]
+        for _ in 0..<5 where !session.isHittable {
+            app.swipeDown(velocity: .slow)
+        }
+        session.tap()
+        let end = app.buttons["End session"].firstMatch
+        XCTAssertTrue(end.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !end.isHittable {
+            app.swipeUp()
+        }
+        end.tap()
+        XCTAssertTrue(app.staticTexts["End this session?"].waitForExistence(timeout: 5))
+        app.buttons.matching(identifier: "End session").allElementsBoundByIndex.last { $0.isHittable }?.tap()
+        XCTAssertTrue(app.staticTexts["Session ended"].waitForExistence(timeout: 5), "the rating did not come")
+        XCTAssertFalse(app.buttons["Climbing now"].exists, "asked without a tap")
+        keep(app, "gym-ended")
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.staticTexts["Session ended"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Which grade?"].waitForExistence(timeout: 5), "the grade stayed picked")
+        XCTAssertFalse(app.buttons["Climbing now"].exists, "asked without a tap")
+        tapGrade("6C", in: app)
+        XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5), "the next grade did not ask")
+    }
+
     func testAFailedStartSaysSoInTheSheet() {
         let app = launch("gyms,failing")
         openGym(in: app)

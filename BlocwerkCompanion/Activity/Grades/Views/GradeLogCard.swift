@@ -9,6 +9,8 @@ struct GradeLogCard: View {
     /// Scrolls to `answer` once a grade is picked and after a tap: on a small iPhone, or with large text, it stands below
     /// the screen's edge. Where it is in view already, nothing moves.
     private let reveal: () -> Void
+    /// Off while there is no session for the climb: a grade can be picked, not logged.
+    private let canLog: Bool
 
     @Environment(TabBarState.self) private var bar
     @Environment(\.prefersFontGrades) private var prefersFont
@@ -17,7 +19,8 @@ struct GradeLogCard: View {
         self.init(model: GradeLogModel(service: service, gymId: gymId), reveal: reveal)
     }
 
-    init(model: GradeLogModel, reveal: @escaping () -> Void) {
+    init(model: GradeLogModel, canLog: Bool = true, reveal: @escaping () -> Void) {
+        self.canLog = canLog
         self.reveal = reveal
         _model = State(initialValue: model)
     }
@@ -35,8 +38,8 @@ struct GradeLogCard: View {
                 AttemptBar(climb: model.choice.label ?? "the grade you pick") { type in
                     Task { await model.log(type) }
                 }
-                .disabled(model.choice.grade == nil)
-                .opacity(model.choice.grade == nil ? 0.45 : 1)
+                .disabled(model.choice.grade == nil || !canLog)
+                .opacity(model.choice.grade == nil || !canLog ? 0.45 : 1)
                 result
             }
             .id(Self.answer)
