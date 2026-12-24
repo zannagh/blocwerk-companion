@@ -35,12 +35,13 @@ struct WallListView: View {
             }
         }
         .refreshable {
-            await loadNotice()
             if showsGyms {
                 await gyms.load(from: gymService)
             } else {
                 await model.load(from: source)
             }
+            // Last: a slow notice must not hold back the walls.
+            await loadNotice()
         }
         .task(id: [gymService?.cacheIdentity, gyms.name, gyms.town]) { await gyms.load(from: gymService) }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {

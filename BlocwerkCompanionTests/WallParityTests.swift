@@ -32,9 +32,9 @@ struct WallParityTests {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let http = HTTPWallDataSource(
             client: APIClient(baseURL: base, session: session), store: ShaFileStore(folder: folder))
-        #expect(await http.facts(id) == WallFacts(memberCount: 2))
-        #expect(await http.facts(UUID()) == WallFacts(memberCount: nil))
-        #expect(await FixtureWallDataSource().facts(id) == WallFacts(linkPairs: []))
+        #expect(await http.facts(id) == WallFacts(memberCount: 2, isGuest: false))
+        #expect(await http.facts(UUID()) == WallFacts(isGuest: false))
+        #expect(await FixtureWallDataSource().facts(id) == WallFacts(isGuest: false, linkPairs: []))
     }
 
     @Test(arguments: [("Admin", true), ("Moderator", true), ("Member", false)])
@@ -48,6 +48,6 @@ struct WallParityTests {
         let model = WallViewModel(wallId: WallFixtureIDs.wide)
         await model.load(from: FixtureWallDataSource())
         #expect(model.state == .loaded)
-        #expect(model.facts == WallFacts(linkPairs: []))
+        #expect(model.facts == WallFacts(isGuest: false, linkPairs: []))
     }
 }

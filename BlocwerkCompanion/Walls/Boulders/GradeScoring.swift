@@ -4,7 +4,7 @@ import Foundation
 /// an in-between grade the mean of its neighbours.
 /// Zero for no grade or one it does not know.
 enum GradeScoring {
-    private static let fontScores: [String: Int] = [
+    static let fontScores: [String: Int] = [
         "2": 2000, "2+": 2500, "3": 3000, "3+": 3500, "4": 4000, "4+": 4500, "5": 5000, "5+": 5670,
         "6A": 6000, "6A+": 6170, "6B": 6330, "6B+": 6500, "6C": 6670, "6C+": 6830,
         "7A": 7000, "7A+": 7170, "7B": 7330, "7B+": 7500, "7C": 7670, "7C+": 7830,

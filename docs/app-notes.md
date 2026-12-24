@@ -35,6 +35,15 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
   not asked for. If the app is closed before *Done*, the session stays in Blocwerk and is not written to Health.
 - Debug: `-bwTabSamples session,grades` shows the pad, with `failing` nothing is saved.
 
+## Hold editor
+
+*Edit holds* fills the screen; the tab bar is away while it shows. Pick a tool at the bottom (Select, Add, Shape, Colour,
+Mark); the active one tapped again shows its relatives (Remove, Cut in two, Join two). One finger moves the picked hold when
+the drag starts on it, else the photo; two fingers always move and zoom, up to 9 times. Each edge of the photo can be
+brought to the middle of the screen. Undo and redo cover the unsaved
+edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo, also in the menu. The stage is
+UIKit, because redrawing hundreds of outlines is too slow for every frame: during a gesture they are only transformed.
+
 ## Gyms
 
 The Walls tab has a switch *Gyms | My Walls* (`Gyms`) once `GET /api/v1/gyms` answered 200; that is remembered per instance.
@@ -47,9 +56,11 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
 - As in no place, only the session that was shown is ended. A start whose answer was lost is found at the next try.
 - A wall of the reader's own list, or any wall for the gym's admins and moderators, opens with the account; another one opens
   read-only as a public wall, on an instance other than blocwerk.app in the browser.
-- A section shows its boulders by the day they were set, with a filter by colour and grade, and its archive. They are to look
-  at: logging one and writing about it are on the web. An instance without `GET /api/v1/gyms/{g}/sections` answers 404, and
-  the page shows none.
+- A section shows its boulders by the day they were set, with a filter by colour and grade, and its archive. A row opens
+  the boulder: log, rate, comment, add a beta video and report, as on the web. Marks go through the queue like a wall's
+  (they carry the section's id); grade votes and barring people stay on the web. An instance without
+  `GET /api/v1/gyms/{g}/boulders/{b}` answers 404: the list then stays to look at, with *Log or comment on the web*. One
+  without `GET /api/v1/gyms/{g}/sections` shows no sections at all.
 - Suggesting a gym and its settings are on the web.
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`.
@@ -223,6 +234,13 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   source; with a wall of one's own, no demo, and its files are removed. It comes back after leaving the last wall or
   signing out. `-bwDemoStub YES` answers the demo from the fixtures (the UI tests), `-bwNoWalls YES` empties the
   fixture list.
+
+Who logged a boulder is asked how it felt (`GradeVoteCard`, `.../boulders/{b}/grade-vote`): one question per graded number
+of laps. While others disagree with the set grade, its label has a dashed bubble with what an ascent counts as now ("6C?"),
+the page shows the votes as bars, and the setters keep or move the grade. The list reads its bubbles from
+`GET /api/v1/walls/{w}/grade-disputes`. A read-only guest sees the bars without the bubble. An instance without votes keeps
+the grade proposal card, one without the list of disputes shows no bubble there. Votes are not kept offline.
+Debug: `-bwGradeVotes climber|ask|setter`, `-bwDisputes YES`.
 
 Hold information set on the web (server 1.2.0) is shown read-only. On a boulder's photo a hold's pull direction is a white
 arrow and a pinch's squeeze axis two amber arrows pointing in, as on the web (`HoldArrowGeometry`: photo fractions scaled

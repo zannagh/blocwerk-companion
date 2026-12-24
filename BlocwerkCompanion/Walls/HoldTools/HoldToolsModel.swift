@@ -25,10 +25,26 @@ final class HoldToolsModel {
     private(set) var last: HoldToolResult?
     private(set) var message: String?
     private(set) var isBusy = false
+    /// The last change's panel was closed; it stays undoable.
+    private(set) var isPutAway = false
+
+    /// Whether there is something to say or to answer over the photo.
+    var showsPanel: Bool {
+        step != .idle || message != nil || (last != nil && !isPutAway)
+    }
 
     init(wallId: UUID, client: APIClient) {
         self.wallId = wallId
         self.client = client
+    }
+
+    /// Closes what is left over the photo once a change is made or refused.
+    func putAway() {
+        guard step == .idle, !isBusy else {
+            return
+        }
+        message = nil
+        isPutAway = true
     }
 
     func startMerge(_ first: UUID) {
@@ -67,6 +83,13 @@ final class HoldToolsModel {
             return
         }
         step = .drawing(holdId, stroke + [point])
+    }
+
+    /// Drops what was drawn of the cut so far.
+    func clearStroke() {
+        if case .drawing(let holdId, _) = step {
+            step = .drawing(holdId, [])
+        }
     }
 
     func endStroke() async {
@@ -120,6 +143,7 @@ final class HoldToolsModel {
             return false
         }
         isBusy = true
+        isPutAway = false
         defer { isBusy = false }
         do {
             try await work()

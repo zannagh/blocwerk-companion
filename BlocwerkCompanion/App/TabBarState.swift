@@ -7,6 +7,8 @@ import Observation
 @MainActor
 @Observable
 final class TabBarState {
+    /// A page that fills the screen hides the bar while it shows.
+    var isHidden = false
     private(set) var homeWallId: UUID?
     var session: ClimbingSession? {
         didSet { store?.save(session) }

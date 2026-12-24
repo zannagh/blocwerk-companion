@@ -1,0 +1,176 @@
+import CoreGraphics
+import Foundation
+import Observation
+
+/// One panel open in the editor: the tool and its options, and what a tap or a drag on the photo does with it. Photo
+/// points are 0..1 per axis.
+@MainActor
+@Observable
+final class HoldEditorSession {
+    let model: HoldEditorModel
+    /// The merge and split tools; nil where they cannot be used (the fixtures).
+    let tools: HoldToolsModel?
+    private static let pickColour = "Pick a colour first, then tap holds."
+    private(set) var tool = HoldEditorTool.select
+    var addsFoot = false
+    var addRadius = 0.02
+    /// The colour each tapped hold gets; nil until one is chosen.
+    var paint: HoldPaint? {
+        didSet {
+            if model.notice == Self.pickColour {
+                model.notice = nil
+            }
+        }
+    }
+    var showsOutlines = true
+    var showsMore = false
+    /// Counted up each time the whole photo is asked for.
+    private(set) var wholePhotoRequests = 0
+    /// Where the picked hold and the finger were when its drag began.
+    private var drag: (hold: CGPoint, finger: CGPoint)?
+
+    init(model: HoldEditorModel, tools: HoldToolsModel?) {
+        self.model = model
+        self.tools = tools
+    }
+
+    /// A merge or split is under way: the holds wait until it is done or cancelled.
+    var isToolBusy: Bool {
+        tools.map { $0.step != .idle } ?? false
+    }
+
+    /// The picked hold whose card shows; it takes the options' place.
+    var carded: EditedHold? {
+        tool == .select && !isToolBusy ? model.selected : nil
+    }
+
+    /// Undo, redo and another tool end a drag that a finger still holds: what it moves from then on is not counted.
+    func undo() {
+        endMove()
+        model.undo()
+    }
+
+    func redo() {
+        endMove()
+        model.redo()
+    }
+
+    func choose(_ next: HoldEditorTool) {
+        endMove()
+        tools?.putAway()
+        tool = next
+        showsMore = false
+        if !next.keepsSelection {
+            model.selectedId = nil
+        }
+    }
+
+    /// Reads the holds again after a merge or split. Of two joined holds the one that stays is picked, so that the
+    /// editor does not report the other as gone.
+    func toolMadeChange() async {
+        if let last = tools?.last, last.otherHoldId == model.selectedId {
+            model.selectedId = last.keptHoldId
+        }
+        await model.load()
+    }
+
+    func showWholePhoto() {
+        wholePhotoRequests += 1
+    }
+
+    func tap(_ holdId: UUID?, at point: CGPoint) {
+        if let tools, tools.step != .idle {
+            if case .pickingSecond = tools.step, let holdId {
+                Task { await tools.pickSecond(holdId) }
+            }
+            return
+        }
+        switch tool {
+        case .select, .shape:
+            if holdId != model.selectedId {
+                showsMore = false
+            }
+            model.selectedId = holdId
+        case .add:
+            // The stage is larger than the photo: beside it there is nothing to add to.
+            if (0...1).contains(point.x), (0...1).contains(point.y) {
+                model.add(x: point.x, y: point.y, radius: addRadius, category: addsFoot ? "Foot" : "Hand")
+            }
+        case .remove:
+            holdId.map { model.delete($0) }
+        case .colour:
+            if let paint {
+                holdId.map { paintHold($0, paint.color) }
+            } else if holdId != nil {
+                model.notice = Self.pickColour
+            }
+        case .mark:
+            holdId.map { model.toggleMarked($0) }
+        }
+    }
+
+    func paintHold(_ id: UUID, _ color: String?) {
+        model.change(id) {
+            $0.color = color
+            $0.colorStillProposed = false
+        }
+    }
+
+    /// Whether the finger's drag is the tool's: drawing a cut, or moving the picked hold it starts on. Else it moves the
+    /// photo.
+    func beginDrag(at point: CGPoint, onPicked: Bool) -> Bool {
+        if isToolBusy {
+            // The finger's first points come before the drag is known as one: the cut starts where the finger did.
+            if isDrawing {
+                tools?.clearStroke()
+                tools?.draw(NormalizedPoint(x: point.x, y: point.y))
+            }
+            return isDrawing
+        }
+        guard tool == .select, onPicked, let hold = model.selected else {
+            return false
+        }
+        model.beginStep()
+        drag = (CGPoint(x: hold.x, y: hold.y), point)
+        return true
+    }
+
+    func drag(to point: CGPoint) {
+        if isDrawing {
+            tools?.draw(NormalizedPoint(x: point.x, y: point.y))
+        } else if let drag, let id = model.selectedId {
+            model.change(id) {
+                $0.x = min(max(drag.hold.x + point.x - drag.finger.x, 0), 1)
+                $0.y = min(max(drag.hold.y + point.y - drag.finger.y, 0), 1)
+            }
+        }
+    }
+
+    func endDrag() {
+        if let tools, isDrawing {
+            Task { await tools.endStroke() }
+        }
+        endMove()
+    }
+
+    private func endMove() {
+        drag = nil
+        model.endStep()
+    }
+
+    /// A second finger came: the hold goes back, the cut is dropped.
+    func cancelDrag() {
+        if isDrawing {
+            tools?.clearStroke()
+        }
+        drag = nil
+        model.cancelStep()
+    }
+
+    private var isDrawing: Bool {
+        if case .drawing = tools?.step {
+            return true
+        }
+        return false
+    }
+}

@@ -1,0 +1,22 @@
+import SwiftUI
+
+extension DebugLaunch {
+    /// `-bwPageAt <0…1>`: the boulder page or the list opens this far down (`-bwScrollToBottom YES`: at its end).
+    static var pageAnchor: UnitPoint? {
+        #if DEBUG
+        let down = UserDefaults.standard.double(forKey: "bwPageAt")
+        return scrollsToBottom ? .bottom : down > 0 ? UnitPoint(x: 0.5, y: down) : nil
+        #else
+        nil
+        #endif
+    }
+
+    /// `-bwGradeVotes climber|ask|setter`: the fixtures' instance has grade votes (see `StubGradeVoteService`).
+    static var gradeVoteSample: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwGradeVotes")
+        #else
+        nil
+        #endif
+    }
+}

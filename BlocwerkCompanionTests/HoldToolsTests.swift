@@ -31,10 +31,43 @@ struct HoldToolsTests {
         let merge = try #require(StubURLProtocol.recorded(for: base).last)
         let body = try #require(try JSONSerialization.jsonObject(with: merge.httpBody ?? Data()) as? [String: String])
         #expect(body == ["firstId": "7a000000-0000-4000-8000-000000000002", "secondId": "7a000000-0000-4000-8000-000000000001"])
-        #expect(tools.message == "Holds merged; 2 boulders moved onto the hold that stays.")
+        #expect(tools.message == "Holds joined; 2 boulders moved onto the hold that stays.")
+        // Closed, it leaves the photo free and can still be undone; what the undo says shows again until it is closed.
+        #expect(tools.showsPanel)
+        tools.putAway()
+        #expect(!tools.showsPanel && tools.last != nil)
         #expect(await tools.undo())
+        #expect(tools.showsPanel && tools.message == "Undone.")
+        tools.putAway()
+        #expect(!tools.showsPanel)
         #expect(StubURLProtocol.recorded(for: base).last?.url?.path()
             == "/api/v1/walls/5c97d764-de30-4729-876a-057113711c6a/holds/tools/7a000000-0000-4000-8000-0000000000ba/undo")
+    }
+
+    /// The first hold is picked and goes: the second is picked then, and nothing is said about a hold that is gone.
+    @Test func afterAMergeTheHoldThatStaysIsPicked() async {
+        let (session, base) = StubURLProtocol.session { [result] request in
+            request.url?.path().hasSuffix("/preview") == true
+                ? (200, Data(#"{"suggestedKeptId":"7a000000-0000-4000-8000-000000000001","outline":{"outer":[],"holes":[]},"bridged":false,"boulders":{},"bouldersOnBoth":0}"#.utf8))
+                : (200, Data(result.utf8))
+        }
+        let left = [second].map {
+            PanelHold(
+                id: $0, x: 0.5, y: 0.5, radius: 0.02, shapePoints: nil, color: nil, hasProposedColor: false, category: "Hand",
+                material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false)
+        }
+        let model = HoldEditorModel(panelId: UUID(), source: PanelHoldSource(
+            load: { _ in left },
+            save: { _, _ in .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [])) }))
+        let tools = HoldToolsModel(wallId: wall, client: APIClient(baseURL: base, session: session))
+        let editor = HoldEditorSession(model: model, tools: tools)
+        model.selectedId = first
+        tools.startMerge(first)
+        await tools.pickSecond(second)
+        #expect(await tools.merge(keeping: second))
+        await editor.toolMadeChange()
+        #expect(model.selectedId == second)
+        #expect(!model.selectionGone)
     }
 
     @Test func aSplitSendsTheStrokeAndThePickedBoulders() async throws {

@@ -4,7 +4,7 @@ import Foundation
 struct FixtureBetaVideoService: BetaVideoService {
     var cacheIdentity: String { "fixture" }
 
-    func videos(wallId: UUID, boulderId: UUID) async throws -> [BetaVideo]? {
+    func videos(at place: BoulderPlace, boulderId: UUID) async throws -> [BetaVideo]? {
         let now = Date(timeIntervalSince1970: 1_795_000_000)
         return [
             clip(1, "Alex Climber", "Ready", mine: true, at: now),

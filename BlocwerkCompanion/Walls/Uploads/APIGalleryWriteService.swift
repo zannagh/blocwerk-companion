@@ -7,8 +7,8 @@ struct APIGalleryWriteService: GalleryWriteService {
         try await client.send("/api/v1/walls/\(WallPaths.id(wallId))/gallery/\(WallPaths.id(imageId))", method: "DELETE")
     }
 
-    func deleteClip(wallId: UUID, boulderId: UUID, videoId: UUID) async throws {
-        let path = "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/beta-videos/\(WallPaths.id(videoId))"
+    func deleteClip(at place: BoulderPlace, boulderId: UUID, videoId: UUID) async throws {
+        let path = "\(place.path(of: boulderId))/beta-videos/\(WallPaths.id(videoId))"
         try await client.send(path, method: "DELETE")
     }
 }
@@ -16,7 +16,7 @@ struct APIGalleryWriteService: GalleryWriteService {
 /// Debug fixtures: nothing is deleted.
 struct FixtureGalleryWriteService: GalleryWriteService {
     func deletePhoto(wallId: UUID, imageId: UUID) async throws {}
-    func deleteClip(wallId: UUID, boulderId: UUID, videoId: UUID) async throws {}
+    func deleteClip(at place: BoulderPlace, boulderId: UUID, videoId: UUID) async throws {}
 }
 
 enum GalleryWriteServices {

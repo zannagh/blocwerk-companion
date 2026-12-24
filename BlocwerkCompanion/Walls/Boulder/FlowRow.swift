@@ -3,6 +3,8 @@ import SwiftUI
 /// Lays its children out in rows, wrapping to the next row when one is full.
 struct FlowRow: Layout {
     var spacing: CGFloat = 8
+    /// Children of different heights share their row's middle, else its top.
+    var isCentered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(subviews, width: proposal.width ?? .infinity)
@@ -14,7 +16,8 @@ struct FlowRow: Layout {
             var x = bounds.minX
             for index in row.items {
                 let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
+                let drop = isCentered ? (row.height - size.height) / 2 : 0
+                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y + drop), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
         }

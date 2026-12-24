@@ -5,7 +5,7 @@ import SwiftUI
 struct SetterGradePicker: View {
     @Binding var grade: String?
     private let inBetween: Bool
-    /// Offered whatever the wall allows: the grade the picker opened with, or the boulder's own.
+    /// The boulder's own grade, offered whatever the wall allows; nil to offer the grade the picker opened with.
     private let kept: String?
     private let onScale: (Bool) -> Void
 
@@ -16,7 +16,7 @@ struct SetterGradePicker: View {
     init(grade: Binding<String?>, inBetween: Bool = false, keeping: String? = nil, onScale: @escaping (Bool) -> Void = { _ in }) {
         _grade = grade
         self.inBetween = inBetween
-        kept = keeping ?? grade.wrappedValue
+        kept = keeping
         self.onScale = onScale
         _choice = State(initialValue: SetterGradeChoice(opened: grade.wrappedValue))
     }
@@ -38,6 +38,7 @@ struct SetterGradePicker: View {
             }
             .pickerStyle(.menu)
             .accessibilityLabel("Proposed grade")
+            .accessibilityValue(choice.label ?? "No grade")
         }
         .onChange(of: choice.usesFont, initial: true) { onScale(choice.usesFont) }
         .onAppear {
@@ -54,7 +55,7 @@ struct SetterGradePicker: View {
     }
 
     private var offered: [String] {
-        GradeScale.offered(usesFont: choice.usesFont, inBetween: inBetween, keeping: [kept, grade])
+        choice.offered(inBetween: inBetween, kept: kept, current: grade)
     }
 
     /// Every tap goes through `choice`, which alone says what the grade is then.

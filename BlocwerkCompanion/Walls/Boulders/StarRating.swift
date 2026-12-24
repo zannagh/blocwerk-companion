@@ -13,6 +13,8 @@ struct StarRating: View {
                 GeometryReader { proxy in
                     stars
                         .foregroundStyle(.bwStarGold)
+                        // All five are drawn and then cut: in the narrower frame the text would end in "…".
+                        .fixedSize()
                         .frame(width: proxy.size.width * min(max(value, 0), 5) / 5, alignment: .leading)
                         .clipped()
                 }

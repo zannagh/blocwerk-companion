@@ -3,31 +3,33 @@ import SwiftUI
 /// What the tools draw over the photo: the cut while it is drawn, and a preview's outlines (the merged hold; a split's
 /// larger part solid and the smaller dashed).
 enum HoldToolsDrawing {
-    static func draw(_ step: HoldToolsModel.Step, in context: inout GraphicsContext, size: CGSize) {
+    static func strokes(_ step: HoldToolsModel.Step, size: CGSize) -> [HoldToolStroke] {
         switch step {
-        case .drawing(_, let stroke), .split(_, let stroke, _):
-            var line = Path()
-            line.addLines(stroke.map { point($0, size) })
-            context.stroke(line, with: .color(.bwAccent), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [6, 4]))
-            if case .split(_, _, let preview) = step {
-                outline(preview.larger, in: &context, size: size, dash: [])
-                outline(preview.smaller, in: &context, size: size, dash: [5, 3])
-            }
+        case .drawing(_, let stroke):
+            return [cut(stroke, size)]
+        case .split(_, let stroke, let preview):
+            return [cut(stroke, size)] + [outline(preview.larger, size, dash: []), outline(preview.smaller, size, dash: [5, 3])].compactMap(\.self)
         case .merge(_, _, let preview):
-            outline(preview.outline, in: &context, size: size, dash: [])
+            return [outline(preview.outline, size, dash: [])].compactMap(\.self)
         default:
-            break
+            return []
         }
     }
 
-    private static func outline(_ outline: HoldToolOutline?, in context: inout GraphicsContext, size: CGSize, dash: [CGFloat]) {
+    private static func cut(_ stroke: [NormalizedPoint], _ size: CGSize) -> HoldToolStroke {
+        var line = Path()
+        line.addLines(stroke.map { point($0, size) })
+        return HoldToolStroke(path: line, color: .bwAccent, width: 3, dash: [6, 4])
+    }
+
+    private static func outline(_ outline: HoldToolOutline?, _ size: CGSize, dash: [CGFloat]) -> HoldToolStroke? {
         guard let outline, outline.outer.count >= 3 else {
-            return
+            return nil
         }
         var path = Path()
         path.addLines(outline.outer.map { point($0, size) })
         path.closeSubpath()
-        context.stroke(path, with: .color(.yellow), style: StrokeStyle(lineWidth: 2.5, dash: dash))
+        return HoldToolStroke(path: path, color: .yellow, width: 2.5, dash: dash)
     }
 
     private static func point(_ p: NormalizedPoint, _ size: CGSize) -> CGPoint {

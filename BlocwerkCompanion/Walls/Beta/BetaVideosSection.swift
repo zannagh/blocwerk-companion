@@ -3,10 +3,14 @@ import SwiftUI
 /// "Beta Videos" on the boulder page: a row of poster frames with the uploader's name under each; a tap plays the
 /// clip full screen. The section stays away where the instance cannot list the clips.
 struct BetaVideosSection: View {
-    let wallId: UUID
+    let place: BoulderPlace
     let boulderId: UUID
-    /// The reader administers the wall: they may delete anyone's clip.
+    /// The reader administers the wall (or moderates the gym): they may delete anyone's clip.
     var isWallAdmin = false
+    /// False where the reader may not take part: no "Add video".
+    var mayAdd = true
+    /// A change reads the clips again.
+    var reload = 0
 
     @Environment(InstanceStore.self) private var instances
     @State private var model = BetaVideosModel()
@@ -26,15 +30,15 @@ struct BetaVideosSection: View {
                 failed(message)
             }
         }
-        .task(id: "\(service?.cacheIdentity ?? "")#\(uploads.storedCount)") {
-            await model.load(wallId: wallId, boulderId: boulderId, from: service)
+        .task(id: "\(service?.cacheIdentity ?? "")#\(uploads.storedCount)#\(reload)") {
+            await model.load(at: place, boulderId: boulderId, from: service)
             if model.videos.isEmpty {
                 isExpanded = false
             }
         }
         .fullScreenCover(item: $playing) { video in
             BetaVideoPlayerScreen(
-                wallId: wallId, video: video, service: service, canDelete: video.mine || isWallAdmin, onDelete: {
+                wallId: place.wallId, video: video, service: service, canDelete: video.mine || isWallAdmin, onDelete: {
                     pendingDelete = video
                     playing = nil
                 }, report: video.mine ? nil : report(video))
@@ -50,7 +54,7 @@ struct BetaVideosSection: View {
                 }
             }
         } message: {
-            Text("It is removed for everyone on the wall.")
+            Text(place.isInGym ? "It is removed for everyone." : "It is removed for everyone on the wall.")
         }
     }
 
@@ -61,8 +65,8 @@ struct BetaVideosSection: View {
 
     private func report(_ video: BetaVideo) -> ReportTarget {
         ReportTarget(
-            kind: .betaVideo, targetId: video.id, wallId: wallId,
-            author: ReportAuthor(id: video.uploadedByUserId, name: video.uploaderName))
+            kind: .betaVideo, targetId: video.id, wallId: place.reportWallId, author: video.uploader,
+            isInGym: place.isInGym)
     }
 
     private var service: (any BetaVideoService)? {
@@ -74,7 +78,7 @@ struct BetaVideosSection: View {
             Text("Beta Videos").bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
             Text(message).bwFont(.small).foregroundStyle(.bwTextSecondary)
             Button("Try again") {
-                Task { await model.load(wallId: wallId, boulderId: boulderId, from: service) }
+                Task { await model.load(at: place, boulderId: boulderId, from: service) }
             }
             .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
@@ -84,8 +88,8 @@ struct BetaVideosSection: View {
     private func delete(_ video: BetaVideo) async {
         pendingDelete = nil
         do {
-            try await GalleryWriteServices.current(instances: instances)?.deleteClip(wallId: wallId, boulderId: boulderId, videoId: video.id)
-            await model.load(wallId: wallId, boulderId: boulderId, from: service)
+            try await GalleryWriteServices.current(instances: instances)?.deleteClip(at: place, boulderId: boulderId, videoId: video.id)
+            await model.load(at: place, boulderId: boulderId, from: service)
         } catch {
             notice = GalleryWriteServices.message(for: error, what: "video")
         }
@@ -93,11 +97,13 @@ struct BetaVideosSection: View {
 
     private var section: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
-            HStack {
-                Spacer()
-                AddClipButton(wallId: wallId, boulderId: boulderId)
+            if mayAdd {
+                HStack {
+                    Spacer()
+                    AddClipButton(place: place, boulderId: boulderId)
+                }
             }
-            UploadListView(wallId: wallId, boulderId: boulderId)
+            UploadListView(wallId: place.wallId, boulderId: boulderId)
             if videos.isEmpty {
                 Text("No beta videos yet.")
                     .bwFont(.small)
@@ -107,7 +113,7 @@ struct BetaVideosSection: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: BWSpace.l) {
                         ForEach(videos) { video in
-                            Button { playing = video } label: { BetaVideoTile(wallId: wallId, video: video) }
+                            Button { playing = video } label: { BetaVideoTile(wallId: place.wallId, video: video, service: service) }
                                 .buttonStyle(.plain)
                                 .moderationContextMenu(video.mine ? nil : report(video))
                                 .overlay(alignment: .topTrailing) {

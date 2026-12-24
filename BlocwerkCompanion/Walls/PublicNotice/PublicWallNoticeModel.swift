@@ -12,6 +12,8 @@ final class PublicWallNoticeModel {
     private var shown: PublicWallNotice?
     /// The service that read `shown`, so the answer goes back with the same key.
     private var reader: (any PublicWallNoticeService)?
+    /// Counts reads and answers: a read from before "Got it" must not bring the closed notice back.
+    @ObservationIgnored private var generation = 0
 
     func notice(for owner: String?) -> PublicWallNotice? {
         owner == self.owner ? shown : nil
@@ -28,10 +30,12 @@ final class PublicWallNoticeModel {
         guard owner != nil, let service else {
             return
         }
+        generation += 1
+        let asked = generation
         // A read that fails changes nothing: the next one asks again.
         do {
             let answer = try await service.notice()
-            if owner == self.owner {
+            if owner == self.owner, asked == generation {
                 shown = answer
                 reader = service
             }
@@ -46,6 +50,7 @@ final class PublicWallNoticeModel {
             return
         }
         isClosing = true
+        generation += 1
         hasFailed = false
         var failed = false
         do {
@@ -60,6 +65,7 @@ final class PublicWallNoticeModel {
         isClosing = false
         hasFailed = failed
         if !failed {
+            generation += 1
             shown = nil
         }
     }

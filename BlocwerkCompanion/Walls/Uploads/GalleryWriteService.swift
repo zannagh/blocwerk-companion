@@ -4,5 +4,5 @@ import Foundation
 /// the upload center.
 protocol GalleryWriteService: Sendable {
     func deletePhoto(wallId: UUID, imageId: UUID) async throws
-    func deleteClip(wallId: UUID, boulderId: UUID, videoId: UUID) async throws
+    func deleteClip(at place: BoulderPlace, boulderId: UUID, videoId: UUID) async throws
 }

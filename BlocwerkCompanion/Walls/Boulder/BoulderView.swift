@@ -13,12 +13,16 @@ struct BoulderView: View {
     @State private var meta: BoulderMeta?
     /// The reader administers the wall: they may delete anyone's comment or clip here.
     @State private var isWallAdmin = false
+    /// A disputed grade may be marked: not to a read-only guest, and not before the reader's role is read.
+    @State private var showsMarks = false
     @State private var model: BoulderViewModel
     @State private var activity: ActivityLogModel
+    @State private var votes: GradeVotesModel
 
     init(wallId: UUID, boulderId: UUID) {
         _model = State(initialValue: BoulderViewModel(wallId: wallId, boulderId: boulderId))
         _activity = State(initialValue: ActivityLogModel(wallId: wallId, boulderId: boulderId, pageSize: 5))
+        _votes = State(initialValue: GradeVotesModel(boulder: BoulderPlace.wall(wallId).path(of: boulderId)))
     }
 
     var body: some View {
@@ -37,11 +41,20 @@ struct BoulderView: View {
                 }
             }
         }
-        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
+        .defaultScrollAnchor(DebugLaunch.pageAnchor)
         .bwTopBar()
         .bwToast($toast)
         .moderationPresenter()
-        .task(id: model.wallId) { isWallAdmin = gates.isAdmin(await source?.facts(model.wallId).isAdmin == true) }
+        .task(id: votesKey) {
+            if votesKey != nil {
+                await votes.load(voteService)
+            }
+        }
+        .task(id: model.wallId) {
+            let facts = await source?.facts(model.wallId)
+            isWallAdmin = gates.isAdmin(facts?.isAdmin == true)
+            showsMarks = facts?.isGuest == false
+        }
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             let started = Date.now
             async let rows: Void = readActivity()
@@ -63,14 +76,15 @@ struct BoulderView: View {
     ) -> some View {
         let pending = queue.overlay(for: boulder.id)
         let mine = data.mine.applying(pending)
-        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId, meta: meta)
+        BoulderHeader(boulder: boulder, mine: mine, wallId: model.wallId, meta: meta, marks: marks(boulder, data: data))
         if let savedAt = data.savedAt {
             OfflineNotice(savedAt: savedAt)
         }
         BoulderNotices(boulder: boulder, holds: holds)
         if gates.showsBoulderActionsSection {
             BoulderActionsSection(
-                boulder: boulder, wallId: model.wallId, canEdit: canEdit, inBetween: data.wall.inBetweenGrades == true
+                boulder: boulder, wallId: model.wallId, canEdit: canEdit, inBetween: data.wall.inBetweenGrades == true,
+                offersProposal: votes.isMissing
             ) {
                 await model.load(from: source)
             }
@@ -82,8 +96,8 @@ struct BoulderView: View {
             .zIndex(1)
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
         if gates.showsClimberActions {
-            actions(boulder, mine: mine, pending: pending)
-            BetaVideosSection(wallId: model.wallId, boulderId: boulder.id, isWallAdmin: isWallAdmin)
+            actions(boulder, data: data, mine: mine, pending: pending)
+            BetaVideosSection(place: .wall(model.wallId), boulderId: boulder.id, isWallAdmin: isWallAdmin)
         } else {
             BoulderReadOnlyActions(boulder: boulder)
         }
@@ -99,7 +113,7 @@ struct BoulderView: View {
             PublicVisitorSections(boulderId: boulder.id, source: visitorSource)
         } else {
             BoulderComments(
-                wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
+                place: .wall(model.wallId), comments: model.comments, isSaved: data.comments != nil, pending: pending,
                 waitingForRules: queue.parkedForTerms,
                 post: gates.acceptsComments(isDraft: boulder.isDraft)
                     ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
@@ -156,7 +170,9 @@ struct BoulderView: View {
     /// The web page's middle: the attempt bar, the rules, the marks, the log and the rating. A draft cannot be
     /// climbed, so it has no attempt bar.
     @ViewBuilder
-    private func actions(_ boulder: BouldersDocumentBoulder, mine: MineMarks, pending: [QueuedMark]) -> some View {
+    private func actions(
+        _ boulder: BouldersDocumentBoulder, data: WallData, mine: MineMarks, pending: [QueuedMark]
+    ) -> some View {
         if !boulder.isDraft {
             CircuitAttemptBar(grade: boulder.grade, lapGrades: boulder.lapGrades) { type, laps in
                 enqueue(.logAttempt(type: type, requestId: UUID(), at: .now, laps: laps), on: boulder)
@@ -164,7 +180,13 @@ struct BoulderView: View {
             }
             TodaysProjectButton(wallId: model.wallId, boulder: boulder)
         }
-        BoulderRuleChips(boulder: boulder)
+        BoulderRuleChips(boulder: boulder, marks: marks(boulder, data: data))
+        // Votes are not queued: a saved page has none, so that no button is dead.
+        if !boulder.isDraft && data.savedAt == nil {
+            GradeVoteCard(model: votes, inBetween: data.wall.inBetweenGrades == true, showsMarks: showsMarks) {
+                await model.load(from: source)
+            }
+        }
         if !boulder.isDraft {
             BackdateCard(grade: boulder.grade, lapGrades: boulder.lapGrades) { type, at, laps in
                 enqueue(.logAttempt(type: type, requestId: UUID(), at: at, laps: laps), on: boulder)
@@ -182,6 +204,30 @@ struct BoulderView: View {
         QueueStatus(
             waiting: queue.pending(for: boulder.id).count,
             failure: queue.refusals.first { $0.boulderId == boulder.id }?.message)
+    }
+
+    /// The votes are read again after the wall changed (the feed) and after a go of this boulder was sent or deleted;
+    /// nil where there are none to read.
+    private var votesKey: String? {
+        guard gates.showsClimberActions, let source, let data = model.data, data.savedAt == nil,
+              let boulder = model.boulder, !boulder.isDraft
+        else {
+            return nil
+        }
+        let go = queue.recentlyApplied.last { $0.mark.boulderId == boulder.id && $0.mark.action.changesActivity }
+        return "\(source.serviceIdentity)|\(data.cursor ?? "")|\(go?.mark.id.uuidString ?? "")"
+    }
+
+    /// From the vote answer, so also with an instance that does not list the disputes; none on a saved page.
+    private func marks(_ boulder: BouldersDocumentBoulder, data: WallData) -> GradeMarks {
+        guard showsMarks, data.savedAt == nil, gates.showsClimberActions else {
+            return GradeMarks()
+        }
+        return GradeMarks(boulderId: boulder.id, blocks: votes.blocks, inBetween: data.wall.inBetweenGrades == true)
+    }
+
+    private var voteService: (any GradeVoteService)? {
+        source.map(GradeVoteServices.service(for:))
     }
 
     /// A read-only reader edits nothing, whatever the instance said.

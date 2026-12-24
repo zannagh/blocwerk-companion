@@ -2,11 +2,12 @@ import Foundation
 
 /// The merge and split tools' sentences.
 enum HoldToolsText {
-    static let mergeLabel = "Merge two holds into one"
-    static let splitLabel = "Split a hold in two"
+    static let mergeLabel = "Join two"
+    static let splitLabel = "Cut in two"
+    static let undoLabel = "Undo join or cut"
     static let pickSecond = "Tap the second hold, the one that is really the same hold."
     static let draw = "Draw the cut across the hold with one finger."
-    static let saveFirst = "Save or discard the changes on this panel first: a merge or split is saved at once."
+    static let saveFirst = "Save or discard the changes on this panel first: joining and cutting are saved at once."
 
     static func plural(_ count: Int, _ noun: String) -> String {
         "\(count) \(noun)\(count == 1 ? "" : "s")"
@@ -27,11 +28,11 @@ enum HoldToolsText {
     }
 
     static func merged(_ result: HoldToolResult) -> String {
-        "Holds merged; \(plural(result.movedBoulders, "boulder")) moved onto the hold that stays."
+        "Holds joined; \(plural(result.movedBoulders, "boulder")) moved onto the hold that stays."
     }
 
     static func split(_ result: HoldToolResult) -> String {
-        "Hold split in two; \(plural(result.movedBoulders, "boulder")) moved to the smaller part"
+        "Hold cut in two; \(plural(result.movedBoulders, "boulder")) moved to the smaller part"
             + (result.flaggedForReview > 0 ? ", \(result.flaggedForReview) marked for review." : ".")
     }
 
