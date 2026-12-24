@@ -114,7 +114,7 @@ final class GymSessionModel {
         return live
     }
 
-    private static func message(for error: any Error) -> String {
+    static func message(for error: any Error) -> String {
         switch error {
         case APIError.rejected(let message): message
         case APIError.status(404): "This gym takes no sessions."

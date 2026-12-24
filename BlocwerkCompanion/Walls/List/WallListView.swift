@@ -15,6 +15,7 @@ struct WallListView: View {
     @Environment(\.wallGates) private var gates
     @Environment(DemoWallReader.self) private var demoWall
     @Environment(InstanceStore.self) private var instances
+    @Environment(WallNavigator.self) private var navigator
 
     var body: some View {
         BWPage {
@@ -49,6 +50,12 @@ struct WallListView: View {
         }
         .task(id: model.state) { await switchDemo() }
         .task(id: noticeOwner) { await loadNotice() }
+        // "All gyms" elsewhere in the app; also when this tab was created by that very tap.
+        .onChange(of: navigator.wantsGyms, initial: true) {
+            if navigator.wantsGyms {
+                (wantsGyms, navigator.wantsGyms) = (true, false)
+            }
+        }
     }
 
     /// The instance and key the notice is read and answered with; nil signed out.

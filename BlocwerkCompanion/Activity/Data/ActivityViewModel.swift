@@ -24,6 +24,8 @@ final class ActivityViewModel {
     var takesGrades: Bool?
     /// Sent with every attempt to start a session, so a retry cannot start it twice; new after a start.
     var startRequestId = UUID()
+    /// The same for a start in a gym, one for each gym whose start was not answered.
+    var gymStartRequestIds: [UUID: UUID] = [:]
 
     let service: any ActivityService
     /// Read again with every load, as it shares the progression's window and grouping.

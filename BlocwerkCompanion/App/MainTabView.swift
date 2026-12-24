@@ -56,6 +56,7 @@ struct MainTabView: View {
             WallsLeaveGuard.showWallsThenRun(showWalls) { resets.reset(.walls) }
         }
         .environment(\.openSession) { Task { await openSession() } }
+        .environment(\.openGyms) { openGyms() }
         // "Sign in to …" on a read-only wall: the sign-in is on Profile.
         .environment(\.openSignIn) { choose(.tab(.profile)) }
         .environment(\.endSession) { id in
@@ -160,6 +161,14 @@ struct MainTabView: View {
             opened = item
             selection = .walls
             navigator.open(wallId)
+        }
+    }
+
+    /// The Walls tab's first page with the gyms shown, after the question for unsaved changes.
+    private func openGyms() {
+        WallsLeaveGuard.showWallsThenRun(showWalls) {
+            resets.reset(.walls)
+            navigator.wantsGyms = true
         }
     }
 
