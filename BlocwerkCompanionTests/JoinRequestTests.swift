@@ -127,6 +127,23 @@ struct JoinRequestTests {
         }
     }
 
+    @Test func aFailedReadOfTheBlockedListKeepsWhatWasRead() async {
+        let nobody = json([])
+        let blocked = Data("[{\"id\":\"\(first)\",\"name\":\"Sam\",\"accountAgeDays\":3,\"blockedAt\":\"2026-12-16T10:00:00+00:00\"}]".utf8)
+        let reads = Mutex(0)
+        let (service, _) = service { request in
+            guard request.url?.lastPathComponent == "blocked" else {
+                return (200, nobody)
+            }
+            return reads.withLock { $0 += 1; return $0 } == 1 ? (200, blocked) : (500, Data())
+        }
+        let model = JoinRequestsModel(wallId: wall)
+        await model.load(from: service)
+        await model.load(from: service)
+        #expect(model.blocked.map(\.id) == [first])
+        #expect(model.canUnblock)
+    }
+
     /// Public walls switched off, not an admin, or an older server.
     @Test func whereNothingIsOfferedThereIsNoCard() async {
         for status in [403, 404] {

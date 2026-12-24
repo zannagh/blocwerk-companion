@@ -3,6 +3,8 @@ import SwiftUI
 /// Wall Settings › Undo the last update: what comes back and what stays behind, then one question. No card when there is
 /// nothing to undo.
 struct UpdateUndoCard: View {
+    /// Another number: the wall was changed by another card, so the offer is read again.
+    let reread: Int
     /// Reads the wall and its settings again.
     let onChanged: () async -> Void
 
@@ -10,7 +12,8 @@ struct UpdateUndoCard: View {
     @State private var model: UpdateUndoModel
     @State private var asked: UpdateUndoOffer?
 
-    init(wallId: UUID, onChanged: @escaping () async -> Void) {
+    init(wallId: UUID, reread: Int, onChanged: @escaping () async -> Void) {
+        self.reread = reread
         self.onChanged = onChanged
         _model = State(initialValue: UpdateUndoModel(wallId: wallId))
     }
@@ -38,7 +41,7 @@ struct UpdateUndoCard: View {
                 .disabled(model.isBusy)
             }
         }
-        .task { await model.load(from: service) }
+        .task(id: reread) { await model.load(from: service) }
         .onChange(of: model.failure ?? model.done) { _, message in
             if let message {
                 AccessibilityNotification.Announcement(message).post()

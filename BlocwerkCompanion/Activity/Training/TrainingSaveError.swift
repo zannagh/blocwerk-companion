@@ -6,6 +6,9 @@ enum TrainingSaveError {
         if case APIError.unauthorized = error {
             return "You were signed out. Your sets are kept: sign in and save again."
         }
+        if let refusal = error as? TrainingRefusal {
+            return "This session was not accepted. \(refusal.reason) Your sets are kept on this iPhone."
+        }
         return "Could not save the session. Your sets are kept; check your connection and try again."
     }
 }

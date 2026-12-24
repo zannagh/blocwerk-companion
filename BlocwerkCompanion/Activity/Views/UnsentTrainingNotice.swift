@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// "You have an unsent session": sets that were logged but not saved (a refused save, or being signed out), with a
-/// link back to the log that holds them.
+/// link back to the log that holds them. Below, the sessions the instance refused.
 struct UnsentTrainingNotice: View {
     @Environment(\.activityService) private var service
     @Environment(AuthStore.self) private var auth
     @State private var kinds: [TrainingKind] = []
+    @State private var refused: [StoredTrainingDraft] = []
 
     var body: some View {
         VStack(spacing: BWSpace.m) {
@@ -17,6 +18,7 @@ struct UnsentTrainingNotice: View {
                 }
                 .buttonStyle(.plain)
             }
+            ForEach(refused) { RefusedTrainingCard(draft: $0) }
         }
         .onAppear(perform: refresh)
         .task(id: seat) { refresh() }
@@ -32,15 +34,18 @@ struct UnsentTrainingNotice: View {
 
     private func refresh() {
         guard let seat else {
-            if !kinds.isEmpty {
-                kinds = []
-            }
+            (kinds, refused) = ([], [])
             return
         }
+        DebugLaunch.keepRefusedTraining(for: seat)
         let store = TrainingDraftStore()
         let found = TrainingKind.allCases.filter { store.hasDraft(kind: $0, instance: seat.instance, reader: seat.reader) }
         if found != kinds {
             kinds = found
+        }
+        let left = store.refused(instance: seat.instance, reader: seat.reader)
+        if left != refused {
+            refused = left
         }
     }
 }

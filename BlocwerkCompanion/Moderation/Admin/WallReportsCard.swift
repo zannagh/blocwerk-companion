@@ -18,6 +18,8 @@ struct WallReportsCard: View {
             BWCard(title: "Reports") {
                 NavigationLink {
                     WallReportsPage(model: model)
+                        .toolbarVisibility(.hidden, for: .navigationBar)
+                        .systemSwipeBack()
                 } label: {
                     SettingsLinkRow(title: summary)
                 }

@@ -2,10 +2,10 @@ import Foundation
 
 /// What the instance knows of the sessions kept here.
 extension TrainingDraftStore {
-    /// The reader's unsaved sessions of a kind that are not on the screen, the oldest first.
+    /// The reader's unsaved sessions of a kind that are not on the screen and were not refused, the oldest first.
     func waiting<Draft: SessionDraft>(_ type: Draft.Type, except key: UUID, instance: String, reader: MarkReader) -> [Draft] {
         all(instance: instance)
-            .filter { $0.kind == Draft.kind && $0.isUnsent && $0.id != key && reader.owns($0) }
+            .filter { $0.kind == Draft.kind && $0.isUnsent && $0.refused == nil && $0.id != key && reader.owns($0) }
             .compactMap { try? JSONDecoder().decode(Draft.self, from: $0.payload) }
     }
 
@@ -31,6 +31,7 @@ extension TrainingDraftStore {
         drafts[index].savedId = savedId
         if (drafts[index].revision ?? 1) <= revision {
             drafts[index].sent = true
+            drafts[index].refused = nil
         }
         write(drafts, instance: instance)
     }

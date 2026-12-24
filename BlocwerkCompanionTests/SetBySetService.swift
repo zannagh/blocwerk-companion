@@ -13,6 +13,8 @@ final class SetBySetService: ActivityService {
     private(set) var sends: [Int] = []
     private(set) var whole: [UUID?] = []
     var failure: (any Error)?
+    /// Sessions refused by themselves, whatever else goes through.
+    var refuses: [UUID: APIError] = [:]
     /// Set: a send waits here until `letGo`.
     var holds = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
@@ -30,6 +32,9 @@ final class SetBySetService: ActivityService {
         }
         if let failure {
             throw failure
+        }
+        if let refusal = refuses[key] {
+            throw refusal
         }
         if gone.contains(key) {
             throw APIError.status(410)
