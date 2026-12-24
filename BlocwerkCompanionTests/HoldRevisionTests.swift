@@ -189,4 +189,23 @@ struct HoldRevisionTests {
         await model.save()
         #expect(model.failure == "An earlier send is still saving. " + HoldEditorText.changedMeanwhile(stale: 0, clashes: 1))
     }
+
+    @Test func a409SaysWhyHoldsWereRefusedBesideTheStaleOnes() async throws {
+        let long = "A hold's name can have at most 64 characters.", mounted = "A hold mounted on one that was not saved was left out too."
+        let refused = try #require(String(data: JSONEncoder().encode(["a": long, "b": mounted, "c": long]), encoding: .utf8))
+        let (session, base) = StubURLProtocol.session { _ in
+            (409, Data(#"{"message":"\#(long) \#(mounted) Some holds changed.","saved":{"savedIds":{},"updated":[],"stale":["7A000000-0000-4000-8000-000000000001"],"refused":\#(refused),"markedChanged":[],"deleted":[],"alreadyGone":[],"retired":[]},"current":[]}"#.utf8))
+        }
+        guard case .stopped(let stopped) = try await APIClient(baseURL: base, session: session)
+            .savePanelHolds(wall, panelId: panel, PanelHoldBatch()) else {
+            Issue.record("not a stop")
+            return
+        }
+        #expect(stopped.refusals == [long, mounted], "each reason once, in the message's order")
+        let model = model(before: [Self.hold(first)], after: [Self.hold(first, color: "red", revision: 4)], stopped: stopped)
+        await model.load()
+        model.change(first) { $0.category = "Foot" }
+        await model.save()
+        #expect(model.failure == "\(long) \(mounted) " + HoldEditorText.changedMeanwhile(stale: 1, clashes: 0))
+    }
 }

@@ -44,6 +44,7 @@ final class HoldEditorSession {
     /// What a finger does to the outline.
     var outlineTool = OutlineTool.points {
         didSet {
+            dropHint()
             endReshaping()
             pickedPoint = nil
         }
@@ -96,6 +97,7 @@ final class HoldEditorSession {
     }
 
     func choose(_ next: HoldEditorTool) {
+        dropHint()
         endMove()
         tools?.putAway()
         tool = next
@@ -199,6 +201,13 @@ final class HoldEditorSession {
             Task { await tools.endStroke() }
         }
         endMove()
+    }
+
+    /// What the last tool had to say is not about the next one. What a save did stays until it is tapped away.
+    private func dropHint() {
+        if let notice = model.notice, !HoldEditorText.isSaved(notice) {
+            model.notice = nil
+        }
     }
 
     private func endMove() {

@@ -8,19 +8,45 @@ struct GradeRangePicker: View {
     @State private var usesFont = false
 
     var body: some View {
-        HStack(spacing: BWSpace.m) {
-            Text("Grade").bwFont(.small).foregroundStyle(.bwTextSecondary)
-            Picker("Scale", selection: scale) {
-                Text("V").tag(false)
-                Text("Font").tag(true)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: BWSpace.m) {
+                title
+                scalePicker
+                Spacer(minLength: 0)
+                bounds
             }
-            .pickerStyle(.segmented)
-            .frame(width: 104)
-            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: BWSpace.m) {
+                HStack(spacing: BWSpace.m) {
+                    title
+                    Spacer(minLength: 0)
+                    scalePicker
+                }
+                bounds
+            }
+        }
+    }
+
+    private var title: some View {
+        Text("Grade").bwFont(.small).foregroundStyle(.bwTextSecondary).fixedSize()
+    }
+
+    private var scalePicker: some View {
+        Picker("Scale", selection: scale) {
+            Text("V").tag(false)
+            Text("Font").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 104)
+    }
+
+    /// Never narrower than its words: a menu without room breaks them letter by letter.
+    private var bounds: some View {
+        HStack(spacing: BWSpace.m) {
             bound("Min", $min, label: "Easiest grade")
             Text("–").foregroundStyle(.bwTextSecondary)
             bound("Max", $max, label: "Hardest grade")
         }
+        .fixedSize()
     }
 
     private var scale: Binding<Bool> {

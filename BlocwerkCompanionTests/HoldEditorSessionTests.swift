@@ -42,6 +42,18 @@ struct HoldEditorSessionTests {
         #expect(abs((model.holds.first?.y ?? 0) - 0.6) < 0.000001)
     }
 
+    @Test func aToolsHintGoesWithTheTool_AndWhatASaveDidStays() async {
+        let session = await session()
+        let model = session.model
+        for (hint, stays) in [(HoldEditorSession.startOnHold, false), (HoldEditorText.saved(retired: []), true)] {
+            for change in [{ session.choose(.copy) }, { session.outlineTool = .eraser }] {
+                model.notice = hint
+                change()
+                #expect(model.notice == (stays ? hint : nil))
+            }
+        }
+    }
+
     @Test func undoPutsBackTheSameBatch() async {
         let session = await session()
         let model = session.model

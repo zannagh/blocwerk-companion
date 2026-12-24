@@ -6,6 +6,9 @@ struct PanelHoldProgress: Decodable, Equatable, Sendable {
     var updated: [UUID] = []
     /// Updated holds not written: someone changed them since they were read.
     var stale: [UUID]?
+    /// Holds left out for what was sent for them, each with the instance's reason: an added one by its clientId, an
+    /// updated one by its id. Nil from an instance that does not say.
+    var refused: [String: String]?
     var markedChanged: [UUID] = []
     var deleted: [UUID] = []
     var alreadyGone: [UUID] = []
