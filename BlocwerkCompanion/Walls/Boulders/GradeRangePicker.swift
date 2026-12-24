@@ -31,6 +31,8 @@ struct GradeRangePicker: View {
                 hardest
             }
         }
+        // The scale of a bound stays when the bound is taken away.
+        .onChange(of: usesFont, initial: true) { _, isFont in picksFont = isFont }
     }
 
     private var scaleRow: some View {
