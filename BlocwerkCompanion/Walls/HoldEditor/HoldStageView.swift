@@ -26,6 +26,8 @@ final class HoldStageView: UIView {
     private var flightTarget: StageViewport?
     /// A card went or shrank: the photo comes down once the stage has its new size.
     private var isUncovered = false
+    /// The picked hold has to come into sight, once the stage has its new size: a card or the keyboard changes that too.
+    private var wantsSight = false
     /// A finger is moving or zooming the photo: the holds wait to be redrawn.
     var isMoving = false
     /// The tool's own drag is under way.
@@ -99,7 +101,8 @@ final class HoldStageView: UIView {
             fly(to: whole)
         } else if next.followsSelection, next.selectedId != nil,
                   next.selectedId != old.selectedId || next.obscuredBottom > old.obscuredBottom || next.smallHold > old.smallHold {
-            bringPickedIntoSight()
+            wantsSight = true
+            setNeedsLayout()
         } else if next.obscuredBottom < old.obscuredBottom {
             isUncovered = true
             setNeedsLayout()
@@ -119,6 +122,10 @@ final class HoldStageView: UIView {
             if shown.covering() != shown {
                 fly(to: shown.covering())
             }
+        }
+        if wantsSight {
+            wantsSight = false
+            bringPickedIntoSight()
         }
     }
 

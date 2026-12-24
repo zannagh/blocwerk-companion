@@ -9,6 +9,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     var y: Double
     var radius: Double
     var outline: HoldShape
+    var name: String?
     var color: String?
     /// The colour is still the detection's proposal (sent back unchanged it stays one).
     var colorStillProposed: Bool
@@ -33,6 +34,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         y = hold.y
         radius = hold.radius
         outline = HoldShape(read: hold.shapePoints, control: hold.shapeControlPoints)
+        name = hold.name
         color = hold.color
         colorStillProposed = hold.hasProposedColor
         category = hold.category
@@ -78,6 +80,12 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         return dx * dx + dy * dy <= 1
     }
 
+    /// What a typed name counts as: no blanks in front, not longer than fits a card, and none when nothing is left.
+    static func name(typed text: String) -> String? {
+        let name = String(text.drop { $0.isWhitespace }.prefix(64))
+        return name.isEmpty ? nil : name
+    }
+
     var shapePoints: [DocumentPoint]? {
         outline.points
     }
@@ -100,7 +108,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
             return PanelHoldUpdate(
                 id: id, geometry: HoldGeometry(x: x, y: y, radius: radius), color: .some(color), colorStillProposed: colorStillProposed,
                 category: category, isOnKickboard: isOnKickboard, material: .some(material), handType: .some(handType),
-                outline: outline == read.outline ? nil : outline)
+                outline: outline == read.outline ? nil : outline, name: name == read.name ? nil : .some(name))
         }
         var update = PanelHoldUpdate(id: id, keepAbsent: true, expectedRevision: revision)
         if (x, y, radius) != (read.x, read.y, read.radius) {
@@ -111,6 +119,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
             update.colorStillProposed = colorStillProposed
         }
         update.outline = outline == read.outline ? nil : outline
+        update.name = name == read.name ? nil : .some(name)
         update.category = category == read.category ? nil : category
         update.isOnKickboard = isOnKickboard == read.isOnKickboard ? nil : isOnKickboard
         update.material = material == read.material ? nil : .some(material)

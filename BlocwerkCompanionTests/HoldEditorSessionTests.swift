@@ -68,6 +68,30 @@ struct HoldEditorSessionTests {
         #expect(model.selectedId == nil)
     }
 
+    /// The first hold gives colour and grip type, the others take them, each as one step; a foothold only the colour.
+    @Test func theLookIsCopied() async {
+        let session = await session(), model = session.model
+        model.change(id) { $0.handType = "Jug" }
+        model.add(x: 0.6, y: 0.5)
+        model.add(x: 0.8, y: 0.5, category: "Foot")
+        let hand = model.holds[1].id, foot = model.holds[2].id
+        session.choose(.copy)
+        #expect(HoldEditorTool.bar(active: .copy)[3] == .copy && HoldEditorTool.bar(active: .select)[3] == .colour)
+        session.tap(nil, at: .zero)
+        #expect(session.lookSource == nil)
+        for tapped in [id, id, hand, foot] {
+            session.tap(tapped, at: .zero)
+        }
+        #expect(session.lookSource?.id == id)
+        #expect(model.holds.map(\.color) == ["blue", "blue", "blue"])
+        #expect(model.holds.map(\.handType) == ["Jug", "Jug", nil])
+        #expect(!model.holds[1].colorStillProposed && model.holds[0].colorStillProposed)
+        session.undo()
+        #expect(model.holds[2].color == nil && model.holds[1].color == "blue")
+        session.choose(.colour)
+        #expect(session.lookSource == nil)
+    }
+
     @Test func besideThePhotoNothingIsAdded() async {
         let session = await session()
         session.choose(.add)
