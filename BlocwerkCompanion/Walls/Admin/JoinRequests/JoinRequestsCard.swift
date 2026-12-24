@@ -5,6 +5,8 @@ import SwiftUI
 struct JoinRequestsCard: View {
     @Environment(InstanceStore.self) private var instances
     @State private var model: JoinRequestsModel
+    /// The list was opened from here: the card stays with its link, or the open page would close when the last row goes.
+    @State private var wasOpened = false
 
     init(wallId: UUID) {
         _model = State(initialValue: JoinRequestsModel(wallId: wallId))
@@ -13,10 +15,10 @@ struct JoinRequestsCard: View {
     var body: some View {
         // Something is always there for the read to hang on to.
         VStack(spacing: 0) {
-            if model.isShown {
+            if model.isShown || wasOpened {
                 BWCard(title: "Requests") {
                     NavigationLink {
-                        JoinRequestsPage(model: model)
+                        JoinRequestsPage(model: model).onAppear { wasOpened = true }
                     } label: {
                         SettingsLinkRow(title: Self.summary(model.requests?.count, readFailed: model.readFailed))
                     }
