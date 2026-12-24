@@ -5,7 +5,12 @@ struct GradeRangePicker: View {
     @Binding var min: String?
     @Binding var max: String?
 
-    @State private var usesFont = false
+    /// The scale to pick from while there is no bound.
+    @State private var picksFont = false
+
+    private var usesFont: Bool {
+        GradeScale.isFont(min: min, max: max) ?? picksFont
+    }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -16,13 +21,23 @@ struct GradeRangePicker: View {
                 bounds
             }
             VStack(alignment: .trailing, spacing: BWSpace.m) {
-                HStack(spacing: BWSpace.m) {
-                    title
-                    Spacer(minLength: 0)
-                    scalePicker
-                }
+                scaleRow
                 bounds
             }
+            // The largest text sizes.
+            VStack(alignment: .trailing, spacing: BWSpace.m) {
+                scaleRow
+                easiest
+                hardest
+            }
+        }
+    }
+
+    private var scaleRow: some View {
+        HStack(spacing: BWSpace.m) {
+            title
+            Spacer(minLength: 0)
+            scalePicker
         }
     }
 
@@ -39,14 +54,20 @@ struct GradeRangePicker: View {
         .frame(width: 104)
     }
 
-    /// Never narrower than its words: a menu without room breaks them letter by letter.
     private var bounds: some View {
         HStack(spacing: BWSpace.m) {
-            bound("Min", $min, label: "Easiest grade")
+            easiest
             Text("–").foregroundStyle(.bwTextSecondary)
-            bound("Max", $max, label: "Hardest grade")
+            hardest
         }
-        .fixedSize()
+    }
+
+    private var easiest: some View {
+        bound("Min", $min, label: "Easiest grade")
+    }
+
+    private var hardest: some View {
+        bound("Max", $max, label: "Hardest grade")
     }
 
     private var scale: Binding<Bool> {
@@ -56,7 +77,7 @@ struct GradeRangePicker: View {
             guard toFont != usesFont else {
                 return
             }
-            usesFont = toFont
+            picksFont = toFont
             let convert: (String?) -> String? = { grade in
                 grade.map { (toFont ? GradeScale.toFont($0) : GradeScale.toV($0)) ?? $0 }
             }
@@ -65,6 +86,7 @@ struct GradeRangePicker: View {
         }
     }
 
+    /// Never narrower than its words: a menu without room breaks them letter by letter.
     private func bound(_ title: String, _ value: Binding<String?>, label: String) -> some View {
         Picker(title, selection: value) {
             Text(title).tag(String?.none)
@@ -74,6 +96,7 @@ struct GradeRangePicker: View {
         }
         .pickerStyle(.menu)
         .labelsHidden()
+        .fixedSize()
         .accessibilityLabel(label)
     }
 }

@@ -37,6 +37,12 @@ enum GradeScale {
         return vGrades.contains(grade) ? false : nil
     }
 
+    /// The scale a range is written in, by the first bound that has one. Bounds that were kept say it themselves: on the
+    /// other scale the menus would not know them and stay empty.
+    static func isFont(min: String?, max: String?) -> Bool? {
+        [min, max].compactMap { $0.flatMap { isFont($0) } }.first
+    }
+
     /// What a picker offers: the whole grades of a scale, on a wall that allows them with the in-between ones. The
     /// grades in `keeping` (the one the picker opened with) are offered whatever the wall allows.
     static func offered(usesFont: Bool, inBetween: Bool, keeping: [String?] = []) -> [String] {
