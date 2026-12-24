@@ -20,6 +20,10 @@ struct UnsentTrainingNotice: View {
         }
         .onAppear(perform: refresh)
         .task(id: seat) { refresh() }
+        // The last set may still be on its way when the log is closed.
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in
+            refresh()
+        }
     }
 
     private var seat: TrainingSeat? {
@@ -28,10 +32,15 @@ struct UnsentTrainingNotice: View {
 
     private func refresh() {
         guard let seat else {
-            kinds = []
+            if !kinds.isEmpty {
+                kinds = []
+            }
             return
         }
         let store = TrainingDraftStore()
-        kinds = TrainingKind.allCases.filter { store.hasDraft(kind: $0, instance: seat.instance, reader: seat.reader) }
+        let found = TrainingKind.allCases.filter { store.hasDraft(kind: $0, instance: seat.instance, reader: seat.reader) }
+        if found != kinds {
+            kinds = found
+        }
     }
 }

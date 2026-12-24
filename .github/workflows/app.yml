@@ -1,16 +1,10 @@
-# Compiles the app and its tests for every pull request and for main. Nothing is signed or uploaded here.
+# Compiles the app and runs its unit tests for every pull request and for main. Nothing is signed or uploaded here.
 name: App
 
 on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      unit-tests:
-        description: Also run the unit tests on a simulator
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -46,5 +40,4 @@ jobs:
         run: scripts/build.sh device
 
       - name: Run the unit tests
-        if: inputs.unit-tests
         run: scripts/test.sh

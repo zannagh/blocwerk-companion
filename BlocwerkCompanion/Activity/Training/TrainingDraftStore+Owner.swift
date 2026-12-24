@@ -18,12 +18,12 @@ extension TrainingDraftStore {
     }
 
     func unsentCount(instance: String, reader: MarkReader) -> Int {
-        all(instance: instance).count { reader.owns($0) }
+        all(instance: instance).count { $0.isUnsent && reader.owns($0) }
     }
 
     /// Sessions the app cannot tell the owner of: from an older version, or from a sign-in the instance never named.
     func unclear(instance: String, reader: MarkReader) -> [StoredTrainingDraft] {
-        all(instance: instance).filter { isUnclear($0, reader) }
+        all(instance: instance).filter { $0.isUnsent && isUnclear($0, reader) }
     }
 
     func claimUnclear(instance: String, reader: MarkReader) {

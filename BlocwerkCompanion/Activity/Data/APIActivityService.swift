@@ -91,6 +91,16 @@ struct APIActivityService: ActivityService {
         try await client.postDocument(ActivityPaths.pullups, body: request)
     }
 
+    func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID {
+        let body = try JSONEncoder().encode(request)
+        let data = try await client.send(ActivityPaths.training(kind, key: key), method: "PUT", body: body)
+        return try JSONDecoder().decode(SavedTraining.self, from: data).id
+    }
+
+    func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws {
+        try await client.send(ActivityPaths.training(kind, key: key), method: "DELETE")
+    }
+
     func deleteHangboard(_ id: UUID) async throws {
         try await client.send(ActivityPaths.hangboard(id), method: "DELETE")
     }

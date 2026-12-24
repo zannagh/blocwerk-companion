@@ -11,4 +11,14 @@ struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sen
     var savedAt: Date?
     var ownerId: UUID?
     var ownerTag: String?
+    /// The draft's own.
+    var revision: Int?
+    /// The session on the instance, once an earlier state of it was saved there.
+    var savedId: UUID?
+    /// True for a session that was discarded and that the instance has not been told about yet; `payload` is empty.
+    var thrownAway: Bool?
+
+    var isUnsent: Bool {
+        thrownAway != true
+    }
 }
