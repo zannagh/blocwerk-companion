@@ -39,7 +39,7 @@ final class GymListModel {
         if identity != service.cacheIdentity {
             forget()
             identity = service.cacheIdentity
-            isOffered = defaults.bool(forKey: Self.key(service))
+            isOffered = Self.isRemembered(service, in: defaults)
         }
         do {
             if isSearching {
@@ -61,6 +61,11 @@ final class GymListModel {
                 self.error = ActivityError.message(for: error, doing: "load the gyms")
             }
         }
+    }
+
+    /// Whether the instance's list of gyms was answered before.
+    static func isRemembered(_ service: any GymService, in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: key(service))
     }
 
     /// Adds the next page, unless something was typed meanwhile.

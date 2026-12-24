@@ -5,6 +5,9 @@ extension EnvironmentValues {
     /// Opens My Walls (the brand in the top bar); nil where the bar is not part of the tabs.
     @Entry var goToWalls: (() -> Void)?
 
+    /// Opens the gyms on the Walls tab. Nil where there are no tabs.
+    @Entry var openGyms: (() -> Void)?
+
     /// Opens the session page, from anywhere: Activity's "Go to session" and the end of "Start session". Nil where there
     /// are no tabs.
     @Entry var openSession: (() -> Void)?

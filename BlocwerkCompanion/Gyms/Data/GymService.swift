@@ -9,6 +9,8 @@ protocol GymService: Sendable {
     func gyms(page: Int) async throws -> GymsResponse?
     /// The gyms whose name has `name` (two characters or more) in it and whose address has `town`.
     func search(name: String, town: String) async throws -> [Gym]
+    /// The gyms the reader climbs in, the latest first; nil from an instance without the route.
+    func climbedIn(limit: Int) async throws -> [Gym]?
     /// Nil for a gym that is not there, or hidden from this reader.
     func gym(_ id: UUID) async throws -> Gym?
     func walls(of gymId: UUID) async throws -> [GymWall]

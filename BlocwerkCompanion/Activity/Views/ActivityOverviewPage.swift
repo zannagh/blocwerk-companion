@@ -6,7 +6,10 @@ struct ActivityOverviewPage: View {
     let content: ActivityContent
     let showAll: () -> Void
 
-    @State private var showsWallPicker = false
+    @State private var showsStartSession = false
+    /// "Log by grade" or a link to the gyms was tapped there: followed once that sheet has closed.
+    @State private var wantsLogByGrade = false
+    @State private var wantsGyms = false
     @State private var showsLogByGrade = false
     /// "Log a past session" was tapped: its sheet opens once the one it is on has closed.
     @State private var wantsPastSession = false
@@ -16,6 +19,7 @@ struct ActivityOverviewPage: View {
     @Environment(\.openSession) private var openSession
     @Environment(\.endSession) private var endSession
     @Environment(\.openActivity) private var openActivity
+    @Environment(\.openGyms) private var openGyms
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -33,7 +37,7 @@ struct ActivityOverviewPage: View {
         BWPage {
             BWPageTitle(title: "Activity") {
                 ActivityAddMenu(hasSession: content.session != nil, startSession: {
-                    showsWallPicker = true
+                    showsStartSession = true
                 }, goToSession: goToSession, endSession: {
                     Task {
                         await end()
@@ -55,8 +59,10 @@ struct ActivityOverviewPage: View {
         }
         .refreshable { await model.load() }
         .bwToast(Bindable(model).notice)
-        .sheet(isPresented: $showsWallPicker) {
-            WallPickerSheet(model: model)
+        .sheet(isPresented: $showsStartSession, onDismiss: followStartSheet) {
+            StartSessionSheet(
+                model: model, logByGrade: { wantsLogByGrade = true },
+                showGyms: openGyms == nil ? nil : { wantsGyms = true })
         }
         .sheet(isPresented: $showsLogByGrade, onDismiss: {
             showsPastSession = wantsPastSession
@@ -69,6 +75,17 @@ struct ActivityOverviewPage: View {
                 past = closed
                 showsPastSession = false
             }
+        }
+    }
+
+    private func followStartSheet() {
+        if wantsLogByGrade {
+            wantsLogByGrade = false
+            showsLogByGrade = true
+        }
+        if wantsGyms {
+            wantsGyms = false
+            openGyms?()
         }
     }
 
