@@ -7,9 +7,7 @@ struct HoldPart: Sendable {
         HoldPart(isSame: { ($0.x, $0.y, $0.radius) == ($1.x, $1.y, $1.radius) }, copy: {
             ($1.x, $1.y, $1.radius) = ($0.x, $0.y, $0.radius)
         }),
-        HoldPart(isSame: { $0.color == $1.color }, copy: {
-            ($1.color, $1.colorStillProposed) = ($0.color, $0.colorStillProposed)
-        }),
+        HoldPart(isSame: { $0.colour == $1.colour }, copy: { $1.colour = $0.colour }),
         HoldPart(isSame: { $0.outline == $1.outline }, copy: { $1.outline = $0.outline }),
         HoldPart(isSame: { $0.name == $1.name }, copy: { $1.name = $0.name }),
         HoldPart(isSame: { $0.category == $1.category }, copy: { $1.category = $0.category }),

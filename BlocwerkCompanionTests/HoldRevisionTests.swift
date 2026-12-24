@@ -11,9 +11,9 @@ struct HoldRevisionTests {
     private let second = UUID(uuidString: "7A000000-0000-4000-8000-000000000002")!
 
     nonisolated private static func hold(
-        _ id: UUID, color: String? = "blue", category: String = "Hand", revision: Int? = 3
+        _ id: UUID, color: String? = "blue", category: String = "Hand", revision: Int? = 3, isProposed: Bool = false
     ) -> PanelHold {
-        PanelHold(id: id, x: 0.2, y: 0.5, radius: 0.02, shapePoints: nil, color: color, hasProposedColor: false,
+        PanelHold(id: id, x: 0.2, y: 0.5, radius: 0.02, shapePoints: nil, color: color, hasProposedColor: isProposed,
                   category: category, material: nil, handType: "Crimp", isOnKickboard: false, needsReview: false,
                   isVirtual: false, revision: revision)
     }
@@ -137,6 +137,33 @@ struct HoldRevisionTests {
         #expect(next.category == "Foot")
         #expect(next.color == nil, "their colour is not sent back over")
         #expect(model.holds.first?.color == "red")
+    }
+
+    /// "Keep" changes nothing but that the colour is no longer proposed: that goes on top of their change too.
+    @Test func aKeptColourStaysOnAStaleHold() async throws {
+        let theirs = Self.hold(first, category: "Foot", revision: 4, isProposed: true)
+        let model = model(
+            before: [Self.hold(first, isProposed: true)], after: [theirs],
+            stopped: PanelHoldStopped(message: "Changed meanwhile", saved: PanelHoldProgress(stale: [first]), current: [theirs]))
+        await model.load()
+        model.change(first) { $0.colorStillProposed = false }
+        await model.save()
+        let next = try #require(model.batch.updated.first)
+        #expect(next.expectedRevision == 4 && next.color == .some("blue") && !next.colorStillProposed)
+        #expect(next.category == nil && model.holds.first?.category == "Foot")
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 0))
+    }
+
+    @Test func aColourTheySetWinsOverAKeptOne() async throws {
+        let theirs = Self.hold(first, color: "red", revision: 4)
+        let model = model(
+            before: [Self.hold(first, isProposed: true)], after: [theirs],
+            stopped: PanelHoldStopped(message: "Changed meanwhile", saved: PanelHoldProgress(stale: [first]), current: [theirs]))
+        await model.load()
+        model.change(first) { $0.colorStillProposed = false }
+        await model.save()
+        #expect(model.holds.first?.color == "red" && !model.hasChanges)
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 1))
     }
 
     @Test func aStaleHoldWithoutCurrentAndWithoutARereadKeepsItsOldRevision() async throws {

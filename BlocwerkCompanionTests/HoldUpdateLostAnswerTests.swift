@@ -40,6 +40,7 @@ struct HoldUpdateLostAnswerTests {
                 }
                 var next = hold
                 next.color = update.color ?? hold.color
+                next.colorStillProposed = update.color == nil ? hold.colorStillProposed : update.colorStillProposed
                 next.category = update.category ?? hold.category
                 next.name = update.name ?? hold.name
                 guard next != hold else {
@@ -68,15 +69,18 @@ struct HoldUpdateLostAnswerTests {
         }
 
         var stored: PanelHold {
-            hold.withLock { HoldUpdateLostAnswerTests.hold(color: $0.color, category: $0.category, name: $0.name, revision: $0.revision ?? 0) }
+            hold.withLock {
+                HoldUpdateLostAnswerTests.hold(
+                    color: $0.color, isProposed: $0.colorStillProposed, category: $0.category, name: $0.name, revision: $0.revision ?? 0)
+            }
         }
     }
 
     private nonisolated static func hold(
-        color: String? = "blue", category: String = "Hand", name: String? = nil, revision: Int = 3
+        color: String? = "blue", isProposed: Bool = false, category: String = "Hand", name: String? = nil, revision: Int = 3
     ) -> PanelHold {
         PanelHold(
-            id: id, x: 0.2, y: 0.5, radius: 0.02, shapePoints: nil, color: color, hasProposedColor: false, category: category,
+            id: id, x: 0.2, y: 0.5, radius: 0.02, shapePoints: nil, color: color, hasProposedColor: isProposed, category: category,
             material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false, revision: revision, name: name)
     }
 
@@ -109,6 +113,25 @@ struct HoldUpdateLostAnswerTests {
             #expect(model.hasChanges)
             await model.save()
             #expect(instance.stored.color == "blue" && model.failure == nil && !model.hasChanges)
+        }
+    }
+
+    /// "Keep" changes only whether the colour is proposed. Someone else changed another field meanwhile.
+    @Test func aKeptColourIsStoredWhicheverWayTheSaveWasLost() async {
+        for loss in [Instance.Loss.answer, .request] {
+            let instance = Instance([loss])
+            instance.hold.withLock { $0.colorStillProposed = true }
+            let model = await model(instance)
+            model.change(Self.id) { $0.colorStillProposed = false }
+            await model.save()
+            instance.hold.withLock {
+                $0.category = "Foot"
+                $0.revision = ($0.revision ?? 0) + 1
+            }
+            await model.save()
+            await model.save()
+            #expect(instance.stored.color == "blue" && !instance.stored.hasProposedColor && instance.stored.category == "Foot")
+            #expect(!model.hasChanges && model.holds.first?.colorStillProposed == false)
         }
     }
 
