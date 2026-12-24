@@ -45,6 +45,8 @@ final class AuthStore {
     @ObservationIgnored var healthSync = HealthSync.shared
     /// The scan-first walls waiting on this device: an account's go with its sign-out.
     @ObservationIgnored var scanFirstMemory = ScanFirstMemory.app
+    /// The boulder lists' filters: an account's go with its sign-out too.
+    @ObservationIgnored var filterMemory = BoulderFilterMemory()
     /// Where `HealthBackgroundAccount` keeps the account a background Health check uses.
     @ObservationIgnored var backgroundAccounts = UserDefaults.standard
     /// Instances that did not take a Health switch-off just now.
@@ -149,6 +151,7 @@ final class AuthStore {
         WallCaches.clear(for: instance)
         healthMemory.forget(instance: instance, keepsSaving: true)
         scanFirstMemory.forget(instance: instance, account: readerId)
+        filterMemory.forget(readerId)
         key = nil
         state = .signedOut
         notice = "This device was signed out. Sign in again to continue."
