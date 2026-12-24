@@ -56,6 +56,23 @@ struct ActivityServiceTests {
         #expect(hangboard?["sets"] as? Int == 3)
     }
 
+    @Test func savesAndThrowsAwayASessionByItsKey() async throws {
+        let id = UUID()
+        let key = UUID()
+        let (service, base) = service { request in
+            request.httpMethod == "PUT" ? (200, Data(#"{"id":"\#(id.uuidString)","sets":2}"#.utf8)) : (204, Data())
+        }
+        let sent = TrainingSoFarRequest(revision: 3, sets: 2, additionalWeightKg: 0, repetitions: 9)
+        #expect(try await service.saveTraining(.pullups, key: key, soFar: sent) == id)
+        try await service.throwAwayTraining(.hangboard, key: key)
+        let requests = StubURLProtocol.recorded(for: base)
+        #expect(requests.map(\.httpMethod) == ["PUT", "DELETE"])
+        #expect(requests.map { $0.url?.path() } == [
+            "/api/v1/me/training/pullups/by-key/\(WallPaths.id(key))", "/api/v1/me/training/hangboard/by-key/\(WallPaths.id(key))",
+        ])
+        #expect(try JSONDecoder().decode(TrainingSoFarRequest.self, from: try #require(requests[0].httpBody)) == sent)
+    }
+
     @Test func deletesATrainingSession() async throws {
         let id = UUID()
         let (service, base) = service { _ in (204, Data()) }

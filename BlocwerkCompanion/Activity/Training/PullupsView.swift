@@ -26,7 +26,12 @@ struct PullupsView: View {
         .task(id: seat) {
             if let seat {
                 log.open(for: seat)
+                await log.sendThrownAway(using: service, reader: auth.markReader)
+                await log.autosave(using: service, reader: auth.markReader)
             }
+        }
+        .onChange(of: log.progress) {
+            Task { await log.autosave(using: service, reader: auth.markReader) }
         }
     }
 
@@ -72,14 +77,15 @@ struct PullupsView: View {
     @ViewBuilder
     private var finishButtons: some View {
         if !log.sets.isEmpty, log.currentReps == 0 {
-            VStack(spacing: BWSpace.m) {
-                Button(log.isSaving ? "Saving..." : "Finish (\(log.sets.count) set\(log.sets.count == 1 ? "" : "s"), \(log.totalReps) reps)") {
-                    Task { await log.finish(using: service, reader: auth.markReader) }
-                }
-                .buttonStyle(TrainingButtonStyle(fill: .bwSecondaryTint, size: 17.6, padding: 16))
-                .disabled(log.isSaving)
-                Button("Discard") { log.discard(instance: service?.cacheIdentity) }.buttonStyle(BWDangerButtonStyle(fullWidth: true))
-            }
+            TrainingSetsActions(
+                sync: log.sync, progress: log.progress, sets: log.sets.count,
+                finishLabel: "Finish (\(log.sets.count) set\(log.sets.count == 1 ? "" : "s"), \(log.totalReps) reps)",
+                isSaving: log.isSaving,
+                onFinish: { Task { await log.finish(using: service, reader: auth.markReader) } },
+                onDiscard: {
+                    log.discard(instance: service?.cacheIdentity)
+                    Task { await log.sendThrownAway(using: service, reader: auth.markReader) }
+                })
         }
     }
 }

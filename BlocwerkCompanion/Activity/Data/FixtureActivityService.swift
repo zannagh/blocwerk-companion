@@ -90,6 +90,8 @@ struct FixtureActivityService: ActivityService {
 
     func saveHangboard(_ request: SaveHangboardRequest) async throws {}
     func savePullups(_ request: SavePullupRequest) async throws {}
+    func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID { key }
+    func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws {}
     func deleteHangboard(_ id: UUID) async throws {}
     func deletePullups(_ id: UUID) async throws {}
     func deleteActivity(_ id: UUID) async throws {

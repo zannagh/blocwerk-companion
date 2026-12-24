@@ -25,6 +25,10 @@ protocol ActivityService: GradeClimbService {
     func walls() async throws -> [MeWall]
     func saveHangboard(_ request: SaveHangboardRequest) async throws
     func savePullups(_ request: SavePullupRequest) async throws
+    /// Saves a session with all its sets so far and answers its id; a 404 from an instance without the route.
+    func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID
+    /// Throws such a session away, whether any of it was saved or not.
+    func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws
     func deleteHangboard(_ id: UUID) async throws
     func deletePullups(_ id: UUID) async throws
     /// Deletes one of the caller's activities; an instance without the route answers 404 or 405.
@@ -59,6 +63,14 @@ extension ActivityService {
 
     func day(_ day: CalendarDay) async throws -> DayResponse? {
         nil
+    }
+
+    func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID {
+        throw APIError.status(404)
+    }
+
+    func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws {
+        throw APIError.status(404)
     }
 
     func activityYears() async throws -> [Int]? {
