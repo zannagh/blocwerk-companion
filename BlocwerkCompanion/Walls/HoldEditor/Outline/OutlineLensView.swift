@@ -2,11 +2,13 @@ import SwiftUI
 import UIKit
 
 /// The round magnifier over the outline being edited: the photo and the line around the changed spot, which is in its
-/// middle under a cross, so the line is in it at every zoom.
+/// middle under a cross, or around the brush, which is drawn in its size; so the line is in it at every zoom.
 final class OutlineLensView: UIView {
     static let size = PanelLens.size
     /// The photo is at most this many screen points per pixel of its own: larger only blurs.
     private static let most: CGFloat = 3
+    /// The brush leaves this much around itself, so that the line at its edge is in the picture.
+    private static let aroundBrush: CGFloat = 16
 
     private let content = UIView()
     private let photoView = UIImageView()
@@ -41,8 +43,6 @@ final class OutlineLensView: UIView {
             shape.strokeColor = colour.cgColor
             content.layer.addSublayer(shape)
         }
-        crossCasing.path = Self.crossPath
-        cross.path = Self.crossPath
     }
 
     @available(*, unavailable)
@@ -50,9 +50,9 @@ final class OutlineLensView: UIView {
         fatalError("not used")
     }
 
-    /// `aim` is the changed spot of the photo, 0..1; `shown` the photo's size on the screen.
-    func show(_ photo: UIImage, hold: EditedHold, aim: CGPoint, shown: CGSize) {
-        let factor = Self.factor(pixels: photo.size.width * photo.scale, shown: shown.width)
+    /// `aim` is the changed spot of the photo, 0..1; `shown` the photo's size on the screen; `brush` the radius there.
+    func show(_ photo: UIImage, hold: EditedHold, aim: CGPoint, shown: CGSize, brush: CGFloat? = nil) {
+        let factor = Self.factor(pixels: photo.size.width * photo.scale, shown: shown.width, brush: brush)
         let size = CGSize(width: shown.width * factor, height: shown.height * factor)
         let origin = CGPoint(x: Self.size / 2 - aim.x * size.width, y: Self.size / 2 - aim.y * size.height)
         CATransaction.begin()
@@ -62,13 +62,22 @@ final class OutlineLensView: UIView {
         let path = HoldOutline.path(hold, in: size).offsetBy(dx: origin.x, dy: origin.y).cgPath
         casing.path = path
         line.path = path
+        let mark = brush.map { Self.ringPath($0 * factor) } ?? Self.crossPath
+        crossCasing.path = mark
+        cross.path = mark
         CATransaction.commit()
     }
 
-    /// How much larger than on the screen: twice, less where the photo has no more to show, never smaller.
-    static func factor(pixels: CGFloat, shown: CGFloat) -> CGFloat {
+    /// How much larger than on the screen: twice, less where the photo has no more to show, never smaller, but for a
+    /// brush that would not fit in.
+    static func factor(pixels: CGFloat, shown: CGFloat, brush: CGFloat? = nil) -> CGFloat {
         let onScreen = shown / max(pixels, 1)
-        return max(min(onScreen * 2, most) / max(onScreen, 0.0001), 1)
+        let factor = max(min(onScreen * 2, most) / max(onScreen, 0.0001), 1)
+        return brush.map { min(factor, (size / 2 - aroundBrush) / $0) } ?? factor
+    }
+
+    private static func ringPath(_ radius: CGFloat) -> CGPath {
+        CGPath(ellipseIn: CGRect(x: size / 2 - radius, y: size / 2 - radius, width: radius * 2, height: radius * 2), transform: nil)
     }
 
     private static let crossPath: CGPath = {

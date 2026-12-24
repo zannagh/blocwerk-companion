@@ -39,8 +39,21 @@ final class HoldEditorSession {
         model.selected.map { OutlinePoints($0).points.count } ?? 0
     }
 
-    /// One point of the outline under a finger; `outlineDrag` is what it still means.
+    /// What a finger does to the outline.
+    var outlineTool = OutlineTool.points {
+        didSet {
+            endReshaping()
+            pickedPoint = nil
+        }
+    }
+    /// The brush's and the eraser's, in points on the screen.
+    var brushRadius: CGFloat = 18
+    /// The size is being set: the brush shows in the middle of the photo.
+    var isSizingBrush = false
+    /// One point of the outline under a finger, or a stroke on it; `outlineDrag` and `outlineStroke` are what they still
+    /// mean.
     @ObservationIgnored var heldPoint: OutlineDrag?
+    @ObservationIgnored var heldStroke: OutlineStroke?
     /// The photo's size on the screen, as the stage shows it.
     @ObservationIgnored var photoSize = CGSize.zero
     /// Where the picked hold and the finger were when its drag began.
@@ -101,6 +114,8 @@ final class HoldEditorSession {
     }
 
     func showWholePhoto() {
+        // The stroke is painted where the photo was.
+        endReshaping()
         wholePhotoRequests += 1
     }
 
@@ -182,7 +197,7 @@ final class HoldEditorSession {
     }
 
     private func endMove() {
-        endPoint()
+        endReshaping()
         drag = nil
         model.endStep()
     }

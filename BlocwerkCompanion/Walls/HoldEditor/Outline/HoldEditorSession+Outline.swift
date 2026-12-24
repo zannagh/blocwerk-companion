@@ -83,7 +83,7 @@ extension HoldEditorSession {
 
     /// The picked point goes; the photo's size on the screen says which unseen points are beside it.
     func removePoint() {
-        endPoint()
+        endReshaping()
         guard isShaping, let hold = model.selected, let picked = pickedPoint else {
             return
         }
@@ -99,7 +99,7 @@ extension HoldEditorSession {
 
     /// Smooth, or with corners again.
     func toggleSmooth() {
-        endPoint()
+        endReshaping()
         guard var hold = model.selected, hold.outline.hasOutline else {
             return
         }
@@ -110,7 +110,7 @@ extension HoldEditorSession {
     }
 
     func backToCircle() {
-        endPoint()
+        endReshaping()
         model.notice = nil
         pickedPoint = nil
         model.selectedId.map { model.change($0) { $0.outline = .circle } }
