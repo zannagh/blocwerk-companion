@@ -18,6 +18,9 @@ protocol WallDataSource: Sendable {
     /// Forgets what this iPhone saved for the source's instance.
     func clearSaved()
 
+    /// The wall's disputed grades, for the marks in its list; none for a reader without an account.
+    func gradeDisputes(_ wallId: UUID) async -> [GradeDispute]
+
     /// One wall's documents and the reader's own marks on it.
     func wall(_ id: UUID) async throws -> WallData
 
@@ -60,6 +63,10 @@ extension WallDataSource {
     }
 
     func clearSaved() {}
+
+    func gradeDisputes(_ wallId: UUID) async -> [GradeDispute] {
+        []
+    }
 
     func facts(_ id: UUID) async -> WallFacts {
         .unknown

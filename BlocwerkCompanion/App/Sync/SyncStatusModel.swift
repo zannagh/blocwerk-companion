@@ -44,7 +44,21 @@ final class SyncStatusModel {
         show(SyncBubble(kind: .online, label: label, tone: tone, detail: "", lifetime: lifetime))
     }
 
+    /// Shows the next of the queued sentences once the one before has had its time; returns it when shown.
+    @discardableResult
+    func showNotice(from take: () -> String?) -> String? {
+        guard bubble?.kind != .notice, let sentence = take() else {
+            return nil
+        }
+        show(.notice(sentence))
+        return sentence
+    }
+
     private func show(_ next: SyncBubble) {
+        // A sentence of the instance gives way only to a refusal or a lost connection during its time.
+        if bubble?.kind == .notice, next.kind != .conflict, next.kind != .offline {
+            return
+        }
         // A refusal gives way only to a change of connection or a newer refusal.
         if let current = bubble, current.kind == .conflict, next.kind == .uploaded {
             return

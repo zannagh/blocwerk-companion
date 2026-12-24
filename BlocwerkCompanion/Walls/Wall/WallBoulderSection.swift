@@ -10,6 +10,7 @@ struct WallBoulderSection: View {
     @Environment(AuthStore.self) private var auth
     @Environment(\.wallDataSource) private var source
     @Environment(\.wallGates) private var gates
+    @Environment(\.prefersFontGrades) private var usesFont
     @State private var isArchiveOpen = DebugLaunch.archiveOpen
 
     var body: some View {
@@ -91,13 +92,14 @@ struct WallBoulderSection: View {
                 message: model.filter.search.trimmingCharacters(in: .whitespaces).isEmpty
                     ? "No boulders match your filters." : "No boulders match your search.")
         } else {
+            let marks = GradeMarks(model.disputes, boulders: data.visibleBoulders, usesFont: usesFont)
             VStack(spacing: BWSpace.m) {
-                ForEach(model.list.active) { link(for: $0, data: data) }
+                ForEach(model.list.active) { link(for: $0, data: data, marks: marks) }
             }
             if !model.list.archived.isEmpty {
                 DisclosureGroup("Archive (\(model.list.archived.count))", isExpanded: $isArchiveOpen) {
                     VStack(spacing: BWSpace.m) {
-                        ForEach(model.list.archived) { link(for: $0, data: data) }
+                        ForEach(model.list.archived) { link(for: $0, data: data, marks: marks) }
                     }
                     .padding(.top, BWSpace.m)
                 }
@@ -122,14 +124,14 @@ struct WallBoulderSection: View {
         (model.holdCount ?? 0) > 0
     }
 
-    private func link(for boulder: BouldersDocumentBoulder, data: WallData) -> some View {
+    private func link(for boulder: BouldersDocumentBoulder, data: WallData, marks: GradeMarks) -> some View {
         BoulderRow(
             boulder: boulder, route: .boulder(wallId: model.wallId, boulderId: boulder.id),
             family: model.families[boulder.id], mine: data.mine,
             needsReview: model.meta?[boulder.id]?.needsReview == true,
             restore: gates.offersRestore(WallViewModel.offersRestore(boulder, meta: model.meta?[boulder.id]))
                 ? { restore(boulder) } : nil,
-            isRestoring: model.restoring.contains(boulder.id))
+            isRestoring: model.restoring.contains(boulder.id), marks: marks)
     }
 
     private func restore(_ boulder: BouldersDocumentBoulder) {

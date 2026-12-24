@@ -25,6 +25,10 @@ struct FixtureWallDataSource: DocumentWallDataSource {
         WallFacts(linkPairs: [])
     }
 
+    func gradeDisputes(_ wallId: UUID) async -> [GradeDispute] {
+        DebugLaunch.disputesSample
+    }
+
     func wall(_ id: UUID) async throws -> WallData {
         var data = try await readWall(id)
         data.savedAt = savedAt

@@ -24,6 +24,8 @@ final class WallViewModel {
     private(set) var browseCounts = BoulderBrowseCounts()
     /// `boulder-meta` by boulder; nil until the instance answered it.
     private(set) var meta: [UUID: BoulderMeta]?
+    /// The disputed grades, for the marks in the list.
+    private(set) var disputes: [GradeDispute] = []
     /// The signed-in reader, for "Created by me" and the remembered filters.
     var readerId: UUID? {
         didSet {
@@ -100,6 +102,7 @@ final class WallViewModel {
         do {
             show(try await source.wall(wallId))
             take(await facts)
+            disputes = await source.gradeDisputes(wallId)
             meta = await BoulderMetas.refresh(wallId, in: source)
             applyFilter()
         } catch is CancellationError {

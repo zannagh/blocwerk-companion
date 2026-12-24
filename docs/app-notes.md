@@ -224,6 +224,13 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   signing out. `-bwDemoStub YES` answers the demo from the fixtures (the UI tests), `-bwNoWalls YES` empties the
   fixture list.
 
+Who logged a boulder is asked how it felt (`GradeVoteCard`, `.../boulders/{b}/grade-vote`): one question per graded number
+of laps. While others disagree with the set grade, its label has a dashed bubble with what an ascent counts as now ("6C?"),
+the page shows the votes as bars, and the setters keep or move the grade. The list reads its bubbles from
+`GET /api/v1/walls/{w}/grade-disputes`. A read-only guest sees the bars without the bubble. An instance without votes keeps
+the grade proposal card, one without the list of disputes shows no bubble there. Votes are not kept offline.
+Debug: `-bwGradeVotes climber|ask|setter`, `-bwDisputes YES`.
+
 Hold information set on the web (server 1.2.0) is shown read-only. On a boulder's photo a hold's pull direction is a white
 arrow and a pinch's squeeze axis two amber arrows pointing in, as on the web (`HoldArrowGeometry`: photo fractions scaled
 by the photo's own size); VoiceOver reads them as the photo's value ("Start hold, pulled down"). The boulder page's
