@@ -24,19 +24,22 @@ struct TrainingDraftStore: @unchecked Sendable {
         let drafts = all(instance: instance)
         let before = drafts.first { $0.id == stored.id }
         stored.savedId = savedId ?? before?.savedId
-        // A refusal holds for the state that was refused; any change is worth another try.
-        stored.refused = (before?.revision ?? 1) == (draft.revision ?? 1) ? before?.refused : nil
+        // A refusal holds for the state that was refused; any change is worth another try, unless the session is gone.
+        if before?.gone == true || (before?.revision ?? 1) == (draft.revision ?? 1) {
+            (stored.refused, stored.gone) = (before?.refused, before?.gone)
+        }
         write(drafts.filter { $0.id != stored.id } + [stored], instance: instance)
     }
 
     /// The reader's newest session that is unsaved, or saved, not finished and still going on at `time`. One that was
-    /// refused comes back only while it goes on: later it must not take the place of a new session.
+    /// refused comes back only while it goes on, and never when it was deleted elsewhere: it must not take the place of a
+    /// new session.
     func load<Draft: SessionDraft>(
         _ type: Draft.Type, instance: String, reader: MarkReader, at time: Date = .now
     ) -> Draft? {
         all(instance: instance)
             .last {
-                $0.kind == Draft.kind && $0.thrownAway != true && reader.owns($0) && (($0.isUnsent && $0.refused == nil) || $0.goesOn(at: time))
+                $0.kind == Draft.kind && $0.thrownAway != true && $0.gone != true && reader.owns($0) && (($0.isUnsent && $0.refused == nil) || $0.goesOn(at: time))
             }
             .flatMap { try? JSONDecoder().decode(Draft.self, from: $0.payload) }
     }

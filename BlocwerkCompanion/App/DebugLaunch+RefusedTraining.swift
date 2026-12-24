@@ -16,7 +16,8 @@ extension DebugLaunch {
         let store = TrainingDraftStore()
         store.remove(instance: seat.instance) { $0.refused != nil }
         store.save(draft, instance: seat.instance, reader: seat.reader)
-        store.refuse(draft.clientRequestId, revision: 3, reason: "A session can last a day at most.", instance: seat.instance)
+        store.refuse(
+            draft.clientRequestId, revision: 3, TrainingRefusal(reason: "A session can last a day at most."), instance: seat.instance)
         #endif
     }
 

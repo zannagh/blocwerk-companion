@@ -2,20 +2,21 @@ import Foundation
 
 /// Sessions the instance refused for good: they stay here until the reader sends them again or discards them.
 extension TrainingDraftStore {
-    /// `revision` was refused; a session that changed since is sent again by itself.
-    func refuse(_ key: UUID, revision: Int, reason: String, instance: String) {
+    /// `revision` was refused; a session that changed since is sent again by itself, unless it is gone.
+    func refuse(_ key: UUID, revision: Int, _ refusal: TrainingRefusal, instance: String) {
         var drafts = all(instance: instance)
         guard let index = drafts.firstIndex(where: { $0.id == key }), drafts[index].isUnsent,
-              (drafts[index].revision ?? 1) <= revision
+              refusal.isGone || (drafts[index].revision ?? 1) <= revision
         else {
             return
         }
-        drafts[index].refused = reason
+        drafts[index].refused = refusal.reason
+        drafts[index].gone = refusal.isGone ? true : nil
         write(drafts, instance: instance)
     }
 
-    func refusal(_ key: UUID, instance: String) -> String? {
-        all(instance: instance).first { $0.id == key && $0.isUnsent }?.refused
+    func refusal(_ key: UUID, instance: String) -> TrainingRefusal? {
+        all(instance: instance).first { $0.id == key && $0.isUnsent }?.refusal
     }
 
     /// The reader's refused sessions, the oldest first.

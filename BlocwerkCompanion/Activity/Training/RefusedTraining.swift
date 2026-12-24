@@ -6,11 +6,11 @@ struct RefusedTraining {
     let draft: StoredTrainingDraft
     var store = TrainingDraftStore()
 
-    /// For example "Your pull-up session of 23 Dec 2026 at 18:02 (3 sets) was not accepted. …".
+    /// For example "Your pull-up session of Dec 23, 18:02 (3 sets) was not accepted. …".
     var sentence: String {
         let session = draft.session
         let kind = draft.kind == .hangboard ? "hangboard" : "pull-up"
-        let day = (session?.firstSetAt ?? draft.savedAt).map { " of \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
+        let day = (session?.firstSetAt ?? draft.savedAt).map { " of \(ActivityFormat.formatted($0, "MMM d, HH:mm"))" } ?? ""
         let sets = session.map { " (\($0.soFar.sets) set\($0.soFar.sets == 1 ? "" : "s"))" } ?? ""
         return "Your \(kind) session\(day)\(sets) was not accepted. \(draft.refused ?? "") It is kept on this iPhone."
     }

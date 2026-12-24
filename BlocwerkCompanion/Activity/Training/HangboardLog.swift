@@ -130,9 +130,9 @@ final class HangboardLog {
         if let id = store.sentId(progress.key, instance: seat.instance) {
             sync.goOn(progress, id: id)
             notice = "Your session goes on."
-        } else if let reason = store.refusal(progress.key, instance: seat.instance) {
-            sync.goOn(progress, refused: reason)
-            notice = TrainingSaveError.message(for: TrainingRefusal(reason: reason))
+        } else if let refusal = store.refusal(progress.key, instance: seat.instance) {
+            sync.goOn(progress, refused: refusal)
+            notice = TrainingSaveError.message(for: refusal)
         } else {
             notice = "Restored your unsent session."
         }
@@ -204,12 +204,14 @@ final class HangboardLog {
     }
 
     /// A set, an edge or a weight long after the last set belongs to a new session; the earlier one is kept and sent
-    /// as it is.
+    /// as it is. The same after the session was deleted elsewhere: the instance takes no more sets for it.
     private func startAnew(at time: Date) {
-        if !sets.isEmpty, !progress.goesOn(at: time) {
+        let isGone = sync.refusal(of: progress)?.isGone == true
+        if !sets.isEmpty, isGone || !progress.goesOn(at: time) {
             sets.removeAll()
             progress = TrainingProgress()
-            notice = "You started a new session. The earlier sets are kept as their own."
+            notice = (isGone ? "The session was deleted elsewhere, so you started a new one." : "You started a new session.")
+                + " The earlier sets are kept as their own."
         }
     }
 
