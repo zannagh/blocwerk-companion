@@ -25,6 +25,8 @@ struct HoldEditorPage: View {
     @State private var offersRedetect: Bool?
     /// Holds that are one on two photos; nil until the instance said so.
     @State private var linkPairs: [[UUID]]?
+    /// The boulders may use other holds than `data` says: another photo's holds were cut, joined or detected again.
+    @State private var isUsesOld = false
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
@@ -88,7 +90,7 @@ struct HoldEditorPage: View {
             let facts = await dataSource?.facts(wallId)
             isAdmin = facts?.isAdmin ?? false
             linkPairs = facts?.linkPairs ?? linkPairs
-            session?.usageCounts = usageCounts
+            model?.know(uses)
         }
         // Asked until the instance answers, at most once for each photo opened.
         .task(id: model?.panelId) {
@@ -182,6 +184,7 @@ struct HoldEditorPage: View {
         do {
             let loaded = try await dataSource.wall(wallId)
             data = loaded
+            isUsesOld = false
             failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
             if session == nil, let first = panels.first {
@@ -215,18 +218,15 @@ struct HoldEditorPage: View {
             return
         }
         let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
+        isUsesOld = isUsesOld || model?.isUsesOld == true
         let next = HoldEditorModel(panelId: panelId, source: source)
         session = HoldEditorSession(model: next, tools: tools, highlight: session?.highlight.onAnotherPhoto ?? HoldHighlight())
-        session?.usageCounts = usageCounts
+        next.know(uses)
         Task { await next.load() }
     }
 
-    /// Not without the boulders, and on several photos not before the links are known: a number too low would mislead.
-    private var usageCounts: [UUID: Int]? {
-        guard let data, data.boulders != nil, linkPairs != nil || panels.count <= 1 else {
-            return nil
-        }
-        return WallUsageHeat.counts(data.visibleBoulders, holds: data.holds, pairs: linkPairs ?? [])
+    private var uses: HoldUses? {
+        isUsesOld ? nil : data.flatMap { HoldUses($0, linkPairs: linkPairs, photos: panels.count) }
     }
 
     private var holdSource: PanelHoldSource? {

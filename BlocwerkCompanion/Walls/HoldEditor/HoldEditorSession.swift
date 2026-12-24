@@ -24,8 +24,6 @@ final class HoldEditorSession {
     }
     /// "Copy look": the hold that gives it, once one is tapped.
     var copiedHoldId: UUID?
-    /// How many boulders use each hold, holds nobody uses left out; nil while that is not known.
-    var usageCounts: [UUID: Int]?
     var showsOutlines = true
     var showsMore = false
     var highlight: HoldHighlight
@@ -77,11 +75,6 @@ final class HoldEditorSession {
     /// The picked hold whose card shows; it takes the options' place.
     var carded: EditedHold? {
         tool == .select && !isToolBusy ? model.selected : nil
-    }
-
-    /// How many boulders use the hold, as the wall was read; a new hold has none to tell about.
-    func uses(of hold: EditedHold) -> Int? {
-        hold.isNew ? nil : usageCounts.map { $0[hold.id] ?? 0 }
     }
 
     /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.

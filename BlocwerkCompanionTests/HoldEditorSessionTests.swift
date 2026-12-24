@@ -120,15 +120,19 @@ struct HoldEditorSessionTests {
         #expect(EditedHold.name(typed: " " + String(repeating: "a", count: 70))?.count == 64)
     }
 
+    /// No number for a hold that was not counted, and none once boulders may use other holds: read again (as after a cut, a
+    /// join, their undo or a re-detect).
     @Test func aHoldSaysHowManyBouldersUseIt() async {
-        let session = await session(), hold = session.model.holds[0]
-        #expect(session.uses(of: hold) == nil)
-        session.usageCounts = [:]
-        #expect(session.uses(of: hold).map(HoldEditorText.uses) == "No boulder uses it")
-        session.usageCounts = [id: 2]
-        #expect(session.uses(of: hold).map(HoldEditorText.uses) == "Used by 2 boulders")
-        session.model.add(x: 0.6, y: 0.5)
-        #expect(session.uses(of: session.model.holds[1]) == nil)
+        let session = await session(), model = session.model, other = UUID()
+        #expect(model.uses == nil)
+        model.know(HoldUses(counts: [id: 2], known: [id, other]))
+        #expect(model.uses?.of(id).map(HoldEditorText.uses) == "Used by 2 boulders")
+        #expect(model.uses?.of(other).map(HoldEditorText.uses) == "No current boulder uses it")
+        #expect(model.uses?.of(UUID()) == nil)
+        await session.toolMadeChange()
+        #expect(model.uses == nil && model.isUsesOld)
+        model.know(HoldUses(counts: [id: 2], known: [id]))
+        #expect(model.uses == nil)
     }
 
     @Test func besideThePhotoNothingIsAdded() async {

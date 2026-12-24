@@ -116,6 +116,19 @@ struct HoldEditorTests {
             == "/api/v1/walls/5c97d764-de30-4729-876a-057113711c6a/panels/7a000000-0000-4000-8000-0000000000a1/holds/batch")
     }
 
+    /// A retired boulder no longer counts for any hold it used.
+    @Test func aSaveThatRetiresBouldersForgetsTheirNumber() async {
+        for retires in [false, true] {
+            let retired = retires ? [RetiredBoulder(id: UUID(), name: "Edge")] : []
+            let model = model { _ in .saved(PanelHoldSaved(savedIds: [:], retired: retired, holds: [])) }
+            await model.load()
+            model.know(HoldUses(counts: [first: 1, second: 1], known: [first, second]))
+            model.delete(second)
+            await model.save()
+            #expect(model.uses?.of(first) == (retires ? nil : 1))
+        }
+    }
+
     @Test func aTapPicksTheSmallestHoldUnderIt() async {
         let model = model { _ in .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [])) }
         await model.load()

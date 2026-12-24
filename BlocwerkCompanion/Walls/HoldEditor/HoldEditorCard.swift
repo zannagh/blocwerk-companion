@@ -46,7 +46,7 @@ struct HoldEditorCard: View {
 
     /// What a named hold is, and how many boulders use the hold.
     private var about: String? {
-        let parts = [hold.name == nil ? nil : HoldEditorText.title(hold), session.uses(of: hold).map(HoldEditorText.uses)]
+        let parts = [hold.name == nil ? nil : HoldEditorText.title(hold), model.uses?.of(hold.id).map(HoldEditorText.uses)]
         let known = parts.compactMap(\.self)
         return known.isEmpty ? nil : known.joined(separator: " · ")
     }
