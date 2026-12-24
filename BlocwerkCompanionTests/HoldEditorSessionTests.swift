@@ -126,6 +126,20 @@ struct HoldEditorSessionTests {
         #expect(model.selected?.name == nil && !model.history.canUndo)
     }
 
+    /// "Keep" on the card sends the same colour as no longer proposed, and is one step.
+    @Test func aProposedColourIsKept() async throws {
+        let session = await session(), model = session.model
+        let hold = try #require(model.holds.first)
+        #expect(hold.colorStillProposed)
+        session.paintHold(hold.id, hold.color)
+        let sent = try #require(model.batch.updated.first)
+        #expect(sent.color == .some("blue") && !sent.colorStillProposed)
+        #expect(model.batch.updated.count == 1)
+        session.undo()
+        #expect(model.holds.first?.colorStillProposed == true)
+        #expect(!model.hasChanges && !model.history.canUndo)
+    }
+
     @Test func aNameFitsTheInstance() {
         let flag = "🇦🇹"
         #expect(EditedHold.name(typed: String(repeating: flag, count: 64)) == String(repeating: flag, count: 16))
