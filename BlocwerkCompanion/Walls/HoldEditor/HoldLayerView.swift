@@ -10,12 +10,14 @@ final class HoldLayerView: UIView {
     private var holds: [EditedHold] = []
     private var marked: [UUID] = []
     private var lit: [UUID: PanelHoldChange.Kind]?
+    private var unsaved: Set<UUID> = []
     private(set) var drawn: StageViewport?
 
-    func show(_ holds: [EditedHold], marked: [UUID], lit: [UUID: PanelHoldChange.Kind]?, viewport: StageViewport) {
-        self.holds = holds
-        self.marked = marked
-        self.lit = lit
+    func show(_ state: HoldStageState, viewport: StageViewport) {
+        holds = state.others
+        marked = state.marked
+        lit = state.lit
+        unsaved = state.unsaved
         drawn = viewport
         transform = .identity
         setNeedsDisplay()
@@ -32,7 +34,7 @@ final class HoldLayerView: UIView {
             HoldHighlightDrawing.draw(marks, photo: photo, in: context, rect: rect)
         }
         // Under a highlight the holds' own lines step back, but for the reader's unsaved ones.
-        for hold in holds where lit == nil || marked.contains(hold.id) || (hold.isNew && lit?[hold.id] == nil) {
+        for hold in holds where lit == nil || marked.contains(hold.id) || (unsaved.contains(hold.id) && lit?[hold.id] == nil) {
             let path = Self.path(hold, on: photo)
             guard path.boundingRect.intersects(rect) else {
                 continue

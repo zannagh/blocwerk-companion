@@ -66,13 +66,15 @@ final class HoldStageView: UIView {
             setNeedsLayout()
             return
         }
+        viewport?.obscuredTop = next.obscuredTop
         viewport?.obscuredBottom = next.obscuredBottom
-        if old.others != next.others || old.marked != next.marked || old.lit != next.lit {
+        if old.others != next.others || old.marked != next.marked || old.lit != next.lit || old.unsaved != next.unsaved {
             redrawHolds()
         }
         follow()
         if next.wholePhotoRequests != old.wholePhotoRequests, let shown = viewport {
             var whole = StageViewport(photo: shown.photo, view: shown.view)
+            whole.obscuredTop = shown.obscuredTop
             whole.obscuredBottom = shown.obscuredBottom
             fly(to: whole)
         } else if next.followsSelection, next.selectedId != nil, next.selectedId != old.selectedId || next.obscuredBottom > old.obscuredBottom {
@@ -103,6 +105,7 @@ final class HoldStageView: UIView {
     private func fit(_ photo: CGSize) {
         if viewport == nil {
             viewport = .opening(photo: photo, view: bounds.size)
+            viewport?.obscuredTop = state.obscuredTop
             viewport?.obscuredBottom = state.obscuredBottom
         } else {
             viewport?.resize(to: bounds.size)
@@ -120,7 +123,7 @@ final class HoldStageView: UIView {
 
     func redrawHolds() {
         if let viewport {
-            holdsView.show(state.others, marked: state.marked, lit: state.lit, viewport: viewport)
+            holdsView.show(state, viewport: viewport)
         }
     }
 

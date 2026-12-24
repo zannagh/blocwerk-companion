@@ -9,10 +9,13 @@ struct HoldStageState: Equatable {
     var showsOutlines = true
     /// The holds that stay bright under a highlight, and why; nil without one.
     var lit: [UUID: PanelHoldChange.Kind]?
+    /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
+    var unsaved: Set<UUID> = []
     var toolStep = HoldToolsModel.Step.idle
     /// The picked hold is brought into sight and close enough to work on.
     var followsSelection = false
     var wholePhotoRequests = 0
+    var obscuredTop: CGFloat = 0
     var obscuredBottom: CGFloat = 0
     var label = ""
 

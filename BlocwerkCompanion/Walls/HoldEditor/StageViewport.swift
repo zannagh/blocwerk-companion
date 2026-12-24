@@ -11,6 +11,8 @@ struct StageViewport: Equatable, Sendable {
     private(set) var view: CGSize
     private(set) var zoom: CGFloat = 1
     private(set) var origin = CGPoint.zero
+    /// What the highlight's bar covers at the top.
+    var obscuredTop: CGFloat = 0
     /// What a card covers at the bottom: the photo may be moved up past it.
     var obscuredBottom: CGFloat = 0
 
@@ -87,7 +89,7 @@ struct StageViewport: Equatable, Sendable {
     /// Whether a hold (its box in photo points) is too small to work on, or not in sight.
     func needsFlight(to box: CGRect) -> Bool {
         let shown = CGRect(origin: screen(box.origin), size: CGSize(width: box.width * size.width, height: box.height * size.height))
-        let visible = CGRect(x: 0, y: 0, width: view.width, height: max(view.height - obscuredBottom, 1))
+        let visible = CGRect(x: 0, y: obscuredTop, width: view.width, height: max(view.height - obscuredBottom - obscuredTop, 1))
         return max(shown.width, shown.height) < Self.smallHold || !visible.contains(CGPoint(x: shown.midX, y: shown.midY))
     }
 
@@ -98,7 +100,7 @@ struct StageViewport: Equatable, Sendable {
         if side < Self.smallHold {
             next.zoom = min(max(zoom * 2 * Self.smallHold / max(side, 1), zoom), Self.maxZoom)
         }
-        let middle = CGPoint(x: view.width / 2, y: max(view.height - obscuredBottom, 1) / 2)
+        let middle = CGPoint(x: view.width / 2, y: obscuredTop + max(view.height - obscuredBottom - obscuredTop, 1) / 2)
         next.centre(CGPoint(x: box.midX, y: box.midY), at: middle)
         return next
     }

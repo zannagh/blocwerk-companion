@@ -9,6 +9,7 @@ struct HoldEditorWorkArea: View {
 
     /// The cards' full height; they scroll when the stage has less for them.
     @State private var cardHeight: CGFloat = 0
+    @State private var highlightHeight: CGFloat = 0
 
     private var model: HoldEditorModel {
         session.model
@@ -40,8 +41,10 @@ struct HoldEditorWorkArea: View {
         let shown = session.shownHolds
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.showsOutlines, lit: session.lit,
+            unsaved: session.lit == nil ? [] : session.unsaved,
             toolStep: session.tools?.step ?? .idle, followsSelection: session.tool.keepsSelection,
-            wholePhotoRequests: session.wholePhotoRequests, obscuredBottom: covered,
+            wholePhotoRequests: session.wholePhotoRequests, obscuredTop: session.isHighlighting ? highlightHeight : 0,
+            obscuredBottom: covered,
             label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(shown.count) holds")
     }
 
@@ -49,6 +52,7 @@ struct HoldEditorWorkArea: View {
         VStack(spacing: 0) {
             if session.isHighlighting {
                 HoldHighlightBar(session: session)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { highlightHeight = $0 }
             }
             notices
         }

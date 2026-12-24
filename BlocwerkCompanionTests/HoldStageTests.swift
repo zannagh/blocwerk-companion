@@ -89,6 +89,19 @@ struct HoldStageTests {
         #expect(whole.interpolated(to: there, at: 1) == there)
     }
 
+    /// The highlight's bar lies over the top of the stage: a hold under it is not in sight.
+    @Test func aHoldUnderTheBarComesOutBelowIt() {
+        var viewport = StageViewport.opening(photo: whole.photo, view: whole.view)
+        let box = CGRect(x: 0.45, y: 0.05, width: 0.1, height: 0.05)
+        #expect(!viewport.needsFlight(to: box))
+        viewport.obscuredTop = 116
+        #expect(viewport.needsFlight(to: box))
+        viewport.obscuredBottom = 400
+        let there = viewport.flying(to: box)
+        #expect(!there.needsFlight(to: box))
+        #expect(abs(there.screen(CGPoint(x: box.midX, y: box.midY)).y - 258) < 0.001)
+    }
+
     /// The hold runs straight to its place while the photo comes closer; it never leaves the stage on the way.
     @Test func onTheWayToAHoldItStaysOnAStraightLine() {
         let start = StageViewport.opening(photo: whole.photo, view: whole.view)

@@ -107,6 +107,45 @@ struct HoldHighlightTests {
         #expect(shows())
     }
 
+    @Test func withNothingLeftToHighlightThePhotoIsNotDarkened() async {
+        let settled = await session([hold(1, x: 0.2, y: 0.06, .moved), hold(4, x: 0.5, y: 0.5, nil)])
+        settled.highlight.start()
+        #expect(settled.lit?.count == 1)
+        settled.model.delete(Self.ids[1])
+        #expect(settled.lit == nil)
+        #expect(settled.shownHolds.map(\.id) == [Self.ids[4]])
+        #expect(settled.walkLines == ("0 holds changed", "Nothing is left to look at"))
+        settled.walk(1)
+        #expect(settled.model.selectedId == nil)
+
+        let other = await session([hold(4, x: 0.5, y: 0.5, nil)])
+        other.highlight = settled.highlight.onAnotherPhoto
+        #expect(other.isHighlighting)
+        #expect(other.lit == nil)
+        #expect(other.shownHolds.count == 1)
+    }
+
+    @Test func aStepOfTheWalkEndsADragAnotherFingerHolds() async {
+        let session = await session()
+        session.highlight.start()
+        session.walk(1)
+        #expect(session.beginDrag(at: CGPoint(x: 0.2, y: 0.06), onPicked: true))
+        session.drag(to: CGPoint(x: 0.3, y: 0.2))
+        session.walk(1)
+        session.drag(to: CGPoint(x: 0.4, y: 0.3))
+        session.endDrag()
+        #expect(session.model.selected?.id == Self.ids[0])
+        #expect(session.model.selected?.x == 0.8)
+        #expect(session.model.batch.updated.map(\.id) == [Self.ids[1]])
+    }
+
+    @Test func anUnsavedEditKeepsItsLineUnderAHighlight() async {
+        let session = await session()
+        session.model.change(Self.ids[4]) { $0.color = "red" }
+        session.model.toggleMarked(Self.ids[2])
+        #expect(session.unsaved == [Self.ids[4], Self.ids[2]])
+    }
+
     @Test func anAddedHoldIsNewOnlyWhereTheLastUpdateLeftSomething() async {
         let updated = await session()
         updated.model.add(x: 0.5, y: 0.9)
