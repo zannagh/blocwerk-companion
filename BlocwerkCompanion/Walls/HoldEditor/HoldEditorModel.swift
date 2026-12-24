@@ -14,6 +14,8 @@ final class HoldEditorModel {
     private(set) var holds: [EditedHold] = []
     private(set) var deleted: [UUID] = []
     private(set) var marked: [UUID] = []
+    /// The added holds as they were sent, until the instance has answered for them.
+    private var sentAdds: [UUID: SentAdd] = [:]
     var selectedId: UUID? {
         didSet {
             if selectedId != nil {
@@ -191,6 +193,9 @@ final class HoldEditorModel {
         }
         do {
             let added = holds.filter(\.isNew)
+            for hold in added {
+                sentAdds[hold.id, default: SentAdd(hold)].send(hold)
+            }
             guard let saved = try await send(batch) else {
                 return
             }
@@ -198,12 +203,14 @@ final class HoldEditorModel {
             if !saved.retired.isEmpty {
                 notice = HoldEditorText.saved(retired: saved.retired)
             }
-            // An older instance leaves out part of an added hold. If this fails, that part stays an unsaved change.
-            if complete(added, savedIds: saved.savedIds), try await send(self.batch) == nil {
+            // An older instance leaves out part of an added hold, and one that had it already the changes since. If this
+            // fails, that part stays an unsaved change.
+            let clashes = complete(added, savedIds: saved.savedIds)
+            if hasChanges, try await send(self.batch) == nil {
                 return
             }
             notice = HoldEditorText.saved(retired: saved.retired)
-            failure = nil
+            failure = clashes == 0 ? nil : HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)
         } catch {
             failure = HoldEditorText.message(for: error)
         }
@@ -222,24 +229,27 @@ final class HoldEditorModel {
             isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
             failure = stopped.message
             await takeKept(stopped)
-            _ = complete(added, savedIds: stopped.saved.savedIds)
+            let clashes = complete(added, savedIds: stopped.saved.savedIds)
+            if clashes > 0 {
+                failure = [failure, HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)].compactMap(\.self).joined(separator: " ")
+            }
             return nil
         }
     }
 
-    /// Puts on again what the instance left out of the holds just added; whether there was anything.
-    private func complete(_ added: [EditedHold], savedIds: [String: UUID]) -> Bool {
+    /// Puts on again what the instance's holds lack of the ones just added; how many clashed with someone else's change.
+    private func complete(_ added: [EditedHold], savedIds: [String: UUID]) -> Int {
         let progress = PanelHoldProgress(savedIds: savedIds)
-        var isMissing = false
+        var clashes = 0
         for hold in added {
             guard let id = progress.savedId(of: hold.id), let index = holds.firstIndex(where: { $0.id == id }) else {
                 continue
             }
-            let whole = hold.completing(holds[index])
-            isMissing = isMissing || whole != holds[index]
+            let (whole, clashed) = hold.completing(holds[index], sent: sentAdds.removeValue(forKey: hold.id) ?? SentAdd(hold))
+            clashes += clashed ? 1 : 0
             holds[index] = whole
         }
-        return isMissing
+        return clashes
     }
 
     private func take(_ loaded: [PanelHold]) {
@@ -272,7 +282,7 @@ final class HoldEditorModel {
             guard hold.isNew, let id = progress.savedId(of: hold.id) else {
                 return hold
             }
-            original[id] = hold.saved(as: id)
+            original[id] = (sentAdds[hold.id]?.first ?? hold).saved(as: id)
             if selectedId == hold.id {
                 selectedId = id
             }

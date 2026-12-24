@@ -20,13 +20,31 @@ extension EditedHold {
     /// The added hold as the instance stored it, with what it left out put on again: the name, the kickboard and the points
     /// of a smooth outline, which an older instance does not take with an added hold. Equal to `stored` when nothing is
     /// missing, else the difference is an unsaved edit.
-    func completing(_ stored: EditedHold) -> EditedHold {
-        var whole = stored
-        whole.name = stored.name ?? name
-        whole.isOnKickboard = stored.isOnKickboard || isOnKickboard
-        if outline.isSmooth, !stored.outline.isSmooth {
-            whole.outline = outline
+    ///
+    /// An instance adds a hold once and answers a resend with what it has. When the answer to an earlier send was lost,
+    /// `stored` can therefore be the hold as it was sent before: what was changed here since then is put on again too.
+    /// Where someone else changed the same thing meanwhile, their value is kept (`clashed`).
+    func completing(_ stored: EditedHold, sent: SentAdd) -> (hold: EditedHold, clashed: Bool) {
+        // At revision 0 nobody else has touched it. Which of the sent forms it is cannot be told: this one is meant.
+        if sent.hasChanged, (stored.revision ?? 0) == 0 {
+            return (written(onto: stored), false)
         }
-        return whole
+        // What the instance left out is no change of someone else's.
+        var base = sent.first
+        base.name = stored.name == nil ? nil : base.name
+        base.isOnKickboard = base.isOnKickboard && stored.isOnKickboard
+        if base.outline.isSmooth, !stored.outline.isSmooth {
+            base.outline = stored.outline
+        }
+        return replayed(from: base, onto: stored)
+    }
+
+    /// Every field that can be edited here, on the instance's hold.
+    private func written(onto stored: EditedHold) -> EditedHold {
+        var hold = stored
+        (hold.x, hold.y, hold.radius, hold.outline) = (x, y, radius, outline)
+        (hold.name, hold.color, hold.colorStillProposed) = (name, color, colorStillProposed)
+        (hold.category, hold.material, hold.handType, hold.isOnKickboard) = (category, material, handType, isOnKickboard)
+        return hold
     }
 }
