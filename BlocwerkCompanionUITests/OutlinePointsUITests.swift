@@ -44,6 +44,29 @@ final class OutlinePointsUITests: XCTestCase {
         XCTAssertFalse(undo.isEnabled, "the four edits are not four steps back")
     }
 
+    func testTheBrushAddsAndTheEraserTakesAway_OneStepEach() {
+        let app = launch()
+        let photo = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Panel photo with")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 60), "the editor did not open")
+        app.buttons["Shape"].firstMatch.tap()
+        let middle = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.tap()
+        XCTAssertTrue(app.buttons["More for this outline"].waitForExistence(timeout: 5), "the hold was not picked")
+        let undo = app.buttons["Undo"].firstMatch, below = middle.withOffset(CGVector(dx: 0, dy: 90))
+
+        for tool in ["Brush", "Eraser"] {
+            app.buttons[tool].firstMatch.tap()
+            (tool == "Brush" ? middle : below).press(
+                forDuration: 0.1, thenDragTo: tool == "Brush" ? below : middle, withVelocity: .slow, thenHoldForDuration: 0.3)
+            XCTAssertTrue(undo.isEnabled, "\(tool) did nothing")
+        }
+        XCTAssertTrue(app.buttons["Save 1 change"].exists, "something else was changed as well")
+        undo.tap()
+        undo.tap()
+        XCTAssertFalse(undo.isEnabled, "the two strokes are not two steps back")
+        XCTAssertFalse(app.buttons["Save 1 change"].exists)
+    }
+
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

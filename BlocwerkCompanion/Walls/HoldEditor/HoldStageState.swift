@@ -12,8 +12,11 @@ struct HoldStageState: Equatable {
     /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
     var unsaved: Set<UUID> = []
     var toolStep = HoldToolsModel.Step.idle
-    /// The picked hold's outline is edited: its points show.
+    /// The picked hold's outline is edited, with this tool: its points show, or the brush does.
     var showsPoints = false
+    var outlineTool = OutlineTool.points
+    /// The radius of a brush to show without a finger.
+    var brushPreview: CGFloat?
     var pickedPoint: Int?
     /// The picked hold is brought into sight and close enough to work on.
     var followsSelection = false

@@ -22,7 +22,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if gestureRecognizer === pointPress {
-            return pointPress.numberOfTouches == 0 && handle(at: touch.location(in: self)) != nil
+            return pointPress.numberOfTouches == 0 && takesOutline(at: touch.location(in: self))
         }
         if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.numberOfTouches == 0 {
             touchStart = touch.location(in: self)
@@ -70,7 +70,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
 
     private func begin(at start: CGPoint, fingers: Int) {
         stopFlight()
-        guard fingers == 1, session.outlineDrag == nil, let viewport else {
+        guard fingers == 1, !session.isReshaping, let viewport else {
             return
         }
         let onPicked = state.picked.map { HoldHitTest.hold(at: start, in: [$0], viewport: viewport) != nil } ?? false
@@ -78,8 +78,8 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     private func move(to point: CGPoint, by delta: CGPoint) {
-        // The finger is on a point: the photo stays.
-        guard session.outlineDrag == nil, let viewport else {
+        // The finger is on the outline: the photo stays.
+        guard !session.isReshaping, let viewport else {
             return
         }
         if isDragging {
@@ -92,8 +92,8 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     private func takeBackDrag() {
-        if session.outlineDrag != nil {
-            session.cancelPoint()
+        if session.isReshaping {
+            session.cancelReshaping()
             endPress()
         }
         if isDragging {

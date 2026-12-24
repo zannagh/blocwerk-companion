@@ -42,7 +42,9 @@ struct HoldEditorWorkArea: View {
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.showsOutlines, lit: session.lit,
             unsaved: session.lit == nil ? [] : session.unsaved,
-            toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, pickedPoint: session.pickedPoint, followsSelection: session.tool.keepsSelection,
+            toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, outlineTool: session.outlineTool,
+            brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
+            followsSelection: session.tool.keepsSelection,
             wholePhotoRequests: session.wholePhotoRequests, obscuredTop: session.isHighlighting ? highlightHeight : 0,
             obscuredBottom: covered,
             label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(shown.count) holds")

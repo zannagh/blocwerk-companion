@@ -51,6 +51,12 @@ server's fixture). An outline that would cross itself or leave the photo is not 
 corners, because an add takes no curve points. While a point is held, the magnifier comes with a resting or slow finger and
 goes with a fast one (`PrecisionLens`).
 
+*Brush* and *Eraser* paint area on or off the hold with one finger; a stroke is one step, and a second finger takes it back
+and moves the photo. `OutlineBrush` draws the outline and the stroke into a grid and traces the part that hangs together with
+the hold, without holes. It gives the web editor's numbers: `TestFixtures/brush-strokes.json` was made with the web's
+`shape-brush.js`. The brush has its size on the screen, so zooming in makes it finer. The magnifier stands higher above a
+larger brush, by its radius. A smooth outline has corners again after a stroke.
+
 After a wall update the button with the number highlights what it changed (`change` of the panel's holds): the photo goes
 dark but for the holds that are new, moved, changed or not found, a chip shows one kind alone, and the arrows go from one
 to the next. Colours, lines, signs and the order are the web editor's. A hold the update did not find is on the photo only

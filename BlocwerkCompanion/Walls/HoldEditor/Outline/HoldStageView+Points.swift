@@ -1,13 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// The Shape tool's points on the stage: a finger that comes down on one takes it at once, so the magnifier can come
-/// before anything has moved; elsewhere the fingers do what they always do.
+/// The Shape tool on the stage: a finger that comes down on a point takes it at once, so the magnifier can come before
+/// anything has moved; elsewhere the fingers do what they always do. With the brush or the eraser one finger paints
+/// wherever it comes down.
 extension HoldStageView {
     /// How far from a point a finger still means it.
     static let pointReach: CGFloat = 26
     /// A finger that moved less than this without the magnifier only picks the point.
     static let pointSlop: CGFloat = 8
+    /// A finger paints once it moved this far, or when it lifts: until then a second one may come.
+    static let brushSlop: CGFloat = 4
 
     func addPointPress() {
         pointPress.minimumPressDuration = 0
@@ -19,7 +22,7 @@ extension HoldStageView {
 
     /// The points that show, those of the drag under way while there is one.
     var handles: [Int] {
-        guard state.showsPoints, let viewport, let hold = state.picked else {
+        guard state.showsPoints, state.outlineTool == .points, let viewport, let hold = state.picked else {
             return []
         }
         return session.outlineDrag?.handles ?? OutlinePoints(hold).handles(on: viewport.size, picked: state.pickedPoint)
@@ -37,37 +40,62 @@ extension HoldStageView {
         return near.min { $0.distance < $1.distance }.flatMap { $0.distance <= Self.pointReach ? $0.index : nil }
     }
 
+    /// Whether a finger here works on the outline.
+    func takesOutline(at point: CGPoint) -> Bool {
+        state.showsPoints && state.outlineTool != .points || handle(at: point) != nil
+    }
+
     @objc func pressedPoint(_ press: UILongPressGestureRecognizer) {
         let point = press.location(in: self)
         switch press.state {
         case .began:
             settle()
-            guard let viewport, let index = handle(at: point) else {
-                return
-            }
-            session.beginPoint(index, handles: handles, at: viewport.normalized(point))
-            pressStart = point
-            finger = point
-            lens.began(at: point) { [weak self] in self?.showLens() }
+            beginPress(at: point)
         case .changed:
-            // A second finger may have taken the drag back meanwhile.
-            guard let viewport, let start = pressStart, let drag = session.outlineDrag else {
-                return
-            }
-            finger = point
-            lens.moved(to: point)
-            let way = hypot(point.x - start.x, point.y - start.y)
-            if drag.hasMoved || way >= Self.pointSlop || (lens.isShown && way >= 1) {
-                session.dragPoint(to: viewport.normalized(point))
-            }
-            showLens()
+            movePress(to: point)
         case .ended:
             session.endPoint()
+            session.endBrush(at: point)
             endPress()
         default:
-            session.cancelPoint()
+            session.cancelReshaping()
             endPress()
         }
+    }
+
+    private func beginPress(at point: CGPoint) {
+        guard let viewport else {
+            return
+        }
+        if state.outlineTool != .points {
+            session.beginBrush(at: point, in: viewport)
+        } else if let index = handle(at: point) {
+            session.beginPoint(index, handles: handles, at: viewport.normalized(point))
+        }
+        guard session.isReshaping else {
+            return
+        }
+        pressStart = point
+        finger = point
+        lens.began(at: point) { [weak self] in self?.showLens() }
+        follow()
+    }
+
+    private func movePress(to point: CGPoint) {
+        // A second finger may have taken it back meanwhile.
+        guard let viewport, let start = pressStart, session.isReshaping else {
+            return
+        }
+        finger = point
+        lens.moved(to: point)
+        let way = hypot(point.x - start.x, point.y - start.y)
+        if let drag = session.outlineDrag, drag.hasMoved || way >= Self.pointSlop || (lens.isShown && way >= 1) {
+            session.dragPoint(to: viewport.normalized(point))
+        } else if let stroke = session.outlineStroke, stroke.hasPainted || way >= Self.brushSlop {
+            session.paint(to: point)
+        }
+        showBrush()
+        showLens()
     }
 
     func endPress() {
@@ -91,7 +119,7 @@ extension HoldStageView {
 
     func showPoints(_ viewport: StageViewport) {
         // A button took the drag from the finger, which is still down: the magnifier goes, and what it does is over.
-        if pressStart != nil, session.outlineDrag == nil {
+        if pressStart != nil, !session.isReshaping {
             lens.ended()
             pressStart = nil
         }
@@ -106,14 +134,31 @@ extension HoldStageView {
             dots: shown.filter { $0 != picked }.map { viewport.screen(points.spot($0)) },
             picked: picked.map { viewport.screen(points.spot($0)) },
             accent: UIColor(Color.bwAccent).resolvedColor(with: traitCollection).cgColor)
+        showBrush()
         showLens()
     }
 
+    /// The brush under the finger, as large as it paints, or in the middle while its size is set.
+    private func showBrush() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let isUnderFinger = session.outlineStroke != nil
+        pointsLayer.showBrush(
+            at: isUnderFinger ? finger : CGPoint(x: bounds.midX, y: bounds.midY),
+            radius: isUnderFinger ? session.outlineStroke?.radius : state.brushPreview, erases: state.outlineTool == .eraser)
+        CATransaction.commit()
+    }
+
     func showLens() {
-        guard let drag = session.outlineDrag, let viewport, let photo, let hold = state.picked else {
+        guard let viewport, let photo, let hold = state.picked else {
             return
         }
-        lens.view.show(photo, hold: hold, aim: OutlinePoints(hold).spot(drag.index), shown: viewport.size)
-        lens.place(over: self, finger: finger, reach: OutlinePointsLayer.pickedDot)
+        if let drag = session.outlineDrag {
+            lens.view.show(photo, hold: hold, aim: OutlinePoints(hold).spot(drag.index), shown: viewport.size)
+            lens.place(over: self, finger: finger, reach: OutlinePointsLayer.pickedDot)
+        } else if let stroke = session.outlineStroke {
+            lens.view.show(photo, hold: hold, aim: viewport.normalized(finger), shown: viewport.size, brush: stroke.radius)
+            lens.place(over: self, finger: finger, reach: stroke.radius)
+        }
     }
 }

@@ -14,7 +14,12 @@ struct HoldEditorOptionsRow: View {
         HStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BWSpace.l) {
-                    Text(session.tool == .colour ? "Pick a colour" : session.tool.title).bwFont(.secondary).foregroundStyle(.bwTextHeading)
+                    // The outline's own tools need the room, and the tool bar says which tool it is.
+                    if !session.isShaping {
+                        Text(session.tool == .colour ? "Pick a colour" : session.tool.title)
+                            .bwFont(.secondary)
+                            .foregroundStyle(.bwTextHeading)
+                    }
                     options
                 }
                 .padding(.horizontal, BWSpace.xl)
@@ -67,11 +72,21 @@ struct HoldEditorOptionsRow: View {
             EmptyView()
         } else if !session.isShaping {
             hint("Tap the hold to reshape, cut or join.")
-        } else if session.pickedPoint != nil {
-            Button("Remove point", systemImage: "trash") { session.removePoint() }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
         } else {
-            hint("Drag a point. Tap the line to add one.")
+            Picker("What a finger does to the outline", selection: $session.outlineTool) {
+                ForEach(OutlineTool.allCases, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 200)
+            if session.outlineTool != .points {
+                Slider(value: $session.brushRadius, in: HoldEditorSession.brushRadii) { session.isSizingBrush = $0 }
+                    .frame(width: 100)
+                    .accessibilityLabel(session.outlineTool == .brush ? "Size of the brush" : "Size of the eraser")
+            } else if session.pickedPoint != nil {
+                Button("Point", systemImage: "trash") { session.removePoint() }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .accessibilityLabel("Remove point")
+            }
         }
     }
 

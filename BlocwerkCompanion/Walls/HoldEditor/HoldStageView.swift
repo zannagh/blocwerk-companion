@@ -71,7 +71,7 @@ final class HoldStageView: UIView {
     override func willMove(toWindow newWindow: UIWindow?) {
         super.willMove(toWindow: newWindow)
         if newWindow == nil {
-            session.cancelPoint()
+            session.cancelReshaping()
             lens.ended()
         }
     }
