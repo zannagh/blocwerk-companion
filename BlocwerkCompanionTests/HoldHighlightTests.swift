@@ -130,7 +130,8 @@ struct HoldHighlightTests {
         session.highlight.start()
         session.walk(1)
         #expect(session.beginDrag(at: CGPoint(x: 0.2, y: 0.06), onPicked: true))
-        session.drag(to: CGPoint(x: 0.3, y: 0.2))
+        // To the end of the second row, clear of the hold at 0.3: the next one is the first of the walk.
+        session.drag(to: CGPoint(x: 0.25, y: 0.2))
         session.walk(1)
         session.drag(to: CGPoint(x: 0.4, y: 0.3))
         session.endDrag()
