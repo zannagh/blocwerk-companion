@@ -114,7 +114,12 @@ final class GymSectionUITests: XCTestCase {
         let stars = app.staticTexts["\(average) of 5 stars"]
         XCTAssertTrue(stars.waitForExistence(timeout: 5))
         scroll(to: stars, in: app, tries: 14)
-        app.swipeUp(velocity: .slow)
+        // Up to the middle and no further, so the card around them is in the picture.
+        for _ in 0..<8 where stars.frame.midY > app.frame.height * 0.5 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(stars.isHittable, "the stars are not in the picture")
         keep(app, name)
         app.terminate()
     }
