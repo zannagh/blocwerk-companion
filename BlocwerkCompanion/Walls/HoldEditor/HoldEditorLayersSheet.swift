@@ -8,20 +8,22 @@ struct HoldEditorLayersSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BWSpace.m) {
+            VStack(alignment: .leading, spacing: BWSpace.xxl) {
                 header
-                title("Highlight")
-                choice("Nothing", key: nil)
-                ForEach(session.highlights, id: \.key) { highlight in
-                    choice(
-                        highlight.name, key: highlight.key, about: highlight.isEmpty ? highlight.nothing : highlight.about,
-                        count: highlight.count, isEmpty: highlight.isEmpty)
+                section("Highlight") {
+                    choice("Nothing", key: nil)
+                    ForEach(session.highlights, id: \.key) { highlight in
+                        choice(
+                            highlight.name, key: highlight.key, about: highlight.isEmpty ? highlight.nothing : highlight.about,
+                            count: highlight.count, isEmpty: highlight.isEmpty)
+                    }
                 }
-                title("Show on the photo")
-                HoldLayerSwitch(title: "Outlines", isOn: $session.layers.outlines)
-                HoldLayerSwitch(title: "Hold names", isOn: $session.layers.names)
-                if session.notFoundCount > 0 {
-                    HoldLayerSwitch(title: "Holds not found again", count: session.notFoundCount, isOn: $session.layers.notFound)
+                section("Show on the photo") {
+                    HoldLayerSwitch(title: "Outlines", isOn: $session.layers.outlines)
+                    HoldLayerSwitch(title: "Hold names", isOn: $session.layers.names)
+                    if session.notFoundCount > 0 {
+                        HoldLayerSwitch(title: "Holds not found again", count: session.notFoundCount, isOn: $session.layers.notFound)
+                    }
                 }
             }
             .padding(BWSpace.xxl)
@@ -43,9 +45,11 @@ struct HoldEditorLayersSheet: View {
         }
     }
 
-    private func title(_ text: String) -> some View {
-        Text(text).bwFont(.secondary).foregroundStyle(.bwTextHeading).padding(.top, BWSpace.m)
-            .accessibilityAddTraits(.isHeader)
+    private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            Text(title).bwFont(.overline).foregroundStyle(.bwTextSecondary).accessibilityAddTraits(.isHeader)
+            rows()
+        }
     }
 
     private func choice(

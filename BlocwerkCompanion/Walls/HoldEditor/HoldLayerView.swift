@@ -12,7 +12,7 @@ final class HoldLayerView: UIView {
     private var picked: EditedHold?
     private var marked: [UUID] = []
     private var showsOutlines = true
-    private var showsNames = false
+    private var named: [EditedHold] = []
     private var lit: [UUID: HighlightLook]?
     private var unsaved: Set<UUID> = []
     private(set) var drawn: StageViewport?
@@ -22,7 +22,7 @@ final class HoldLayerView: UIView {
         picked = state.picked
         marked = state.marked
         showsOutlines = state.showsOutlines
-        showsNames = state.showsNames
+        named = state.named
         lit = state.lit
         unsaved = state.unsaved
         drawn = viewport
@@ -43,7 +43,7 @@ final class HoldLayerView: UIView {
         if showsOutlines || lit != nil {
             drawLines(on: photo, in: context, rect: rect)
         }
-        if showsNames {
+        if !named.isEmpty {
             drawNames(on: photo, rect: rect)
         }
     }
@@ -68,11 +68,11 @@ final class HoldLayerView: UIView {
     }
 
     private func drawNames(on photo: CGRect, rect: CGRect) {
-        let named = holds.compactMap { hold in hold.name.map { (name: $0, box: Self.path(hold, on: photo).boundingRect) } }
+        let names = named.compactMap { hold in hold.name.map { (name: $0, box: Self.path(hold, on: photo).boundingRect) } }
         let taken = picked.flatMap { hold in
             hold.name.map { HoldNames.frame(HoldNames.size($0), above: Self.path(hold, on: photo).boundingRect) }
         }
-        for label in HoldNames.placed(named, taken: taken.map { [$0] } ?? []) where label.frame.intersects(rect) {
+        for label in HoldNames.placed(names, taken: taken.map { [$0] } ?? []) where label.frame.intersects(rect) {
             HoldNames.draw(label)
         }
     }

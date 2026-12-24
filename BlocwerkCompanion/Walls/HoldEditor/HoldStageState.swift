@@ -43,6 +43,12 @@ struct HoldStageState: Equatable {
         holds.first { $0.id == selectedId }
     }
 
+    /// The holds whose names stand on the photo, beside the picked one. Under a highlight only the bright ones: over a dark
+    /// spot a name would belong to nothing.
+    var named: [EditedHold] {
+        showsNames ? others.filter { lit == nil || lit?[$0.id] != nil } : []
+    }
+
     /// Every hold but the picked one: they share a layer that is redrawn only when one of them changes.
     var others: [EditedHold] {
         showsOutlines || showsNames || lit != nil ? holds.filter { $0.id != selectedId } : []

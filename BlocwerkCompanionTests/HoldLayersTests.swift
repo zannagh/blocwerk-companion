@@ -60,6 +60,16 @@ struct HoldLayersTests {
         #expect(next.layers == first.layers)
     }
 
+    @Test func underAHighlightOnlyBrightHoldsHaveTheirNames() {
+        let holds = [hold(0, .new), hold(1, nil), hold(2, .new)].map { EditedHold($0) }
+        var state = HoldStageState(holds: holds, selectedId: Self.ids[2], showsNames: true)
+        #expect(state.named.map(\.id) == [Self.ids[0], Self.ids[1]])
+        state.lit = [Self.ids[0]: HighlightLook(color: .white, dash: [], sign: .plus)]
+        #expect(state.named.map(\.id) == [Self.ids[0]])
+        state.showsNames = false
+        #expect(state.named.isEmpty)
+    }
+
     @Test func aNameThatWouldOverlapALargerHoldsNameIsLeftOut() {
         let placed = HoldNames.placed(
             [
