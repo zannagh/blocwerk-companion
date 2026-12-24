@@ -172,8 +172,10 @@ struct EarlierPhotosTests {
             let model = EarlierPhotosModel(wallId: wall)
             await model.load(from: service)
             #expect(model.photos == nil)
+            #expect(model.isNotOffered)
             await model.load(from: service)
             #expect(model.photos?.count == 1)
+            #expect(!model.isNotOffered)
         }
     }
 }

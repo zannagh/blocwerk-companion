@@ -3,13 +3,16 @@ import SwiftUI
 /// Wall Settings › Start this wall again: for a wall that has only its first scan and no boulder yet. No card where it is
 /// not offered.
 struct StartAgainCard: View {
+    /// Another number: the wall was changed by another card, so the offer is read again.
+    let reread: Int
     /// Reads the wall and its settings again.
     let onChanged: () async -> Void
 
     @Environment(InstanceStore.self) private var instances
     @State private var model: StartAgainModel
 
-    init(wallId: UUID, onChanged: @escaping () async -> Void) {
+    init(wallId: UUID, reread: Int, onChanged: @escaping () async -> Void) {
+        self.reread = reread
         self.onChanged = onChanged
         _model = State(initialValue: StartAgainModel(wallId: wallId))
     }
@@ -29,7 +32,7 @@ struct StartAgainCard: View {
                 .disabled(model.isBusy)
             }
         }
-        .task { await model.load(from: service) }
+        .task(id: reread) { await model.load(from: service) }
         .onChange(of: model.message) { _, message in
             if let message {
                 AccessibilityNotification.Announcement(message).post()

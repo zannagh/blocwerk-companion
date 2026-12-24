@@ -18,7 +18,10 @@ struct JoinRequestsCard: View {
             if model.isShown || wasOpened {
                 BWCard(title: "Requests") {
                     NavigationLink {
-                        JoinRequestsPage(model: model).onAppear { wasOpened = true }
+                        JoinRequestsPage(model: model)
+                            .onAppear { wasOpened = true }
+                            .toolbarVisibility(.hidden, for: .navigationBar)
+                            .systemSwipeBack()
                     } label: {
                         SettingsLinkRow(title: Self.summary(model.requests?.count, readFailed: model.readFailed))
                     }
