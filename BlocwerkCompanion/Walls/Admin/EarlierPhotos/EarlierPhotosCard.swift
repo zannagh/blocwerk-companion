@@ -20,6 +20,8 @@ struct EarlierPhotosCard: View {
                 BWCard(title: "Earlier photos") {
                     NavigationLink {
                         EarlierPhotosPage(model: model)
+                            .toolbarVisibility(.hidden, for: .navigationBar)
+                            .systemSwipeBack()
                     } label: {
                         SettingsLinkRow(title: "Photos an update has replaced")
                     }

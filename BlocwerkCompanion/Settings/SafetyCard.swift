@@ -11,6 +11,8 @@ struct SafetyCard: View {
             if auth.state.isSignedIn {
                 NavigationLink {
                     BlockedPeopleView()
+                        .toolbarVisibility(.hidden, for: .navigationBar)
+                        .systemSwipeBack()
                 } label: {
                     HStack {
                         SettingsLinkRow(title: "Blocked people")

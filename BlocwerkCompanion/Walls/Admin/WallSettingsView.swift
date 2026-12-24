@@ -3,6 +3,8 @@ import SwiftUI
 /// "Wall Settings" for a wall admin, as on the web: name and description, the photo, the fallback angle, update
 /// mode, the kiosk tablet and the 3D runners. The panel photos and the marker work stay on the web.
 struct WallSettingsView: View {
+    private enum ChangingCard { case undo, startAgain }
+
     @Environment(\.wallAdmin) private var service
     @Environment(\.wallDataSource) private var source
     @State private var model: WallAdminModel
@@ -14,15 +16,17 @@ struct WallSettingsView: View {
     }
 
     var body: some View {
-        BWPage {
-            BWPageTitle("Wall Settings")
-            if let failure = model.failure {
-                BWNotice(text: failure, kind: .danger)
-            }
-            if let settings = model.settings {
-                cards(settings)
-            } else if model.failure == nil {
-                BWLoadingText()
+        ScrollViewReader { proxy in
+            BWPage {
+                BWPageTitle("Wall Settings")
+                if let failure = model.failure {
+                    BWNotice(text: failure, kind: .danger)
+                }
+                if let settings = model.settings {
+                    cards(settings, proxy)
+                } else if model.failure == nil {
+                    BWLoadingText()
+                }
             }
         }
         .bwTopBar()
@@ -31,7 +35,7 @@ struct WallSettingsView: View {
     }
 
     @ViewBuilder
-    private func cards(_ settings: WallSettings) -> some View {
+    private func cards(_ settings: WallSettings, _ proxy: ScrollViewProxy) -> some View {
         if model.isAdmin {
             WallReportsCard(wallId: model.wallId)
             JoinRequestsCard(wallId: model.wallId)
@@ -57,8 +61,10 @@ struct WallSettingsView: View {
             ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
         }
         if model.isAdmin {
-            UpdateUndoCard(wallId: model.wallId, reread: rereads) { await readAgain() }
-            StartAgainCard(wallId: model.wallId, reread: rereads) { await readAgain() }
+            UpdateUndoCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .undo, proxy) }
+                .id(ChangingCard.undo)
+            StartAgainCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .startAgain, proxy) }
+                .id(ChangingCard.startAgain)
         }
         LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
@@ -67,8 +73,10 @@ struct WallSettingsView: View {
     }
 
     /// After an undo or an emptied wall: the other cards, its settings (the angle changes too) and its documents.
-    private func readAgain() async {
+    /// The card is much shorter by then: it is brought back into view, or its message would stand above the screen.
+    private func readAgain(from card: ChangingCard, _ proxy: ScrollViewProxy) async {
         rereads += 1
+        withAnimation { proxy.scrollTo(card, anchor: .top) }
         await model.rereadSettings(service)
         _ = try? await source?.wall(model.wallId)
     }
