@@ -90,6 +90,9 @@ struct SectionManageCard: View {
                 // The section's pages read themselves again.
                 live.bump(section.id)
             }
+            if let words = model.error ?? model.said {
+                AccessibilityNotification.Announcement(words).post()
+            }
         }
     }
 }

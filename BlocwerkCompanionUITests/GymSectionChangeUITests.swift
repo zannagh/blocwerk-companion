@@ -121,6 +121,7 @@ final class GymSectionChangeUITests: XCTestCase {
         let undo = app.buttons["Undo the last reset"]
         scroll(to: undo, in: app)
         keep(app, "\(name)-card")
+        keepDark(app, "\(name)-card-dark")
         undo.tap()
         XCTAssertTrue(app.buttons["Bring back"].waitForExistence(timeout: 5))
         keep(app, "\(name)-question")
