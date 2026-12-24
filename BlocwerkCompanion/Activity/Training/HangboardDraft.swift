@@ -5,4 +5,7 @@ struct HangboardDraft: Codable, Equatable, Sendable {
     let weight: Double
     let sets: [TimeInterval]
     let clientRequestId: UUID
+    var revision: Int?
+    var firstSetAt: Date?
+    var lastSetAt: Date?
 }
