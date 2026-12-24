@@ -126,6 +126,40 @@ struct TrainingSetBySetTests {
         #expect(store.all(instance: "test").isEmpty)
     }
 
+    /// Today's weight and edge are set before today's first set: they must not go onto yesterday's session.
+    @Test func aWeightOrEdgeOfAnotherDay_LeavesTheEarlierSessionAsItWas() async {
+        let clock = ClockBox(Date(timeIntervalSince1970: 1_800_000_000))
+        let pullups = PullupLog(now: { clock.now }, store: store)
+        addSet(5, to: pullups)
+        await autosave(pullups)
+        let hangboard = HangboardLog(now: { clock.now }, store: store)
+        hangboard.start()
+        clock.now.addTimeInterval(10)
+        hangboard.stop()
+        await hangboard.autosave(using: service, reader: reader)
+        let (pulled, hung) = (pullups.clientRequestId, hangboard.clientRequestId)
+
+        clock.now.addTimeInterval(24 * 3600)
+        pullups.stepWeight(by: 2.5)
+        await autosave(pullups)
+        hangboard.stepEdge(by: -2)
+        await hangboard.autosave(using: service, reader: reader)
+        #expect(pullups.sets.isEmpty && hangboard.sets.isEmpty && pullups.notice != nil && hangboard.notice != nil)
+
+        addSet(3, to: pullups)
+        await autosave(pullups)
+        hangboard.start()
+        clock.now.addTimeInterval(7)
+        hangboard.stop()
+        await hangboard.autosave(using: service, reader: reader)
+        #expect(service.saved[pulled]?.revision == 1 && service.saved[pulled]?.additionalWeightKg == 0)
+        #expect(service.saved[pullups.clientRequestId]?.additionalWeightKg == 2.5)
+        #expect(service.saved[pullups.clientRequestId]?.repetitions == 3)
+        #expect(service.saved[hung]?.revision == 1 && service.saved[hung]?.edgeSizeMm == 20)
+        #expect(service.saved[hangboard.clientRequestId]?.edgeSizeMm == 18)
+        #expect(service.saved.count == 4)
+    }
+
     @Test func discardDeletesWhatWasSaved_AlsoWhenTheInstanceHearsOfItLater() async {
         let log = opened()
         addSet(5, to: log)

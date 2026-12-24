@@ -53,6 +53,7 @@ final class HangboardLog {
         guard edge != edgeSize || newWeight != weight else {
             return
         }
+        startAnew(at: now())
         (edgeSize, weight) = (edge, newWeight)
         if !sets.isEmpty {
             progress.loadChanged()
@@ -191,12 +192,13 @@ final class HangboardLog {
         sets.isEmpty ? nil : draft
     }
 
-    /// A set long after the last one belongs to a new session; the earlier one is kept and sent as it is.
+    /// A set, an edge or a weight long after the last set belongs to a new session; the earlier one is kept and sent
+    /// as it is.
     private func startAnew(at time: Date) {
         if !sets.isEmpty, !progress.goesOn(at: time) {
             sets.removeAll()
             progress = TrainingProgress()
-            notice = "This set starts a new session. The earlier sets are kept as their own."
+            notice = "You started a new session. The earlier sets are kept as their own."
         }
     }
 
