@@ -58,7 +58,7 @@ struct TrainingSetBySetTests {
         await second.value
         await third.value
         #expect(service.sends == [1, 3])
-        #expect(log.sync.isSaved(log.progress) && store.all(instance: "test").isEmpty)
+        #expect(log.sync.isSaved(log.progress) && store.unsentCount(instance: "test", reader: reader) == 0)
     }
 
     @Test func aSetThatWasNotSent_IsKept_AndGoesWithTheNextScreen() async {
@@ -73,7 +73,7 @@ struct TrainingSetBySetTests {
         service.failure = nil
         await later.autosave(using: service, reader: reader)
         #expect(service.saved[log.clientRequestId]?.repetitions == 5)
-        #expect(store.all(instance: "test").isEmpty)
+        #expect(store.unsentCount(instance: "test", reader: reader) == 0)
     }
 
     /// With bad reception each try takes a minute, and Finish waits for all of them.
@@ -123,7 +123,7 @@ struct TrainingSetBySetTests {
         #expect(service.saved[monday.clientRequestId]?.repetitions == 9)
         #expect(service.saved[wednesday.clientRequestId]?.repetitions == 3)
         #expect(wednesday.sync.isSaved(wednesday.progress), "sending Monday's says nothing about today's")
-        #expect(store.all(instance: "test").isEmpty)
+        #expect(store.all(instance: "test").map(\.id) == [wednesday.clientRequestId], "only today's can go on")
     }
 
     /// Today's weight and edge are set before today's first set: they must not go onto yesterday's session.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The sets of a session that was logged and not saved yet.
+/// The sets of a session that was logged and is not saved, or not finished yet.
 protocol SessionDraft: Codable, Sendable {
     static var kind: TrainingKind { get }
     /// Tells sessions apart; the instance takes each one once.
@@ -13,6 +13,13 @@ protocol SessionDraft: Codable, Sendable {
     var soFar: TrainingSoFarRequest { get }
     /// Sends the finished session in one, to an instance that cannot take it set by set.
     func saveWhole(using service: any ActivityService) async throws
+}
+
+extension SessionDraft {
+    /// Whether a set finished at `time` still belongs to this session; false for one without times.
+    func goesOn(at time: Date) -> Bool {
+        lastSetAt != nil && TrainingProgress(self).goesOn(at: time)
+    }
 }
 
 extension HangboardDraft: SessionDraft {
