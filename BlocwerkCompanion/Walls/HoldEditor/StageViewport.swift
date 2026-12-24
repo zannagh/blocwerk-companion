@@ -107,7 +107,9 @@ struct StageViewport: Equatable, Sendable {
     func interpolated(to target: StageViewport, at progress: CGFloat) -> StageViewport {
         var next = target
         next.zoom = zoom * pow(target.zoom / zoom, progress)
-        next.origin = CGPoint(x: origin.x + (target.origin.x - origin.x) * progress, y: origin.y + (target.origin.y - origin.y) * progress)
+        // The corner goes as far as the zoom has come, so every spot runs straight to its place.
+        let share = target.zoom == zoom ? progress : (next.zoom - zoom) / (target.zoom - zoom)
+        next.origin = CGPoint(x: origin.x + (target.origin.x - origin.x) * share, y: origin.y + (target.origin.y - origin.y) * share)
         return next
     }
 
@@ -127,11 +129,11 @@ struct StageViewport: Equatable, Sendable {
     }
 
     /// Each edge of the photo can be brought to the middle of the stage, at every zoom, so what lies on an edge can be
-    /// worked on with room around it; the bottom edge at least up to above a card.
+    /// worked on with room around it. Behind a card the middle is that of what is left in sight.
     private mutating func clamp() {
         let shown = size
         let middle = CGPoint(x: view.width / 2, y: view.height / 2)
         origin.x = min(max(origin.x, middle.x - shown.width), middle.x)
-        origin.y = min(max(origin.y, min(middle.y, view.height - obscuredBottom) - shown.height), middle.y)
+        origin.y = min(max(origin.y, max(view.height - obscuredBottom, 1) / 2 - shown.height), middle.y)
     }
 }

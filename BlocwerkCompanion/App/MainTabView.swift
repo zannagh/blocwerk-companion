@@ -32,7 +32,9 @@ struct MainTabView: View {
                 }
             }
             .syncStatusPill { choose(.tab(.profile)) }
-            if isCollapsed {
+            if bar.isHidden {
+                EmptyView()
+            } else if isCollapsed {
                 showBarButton
             } else {
                 BWTabBar(items: bar.items, isSelected: isSelected, select: choose) {

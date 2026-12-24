@@ -27,6 +27,15 @@ enum HoldEditorText {
         return text
     }
 
+    /// The picked hold's colour and what it is for, e.g. "Red hand hold".
+    static func title(_ hold: EditedHold) -> String {
+        let kind = hold.isFoot ? "foot hold" : "hand hold"
+        guard let color = hold.color else {
+            return kind.prefix(1).uppercased() + kind.dropFirst()
+        }
+        return "\(HoldPalette.displayName(color)) \(kind)"
+    }
+
     static func saveLabel(_ count: Int) -> String {
         count == 1 ? "Save 1 change" : "Save \(count) changes"
     }

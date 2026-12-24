@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Below the photo while a merge or split is under way: what to do next, the preview and its confirmation, and Undo for
+/// Over the photo while a merge or split is under way: what to do next, the preview and its confirmation, and Undo for
 /// the last one. `changed` reads the panel's holds again after the instance changed them.
 struct HoldToolsPanel: View {
     let tools: HoldToolsModel
@@ -12,12 +12,24 @@ struct HoldToolsPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            if let message = tools.message {
+            if tools.step == .idle {
+                HStack(alignment: .top, spacing: BWSpace.m) {
+                    if let message = tools.message {
+                        BWNotice(text: message, kind: .info)
+                    }
+                    Spacer(minLength: 0)
+                    Button { tools.putAway() } label: {
+                        Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                    }
+                    .foregroundStyle(.bwTextSecondary)
+                    .accessibilityLabel("Close this message")
+                }
+            } else if let message = tools.message {
                 BWNotice(text: message, kind: .info)
             }
             step
             if tools.last != nil, tools.step == .idle {
-                Button("Undo") { Task { if await tools.undo() { await changed() } } }
+                Button(HoldToolsText.undoLabel) { Task { if await tools.undo() { await changed() } } }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .disabled(hasUnsavedChanges)
                 if hasUnsavedChanges {
@@ -65,7 +77,7 @@ struct HoldToolsPanel: View {
             .pickerStyle(.segmented)
             HStack {
                 Button("Cancel") { tools.cancel() }.buttonStyle(BWSecondaryButtonStyle())
-                Button("Merge") { Task { if await tools.merge(keeping: stays) { await changed() } } }
+                Button("Join") { Task { if await tools.merge(keeping: stays) { await changed() } } }
                     .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
             }
         }
@@ -90,7 +102,7 @@ struct HoldToolsPanel: View {
                 }
                 HStack {
                     Button("Cancel") { tools.cancel() }.buttonStyle(BWSecondaryButtonStyle())
-                    Button("Split") { Task { if await tools.split() { await changed() } } }
+                    Button("Cut") { Task { if await tools.split() { await changed() } } }
                         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 }
             }
