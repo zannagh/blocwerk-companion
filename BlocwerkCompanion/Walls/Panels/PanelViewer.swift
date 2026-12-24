@@ -31,7 +31,8 @@ struct PanelViewer: View {
     @State private var showsAllHolds = DebugLaunch.showsAllHolds
     @State private var zoom = DebugLaunch.panelZoom
     @State private var press = PanelPress()
-    @GestureState private var pressing = false
+    /// Where the finger on the photo came down.
+    @State private var pressStart: CGPoint?
     /// Two fingers pull the photo.
     @State private var isPulled = false
     /// The tapped hold of the wall view.
@@ -165,13 +166,8 @@ struct PanelViewer: View {
                 }
             }
             .coordinateSpace(.named(Self.space))
-            .simultaneousGesture(lensGesture)
+            .gesture(lensGesture)
             .simultaneousGesture(swipe(from: shown), including: roles != nil && zoom <= 1 ? .all : .subviews)
-            .onChange(of: pressing) { _, now in
-                if !now {
-                    press = press.ended(at: .now)
-                }
-            }
         }
         .onChange(of: shown) { pick = nil; isPulled = false }
         // A live reload keeps the pick, with what is known now.
@@ -214,20 +210,23 @@ struct PanelViewer: View {
     /// Press and hold still for 450 ms to show the lens; it follows the finger and goes on release (or when the system
     /// cancels the touch). Moving more than 8 pt before it shows is a scroll or a pan, not a press; once it shows, the
     /// page and the carousel around it hold still (`PanelLensShownKey`), so a long drag keeps it.
-    private var lensGesture: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
-            .updating($pressing) { _, state, _ in state = true }
-            .onChanged { value in
-                press.track(value.location, from: value.startLocation)
-                if press.armedAt == nil {
-                    let started = Date()
-                    press.begin(at: started, isPulled: isPulled)
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(450))
-                        press.arm(started)
-                    }
+    private var lensGesture: PanelPressGesture {
+        PanelPressGesture(
+            down: {
+                pressStart = nil
+                press.begin(at: .now, isPulled: isPulled)
+            },
+            moved: { point in
+                let start = pressStart ?? point
+                pressStart = start
+                press.track(point, from: start)
+            },
+            held: {
+                if let armedAt = press.armedAt {
+                    press.arm(armedAt)
                 }
-            }
+            },
+            up: { press = press.ended(at: .now) })
     }
 
     private var fullScreenButton: some View {
