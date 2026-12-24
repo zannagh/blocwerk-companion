@@ -41,25 +41,37 @@ struct DisputedGradeTests {
         let (own, variant, ungraded) = (UUID(), UUID(), UUID())
         let marks = GradeMarks(
             [GradeDispute(boulderId: own, lap: 1, grade: "6C"), GradeDispute(boulderId: ungraded, lap: 1, grade: "6C")],
-            boulders: [try boulder(own, grade: "6B+"), try boulder(ungraded, grade: nil)], usesFont: true)
+            boulders: [try boulder(own, grade: "6B+"), try boulder(ungraded, grade: nil)])
         #expect(marks.on("6B+", boulder: own, lapGrades: nil)?.bubble == "6C?")
         #expect(marks.on("6B+", boulder: variant, lapGrades: nil) == nil)
         #expect(marks.on("6A–6B+", boulder: variant, lapGrades: nil, variants: [own])?.bubble == "?")
         #expect(marks.on("6B", boulder: ungraded, lapGrades: nil) == nil)
     }
 
-    @Test func gradesThatReadTheSameShowOnlyTheQuestion() throws {
+    /// The bubble speaks in the scale of the label it sits on, whatever the reader's is.
+    @Test(arguments: [
+        ("6B+", "6C", "6B+", "6C?"), ("V4+", "6C", "V4+", "V5?"), ("5+", "6A", "V2", "?"), ("5+", "6A", "5+", "6A?"),
+    ])
+    func theBubbleSpeaksInTheLabelsScale(set: String, countsAs: String, shown: String, bubble: String) throws {
         let id = UUID()
-        let marks = GradeMarks(
-            [GradeDispute(boulderId: id, lap: 1, grade: "6A")], boulders: [try boulder(id, grade: "5+")], usesFont: false)
-        #expect(marks.on("5+", boulder: id, lapGrades: nil)?.bubble == "?")
+        let marks = GradeMarks([GradeDispute(boulderId: id, lap: 1, grade: countsAs)], boulders: [try boulder(id, grade: set)])
+        #expect(marks.on(shown, boulder: id, lapGrades: nil)?.bubble == bubble)
+    }
+
+    @Test func thePageOfAReaderOfVGradesMarksInTheLabelsScale() {
+        let id = UUID()
+        let block = GradeVoteBlock(
+            lap: 1, setGrade: "6B+", setLabel: "V4+", disputed: true, votes: [GradeVoteCount(grade: "6C", label: "V5", count: 4)])
+        let marks = GradeMarks(boulderId: id, blocks: [block], inBetween: false)
+        #expect(marks.on("6B+", boulder: id, lapGrades: nil)?.bubble == "6C?")
+        #expect(GradeAverage.of(block, inBetween: false)?.label == "V5")
     }
 
     @Test func aCircuitsRangeAsksAndItsLapsSayTheGrade() throws {
         let id = UUID()
         let marks = GradeMarks(
             [GradeDispute(boulderId: id, lap: 2, grade: "7A")],
-            boulders: [try boulder(id, grade: "6B", laps: ["6C", "7A"])], usesFont: true)
+            boulders: [try boulder(id, grade: "6B", laps: ["6C", "7A"])])
         #expect(marks.on("6B–7A", boulder: id, lapGrades: ["6C", "7A"])?.bubble == "?")
         #expect(marks.onLap("6C", boulder: id, lap: 2)?.bubble == "7A?")
         #expect(marks.onLap("6B", boulder: id, lap: 1) == nil)
@@ -73,7 +85,7 @@ struct DisputedGradeTests {
         block.disputed = true
         let marks = GradeMarks(boulderId: id, blocks: [block], inBetween: true)
         #expect(marks.on("6B+", boulder: id, lapGrades: nil)?.bubble == "6B+/6C?")
-        #expect(GradeAverage.of(block, inBetween: false) == GradeAverage(label: "6B+", score: 6585, differs: false))
+        #expect(GradeAverage.of(block, inBetween: false) == GradeAverage(label: "6B+", score: 6585, countsAs: nil))
     }
 
     @Test func theAverageStandsBetweenTheColumns() {

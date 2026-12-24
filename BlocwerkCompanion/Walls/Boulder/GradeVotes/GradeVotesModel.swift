@@ -12,6 +12,8 @@ final class GradeVotesModel {
     private(set) var isMissing = false
     private(set) var refusal: String?
     private(set) var isBusy = false
+    /// Counts the saved changes: a read that began before one would bring the old votes back.
+    private var changes = 0
 
     init(boulder: String) {
         self.boulder = boulder
@@ -27,9 +29,13 @@ final class GradeVotesModel {
         guard let service else {
             return
         }
+        let before = changes
         do {
-            blocks = try await service.votes(boulder).laps
+            let found = try await service.votes(boulder).laps
             isMissing = false
+            if before == changes {
+                blocks = found
+            }
         } catch APIError.status(404) {
             blocks = []
             isMissing = true
@@ -63,6 +69,7 @@ final class GradeVotesModel {
         defer { isBusy = false }
         do {
             blocks = try await write(service).laps
+            changes += 1
             return true
         } catch {
             if case APIError.rejected(let message) = error {

@@ -2,13 +2,19 @@ import Foundation
 
 /// Which mark a grade label gets, from the disputes the reader may see.
 struct GradeMarks: Equatable, Sendable {
-    /// Per boulder and graded number of laps: the label it counts as, or nil while that reads like the set grade.
-    private var disputes: [UUID: [Int: String?]] = [:]
+    private struct Dispute: Equatable {
+        let set: String
+        /// The Font grade it counts as; nil while that is still the set grade.
+        let countsAs: String?
+    }
+
+    /// Per boulder and graded number of laps.
+    private var disputes: [UUID: [Int: Dispute]] = [:]
 
     init() {}
 
     /// The marks of a list's disputes; a boulder without a set grade there gets none.
-    init(_ found: [GradeDispute], boulders: [BouldersDocumentBoulder], usesFont: Bool) {
+    init(_ found: [GradeDispute], boulders: [BouldersDocumentBoulder]) {
         let byId = Dictionary(boulders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for dispute in found {
             guard let boulder = byId[dispute.boulderId],
@@ -16,16 +22,15 @@ struct GradeMarks: Equatable, Sendable {
             else {
                 continue
             }
-            let counts = GradeScale.label(dispute.grade ?? set, usesFont: usesFont)
-            add(boulder.id, lap: dispute.lap, counts == GradeScale.label(set, usesFont: usesFont) ? nil : counts)
+            disputes[boulder.id, default: [:]][dispute.lap] = Dispute(set: set, countsAs: dispute.grade)
         }
     }
 
     /// The marks of one boulder's vote answer.
     init(boulderId: UUID, blocks: [GradeVoteBlock], inBetween: Bool) {
         for block in blocks {
-            if let average = GradeAverage.of(block, inBetween: inBetween) {
-                add(boulderId, lap: block.lap, average.differs ? average.label : nil)
+            if let set = block.setGrade, let average = GradeAverage.of(block, inBetween: inBetween) {
+                disputes[boulderId, default: [:]][block.lap] = Dispute(set: set, countsAs: average.countsAs)
             }
         }
     }
@@ -41,12 +46,19 @@ struct GradeMarks: Equatable, Sendable {
         return onLap(shown, boulder: boulder, lap: 1)
     }
 
-    /// The mark on the grade of one number of laps.
+    /// The mark on the grade of one number of laps. The bubble speaks in the scale of the label shown, which need not be
+    /// the reader's.
     func onLap(_ shown: String, boulder: UUID, lap: Int) -> GradeMark? {
-        disputes[boulder]?[lap].map { .exact(shown, countsAs: $0) }
+        disputes[boulder]?[lap].map { .exact(shown, countsAs: Self.label($0, inScaleOf: shown)) }
     }
 
-    private mutating func add(_ boulder: UUID, lap: Int, _ counts: String?) {
-        disputes[boulder, default: [:]].updateValue(counts, forKey: lap)
+    /// Nil while it reads like the set grade: on the V scale 5+ and 6A are both V2.
+    private static func label(_ dispute: Dispute, inScaleOf shown: String) -> String? {
+        guard let countsAs = dispute.countsAs else {
+            return nil
+        }
+        let usesFont = GradeScale.isFont(shown) ?? true
+        let label = GradeScale.label(countsAs, usesFont: usesFont)
+        return label == GradeScale.label(dispute.set, usesFont: usesFont) ? nil : label
     }
 }

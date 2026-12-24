@@ -10,7 +10,6 @@ struct WallBoulderSection: View {
     @Environment(AuthStore.self) private var auth
     @Environment(\.wallDataSource) private var source
     @Environment(\.wallGates) private var gates
-    @Environment(\.prefersFontGrades) private var usesFont
     @State private var isArchiveOpen = DebugLaunch.archiveOpen
 
     var body: some View {
@@ -92,7 +91,7 @@ struct WallBoulderSection: View {
                 message: model.filter.search.trimmingCharacters(in: .whitespaces).isEmpty
                     ? "No boulders match your filters." : "No boulders match your search.")
         } else {
-            let marks = GradeMarks(model.disputes, boulders: data.visibleBoulders, usesFont: usesFont)
+            let marks = GradeMarks(model.disputes, boulders: data.visibleBoulders)
             VStack(spacing: BWSpace.m) {
                 ForEach(model.list.active) { link(for: $0, data: data, marks: marks) }
             }

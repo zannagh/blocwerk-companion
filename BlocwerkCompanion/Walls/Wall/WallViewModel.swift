@@ -102,9 +102,9 @@ final class WallViewModel {
         do {
             show(try await source.wall(wallId))
             take(await facts)
-            disputes = await source.gradeDisputes(wallId)
             meta = await BoulderMetas.refresh(wallId, in: source)
             applyFilter()
+            disputes = await source.gradeDisputes(wallId)
         } catch is CancellationError {
             return
         } catch {

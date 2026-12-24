@@ -8,8 +8,8 @@ struct WallFacts: Hashable, Sendable {
     var links: WallLinkStatus?
     /// The reader is an admin of the wall (may add and delete its gallery photos); nil when the instance does not say.
     var isAdmin: Bool?
-    /// The reader is a read-only guest: shown no mark on a disputed grade.
-    var isGuest = false
+    /// The reader is a read-only guest, who is shown no mark on a disputed grade; nil when not read.
+    var isGuest: Bool?
     /// The reader may edit the wall's holds (admin or moderator); nil when the instance does not say.
     var mayEditHolds: Bool?
     /// Holds linked across panels, as pairs of ids: one physical hold each (the usage counts take them once). Nil when they

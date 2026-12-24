@@ -36,6 +36,7 @@ struct GradeDisputeReadTests {
             request.url?.path() == WallPaths.meWalls ? (200, Data(walls.utf8)) : (404, Data())
         }
         #expect(await source.facts(wall).isGuest == isGuest)
+        #expect(WallFacts.unknown.isGuest == nil)
     }
 
     @Test func anInstanceWithoutTheRouteIsAskedOnce() async {
