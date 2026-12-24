@@ -30,8 +30,27 @@ struct WallReport: Codable, Hashable, Identifiable, Sendable {
         ReportReason(rawValue: reason)?.label ?? reason
     }
 
-    /// "Remove" deletes a comment, clip or photo; for a boulder or a person it only marks the report handled.
+    /// "Remove" deletes a comment, clip or photo; for a boulder or a person it only marks the report handled. A request
+    /// to join is declined by it (`removeLabel`).
     var removesContent: Bool {
         reportKind?.hidesWhenReported ?? false
+    }
+
+    /// What the button that acts on the report is called.
+    var removeLabel: String {
+        if reportKind == .accessRequest {
+            return "Decline request"
+        }
+        return removesContent ? "Remove" : "Mark handled"
+    }
+
+    /// What is asked before it.
+    var removeQuestion: String {
+        if reportKind == .accessRequest {
+            return "Decline this request to join, if it still waits?"
+        }
+        return removesContent
+            ? "Delete this \(reportKind?.noun ?? "item") for everyone?"
+            : "Mark this report handled? Nothing is deleted: change the boulder or remove the member yourself."
     }
 }
