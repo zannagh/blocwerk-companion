@@ -15,7 +15,8 @@ struct RefusedTrainingCard: View {
             if let error {
                 Text(error).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
-            HStack(spacing: BWSpace.m) {
+            // With large letters they go below each other: side by side their words would break.
+            FlowRow(spacing: BWSpace.m) {
                 // The instance never takes back a session that was deleted.
                 if draft.gone != true {
                     Button(isBusy ? "Sending…" : "Try again", action: sendAgain).buttonStyle(BWSecondaryButtonStyle())
