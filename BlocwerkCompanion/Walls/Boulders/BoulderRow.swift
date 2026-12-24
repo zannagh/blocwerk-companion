@@ -15,6 +15,8 @@ struct BoulderRow: View {
     var restore: (() -> Void)?
     /// A restore of this boulder is on its way.
     var isRestoring = false
+    /// The disputed grades of the list.
+    var marks = GradeMarks()
 
     var body: some View {
         HStack(spacing: BWSpace.s) {
@@ -116,13 +118,18 @@ struct BoulderRow: View {
             parts.append(family.variantCount == 1 ? "1 variant" : "\(family.variantCount) variants")
         }
         if let grade, !grade.isEmpty {
-            parts.append("grade \(grade)")
+            parts.append(mark?.spoken ?? "grade \(grade)")
         }
         return parts.joined(separator: ", ")
     }
 
     private var grade: String? {
         family?.gradeRange ?? boulder.grade
+    }
+
+    /// A row is marked when its boulder or a variant it stands for is disputed.
+    private var mark: GradeMark? {
+        marks.on(grade, boulder: boulder.id, lapGrades: boulder.lapGrades, variants: family?.variantIds ?? [])
     }
 
     private var trailing: some View {
@@ -142,6 +149,7 @@ struct BoulderRow: View {
             }
             if let grade, !grade.isEmpty {
                 BWGradePill(grade: grade)
+                    .disputeMark(mark)
             }
         }
     }

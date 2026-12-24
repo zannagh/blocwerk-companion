@@ -3,6 +3,7 @@ import SwiftUI
 /// The rule chips under the photo: kickboard and footholds; under them a circuit's grades.
 struct BoulderRuleChips: View {
     let boulder: BouldersDocumentBoulder
+    var marks = GradeMarks()
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
@@ -12,7 +13,7 @@ struct BoulderRuleChips: View {
                     isOn: boulder.kickboardFootholdsOn)
                 chip(boulder.handsFollowFeet ? "Hands follow feet" : "Dedicated footholds", isOn: boulder.handsFollowFeet)
             }
-            LapGradeTable(grade: boulder.grade, lapGrades: boulder.lapGrades)
+            LapGradeTable(grade: boulder.grade, lapGrades: boulder.lapGrades, boulderId: boulder.id, marks: marks)
         }
     }
 

@@ -18,6 +18,12 @@ struct SetterGradeChoice {
         usesFont = opened.flatMap(GradeScale.isFont) ?? true
     }
 
+    /// What the picker offers: the scale shown, with `kept` (else the grade it opened with) and the grade now set
+    /// whatever the wall allows.
+    func offered(inBetween: Bool, kept: String?, current: String?) -> [String] {
+        GradeScale.offered(usesFont: usesFont, inBetween: inBetween, keeping: [kept ?? opened, current])
+    }
+
     /// The grade as the scale shows it; one the scale does not know shows as it is. Setting it is a pick: a label that
     /// reads as the grade now set, or as the opened one, is that grade, any other is taken as picked.
     var label: String? {

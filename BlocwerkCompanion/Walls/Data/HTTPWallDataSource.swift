@@ -76,6 +76,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         let wall = walls.first { $0.id == id }
         var facts = WallFacts(
             memberCount: wall?.memberCount, isAdmin: wall?.role.map { $0 == "Admin" }, mayEditHolds: wall?.mayEditHolds)
+        facts.isGuest = wall?.role == "Guest"
         // Every member reads the pairs; an older server answers a plain member 403, and then they stay unknown.
         if let links = try? await client.getDocument("/api/v1/walls/\(WallPaths.id(id))/hold-links", as: HoldLinksResponse.self) {
             facts.links = wall?.mayEditHolds == true ? links.status : nil
@@ -150,7 +151,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         }
     }
 
-    /// Where the last answer of a changing route is kept: the wall list, an index, the marks.
+    /// Where the last answer of a changing route is kept: the wall list, an index, the marks, the disputes.
     static func savedKey(for path: String) -> String? {
         if path == WallPaths.meWalls {
             return "walls.json"
@@ -161,6 +162,9 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         }
         if parts.count == 6, parts[1] == "v1", parts[5] == "mine" {
             return "mine-\(parts[4]).json"
+        }
+        if parts.count == 5, parts[1] == "v1", parts[4] == "grade-disputes" {
+            return "disputes-\(parts[3]).json"
         }
         return nil
     }

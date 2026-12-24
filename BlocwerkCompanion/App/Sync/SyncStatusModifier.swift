@@ -57,8 +57,7 @@ struct SyncStatusModifier: ViewModifier {
                 while !Task.isCancelled {
                     model.update(snapshot())
                     // After the reading, so that "uploaded" does not cover it.
-                    if let sentence = SyncSources.queue(for: instances.active)?.takeNotice() {
-                        model.flash(sentence, tone: .warn, lifetime: 10)
+                    if let sentence = model.showNotice(from: { SyncSources.queue(for: instances.active)?.takeNotice() }) {
                         AccessibilityNotification.Announcement(sentence).post()
                     }
                     try? await Task.sleep(for: .seconds(1))
