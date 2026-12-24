@@ -19,4 +19,12 @@ enum APIError: Error, Equatable {
         default: false
         }
     }
+
+    /// Refused for who asked or how often, whatever was sent: asking for something else now would not help.
+    static func isAboutTheCaller(_ error: any Error) -> Bool {
+        switch error {
+        case APIError.unauthorized, APIError.rateLimited: true
+        default: false
+        }
+    }
 }

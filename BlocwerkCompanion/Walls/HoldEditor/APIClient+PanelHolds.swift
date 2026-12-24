@@ -19,6 +19,9 @@ extension APIClient {
             await onUnauthorized()
             throw APIError.unauthorized
         }
+        if http.statusCode == 429 {
+            throw APIError.rateLimited(retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) })
+        }
         if (200..<300).contains(http.statusCode) {
             return .saved(try DocumentDecoder.decode(PanelHoldSaved.self, from: data))
         }

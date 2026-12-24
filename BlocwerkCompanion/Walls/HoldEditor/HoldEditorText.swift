@@ -24,6 +24,9 @@ enum HoldEditorText {
     /// After a discard, when the save before it got no answer and the panel cannot be read.
     static let mayHaveArrived = "Your last save may have arrived. The holds are read again once there is a connection."
 
+    /// After the instance's reason for refusing a save, when the panel could not be read to see what has changed.
+    static let notReadAgain = "The holds could not be read again."
+
     static let selectionGone = "The hold you picked is no longer on this panel: it was removed or merged meanwhile."
 
     /// After a save that had changes for holds somebody else removed: which ones, by name, the others by their number.
@@ -93,6 +96,7 @@ enum HoldEditorText {
         // The instance says why when a hold or panel is gone; a bare 404 is a wall this account cannot edit, or an
         // instance without the hold editor for the app.
         case APIError.status(404): "This panel's holds cannot be edited from the app: it is not on a wall you edit, or the instance is too old for it."
+        case APIError.rateLimited: "Not saved: too many requests at once. Wait a moment, then save again."
         case APIError.unauthorized: "This device was signed out. Sign in again to edit holds."
         default: "Not saved: the instance could not be reached. Try again; nothing is saved twice."
         }

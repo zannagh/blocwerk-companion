@@ -13,6 +13,8 @@ struct HoldGoneTests {
         let holds = Mutex(HoldGoneTests.ids.map { EditedHold(HoldGoneTests.hold($0)) })
         let batches = Mutex<[PanelHoldBatch]>([])
         let isOffline = Mutex(false)
+        let reads = Mutex(0)
+        let refusal = Mutex<APIError?>(nil)
         /// The hold goes while the batch is saved: before that, nothing is refused.
         let goesMeanwhile = Mutex<UUID?>(nil)
 
@@ -22,6 +24,9 @@ struct HoldGoneTests {
 
         func save(_ batch: PanelHoldBatch) throws -> PanelHoldOutcome {
             batches.withLock { $0.append(batch) }
+            if let refusal = refusal.withLock({ $0 }) {
+                throw refusal
+            }
             if let id = goesMeanwhile.withLock({ $0.take() }) {
                 remove(id)
                 return .stopped(PanelHoldStopped(message: "Load the panel's holds again.", saved: PanelHoldProgress()))
@@ -41,6 +46,7 @@ struct HoldGoneTests {
         }
 
         func load() throws -> [PanelHold] {
+            reads.withLock { $0 += 1 }
             guard !isOffline.withLock({ $0 }) else {
                 throw URLError(.notConnectedToInternet)
             }
@@ -106,12 +112,48 @@ struct HoldGoneTests {
         instance.remove(Self.ids[0])
         instance.isOffline.withLock { $0 = true }
         await model.save()
-        #expect(model.hasChanges && model.failure == HoldEditorText.message(for: URLError(.notConnectedToInternet)))
+        #expect(model.hasChanges && model.failure == "Every id must be a live hold. The holds could not be read again.")
         instance.isOffline.withLock { $0 = false }
         model.discard()
         #expect(model.needsReading)
         await model.readAgain()
         #expect(model.holds.count == 3 && !model.hasChanges && model.failure == nil)
+    }
+
+    @Test func aFailedSaveTakesAwayWhatTheOneBeforeSaid() async {
+        let instance = Instance(), model = await model(instance)
+        model.change(Self.ids[0]) { $0.color = "red" }
+        await model.save()
+        #expect(model.notice.map(HoldEditorText.isSaved) == true)
+        instance.refusal.withLock { $0 = .status(500) }
+        model.change(Self.ids[0]) { $0.color = "green" }
+        await model.save()
+        #expect(model.failure != nil && model.notice == nil && model.hasChanges)
+    }
+
+    @Test func afterTooManyRequestsThePanelIsNotReadAsWell() async {
+        let instance = Instance(), model = await model(instance)
+        instance.refusal.withLock { $0 = .rateLimited(retryAfter: 5) }
+        model.change(Self.ids[0]) { $0.color = "red" }
+        await model.save()
+        #expect(instance.reads.withLock { $0 } == 1 && model.hasChanges)
+        #expect(model.failure == HoldEditorText.message(for: APIError.rateLimited(retryAfter: 5)))
+    }
+
+    /// A hold goes while the batch is saved, and another one clashes: both in our words, without the instance's own.
+    @Test func aRemovedHoldAndAClashAreToldInOurWords() async {
+        let instance = Instance(), model = await model(instance)
+        model.change(Self.ids[0]) { $0.color = "red" }
+        model.change(Self.ids[1]) { $0.color = "red" }
+        instance.holds.withLock {
+            $0[1].color = "black"
+            $0[1].revision = 4
+        }
+        instance.goesMeanwhile.withLock { $0 = Self.ids[0] }
+        await model.save()
+        #expect(model.failure == HoldEditorText.gone([EditedHold(Self.hold(Self.ids[0]))]) + " "
+            + HoldEditorText.changedMeanwhile(stale: 0, clashes: 1))
+        #expect(model.holds.first { $0.id == Self.ids[1] }?.color == "black")
     }
 
     @Test func itIsSaidWhichOnesWent() {
