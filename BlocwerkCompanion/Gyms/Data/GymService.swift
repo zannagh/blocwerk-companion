@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the gyms are read: the active instance (`APIGymService`), or samples for screenshots (`FixtureGymService`).
-protocol GymService: SectionBoulderWriting {
+protocol GymService: SectionBoulderWriting, SectionManaging {
     /// What a screen reloads on when it changes (the instance).
     var cacheIdentity: String { get }
 

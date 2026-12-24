@@ -5,6 +5,7 @@ import SwiftUI
 struct GymContent: View {
     private let log: any ActivityService
     @State private var model: GymPageModel
+    @State private var addition: SectionAddModel
     @State private var pad: GradeLogModel
     @State private var session: GymSessionModel
     @State private var asksSession = false
@@ -23,6 +24,7 @@ struct GymContent: View {
     init(gymId: UUID, gyms: any GymService, log: any ActivityService) {
         self.log = log
         _model = State(initialValue: GymPageModel(gymId: gymId, service: gyms, log: log))
+        _addition = State(initialValue: SectionAddModel(gymId: gymId, service: gyms))
         _pad = State(initialValue: GradeLogModel(service: log, gymId: gymId))
         _session = State(initialValue: GymSessionModel(gymId: gymId, service: log))
     }
@@ -98,6 +100,9 @@ struct GymContent: View {
             }
             if model.hasReadSections {
                 GymSectionsList(model: model)
+                if gym.myRole != nil, !gym.isHidden {
+                    GymSectionAdd(gym: model, model: addition)
+                }
                 if !gym.isHidden {
                     logging(in: gym, reveal: reveal)
                 }

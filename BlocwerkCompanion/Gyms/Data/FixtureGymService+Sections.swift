@@ -5,6 +5,8 @@ extension FixtureGymService {
     static let slab = UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000e001")!
     private static let cave = UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000e002")!
 
+    static let closed = SectionName(id: UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000e003")!, name: "Old barn")
+
     func sections(of gymId: UUID) async throws -> [GymSection]? {
         guard gymId == Self.gymId else {
             return []
@@ -20,10 +22,13 @@ extension FixtureGymService {
 
     func boulders(of sectionId: UUID, in gymId: UUID, archived: Bool) async throws -> SectionBoulders? {
         let isSlab = sectionId == Self.slab
+        let isTeam = DebugLaunch.sectionRole == "team"
         return SectionBoulders(
-            id: sectionId, name: isSlab ? "Slab left of the entrance" : "Cave", isClosed: false, hasArchive: isSlab,
+            id: sectionId, name: isSlab ? "Slab left of the entrance" : sectionId == Self.closed.id ? Self.closed.name : "Cave",
+            isClosed: sectionId == Self.closed.id, hasArchive: isSlab,
             boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now) : [],
-            mayAdd: DebugLaunch.sectionRole.map { _ in true }, mayManage: DebugLaunch.sectionRole.map { $0 == "team" })
+            mayAdd: DebugLaunch.sectionRole.map { _ in sectionId != Self.closed.id }, mayManage: DebugLaunch.sectionRole.map { $0 == "team" },
+            lastReset: isTeam && isSlab ? SectionLastReset(at: "2026-12-20T09:30:00.123456+00:00", boulders: 12) : nil)
     }
 
     /// The samples of `-bwDisputes`.
