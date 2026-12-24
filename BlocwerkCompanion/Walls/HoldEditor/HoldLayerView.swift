@@ -8,14 +8,21 @@ final class HoldLayerView: UIView {
     static let margin: CGFloat = 0.25
 
     private var holds: [EditedHold] = []
+    /// The picked hold, drawn elsewhere: its name has its place first.
+    private var picked: EditedHold?
     private var marked: [UUID] = []
-    private var lit: [UUID: PanelHoldChange.Kind]?
+    private var showsOutlines = true
+    private var showsNames = false
+    private var lit: [UUID: HighlightLook]?
     private var unsaved: Set<UUID> = []
     private(set) var drawn: StageViewport?
 
     func show(_ state: HoldStageState, viewport: StageViewport) {
         holds = state.others
+        picked = state.picked
         marked = state.marked
+        showsOutlines = state.showsOutlines
+        showsNames = state.showsNames
         lit = state.lit
         unsaved = state.unsaved
         drawn = viewport
@@ -30,9 +37,18 @@ final class HoldLayerView: UIView {
         let inset = CGPoint(x: (bounds.width - drawn.view.width) / 2, y: (bounds.height - drawn.view.height) / 2)
         let photo = drawn.frame.offsetBy(dx: inset.x, dy: inset.y)
         if let lit {
-            let marks = holds.compactMap { hold in lit[hold.id].map { HoldChangeMark(kind: $0, path: Self.path(hold, on: photo)) } }
+            let marks = holds.compactMap { hold in lit[hold.id].map { HoldHighlightMark(look: $0, path: Self.path(hold, on: photo)) } }
             HoldHighlightDrawing.draw(marks, photo: photo, in: context, rect: rect)
         }
+        if showsOutlines || lit != nil {
+            drawLines(on: photo, in: context, rect: rect)
+        }
+        if showsNames {
+            drawNames(on: photo, rect: rect)
+        }
+    }
+
+    private func drawLines(on photo: CGRect, in context: CGContext, rect: CGRect) {
         // Under a highlight the holds' own lines step back, but for the reader's unsaved ones.
         for hold in holds where lit == nil || marked.contains(hold.id) || (unsaved.contains(hold.id) && lit?[hold.id] == nil) {
             let path = Self.path(hold, on: photo)
@@ -48,6 +64,16 @@ final class HoldLayerView: UIView {
             context.setLineWidth(1.5)
             context.setLineDash(phase: 0, lengths: hold.isNew ? [5, 3] : [])
             context.strokePath()
+        }
+    }
+
+    private func drawNames(on photo: CGRect, rect: CGRect) {
+        let named = holds.compactMap { hold in hold.name.map { (name: $0, box: Self.path(hold, on: photo).boundingRect) } }
+        let taken = picked.flatMap { hold in
+            hold.name.map { HoldNames.frame(HoldNames.size($0), above: Self.path(hold, on: photo).boundingRect) }
+        }
+        for label in HoldNames.placed(named, taken: taken.map { [$0] } ?? []) where label.frame.intersects(rect) {
+            HoldNames.draw(label)
         }
     }
 

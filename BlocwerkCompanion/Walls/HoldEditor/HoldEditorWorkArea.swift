@@ -10,6 +10,7 @@ struct HoldEditorWorkArea: View {
     /// The cards' full height; they scroll when the stage has less for them.
     @State private var cardHeight: CGFloat = 0
     @State private var highlightHeight: CGFloat = 0
+    @State private var showsLayers = false
 
     private var model: HoldEditorModel {
         session.model
@@ -40,8 +41,8 @@ struct HoldEditorWorkArea: View {
     private func state(covered: CGFloat) -> HoldStageState {
         let shown = session.shownHolds
         return HoldStageState(
-            holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.showsOutlines, lit: session.lit,
-            unsaved: session.lit == nil ? [] : session.unsaved,
+            holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.layers.outlines,
+            showsNames: session.layers.names, lit: session.lit, unsaved: session.lit == nil ? [] : session.unsaved,
             toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
             followsSelection: session.tool.keepsSelection,
@@ -97,11 +98,11 @@ struct HoldEditorWorkArea: View {
 
     private var floatingButtons: some View {
         VStack(spacing: BWSpace.m) {
-            HoldHighlightButton(session: session)
             floatingButton("Whole photo", "viewfinder") { session.showWholePhoto() }
-            floatingButton("Outlines", "square.3.layers.3d") { session.showsOutlines.toggle() }
-                .foregroundStyle(session.showsOutlines ? Color.bwAccent : .bwTextSecondary)
-                .accessibilityAddTraits(session.showsOutlines ? .isSelected : [])
+            HoldLayersButton(session: session) { showsLayers = true }
+        }
+        .sheet(isPresented: $showsLayers) {
+            HoldEditorLayersSheet(session: session)
         }
     }
 

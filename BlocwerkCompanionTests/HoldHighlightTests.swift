@@ -28,6 +28,10 @@ struct HoldHighlightTests {
         return HoldEditorSession(model: model, tools: nil)
     }
 
+    private func look(_ chip: String, in session: HoldEditorSession) throws -> HighlightLook {
+        try #require(session.highlights.flatMap(\.chips).first { $0.key == chip }).look
+    }
+
     @Test func theInstanceSaysTheChangeAndAnUnknownKindIsNone() throws {
         func read(_ change: String) throws -> PanelHold {
             try JSONDecoder().decode(PanelHold.self, from: Data("""
@@ -44,7 +48,7 @@ struct HoldHighlightTests {
     @Test func theWalkGoesAlongTheRowsThereAndBackAndRound() async {
         let session = await session()
         session.choose(.colour)
-        session.highlight.start()
+        session.show(.changes)
         #expect(session.walkLines == ("4 holds changed", "Go through them one by one"))
         var seen: [UUID?] = []
         for _ in 0..<5 {
@@ -60,7 +64,7 @@ struct HoldHighlightTests {
 
     @Test func aTappedHoldIsWhereTheWalkGoesOnAndASettledOneLeavesItsPlace() async {
         let session = await session()
-        session.highlight.start()
+        session.show(.changes)
         session.tap(Self.ids[0], at: .zero)
         #expect(session.walkLines.first == "2 of 4")
         session.model.delete(Self.ids[0])
@@ -69,17 +73,18 @@ struct HoldHighlightTests {
         #expect(session.model.selectedId == Self.ids[3])
     }
 
-    @Test func oneKindAloneAndAllAgainOnceItIsSettled() async {
+    @Test func oneKindAloneAndAllAgainOnceItIsSettled() async throws {
         let session = await session()
-        session.highlight.choose(.moved)
-        #expect(session.lit == [Self.ids[1]: .moved])
+        session.highlight.choose("moved", of: .changes)
+        let moved = try look("moved", in: session)
+        #expect(session.lit == [Self.ids[1]: moved])
         #expect(session.walkLines.first == "1 hold moved")
         session.model.delete(Self.ids[1])
         #expect(session.lit?.count == 3)
         #expect(session.walkLines.first == "3 holds changed")
-        session.highlight.choose(.new)
+        session.highlight.choose("new", of: .changes)
         #expect(session.lit?.count == 2)
-        session.highlight.choose(.new)
+        session.highlight.choose("new", of: .changes)
         #expect(session.lit?.count == 3)
         session.highlight.stop()
         #expect(session.lit == nil)
@@ -93,9 +98,9 @@ struct HoldHighlightTests {
         }
         #expect(!shows())
         #expect(session.shownHolds.count == 4)
-        session.highlight.start()
+        session.show(.changes)
         #expect(shows())
-        session.highlight.choose(.new)
+        session.highlight.choose("new", of: .changes)
         #expect(!shows())
         session.model.selectedId = lost
         #expect(shows())
@@ -109,7 +114,7 @@ struct HoldHighlightTests {
 
     @Test func withNothingLeftToHighlightThePhotoIsNotDarkened() async {
         let settled = await session([hold(1, x: 0.2, y: 0.06, .moved), hold(4, x: 0.5, y: 0.5, nil)])
-        settled.highlight.start()
+        settled.show(.changes)
         #expect(settled.lit?.count == 1)
         settled.model.delete(Self.ids[1])
         #expect(settled.lit == nil)
@@ -127,7 +132,7 @@ struct HoldHighlightTests {
 
     @Test func aStepOfTheWalkEndsADragAnotherFingerHolds() async {
         let session = await session()
-        session.highlight.start()
+        session.show(.changes)
         session.walk(1)
         #expect(session.beginDrag(at: CGPoint(x: 0.2, y: 0.06), onPicked: true))
         // To the end of the second row, clear of the hold at 0.3: the next one is the first of the walk.
@@ -150,25 +155,25 @@ struct HoldHighlightTests {
     @Test func anAddedHoldIsNewOnlyWhereTheLastUpdateLeftSomething() async {
         let updated = await session()
         updated.model.add(x: 0.5, y: 0.9)
-        #expect(updated.changeCounts[.new] == 3)
+        #expect(updated.highlights[0].chips.first { $0.key == "new" }?.count == 3)
         let untouched = await session([hold(4, x: 0.5, y: 0.5, nil)])
         untouched.model.add(x: 0.5, y: 0.9)
-        #expect(untouched.changeCounts.isEmpty)
+        #expect(untouched.highlights[0].isEmpty)
     }
 
     @Test func anotherPhotoKeepsTheHighlightAndStartsTheWalkAnew() async {
         let session = await session()
-        session.highlight.choose(.new)
+        session.highlight.choose("new", of: .changes)
         session.walk(1)
         let next = session.highlight.onAnotherPhoto
         #expect(next.isOn)
-        #expect(next.only == .new)
+        #expect(next.only == "new")
         #expect(next.current == nil)
     }
 
     @Test func signsNeverTouchAndASmallHoldGetsNone() {
-        func mark(_ x: CGFloat, _ side: CGFloat) -> HoldChangeMark {
-            HoldChangeMark(kind: .new, path: Path(CGRect(x: x, y: 0, width: side, height: side)))
+        func mark(_ x: CGFloat, _ side: CGFloat) -> HoldHighlightMark {
+            HoldHighlightMark(look: HighlightLook(color: .white, dash: [], sign: .plus), path: Path(CGRect(x: x, y: 0, width: side, height: side)))
         }
         let signed = HoldHighlightDrawing.signed([mark(0, 20), mark(4, 30), mark(200, 14), mark(300, 16)])
         #expect(signed.map(\.box.minX) == [4, 300])
