@@ -13,14 +13,26 @@ struct JoinRequestRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            VStack(alignment: .leading, spacing: BWSpace.xs) {
-                Text(request.name).bwFont(.button).foregroundStyle(.bwTextHeading)
-                if request.nameIsTheirOwnChoice {
-                    BWBadge(text: "name they gave", kind: .info)
+            HStack(alignment: .top, spacing: BWSpace.m) {
+                VStack(alignment: .leading, spacing: BWSpace.xs) {
+                    Text(request.name).bwFont(.button).foregroundStyle(.bwTextHeading)
+                    if request.nameIsTheirOwnChoice {
+                        BWBadge(text: "name they gave", kind: .info)
+                    }
+                    Text("\(request.accountAge) · asked \(RelativeTime.text(request.createdAt))")
+                        .bwFont(.small)
+                        .foregroundStyle(.bwTextSecondary)
                 }
-                Text("\(request.accountAge) · asked \(RelativeTime.text(request.createdAt))")
-                    .bwFont(.small)
-                    .foregroundStyle(.bwTextSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button(action: report) {
+                    Text("Report")
+                        .bwFont(.small)
+                        .foregroundStyle(.bwTextSecondary)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Report the request of \(request.name)")
             }
             if let note = request.note, !note.isEmpty {
                 Text("“\(note)”").bwFont(.body).foregroundStyle(.bwText)
@@ -67,8 +79,5 @@ struct JoinRequestRow: View {
         Button("Decline and block") { asksBlock = true }
             .buttonStyle(BWDangerButtonStyle(compact: true))
             .accessibilityLabel("Decline and block \(request.name)")
-        Button("Report", action: report)
-            .buttonStyle(BWSecondaryButtonStyle(compact: true))
-            .accessibilityLabel("Report the request of \(request.name)")
     }
 }
