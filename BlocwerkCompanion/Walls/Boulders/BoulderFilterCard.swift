@@ -106,15 +106,48 @@ struct BoulderFilterCard: View {
     }
 
     private var sortRow: some View {
-        HStack {
-            Text("Sort").bwFont(.small).foregroundStyle(.bwTextSecondary)
-            Spacer()
-            Picker("Sort", selection: $filter.sort) {
-                ForEach(BoulderSort.allCases.filter { showsMine || $0 != .myAttempts }) { sort in
-                    Text(sort.title).tag(sort)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                sortTitle
+                Spacer()
+                sortPicker.pickerStyle(.menu).fixedSize()
             }
-            .pickerStyle(.menu)
+            // The largest text sizes.
+            VStack(alignment: .leading, spacing: BWSpace.xs) {
+                sortTitle
+                sortPicker.pickerStyle(.menu).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: BWSpace.xs) {
+                sortTitle
+                sortMenu
+            }
+        }
+    }
+
+    /// For an order too long for one line: a menu picker breaks its words anywhere and runs into the row below.
+    private var sortMenu: some View {
+        Menu {
+            sortPicker.pickerStyle(.inline)
+        } label: {
+            HStack {
+                Text(filter.sort.title).multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .foregroundStyle(.bwAccent)
+        }
+        .accessibilityLabel("Sort")
+        .accessibilityValue(filter.sort.title)
+    }
+
+    private var sortTitle: some View {
+        Text("Sort").bwFont(.small).foregroundStyle(.bwTextSecondary)
+    }
+
+    private var sortPicker: some View {
+        Picker("Sort", selection: $filter.sort) {
+            ForEach(BoulderSort.allCases.filter { showsMine || $0 != .myAttempts }) { sort in
+                Text(sort.title).tag(sort)
+            }
         }
     }
 }
