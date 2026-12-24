@@ -22,7 +22,8 @@ extension FixtureGymService {
         let isSlab = sectionId == Self.slab
         return SectionBoulders(
             id: sectionId, name: isSlab ? "Slab left of the entrance" : "Cave", isClosed: false, hasArchive: isSlab,
-            boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now) : [])
+            boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now) : [],
+            mayAdd: DebugLaunch.sectionRole.map { _ in true }, mayManage: DebugLaunch.sectionRole.map { $0 == "team" })
     }
 
     /// The samples of `-bwDisputes`.

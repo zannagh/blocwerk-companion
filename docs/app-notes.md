@@ -63,9 +63,13 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   vote back there. Barring people stays on the web. An instance without
   `GET /api/v1/gyms/{g}/boulders/{b}` answers 404: the list then stays to look at, with *Log or comment on the web*. One
   without `GET /api/v1/gyms/{g}/sections` shows no sections at all.
+- Adding a boulder, editing it, *It's gone from the wall* and bringing it back are offered only by what the instance says the
+  reader may do (`mayAdd` of the section; `mayEdit`, `mayGrade`, `mayArchive`, `mayBringBack` and `goneBySamePerson` of the
+  boulder). An older instance sends none of them and nothing is offered. These changes need a connection; they do not go
+  through the queue. An add keeps its `clientRequestId` until it is confirmed, so trying again adds no second boulder.
 - Suggesting a gym and its settings are on the web.
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
-  open in the first gym), `failing`.
+  open in the first gym), `failing`. `-bwSectionRole climber|team`: what a climber or the gym's team may change in its sections.
 
 ## Apple Health
 

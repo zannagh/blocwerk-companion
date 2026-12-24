@@ -29,4 +29,13 @@ struct SectionBoulderDetail: Codable, Equatable, Sendable {
     let rating: SectionBoulderRating
     /// The reader's own, newest first.
     let logs: [SectionBoulderLog]
+    /// What the reader may do to the boulder itself; all nil from an instance that takes no changes from the app.
+    var mayEdit: Bool? = nil
+    /// Their changes may set the grade.
+    var mayGrade: Bool? = nil
+    var mayArchive: Bool? = nil
+    var mayBringBack: Bool? = nil
+    /// For the people who run the gym: how many are gone because of the climber who marked this one as gone, this one
+    /// included; else 0.
+    var goneBySamePerson: Int? = nil
 }
