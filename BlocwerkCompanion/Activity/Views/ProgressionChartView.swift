@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// One of the progression charts: a smooth line over the buckets, an optional dashed trend, a y axis of the given
-/// ticks, and a guide with a tooltip while a finger is down. With too few values it says why it is empty.
+/// ticks, and a guide with a tooltip once a finger is held on it; any other drag scrolls the page. With too few values it says why it is empty.
 struct ProgressionChartView: View {
     let title: String
     var caption: String?
@@ -17,6 +17,12 @@ struct ProgressionChartView: View {
     var minimumValues = 2
 
     @State private var inspected: ChartPoint?
+    /// Where the finger is, and whether it was held long enough to read the chart.
+    @State private var finger = CGPoint.zero
+    @State private var isHeld = false
+
+    /// Shorter than the magnifier's: a chart has no tap or pull to tell apart.
+    private static let holdTime: Duration = .milliseconds(200)
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
@@ -125,17 +131,32 @@ struct ProgressionChartView: View {
         GeometryReader { geometry in
             Rectangle().fill(.clear).contentShape(.rect)
                 .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            guard let frame = proxy.plotFrame,
-                                  let x: Double = proxy.value(atX: drag.location.x - geometry[frame].origin.x)
-                            else {
-                                return
+                    PanelPressGesture(
+                        holdTime: Self.holdTime,
+                        down: {},
+                        moved: { point in
+                            finger = point
+                            if isHeld {
+                                inspect(proxy, geometry)
                             }
-                            inspected = points.min { abs(Double($0.index) - x) < abs(Double($1.index) - x) }
-                        }
-                        .onEnded { _ in inspected = nil })
+                        },
+                        held: {
+                            isHeld = true
+                            inspect(proxy, geometry)
+                        },
+                        up: {
+                            isHeld = false
+                            inspected = nil
+                        }))
         }
+    }
+
+    /// The bucket nearest to the finger.
+    private func inspect(_ proxy: ChartProxy, _ geometry: GeometryProxy) {
+        guard let frame = proxy.plotFrame, let x: Double = proxy.value(atX: finger.x - geometry[frame].origin.x) else {
+            return
+        }
+        inspected = points.min { abs(Double($0.index) - x) < abs(Double($1.index) - x) }
     }
 
     /// The left strip that zooms the boulder axis: drag down for more grades, up for fewer.

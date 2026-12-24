@@ -51,7 +51,7 @@ struct TrainingLabelCanvas: View {
         }
         .contentShape(.rect)
         .gesture(SpatialTapGesture().onEnded { tap($0.location, in: size) })
-        .simultaneousGesture(drag(in: size))
+        .gesture(drag(in: size))
         .accessibilityLabel(tab == .holds ? "Training photo with \(model.holds.count) holds" : "Training photo: drag to draw a box")
         .accessibilityAddTraits(.allowsDirectInteraction)
     }
@@ -68,23 +68,28 @@ struct TrainingLabelCanvas: View {
         }
     }
 
-    /// Holds tab: moves the picked hold when the drag starts on it. Areas tab: draws a box.
-    private func drag(in size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
+    /// Holds tab: moves the picked hold when the drag starts on it. Areas tab: draws a box. Any other drag is the page's.
+    private func drag(in size: CGSize) -> GatedDragGesture {
+        GatedDragGesture(
+            mayBegin: { start in
+                guard model.mayEdit else {
+                    return false
+                }
+                let spot = Self.fraction(start, in: size)
+                return tab == .areas || model.selected?.contains(x: spot.x, y: spot.y, slack: 1.6) == true
+            },
+            changed: { start, now in
                 guard model.mayEdit else {
                     return
                 }
-                let start = Self.fraction(value.startLocation, in: size)
-                let now = Self.fraction(value.location, in: size)
                 if tab == .areas {
-                    drawing = (start, now)
+                    drawing = (Self.fraction(start, in: size), Self.fraction(now, in: size))
                 } else {
-                    move(from: start, by: value.translation, in: size)
+                    move(by: CGSize(width: now.x - start.x, height: now.y - start.y), in: size)
                 }
-            }
-            .onEnded { _ in
-                if case let (a, b)? = drawing {
+            },
+            ended: { finished in
+                if finished, case let (a, b)? = drawing {
                     if model.mayEdit {
                         model.addArea(from: a, to: b)
                     } else {
@@ -93,22 +98,15 @@ struct TrainingLabelCanvas: View {
                 }
                 drawing = nil
                 dragStart = nil
-            }
+            })
     }
 
-    private func move(from start: TrainingAreaPoint, by translation: CGSize, in size: CGSize) {
+    private func move(by translation: CGSize, in size: CGSize) {
         guard let picked = model.selected else {
             return
         }
-        if dragStart == nil {
-            guard picked.contains(x: start.x, y: start.y, slack: 1.6) else {
-                return
-            }
-            dragStart = CGPoint(x: picked.x, y: picked.y)
-        }
-        guard let origin = dragStart else {
-            return
-        }
+        let origin = dragStart ?? CGPoint(x: picked.x, y: picked.y)
+        dragStart = origin
         model.change(picked.id) {
             $0.x = min(max(origin.x + translation.width / max(size.width, 1), 0), 1)
             $0.y = min(max(origin.y + translation.height / max(size.height, 1), 0), 1)

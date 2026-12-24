@@ -4,9 +4,8 @@ import SwiftUI
 /// on with its original holds; released, the picker is back for editing.
 struct ReviseOriginalButton: View {
     @Binding var press: ReviseOriginalPress
-    /// True only while a finger is on the button. SwiftUI puts it back to false when the gesture ends or is
-    /// cancelled (a scroll taking over, an alert, the app leaving the foreground), which lowers the cover.
-    @GestureState private var isPressed = false
+    /// Long enough to tell a press from a drag that scrolls the page.
+    private static let holdTime: Duration = .milliseconds(150)
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -19,9 +18,11 @@ struct ReviseOriginalButton: View {
                 .background(press.isShown ? Color.bwBgSurfaceAlt : .bwBgSurface, in: .rect(cornerRadius: BWRadius.small))
                 .overlay { RoundedRectangle(cornerRadius: BWRadius.small).strokeBorder(.bwBorder) }
                 .contentShape(.rect)
+                // `up` also comes when the touch is cancelled (an alert, the app leaving the foreground): the cover goes.
                 .gesture(
-                    DragGesture(minimumDistance: 0).updating($isPressed) { _, state, _ in state = true })
-                .onChange(of: isPressed) { _, now in press.pressChanged(now) }
+                    PanelPressGesture(
+                        holdTime: Self.holdTime, down: {}, moved: { _ in }, held: { press.pressChanged(true) },
+                        up: { press.pressChanged(false) }))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(press.accessibilityValue)
                 .accessibilityHint("Shows the boulder's original holds in place of the hold picker")

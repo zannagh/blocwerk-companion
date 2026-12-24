@@ -2,6 +2,7 @@ import SwiftUI
 
 /// `PanelPressRecognizer` as a SwiftUI gesture. Points are in the space of the view it is on.
 struct PanelPressGesture: UIGestureRecognizerRepresentable {
+    var holdTime = PanelPressRecognizer.holdTime
     let down: () -> Void
     let moved: (CGPoint) -> Void
     let held: () -> Void
@@ -14,7 +15,7 @@ struct PanelPressGesture: UIGestureRecognizerRepresentable {
             self.converter = converter
         }
 
-        /// The photo's own gestures (tap, zoom, pull, swipe to the next panel) go on beside it; a scroll does not.
+        /// The view's own gestures (on the photo: tap, zoom, pull, swipe to the next panel) go on beside it; a scroll does not.
         func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             !(other.view is UIScrollView)
         }
@@ -33,6 +34,7 @@ struct PanelPressGesture: UIGestureRecognizerRepresentable {
 
     func updateUIGestureRecognizer(_ recognizer: PanelPressRecognizer, context: Context) {
         let converter = context.coordinator.converter
+        recognizer.holdTime = holdTime
         recognizer.onDown = down
         recognizer.onMove = { moved(converter.localLocation) }
         recognizer.onHold = held
