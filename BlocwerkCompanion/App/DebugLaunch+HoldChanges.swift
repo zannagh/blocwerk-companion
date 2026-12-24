@@ -1,7 +1,7 @@
 import Foundation
 
 extension DebugLaunch {
-    /// `-bwHoldChanges YES`: the hold editor's fixtures come from a wall that has just had an update.
+    /// `-bwHoldChanges YES`: the hold editor's fixtures show a wall that has just had an update.
     static var hasHoldChanges: Bool {
         #if DEBUG
         UserDefaults.standard.bool(forKey: "bwHoldChanges")
@@ -10,15 +10,25 @@ extension DebugLaunch {
         #endif
     }
 
-    /// What that update did to the hold at this place of the list: about every third one is of some kind.
-    static func holdChange(at index: Int, kept: Bool) -> PanelHoldChange? {
-        if kept || index % 23 == 4 {
-            return PanelHoldChange(kind: .notFound, text: "Not found by the last update")
+    /// 70 holds in rows over the whole photo, up to its edges; half of them changed, of every kind. Every tenth is
+    /// large, and some are so small that they get no sign.
+    static var changedHolds: [PanelHold] {
+        (0..<70).map { index in
+            let radius = index % 10 == 3 ? 0.05 : index % 7 == 5 ? 0.006 : 0.018
+            return PanelHold(
+                id: UUID(uuidString: String(format: "7a000000-0000-4000-8000-%012d", index)) ?? UUID(),
+                x: 0.04 + Double(index % 10) * 0.1, y: 0.02 + Double(index / 10) * 0.16, radius: radius, shapePoints: nil,
+                color: ["blue", "red", "yellow", "green"][index % 4], hasProposedColor: false, category: "Hand", material: nil,
+                handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false, change: change(at: index))
         }
-        return switch index % 12 {
+    }
+
+    private static func change(at index: Int) -> PanelHoldChange? {
+        switch index % 8 {
         case 0: PanelHoldChange(kind: .new, text: PanelHoldChange.newText)
-        case 5: PanelHoldChange(kind: .moved, text: "Moved 6 cm")
-        case 9: PanelHoldChange(kind: .changed, text: "Marked as changed")
+        case 3: PanelHoldChange(kind: .moved, text: "Moved 6 cm")
+        case 5: PanelHoldChange(kind: .changed, text: "Marked as changed")
+        case 6: PanelHoldChange(kind: .notFound, text: "Not found by the last update")
         default: nil
         }
     }

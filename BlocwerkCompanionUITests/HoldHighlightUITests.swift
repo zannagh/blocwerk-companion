@@ -23,11 +23,20 @@ final class HoldHighlightUITests: XCTestCase {
         app.buttons["Next hold"].tap()
         XCTAssertTrue(app.buttons["Let go of this hold"].waitForExistence(timeout: 5), "the walk picked no hold")
         keep("changes-walk", of: app)
+        for _ in 0..<6 {
+            app.buttons["Next hold"].tap()
+        }
+        let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "7 of 35")).firstMatch
+        XCTAssertTrue(place.waitForExistence(timeout: 5), "the walk lost its place")
+        keep("changes-walk-on", of: app)
         app.buttons["Let go of this hold"].tap()
 
         let new = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New, ")).firstMatch
         new.tap()
         XCTAssertTrue(new.isSelected)
+        // The chip's own fading is over once the photo shows whole.
+        app.buttons["Whole photo"].tap()
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
         keep("changes-only-new", of: app)
         app.buttons["Stop highlighting"].tap()
         XCTAssertTrue(app.buttons["Next hold"].waitForNonExistence(timeout: 5))
@@ -42,6 +51,9 @@ final class HoldHighlightUITests: XCTestCase {
         keep("changes-dark-walk", of: app)
         app.buttons["Let go of this hold"].tap()
         let photo = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Panel photo with")).firstMatch
+        app.buttons["Whole photo"].tap()
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
+        keep("changes-dark-all", of: app)
         photo.pinch(withScale: 2.5, velocity: 2)
         keep("changes-dark-zoomed", of: app)
         photo.pinch(withScale: 0.3, velocity: -2)

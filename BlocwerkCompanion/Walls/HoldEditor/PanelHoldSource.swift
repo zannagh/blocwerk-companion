@@ -16,12 +16,8 @@ struct PanelHoldSource: Sendable {
         let holds = data.holds?.holds ?? []
         return PanelHoldSource(
             load: { panelId in
-                let samples = DebugLaunch.hasHoldChanges
-                return holds.filter { $0.panelId == panelId && (samples || !$0.kept) }.enumerated().map { index, hold in
-                    var read = PanelHoldSource.panelHold(hold)
-                    read.change = samples ? DebugLaunch.holdChange(at: index, kept: hold.kept) : nil
-                    return read
-                }
+                DebugLaunch.hasHoldChanges
+                    ? DebugLaunch.changedHolds : holds.filter { $0.panelId == panelId && !$0.kept }.map(PanelHoldSource.panelHold)
             },
             save: { _, batch in
                 .saved(PanelHoldSaved(
