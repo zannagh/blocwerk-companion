@@ -12,6 +12,9 @@ struct HoldStageState: Equatable {
     /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
     var unsaved: Set<UUID> = []
     var toolStep = HoldToolsModel.Step.idle
+    /// The picked hold's outline is edited: its points show.
+    var showsPoints = false
+    var pickedPoint: Int?
     /// The picked hold is brought into sight and close enough to work on.
     var followsSelection = false
     var wholePhotoRequests = 0
@@ -25,6 +28,11 @@ struct HoldStageState: Equatable {
             return holds
         }
         return holds.filter { $0.id != first }
+    }
+
+    /// A picked hold smaller than this on the screen makes the photo come closer; between points there has to be room.
+    var smallHold: CGFloat {
+        showsPoints ? 95 : StageViewport.smallHold
     }
 
     var picked: EditedHold? {

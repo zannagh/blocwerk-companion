@@ -8,7 +8,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     var x: Double
     var y: Double
     var radius: Double
-    var shapePoints: [DocumentPoint]?
+    var outline: HoldShape
     var color: String?
     /// The colour is still the detection's proposal (sent back unchanged it stays one).
     var colorStillProposed: Bool
@@ -32,7 +32,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         x = hold.x
         y = hold.y
         radius = hold.radius
-        shapePoints = hold.shapePoints
+        outline = HoldShape(read: hold.shapePoints, control: hold.shapeControlPoints)
         color = hold.color
         colorStillProposed = hold.hasProposedColor
         category = hold.category
@@ -55,6 +55,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         self.x = x
         self.y = y
         self.radius = radius
+        outline = .circle
         color = nil
         colorStillProposed = false
         self.category = category
@@ -77,11 +78,16 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         return dx * dx + dy * dy <= 1
     }
 
+    var shapePoints: [DocumentPoint]? {
+        outline.points
+    }
+
     var isFoot: Bool {
         category == "Foot"
     }
 
-    /// An added hold as the instance takes it. The add has no kickboard: that is set on a saved hold.
+    /// An added hold as the instance takes it. The add has no kickboard: that is set on a saved hold. Nor does it take the
+    /// points of a smooth outline: the curve is saved as it looks, with corners.
     var asAdd: PanelHoldAdd {
         PanelHoldAdd(clientId: id, x: x, y: y, radius: radius, color: color, category: category, shapePoints: shapePoints,
                      material: material, handType: handType)
@@ -93,7 +99,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         guard let revision = read.revision else {
             return PanelHoldUpdate(
                 id: id, geometry: HoldGeometry(x: x, y: y, radius: radius), color: .some(color), colorStillProposed: colorStillProposed,
-                category: category, isOnKickboard: isOnKickboard, material: .some(material), handType: .some(handType))
+                category: category, isOnKickboard: isOnKickboard, material: .some(material), handType: .some(handType),
+                outline: outline == read.outline ? nil : outline)
         }
         var update = PanelHoldUpdate(id: id, keepAbsent: true, expectedRevision: revision)
         if (x, y, radius) != (read.x, read.y, read.radius) {
@@ -103,6 +110,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
             update.color = .some(color)
             update.colorStillProposed = colorStillProposed
         }
+        update.outline = outline == read.outline ? nil : outline
         update.category = category == read.category ? nil : category
         update.isOnKickboard = isOnKickboard == read.isOnKickboard ? nil : isOnKickboard
         update.material = material == read.material ? nil : .some(material)

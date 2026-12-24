@@ -42,7 +42,7 @@ struct HoldEditorWorkArea: View {
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.showsOutlines, lit: session.lit,
             unsaved: session.lit == nil ? [] : session.unsaved,
-            toolStep: session.tools?.step ?? .idle, followsSelection: session.tool.keepsSelection,
+            toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, pickedPoint: session.pickedPoint, followsSelection: session.tool.keepsSelection,
             wholePhotoRequests: session.wholePhotoRequests, obscuredTop: session.isHighlighting ? highlightHeight : 0,
             obscuredBottom: covered,
             label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(shown.count) holds")
@@ -64,7 +64,7 @@ struct HoldEditorWorkArea: View {
                 Button { model.failure = nil } label: { BWNotice(text: failure, kind: .danger) }
             }
             if let notice = model.notice {
-                Button { model.notice = nil } label: { BWNotice(text: notice, kind: .success) }
+                Button { model.notice = nil } label: { BWNotice(text: notice, kind: HoldEditorText.isSaved(notice) ? .success : .info) }
             }
             if model.selectionGone {
                 BWNotice(text: HoldEditorText.selectionGone, kind: .info)

@@ -44,6 +44,13 @@ brought to the middle of the screen. Undo and redo cover the unsaved
 edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo, also in the menu. The stage is
 UIKit, because redrawing hundreds of outlines is too slow for every frame: during a gesture they are only transformed.
 
+*Shape* shows the picked hold's points, as many as fit side by side at this zoom. Drag one (the unseen ones beside it go
+along), tap the line to add one, or remove the picked one. *Smooth it* turns the outline into a curve through a few points
+(`OutlineSpline`), which are then what is moved; the numbers are the server's own (`TestFixtures/spline-densify.json` is the
+server's fixture). An outline that would cross itself or leave the photo is not taken. A new hold's curve is saved with
+corners, because an add takes no curve points. While a point is held, the magnifier comes with a resting or slow finger and
+goes with a fast one (`PrecisionLens`).
+
 After a wall update the button with the number highlights what it changed (`change` of the panel's holds): the photo goes
 dark but for the holds that are new, moved, changed or not found, a chip shows one kind alone, and the arrows go from one
 to the next. Colours, lines, signs and the order are the web editor's. A hold the update did not find is on the photo only

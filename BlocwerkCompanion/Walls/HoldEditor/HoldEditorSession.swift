@@ -27,6 +27,22 @@ final class HoldEditorSession {
     var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0
+    /// The outline's point that was tapped or moved last. It is let go when the outline gets other points, as when a save
+    /// brings someone else's.
+    var pickedPoint: Int? {
+        get { pointPick.flatMap { $0.count == pointCount ? $0.index : nil } }
+        set { pointPick = newValue.map { ($0, pointCount) } }
+    }
+
+    private var pointPick: (index: Int, count: Int)?
+    private var pointCount: Int {
+        model.selected.map { OutlinePoints($0).points.count } ?? 0
+    }
+
+    /// One point of the outline under a finger; `outlineDrag` is what it still means.
+    @ObservationIgnored var heldPoint: OutlineDrag?
+    /// The photo's size on the screen, as the stage shows it.
+    @ObservationIgnored var photoSize = CGSize.zero
     /// Where the picked hold and the finger were when its drag began.
     private var drag: (hold: CGPoint, finger: CGPoint)?
 
@@ -46,21 +62,29 @@ final class HoldEditorSession {
         tool == .select && !isToolBusy ? model.selected : nil
     }
 
-    /// Undo, redo and another tool end a drag that a finger still holds: what it moves from then on is not counted.
+    /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.
     func undo() {
         endMove()
+        pickedPoint = nil
         model.undo()
     }
 
     func redo() {
         endMove()
+        pickedPoint = nil
         model.redo()
+    }
+
+    func save() async {
+        endMove()
+        await model.save()
     }
 
     func choose(_ next: HoldEditorTool) {
         endMove()
         tools?.putAway()
         tool = next
+        pickedPoint = nil
         showsMore = false
         if !next.keepsSelection {
             model.selectedId = nil
@@ -91,6 +115,7 @@ final class HoldEditorSession {
         case .select, .shape:
             if holdId != model.selectedId {
                 showsMore = false
+                pickedPoint = nil
             }
             model.selectedId = holdId
             holdId.map { highlight.arrive(at: $0, in: model.holds) }
@@ -157,6 +182,7 @@ final class HoldEditorSession {
     }
 
     private func endMove() {
+        endPoint()
         drag = nil
         model.endStep()
     }

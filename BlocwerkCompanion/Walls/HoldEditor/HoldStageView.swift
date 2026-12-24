@@ -14,6 +14,12 @@ final class HoldStageView: UIView {
     private let pickedMask = CAShapeLayer()
     private let pickedLayer = CAShapeLayer()
     private let toolLayer = CALayer()
+    let pointsLayer = OutlinePointsLayer()
+    let lens = OutlineLens()
+    let pointPress = UILongPressGestureRecognizer()
+    /// Where the finger on a point came down, and where it is.
+    var pressStart: CGPoint?
+    var finger = CGPoint.zero
     private(set) var state = HoldStageState()
     var viewport: StageViewport?
     private var flight: Task<Void, Never>?
@@ -46,6 +52,7 @@ final class HoldStageView: UIView {
         addSubview(pickedPhoto)
         layer.addSublayer(pickedLayer)
         layer.addSublayer(toolLayer)
+        layer.addSublayer(pointsLayer)
         isAccessibilityElement = true
         accessibilityTraits = .allowsDirectInteraction
         addGestures()
@@ -54,6 +61,19 @@ final class HoldStageView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("not used")
+    }
+
+    var photo: UIImage? {
+        photoView.image
+    }
+
+    /// The magnifier is in the window, not in here: it goes along when the stage does.
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if newWindow == nil {
+            session.cancelPoint()
+            lens.ended()
+        }
     }
 
     func show(_ photo: UIImage, _ next: HoldStageState) {
@@ -77,7 +97,8 @@ final class HoldStageView: UIView {
             whole.obscuredTop = shown.obscuredTop
             whole.obscuredBottom = shown.obscuredBottom
             fly(to: whole)
-        } else if next.followsSelection, next.selectedId != nil, next.selectedId != old.selectedId || next.obscuredBottom > old.obscuredBottom {
+        } else if next.followsSelection, next.selectedId != nil,
+                  next.selectedId != old.selectedId || next.obscuredBottom > old.obscuredBottom || next.smallHold > old.smallHold {
             bringPickedIntoSight()
         } else if next.obscuredBottom < old.obscuredBottom {
             isUncovered = true
@@ -139,7 +160,9 @@ final class HoldStageView: UIView {
         showDarkEdge(viewport)
         showPicked(viewport)
         showToolStrokes(viewport)
+        showPoints(viewport)
         CATransaction.commit()
+        session.photoSize = viewport.size
     }
 
     /// Stops where the photo is now, with the holds drawn for that place.
@@ -186,8 +209,8 @@ final class HoldStageView: UIView {
             return
         }
         let box = HoldOutline.box(hold)
-        if viewport.needsFlight(to: box) {
-            fly(to: viewport.flying(to: box))
+        if viewport.needsFlight(to: box, small: state.smallHold) {
+            fly(to: viewport.flying(to: box, small: state.smallHold))
         }
     }
 
@@ -216,6 +239,7 @@ final class HoldStageView: UIView {
             pickedPhoto.frame = viewport.frame
             pickedMask.path = HoldOutline.path(hold, in: viewport.size).cgPath
         }
+        pickedLayer.isHidden = state.showsPoints
         pickedLayer.path = HoldOutline.path(hold, in: viewport.size).offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath
         pickedLayer.fillColor = state.lit == nil ? UIColor(HoldPalette.fill(hold.color, alpha: 0.35)).cgColor : nil
         pickedLayer.strokeColor = UIColor(Color.bwAccent).resolvedColor(with: traitCollection).cgColor

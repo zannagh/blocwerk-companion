@@ -82,7 +82,7 @@ struct HoldEditorCard: View {
                 .accessibilityValue("\(Int((hold.radius * 1_000).rounded())) per mille of the photo width")
             }
             if hold.shapePoints != nil {
-                Text("This hold has an outline; it moves with the hold. Reshape it in the web's hold editor.")
+                Text("This hold has an outline; it moves with the hold. Reshape it with Shape.")
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             // An added hold gets its kickboard once it is saved (the add does not carry it).

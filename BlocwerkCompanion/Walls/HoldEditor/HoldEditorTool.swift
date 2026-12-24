@@ -22,7 +22,7 @@ enum HoldEditorTool: CaseIterable, Sendable {
         case .select: "cursorarrow"
         case .add: "plus.circle"
         case .remove: "minus.circle"
-        case .shape: "scissors"
+        case .shape: "hexagon"
         case .colour: "paintbrush"
         case .mark: "exclamationmark.arrow.circlepath"
         }

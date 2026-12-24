@@ -23,7 +23,7 @@ struct HoldEditorTopBar: View {
                     .disabled(!session.model.history.canRedo || session.isToolBusy || session.model.isSaving)
                 menu(session)
                     .disabled(session.model.isSaving)
-                save(session.model)
+                save(session)
             } else {
                 Spacer()
             }
@@ -78,11 +78,11 @@ struct HoldEditorTopBar: View {
     }
 
     @ViewBuilder
-    private func save(_ model: HoldEditorModel) -> some View {
-        let count = model.batch.count
+    private func save(_ session: HoldEditorSession) -> some View {
+        let model = session.model, count = model.batch.count
         if count > 0 || model.isSaving {
             Button {
-                Task { await model.save() }
+                Task { await session.save() }
             } label: {
                 Text(model.isSaving ? "Saving..." : "Save \(count)")
                     // The one part of the bar that gives way on a narrow phone.

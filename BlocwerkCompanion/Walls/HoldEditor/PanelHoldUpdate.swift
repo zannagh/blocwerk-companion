@@ -15,9 +15,12 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     var isOnKickboard: Bool?
     var material: String??
     var handType: String??
+    /// The outline when it was changed; left out, the instance keeps its own.
+    var outline: HoldShape?
 
     private enum CodingKeys: String, CodingKey {
         case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType
+        case shapePoints, shapeControlPoints, resetToCircle
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -44,10 +47,17 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
         if let handType {
             try c.encode(handType, forKey: .handType)
         }
+        if let points = outline?.points {
+            try c.encode(points, forKey: .shapePoints)
+            try c.encodeIfPresent(outline?.control, forKey: .shapeControlPoints)
+        } else if outline != nil {
+            try c.encode(true, forKey: .resetToCircle)
+        }
     }
 
     /// Whether this update writes nothing but its id (with keepAbsent).
     var isEmpty: Bool {
         keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
+            && outline == nil
     }
 }
