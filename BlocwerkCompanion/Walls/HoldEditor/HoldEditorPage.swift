@@ -100,8 +100,9 @@ struct HoldEditorPage: View {
         }
         // Discarded after a save without an answer: the panel is read again, until the instance answers.
         .task(id: model?.needsReading) {
-            while let model, model.needsReading, !Task.isCancelled {
-                await model.readAgain()
+            while let session, model?.needsReading == true, !Task.isCancelled {
+                let model = session.model
+                await model.readAgain { session.isToolBusy }
                 try? await Task.sleep(for: .seconds(model.needsReading ? 10 : 0))
             }
         }

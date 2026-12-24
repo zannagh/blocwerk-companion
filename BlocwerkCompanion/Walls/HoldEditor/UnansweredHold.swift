@@ -29,6 +29,17 @@ struct UnansweredHold: Equatable, Sendable {
         return base
     }
 
+    /// Whether `hold` still has a value that we sent and that, as far as can be told, somebody else put back: theirs is kept,
+    /// and the reader has to be told so.
+    func isPutBack(_ hold: EditedHold, read: EditedHold, now: EditedHold) -> Bool {
+        guard !isDiscarded, othersWereThere(read, now) else {
+            return false
+        }
+        return forms.contains { form in
+            HoldPart.all.contains { $0.isSame(read, now) && !$0.isSame(form, read) && $0.isSame(form, hold) }
+        }
+    }
+
     /// What `hold` was edited from, given what is `accounted` for.
     func base(_ accounted: EditedHold, read: EditedHold, for hold: EditedHold) -> EditedHold {
         var base = accounted

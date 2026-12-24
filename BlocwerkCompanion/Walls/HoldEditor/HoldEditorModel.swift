@@ -195,14 +195,15 @@ final class HoldEditorModel {
         history = HoldEditorHistory()
     }
 
-    /// Reads the panel after a discard that could not know what the instance has. An edit begun meanwhile is left alone.
-    func readAgain() async {
-        guard needsReading, !hasChanges, !history.isOpen, !isSaving else {
+    /// Reads the panel after a discard that could not know what the instance has. An edit begun meanwhile is left alone, and
+    /// so is what `isBusy` says is under way (a cut or a join).
+    func readAgain(isBusy: () -> Bool = { false }) async {
+        guard canReadAgain, !isBusy() else {
             return
         }
         do {
             let loaded = try await source.load(panelId)
-            guard needsReading, !hasChanges, !history.isOpen, !isSaving else {
+            guard canReadAgain, !isBusy() else {
                 return
             }
             // The save may have retired boulders.
@@ -212,9 +213,16 @@ final class HoldEditorModel {
         } catch is CancellationError {
             return
         } catch {
+            if case APIError.rateLimited = error {
+                return
+            }
             needsReading = !APIError.isRefusal(error)
             failure = needsReading ? HoldEditorText.mayHaveArrived : HoldEditorText.message(for: error)
         }
+    }
+
+    private var canReadAgain: Bool {
+        needsReading && !hasChanges && !history.isOpen && !isSaving
     }
 
     func save() async {
@@ -397,18 +405,17 @@ final class HoldEditorModel {
                 return now
             }
             var base = read
+            var isPutBack = false
             if let sent = unanswered[hold.id] {
                 let accounted = sent.accounted(read, for: now)
                 if HoldPart.all.allSatisfy({ $0.isSame(accounted, now) }) {
                     own.insert(hold.id)
                 }
                 base = sent.base(accounted, read: read, for: hold)
-            }
-            guard base != hold else {
-                return now
+                isPutBack = sent.isPutBack(hold, read: read, now: now)
             }
             let (replayed, clashed) = hold.replayed(from: base, onto: now)
-            clashes += clashed ? 1 : 0
+            clashes += clashed || isPutBack ? 1 : 0
             return replayed
         }
         if let fresh {
