@@ -93,7 +93,9 @@ final class HoldEditorModel {
 
     /// A new circle at the spot, selected.
     func add(x: Double, y: Double, radius: Double = 0.02, category: String = "Hand") {
-        let hold = EditedHold(x: min(max(x, 0), 1), y: min(max(y, 0), 1), radius: radius, category: category)
+        // As the instance will say it once it is saved; without a change on the photo there may have been no update at all.
+        let change = original.values.contains { $0.change != nil } ? PanelHoldChange(kind: .new, text: PanelHoldChange.newText) : nil
+        let hold = EditedHold(x: min(max(x, 0), 1), y: min(max(y, 0), 1), radius: radius, category: category, change: change)
         record {
             holds.append(hold)
         }

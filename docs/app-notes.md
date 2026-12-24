@@ -44,6 +44,12 @@ brought to the middle of the screen. Undo and redo cover the unsaved
 edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo, also in the menu. The stage is
 UIKit, because redrawing hundreds of outlines is too slow for every frame: during a gesture they are only transformed.
 
+After a wall update the button with the number highlights what it changed (`change` of the panel's holds): the photo goes
+dark but for the holds that are new, moved, changed or not found, a chip shows one kind alone, and the arrows go from one
+to the next. Colours, lines, signs and the order are the web editor's. A hold the update did not find is on the photo only
+under a highlight that names it, while it is picked, or with an unsaved edit. An instance that does not send `change` has
+no button. Debug: `-bwHoldChanges YES` with `-bwWallFixtures YES`.
+
 ## Gyms
 
 The Walls tab has a switch *Gyms | My Walls* (`Gyms`) once `GET /api/v1/gyms` answered 200; that is remembered per instance.
