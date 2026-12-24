@@ -22,16 +22,29 @@ extension EditedHold {
     /// missing, else the difference is an unsaved edit.
     ///
     /// An instance adds a hold once and answers a resend with what it has. When the answer to an earlier send was lost,
-    /// `stored` can therefore be the hold as it was `first` sent: what was changed here since then is put on again too.
+    /// `stored` can therefore be the hold as it was sent before: what was changed here since then is put on again too.
     /// Where someone else changed the same thing meanwhile, their value is kept (`clashed`).
-    func completing(_ stored: EditedHold, first: EditedHold) -> (hold: EditedHold, clashed: Bool) {
-        // At revision 0 nobody has touched it: it differs from the first send only by what the instance left out.
-        var (whole, clashed) = replayed(from: first, onto: stored, keepsTheirs: (stored.revision ?? 0) > 0)
-        whole.name = whole.name ?? name
-        whole.isOnKickboard = whole.isOnKickboard || isOnKickboard
-        if outline.isSmooth, !whole.outline.isSmooth {
-            whole.outline = outline
+    func completing(_ stored: EditedHold, sent: SentAdd) -> (hold: EditedHold, clashed: Bool) {
+        // At revision 0 nobody else has touched it. Which of the sent forms it is cannot be told: this one is meant.
+        if sent.hasChanged, (stored.revision ?? 0) == 0 {
+            return (written(onto: stored), false)
         }
-        return (whole, clashed)
+        // What the instance left out is no change of someone else's.
+        var base = sent.first
+        base.name = stored.name == nil ? nil : base.name
+        base.isOnKickboard = base.isOnKickboard && stored.isOnKickboard
+        if base.outline.isSmooth, !stored.outline.isSmooth {
+            base.outline = stored.outline
+        }
+        return replayed(from: base, onto: stored)
+    }
+
+    /// Every field that can be edited here, on the instance's hold.
+    private func written(onto stored: EditedHold) -> EditedHold {
+        var hold = stored
+        (hold.x, hold.y, hold.radius, hold.outline) = (x, y, radius, outline)
+        (hold.name, hold.color, hold.colorStillProposed) = (name, color, colorStillProposed)
+        (hold.category, hold.material, hold.handType, hold.isOnKickboard) = (category, material, handType, isOnKickboard)
+        return hold
     }
 }

@@ -14,8 +14,8 @@ final class HoldEditorModel {
     private(set) var holds: [EditedHold] = []
     private(set) var deleted: [UUID] = []
     private(set) var marked: [UUID] = []
-    /// The added holds as they were first sent, until the instance has answered for them.
-    private var firstSent: [UUID: EditedHold] = [:]
+    /// The added holds as they were sent, until the instance has answered for them.
+    private var sentAdds: [UUID: SentAdd] = [:]
     var selectedId: UUID? {
         didSet {
             if selectedId != nil {
@@ -193,8 +193,8 @@ final class HoldEditorModel {
         }
         do {
             let added = holds.filter(\.isNew)
-            for hold in added where firstSent[hold.id] == nil {
-                firstSent[hold.id] = hold
+            for hold in added {
+                sentAdds[hold.id, default: SentAdd(hold)].send(hold)
             }
             guard let saved = try await send(batch) else {
                 return
@@ -229,13 +229,15 @@ final class HoldEditorModel {
             isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
             failure = stopped.message
             await takeKept(stopped)
-            complete(added, savedIds: stopped.saved.savedIds)
+            let clashes = complete(added, savedIds: stopped.saved.savedIds)
+            if clashes > 0 {
+                failure = [failure, HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)].compactMap(\.self).joined(separator: " ")
+            }
             return nil
         }
     }
 
     /// Puts on again what the instance's holds lack of the ones just added; how many clashed with someone else's change.
-    @discardableResult
     private func complete(_ added: [EditedHold], savedIds: [String: UUID]) -> Int {
         let progress = PanelHoldProgress(savedIds: savedIds)
         var clashes = 0
@@ -243,7 +245,7 @@ final class HoldEditorModel {
             guard let id = progress.savedId(of: hold.id), let index = holds.firstIndex(where: { $0.id == id }) else {
                 continue
             }
-            let (whole, clashed) = hold.completing(holds[index], first: firstSent.removeValue(forKey: hold.id) ?? hold)
+            let (whole, clashed) = hold.completing(holds[index], sent: sentAdds.removeValue(forKey: hold.id) ?? SentAdd(hold))
             clashes += clashed ? 1 : 0
             holds[index] = whole
         }
@@ -280,7 +282,7 @@ final class HoldEditorModel {
             guard hold.isNew, let id = progress.savedId(of: hold.id) else {
                 return hold
             }
-            original[id] = (firstSent[hold.id] ?? hold).saved(as: id)
+            original[id] = (sentAdds[hold.id]?.first ?? hold).saved(as: id)
             if selectedId == hold.id {
                 selectedId = id
             }

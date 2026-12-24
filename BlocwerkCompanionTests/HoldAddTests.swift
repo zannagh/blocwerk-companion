@@ -154,6 +154,37 @@ struct HoldAddTests {
         }
     }
 
+    /// Which of the forms sent before is stored is not known; at revision 0 it is one of them and nobody else's change.
+    @Test func aChangeTakenBackAfterTwoSendsIsSentToo() throws {
+        let first = EditedHold(x: 0.4, y: 0.4)
+        var second = first
+        second.color = "green"
+        var sent = SentAdd(first)
+        sent.send(second)
+        sent.send(first)
+        var stored = second.saved(as: Self.saved)
+        stored.revision = 0
+        let (hold, clashed) = first.completing(stored, sent: sent)
+        #expect(hold.color == nil && hold.id == Self.saved && hold.revision == 0 && !clashed)
+    }
+
+    /// An older instance dropped the name and the smooth outline, and someone else changed another field since.
+    @Test func whatAnOlderInstanceDroppedIsNobodysChange() throws {
+        var first = EditedHold(x: 0.4, y: 0.4)
+        first.name = "Big Lip"
+        first.outline = HoldShape(through: Self.control)
+        var now = first
+        now.name = "Small Lip"
+        now.outline = .circle
+        var sent = SentAdd(first)
+        sent.send(now)
+        var stored = first.bare.saved(as: Self.saved)
+        stored.revision = 1
+        stored.color = "red"
+        let (hold, clashed) = now.completing(stored, sent: sent)
+        #expect(hold.name == "Small Lip" && hold.outline == .circle && hold.color == "red" && !clashed)
+    }
+
     @Test func aLostAnswerWithoutAChangeNeedsNoUpdate() async {
         let sent = Sent(), model = await model(Instance(takesAll: true, losesFirstAnswer: true), sent: sent)
         await model.save()
@@ -174,6 +205,17 @@ struct HoldAddTests {
         let update = try #require(sent.batches.withLock { $0.last?.updated.first })
         #expect(update.category == "Foot" && update.color == nil && update.expectedRevision == 1)
         #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 0, clashes: 1))
+    }
+
+    @Test func aClashIsToldAfterAStopToo() async throws {
+        let instance = Instance(takesAll: true, stopsAfterAdd: true, losesFirstAnswer: true, colorMeanwhile: "red")
+        let sent = Sent(), model = await model(instance, sent: sent)
+        await model.save()
+        let id = try #require(model.selectedId)
+        model.change(id) { $0.color = "green" }
+        await model.save()
+        #expect(model.selected?.color == "red")
+        #expect(model.failure == "Stopped " + HoldEditorText.changedMeanwhile(stale: 0, clashes: 1))
     }
 }
 
