@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The relatives of the active tool: "Add" and "Remove", or what else "Shape" does with the picked hold.
+/// The relatives of the active tool, as "Remove" of "Add", or what else "Shape" does with the picked hold.
 struct HoldEditorRelativesSheet: View {
     let session: HoldEditorSession
 
@@ -13,7 +13,7 @@ struct HoldEditorRelativesSheet: View {
                     outline
                     otherTools
                 } else {
-                    ForEach([HoldEditorTool.add, .remove], id: \.self) { tool in
+                    ForEach(session.tool.relatives, id: \.self) { tool in
                         row(tool.title, tool.symbol) { session.choose(tool) }
                             .accessibilityAddTraits(tool == session.tool ? .isSelected : [])
                     }

@@ -22,6 +22,8 @@ final class HoldEditorSession {
             }
         }
     }
+    /// "Copy look": the hold that gives it, once one is tapped.
+    var copiedHoldId: UUID?
     var showsOutlines = true
     var showsMore = false
     var highlight: HoldHighlight
@@ -97,6 +99,7 @@ final class HoldEditorSession {
         endMove()
         tools?.putAway()
         tool = next
+        copiedHoldId = nil
         pickedPoint = nil
         showsMore = false
         if !next.keepsSelection {
@@ -147,6 +150,8 @@ final class HoldEditorSession {
             } else if holdId != nil {
                 model.notice = Self.pickColour
             }
+        case .copy:
+            holdId.map(copyLook)
         case .mark:
             holdId.map { model.toggleMarked($0) }
         }

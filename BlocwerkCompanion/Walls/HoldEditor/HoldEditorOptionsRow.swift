@@ -61,6 +61,15 @@ struct HoldEditorOptionsRow: View {
             shape
         case .colour:
             HoldSwatches(selected: session.paint) { session.paint = HoldPaint(color: $0) }
+        case .copy:
+            if let source = session.lookSource {
+                hint("Copying \(HoldEditorText.name(source)). Tap holds.")
+                Button("Again") { session.copiedHoldId = nil }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .accessibilityLabel("Pick another hold to copy from")
+            } else {
+                hint("Tap the hold to copy from.")
+            }
         case .mark:
             hint("Tap holds that changed.")
         }

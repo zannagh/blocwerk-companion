@@ -53,6 +53,16 @@ struct HoldRevisionTests {
         #expect(body["color"] is NSNull, "a cleared colour is sent as null")
         #expect(body["handType"] as? String == "Jug")
         #expect(body["x"] == nil && body["category"] == nil && body["isOnKickboard"] == nil && body["material"] == nil)
+        #expect(body["name"] == nil)
+        for (typed, sent) in [("  Big one ", "Big one "), ("", nil), ("   ", nil)] as [(String, String?)] {
+            var named = read
+            named.name = "Old"
+            let old = named
+            named.name = EditedHold.name(typed: typed)
+            let name = try json(named.update(from: old))["name"]
+            #expect(name as? String == sent && (sent != nil || name is NSNull), "a cleared name is sent as null")
+            #expect(named.replayed(from: old, onto: old).hold.name == named.name)
+        }
         var moved = read
         moved.x = 0.25
         let geometry = try json(moved.update(from: read))

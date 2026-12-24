@@ -38,10 +38,10 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
 ## Hold editor
 
 *Edit holds* fills the screen; the tab bar is away while it shows. Pick a tool at the bottom (Select, Add, Shape, Colour,
-Mark); the active one tapped again shows its relatives (Remove, Cut in two, Join two). One finger moves the picked hold when
-the drag starts on it, else the photo; two fingers always move and zoom, up to 9 times. Each edge of the photo can be
-brought to the middle of the screen. Undo and redo cover the unsaved
-edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo, also in the menu. The stage is
+Mark); the active one tapped again shows its relatives (Remove, Cut in two, Join two, Copy look: the first hold tapped gives
+its colour and grip type to the next ones). The picked hold's card has its name, grip type and material under *More*. One
+finger moves the picked hold when the drag starts on it, else the photo; two fingers always move and zoom, up to 9 times.
+Each edge of the photo can be brought to the middle of the screen. Undo and redo cover the unsaved edits: loading, saving and *Discard* end them. Cutting and joining are saved at once and have their own undo, also in the menu. The stage is
 UIKit, because redrawing hundreds of outlines is too slow for every frame: during a gesture they are only transformed.
 
 *Shape* shows the picked hold's points, as many as fit side by side at this zoom. Drag one (the unseen ones beside it go

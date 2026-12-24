@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The picked hold: its cut-out, what it is, and what can be done with it. "More" shows hand or foot, colour, size (a
-/// circle only) and the kickboard.
+/// The picked hold: its cut-out, what it is, and what can be done with it. "More" shows its fields.
 struct HoldEditorCard: View {
     let hold: EditedHold
     let session: HoldEditorSession
     let photo: UIImage
+
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var model: HoldEditorModel {
         session.model
@@ -16,7 +17,7 @@ struct HoldEditorCard: View {
             header
             actions
             if session.showsMore {
-                more
+                HoldEditorFields(hold: hold, session: session)
             }
         }
     }
@@ -25,7 +26,10 @@ struct HoldEditorCard: View {
         HStack(spacing: BWSpace.l) {
             HoldCutOut(hold: hold, photo: photo)
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
-                Text(HoldEditorText.title(hold)).bwFont(.secondary).foregroundStyle(.bwTextHeading)
+                Text(HoldEditorText.name(hold)).bwFont(.secondary).foregroundStyle(.bwTextHeading)
+                if let about {
+                    Text(about).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                }
                 if hold.colorStillProposed {
                     Text("Colour proposed").bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
@@ -40,59 +44,29 @@ struct HoldEditorCard: View {
         }
     }
 
+    /// What a named hold is, and how many boulders use the hold.
+    private var about: String? {
+        let parts = [hold.name == nil ? nil : HoldEditorText.title(hold), model.uses?.of(hold.id).map(HoldEditorText.uses)]
+        let known = parts.compactMap(\.self)
+        return known.isEmpty ? nil : known.joined(separator: " · ")
+    }
+
+    /// One row; two from the large text sizes on.
     private var actions: some View {
-        FlowRow(spacing: BWSpace.m) {
+        let columns = textSize >= .xxLarge ? 2 : hold.isNew ? 3 : 4
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: BWSpace.m), count: columns), spacing: BWSpace.m) {
+            Button("Shape") { session.choose(.shape) }
+                .buttonStyle(HoldCardButtonStyle())
             if !hold.isNew {
                 let isMarked = model.marked.contains(hold.id)
-                Button("Changed", systemImage: isMarked ? "checkmark" : "exclamationmark.arrow.circlepath") {
-                    model.toggleMarked(hold.id)
-                }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                .accessibilityAddTraits(isMarked ? .isSelected : [])
+                Button("Changed") { model.toggleMarked(hold.id) }
+                    .buttonStyle(HoldCardButtonStyle(isOn: isMarked))
+                    .accessibilityAddTraits(isMarked ? .isSelected : [])
             }
             Button("Remove", role: .destructive) { model.delete(hold.id) }
-                .buttonStyle(BWDangerButtonStyle(compact: true))
+                .buttonStyle(HoldCardButtonStyle(isDanger: true))
             Button(session.showsMore ? "Less" : "More") { session.showsMore.toggle() }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                .buttonStyle(HoldCardButtonStyle())
         }
-    }
-
-    private var more: some View {
-        VStack(alignment: .leading, spacing: BWSpace.l) {
-            Picker("Kind", selection: binding(\.category)) {
-                Text("Hand").tag("Hand")
-                Text("Foot").tag("Foot")
-            }
-            .pickerStyle(.segmented)
-            FlowRow(spacing: BWSpace.xs) {
-                HoldSwatches(selected: HoldPaint(color: hold.color)) { session.paintHold(hold.id, $0) }
-            }
-            if hold.shapePoints == nil {
-                Text("Size").bwFont(.secondary).foregroundStyle(.bwText)
-                Slider(value: binding(\.radius), in: 0.004...0.08) { isPulling in
-                    if isPulling {
-                        model.beginStep()
-                    } else {
-                        model.endStep()
-                    }
-                }
-                // Gone while a finger is still on it: its step ends too, or later edits would join it.
-                .onDisappear { model.endStep() }
-                .accessibilityLabel("Size")
-                .accessibilityValue("\(Int((hold.radius * 1_000).rounded())) per mille of the photo width")
-            }
-            if hold.shapePoints != nil {
-                Text("This hold has an outline; it moves with the hold. Reshape it with Shape.")
-                    .bwFont(.small).foregroundStyle(.bwTextSecondary)
-            }
-            // An added hold gets its kickboard once it is saved (the add does not carry it).
-            if !hold.isNew {
-                Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
-            }
-        }
-    }
-
-    private func binding<Value>(_ key: WritableKeyPath<EditedHold, Value>) -> Binding<Value> {
-        Binding(get: { hold[keyPath: key] }, set: { value in model.change(hold.id) { $0[keyPath: key] = value } })
     }
 }

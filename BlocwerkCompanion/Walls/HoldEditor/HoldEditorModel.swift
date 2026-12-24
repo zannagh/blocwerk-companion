@@ -28,6 +28,16 @@ final class HoldEditorModel {
     var failure: String?
     var notice: String?
     private(set) var history = HoldEditorHistory()
+    /// How many boulders use each hold; nil while that is not known.
+    private(set) var uses: HoldUses?
+    /// Boulders may use other holds since the wall was read: after a cut, a join, a re-detect, or a save that retired some.
+    private(set) var isUsesOld = false {
+        didSet {
+            if isUsesOld {
+                uses = nil
+            }
+        }
+    }
 
     init(panelId: UUID, source: PanelHoldSource) {
         self.panelId = panelId
@@ -79,7 +89,13 @@ final class HoldEditorModel {
         restore(history.redo(from: snapshot))
     }
 
+    func know(_ uses: HoldUses?) {
+        self.uses = isUsesOld ? nil : uses
+    }
+
+    /// Reads the panel's holds. They are read again only after something changed them on the instance.
     func load() async {
+        isUsesOld = isUsesOld || isLoaded
         do {
             take(try await source.load(panelId))
             isLoaded = true
@@ -109,6 +125,24 @@ final class HoldEditorModel {
         record {
             edit(&holds[index])
         }
+    }
+
+    /// A letter of the hold's name was typed: one visit to its field is one step, and nothing else gets into that step.
+    func rename(_ id: UUID, to name: String?) {
+        guard let index = holds.firstIndex(where: { $0.id == id }), holds[index].name != name else {
+            return
+        }
+        guard history.typing != id else {
+            holds[index].name = name
+            return
+        }
+        change(id) { $0.name = name }
+        history.typing = history.isOpen ? nil : id
+    }
+
+    /// The name's field was left or entered: what is typed next is a step of its own.
+    func endTyping() {
+        history.typing = nil
     }
 
     func delete(_ id: UUID) {
@@ -159,10 +193,12 @@ final class HoldEditorModel {
             switch try await source.save(panelId, batch) {
             case .saved(let saved):
                 takeSaved(saved)
+                isUsesOld = isUsesOld || !saved.retired.isEmpty
                 notice = HoldEditorText.saved(retired: saved.retired)
                 failure = nil
             case .stopped(let stopped):
                 takeProgress(stopped.saved)
+                isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
                 failure = stopped.message
                 await takeKept(stopped)
             }

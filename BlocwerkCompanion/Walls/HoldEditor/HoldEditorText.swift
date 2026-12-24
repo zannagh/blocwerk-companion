@@ -40,6 +40,11 @@ enum HoldEditorText {
         return ("\(count == 1 ? "1 hold" : "\(count) holds") \(what)", count == 0 ? "Nothing is left to look at" : "Go through them one by one")
     }
 
+    /// The hold's own name, or what it is.
+    static func name(_ hold: EditedHold) -> String {
+        hold.name ?? title(hold)
+    }
+
     /// The picked hold's colour and what it is for, e.g. "Red hand hold".
     static func title(_ hold: EditedHold) -> String {
         let kind = hold.isFoot ? "foot hold" : "hand hold"
@@ -47,6 +52,10 @@ enum HoldEditorText {
             return kind.prefix(1).uppercased() + kind.dropFirst()
         }
         return "\(HoldPalette.displayName(color)) \(kind)"
+    }
+
+    static func uses(_ count: Int) -> String {
+        count == 0 ? "No current boulder uses it" : count == 1 ? "Used by 1 boulder" : "Used by \(count) boulders"
     }
 
     static func saveLabel(_ count: Int) -> String {

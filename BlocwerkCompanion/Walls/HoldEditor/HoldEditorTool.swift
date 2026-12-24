@@ -1,9 +1,10 @@
-/// The editor's tools. The bar shows five; "Remove" is a relative of "Add" and takes its place while it is picked.
+/// The editor's tools. The bar shows five; "Remove" is a relative of "Add", "Copy look" of "Colour", and each takes the
+/// other's place while it is picked.
 enum HoldEditorTool: CaseIterable, Sendable {
-    case select, add, remove, shape, colour, mark
+    case select, add, remove, shape, colour, copy, mark
 
     static func bar(active: HoldEditorTool) -> [HoldEditorTool] {
-        [.select, active == .remove ? .remove : .add, .shape, .colour, .mark]
+        [.select, active == .remove ? .remove : .add, .shape, active == .copy ? .copy : .colour, .mark]
     }
 
     var title: String {
@@ -13,6 +14,7 @@ enum HoldEditorTool: CaseIterable, Sendable {
         case .remove: "Remove"
         case .shape: "Shape"
         case .colour: "Colour"
+        case .copy: "Copy look"
         case .mark: "Mark"
         }
     }
@@ -24,13 +26,23 @@ enum HoldEditorTool: CaseIterable, Sendable {
         case .remove: "minus.circle"
         case .shape: "hexagon"
         case .colour: "paintbrush"
+        case .copy: "eyedropper"
         case .mark: "exclamationmark.arrow.circlepath"
         }
     }
 
     /// Whether a sheet of relatives opens when the active tool is tapped again.
     var hasRelatives: Bool {
-        self == .add || self == .remove || self == .shape
+        self == .shape || !relatives.isEmpty
+    }
+
+    /// The tools that share a place in the bar with this one, itself included; Shape's are not tools of the bar.
+    var relatives: [HoldEditorTool] {
+        switch self {
+        case .add, .remove: [.add, .remove]
+        case .colour, .copy: [.colour, .copy]
+        case .select, .shape, .mark: []
+        }
     }
 
     /// Whether a picked hold stays picked under this tool.
