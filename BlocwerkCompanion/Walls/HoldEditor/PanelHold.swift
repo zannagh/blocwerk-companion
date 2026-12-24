@@ -26,4 +26,6 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     var pull: DocumentPoint? = nil
     var productId: UUID? = nil
     var squeeze: DocumentPoint? = nil
+    /// What the last wall update did to the hold; nil when it stayed as it was, and from an instance that does not say.
+    var change: PanelHoldChange? = nil
 }

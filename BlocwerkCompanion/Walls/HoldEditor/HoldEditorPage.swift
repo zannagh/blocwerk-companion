@@ -203,7 +203,7 @@ struct HoldEditorPage: View {
         }
         let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         let next = HoldEditorModel(panelId: panelId, source: source)
-        session = HoldEditorSession(model: next, tools: tools)
+        session = HoldEditorSession(model: next, tools: tools, highlight: session?.highlight.onAnotherPhoto ?? HoldHighlight())
         Task { await next.load() }
     }
 

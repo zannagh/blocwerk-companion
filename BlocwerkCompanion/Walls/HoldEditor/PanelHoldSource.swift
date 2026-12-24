@@ -15,7 +15,14 @@ struct PanelHoldSource: Sendable {
     static func fixture(_ data: WallData) -> PanelHoldSource {
         let holds = data.holds?.holds ?? []
         return PanelHoldSource(
-            load: { panelId in holds.filter { $0.panelId == panelId && !$0.kept }.map(PanelHoldSource.panelHold) },
+            load: { panelId in
+                let samples = DebugLaunch.hasHoldChanges
+                return holds.filter { $0.panelId == panelId && (samples || !$0.kept) }.enumerated().map { index, hold in
+                    var read = PanelHoldSource.panelHold(hold)
+                    read.change = samples ? DebugLaunch.holdChange(at: index, kept: hold.kept) : nil
+                    return read
+                }
+            },
             save: { _, batch in
                 .saved(PanelHoldSaved(
                     savedIds: Dictionary(uniqueKeysWithValues: batch.added.map { (WallPaths.id($0.clientId), $0.clientId) }),

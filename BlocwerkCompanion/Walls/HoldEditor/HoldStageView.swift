@@ -7,6 +7,11 @@ final class HoldStageView: UIView {
     let session: HoldEditorSession
     private let photoView = UIImageView()
     private let holdsView = HoldLayerView()
+    /// Under a highlight, the dark beyond the holds' layer while that is only moved along with a finger.
+    private let darkEdge = CAShapeLayer()
+    /// Under a highlight, the photo inside the picked hold: it stays bright while the hold is dragged.
+    private let pickedPhoto = UIImageView()
+    private let pickedMask = CAShapeLayer()
     private let pickedLayer = CAShapeLayer()
     private let toolLayer = CALayer()
     private(set) var state = HoldStageState()
@@ -31,8 +36,14 @@ final class HoldStageView: UIView {
         holdsView.isOpaque = false
         holdsView.isUserInteractionEnabled = false
         holdsView.contentMode = .redraw
+        darkEdge.fillRule = .evenOdd
+        darkEdge.fillColor = HoldChangeLook.dark.cgColor
+        pickedPhoto.contentMode = .scaleToFill
+        pickedPhoto.layer.mask = pickedMask
         addSubview(photoView)
+        layer.addSublayer(darkEdge)
         addSubview(holdsView)
+        addSubview(pickedPhoto)
         layer.addSublayer(pickedLayer)
         layer.addSublayer(toolLayer)
         isAccessibilityElement = true
@@ -47,6 +58,7 @@ final class HoldStageView: UIView {
 
     func show(_ photo: UIImage, _ next: HoldStageState) {
         photoView.image = photo
+        pickedPhoto.image = photo
         accessibilityLabel = next.label
         let old = state
         state = next
@@ -55,7 +67,7 @@ final class HoldStageView: UIView {
             return
         }
         viewport?.obscuredBottom = next.obscuredBottom
-        if old.others != next.others || old.marked != next.marked {
+        if old.others != next.others || old.marked != next.marked || old.lit != next.lit {
             redrawHolds()
         }
         follow()
@@ -108,7 +120,7 @@ final class HoldStageView: UIView {
 
     func redrawHolds() {
         if let viewport {
-            holdsView.show(state.others, marked: state.marked, viewport: viewport)
+            holdsView.show(state.others, marked: state.marked, lit: state.lit, viewport: viewport)
         }
     }
 
@@ -121,6 +133,7 @@ final class HoldStageView: UIView {
         CATransaction.setDisableActions(true)
         photoView.frame = viewport.frame
         holdsView.transform = holdsView.drawn.map { viewport.transform(from: $0) } ?? .identity
+        showDarkEdge(viewport)
         showPicked(viewport)
         showToolStrokes(viewport)
         CATransaction.commit()
@@ -175,13 +188,33 @@ final class HoldStageView: UIView {
         }
     }
 
+    private func showDarkEdge(_ viewport: StageViewport) {
+        guard state.lit != nil else {
+            darkEdge.path = nil
+            return
+        }
+        let path = CGMutablePath()
+        path.addRect(viewport.frame)
+        // A flight across the photo can leave the layer wholly beside it.
+        let drawn = viewport.frame.intersection(holdsView.frame)
+        if !drawn.isNull {
+            path.addRect(drawn)
+        }
+        darkEdge.path = path
+    }
+
     private func showPicked(_ viewport: StageViewport) {
+        pickedPhoto.isHidden = state.lit == nil || state.picked == nil
         guard let hold = state.picked else {
             pickedLayer.path = nil
             return
         }
+        if state.lit != nil {
+            pickedPhoto.frame = viewport.frame
+            pickedMask.path = HoldOutline.path(hold, in: viewport.size).cgPath
+        }
         pickedLayer.path = HoldOutline.path(hold, in: viewport.size).offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath
-        pickedLayer.fillColor = UIColor(HoldPalette.fill(hold.color, alpha: 0.35)).cgColor
+        pickedLayer.fillColor = state.lit == nil ? UIColor(HoldPalette.fill(hold.color, alpha: 0.35)).cgColor : nil
         pickedLayer.strokeColor = UIColor(Color.bwAccent).resolvedColor(with: traitCollection).cgColor
         pickedLayer.lineWidth = 3
         pickedLayer.lineDashPattern = hold.isNew ? [5, 3] : nil

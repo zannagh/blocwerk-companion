@@ -24,14 +24,16 @@ final class HoldEditorSession {
     }
     var showsOutlines = true
     var showsMore = false
+    var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0
     /// Where the picked hold and the finger were when its drag began.
     private var drag: (hold: CGPoint, finger: CGPoint)?
 
-    init(model: HoldEditorModel, tools: HoldToolsModel?) {
+    init(model: HoldEditorModel, tools: HoldToolsModel?, highlight: HoldHighlight = HoldHighlight()) {
         self.model = model
         self.tools = tools
+        self.highlight = highlight
     }
 
     /// A merge or split is under way: the holds wait until it is done or cancelled.
@@ -91,6 +93,7 @@ final class HoldEditorSession {
                 showsMore = false
             }
             model.selectedId = holdId
+            holdId.map { highlight.arrive(at: $0, in: model.holds) }
         case .add:
             // The stage is larger than the photo: beside it there is nothing to add to.
             if (0...1).contains(point.x), (0...1).contains(point.y) {

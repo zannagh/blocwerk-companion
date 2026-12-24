@@ -27,6 +27,12 @@ enum HoldEditorText {
         return text
     }
 
+    /// What the walk through the changed holds says before its first step.
+    static func beforeWalk(_ count: Int, only: PanelHoldChange.Kind?) -> (first: String, second: String) {
+        let what = only.map { HoldChangeLook($0).name.lowercased() } ?? "changed"
+        return ("\(count == 1 ? "1 hold" : "\(count) holds") \(what)", count == 0 ? "Nothing is left to look at" : "Go through them one by one")
+    }
+
     /// The picked hold's colour and what it is for, e.g. "Red hand hold".
     static func title(_ hold: EditedHold) -> String {
         let kind = hold.isFoot ? "foot hold" : "hand hold"

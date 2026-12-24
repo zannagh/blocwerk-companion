@@ -23,6 +23,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     private(set) var pull: DocumentPoint?
     private(set) var productId: UUID?
     private(set) var squeeze: DocumentPoint?
+    /// What the last wall update did to it, as read.
+    private(set) var change: PanelHoldChange?
 
     init(_ hold: PanelHold) {
         id = hold.id
@@ -42,10 +44,12 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         pull = hold.pull
         productId = hold.productId
         squeeze = hold.squeeze
+        change = hold.change
     }
 
     /// A new circle at a spot of the photo.
-    init(clientId: UUID = UUID(), x: Double, y: Double, radius: Double = 0.02, category: String = "Hand") {
+    init(clientId: UUID = UUID(), x: Double, y: Double, radius: Double = 0.02, category: String = "Hand", change: PanelHoldChange? = nil) {
+        self.change = change
         id = clientId
         isNew = true
         self.x = x

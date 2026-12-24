@@ -9,11 +9,13 @@ final class HoldLayerView: UIView {
 
     private var holds: [EditedHold] = []
     private var marked: [UUID] = []
+    private var lit: [UUID: PanelHoldChange.Kind]?
     private(set) var drawn: StageViewport?
 
-    func show(_ holds: [EditedHold], marked: [UUID], viewport: StageViewport) {
+    func show(_ holds: [EditedHold], marked: [UUID], lit: [UUID: PanelHoldChange.Kind]?, viewport: StageViewport) {
         self.holds = holds
         self.marked = marked
+        self.lit = lit
         drawn = viewport
         transform = .identity
         setNeedsDisplay()
@@ -24,9 +26,14 @@ final class HoldLayerView: UIView {
             return
         }
         let inset = CGPoint(x: (bounds.width - drawn.view.width) / 2, y: (bounds.height - drawn.view.height) / 2)
-        let size = drawn.size
-        for hold in holds {
-            let path = HoldOutline.path(hold, in: size).offsetBy(dx: drawn.origin.x + inset.x, dy: drawn.origin.y + inset.y)
+        let photo = drawn.frame.offsetBy(dx: inset.x, dy: inset.y)
+        if let lit {
+            let marks = holds.compactMap { hold in lit[hold.id].map { HoldChangeMark(kind: $0, path: Self.path(hold, on: photo)) } }
+            HoldHighlightDrawing.draw(marks, photo: photo, in: context, rect: rect)
+        }
+        // Under a highlight the holds' own lines step back, but for the reader's unsaved ones.
+        for hold in holds where lit == nil || marked.contains(hold.id) || (hold.isNew && lit?[hold.id] == nil) {
+            let path = Self.path(hold, on: photo)
             guard path.boundingRect.intersects(rect) else {
                 continue
             }
@@ -40,5 +47,9 @@ final class HoldLayerView: UIView {
             context.setLineDash(phase: 0, lengths: hold.isNew ? [5, 3] : [])
             context.strokePath()
         }
+    }
+
+    private static func path(_ hold: EditedHold, on photo: CGRect) -> Path {
+        HoldOutline.path(hold, in: photo.size).offsetBy(dx: photo.minX, dy: photo.minY)
     }
 }

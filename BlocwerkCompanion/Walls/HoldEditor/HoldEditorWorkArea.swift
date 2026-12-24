@@ -28,7 +28,7 @@ struct HoldEditorWorkArea: View {
             GeometryReader { geo in
                 let covered = tools != nil || carded != nil ? min(cardHeight, geo.size.height * 0.75) : 0
                 HoldStage(session: session, photo: photo, state: state(covered: covered))
-                    .overlay(alignment: .top) { notices }
+                    .overlay(alignment: .top) { top }
                     .overlay(alignment: .bottom) { dock(photo, height: covered) }
             }
         }
@@ -37,11 +37,21 @@ struct HoldEditorWorkArea: View {
     }
 
     private func state(covered: CGFloat) -> HoldStageState {
-        HoldStageState(
-            holds: model.holds, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.showsOutlines,
+        let shown = session.shownHolds
+        return HoldStageState(
+            holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.showsOutlines, lit: session.lit,
             toolStep: session.tools?.step ?? .idle, followsSelection: session.tool.keepsSelection,
             wholePhotoRequests: session.wholePhotoRequests, obscuredBottom: covered,
-            label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(model.holds.count) holds")
+            label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(shown.count) holds")
+    }
+
+    private var top: some View {
+        VStack(spacing: 0) {
+            if session.isHighlighting {
+                HoldHighlightBar(session: session)
+            }
+            notices
+        }
     }
 
     private var notices: some View {
@@ -81,6 +91,7 @@ struct HoldEditorWorkArea: View {
 
     private var floatingButtons: some View {
         VStack(spacing: BWSpace.m) {
+            HoldHighlightButton(session: session)
             floatingButton("Whole photo", "viewfinder") { session.showWholePhoto() }
             floatingButton("Outlines", "square.3.layers.3d") { session.showsOutlines.toggle() }
                 .foregroundStyle(session.showsOutlines ? Color.bwAccent : .bwTextSecondary)
