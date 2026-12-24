@@ -35,8 +35,8 @@ struct TrainingSetsActions<Draft: SessionDraft>: View {
 
     /// Nil on an instance that takes a session only as a whole: nothing is saved there before Finish.
     private var state: String? {
-        if !sync.isSending, let reason = sync.refusal(of: progress) {
-            "Not accepted. \(reason) Kept on this iPhone."
+        if !sync.isSending, let refusal = sync.refusal(of: progress) {
+            "Not accepted. \(refusal.reason) Kept on this iPhone.\(refusal.isGone ? " The next set starts a new session." : "")"
         } else if sync.savesWhole {
             nil
         } else if isSaved {

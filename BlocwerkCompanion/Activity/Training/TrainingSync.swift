@@ -10,7 +10,7 @@ final class TrainingSync<Draft: SessionDraft> {
     /// What the instance has, by session key: the newest state and the session's id there.
     private var saved: [UUID: (revision: Int, id: UUID)] = [:]
     /// What the instance refused for good, by session key: the state and why.
-    private var refused: [UUID: (revision: Int, reason: String)] = [:]
+    private var refused: [UUID: (revision: Int, refusal: TrainingRefusal)] = [:]
     /// An instance without the route.
     private var savesWholeOn: String?
 
@@ -37,14 +37,14 @@ final class TrainingSync<Draft: SessionDraft> {
         saved[progress.key]?.id
     }
 
-    /// Why the instance refused exactly this state.
-    func refusal(of progress: TrainingProgress) -> String? {
-        refused[progress.key].flatMap { $0.revision == progress.revision ? $0.reason : nil }
+    /// Why the instance refused exactly this state, or any state of a session that is gone.
+    func refusal(of progress: TrainingProgress) -> TrainingRefusal? {
+        refused[progress.key].flatMap { $0.refusal.isGone || $0.revision == progress.revision ? $0.refusal : nil }
     }
 
     /// Goes on with a session the instance refused as it is.
-    func goOn(_ progress: TrainingProgress, refused reason: String) {
-        refused[progress.key] = (progress.revision, reason)
+    func goOn(_ progress: TrainingProgress, refused refusal: TrainingRefusal) {
+        refused[progress.key] = (progress.revision, refusal)
     }
 
     /// Goes on with a session the instance has: `progress` is saved there under `id`.
@@ -67,8 +67,8 @@ final class TrainingSync<Draft: SessionDraft> {
         if !insists, case .failed = outcome, failed == TrainingProgress(draft) {
             return outcome
         }
-        if !insists, let reason = refusal(of: TrainingProgress(draft)) {
-            return .refused(reason)
+        if !insists, let refusal = self.refusal(of: TrainingProgress(draft)) {
+            return .refused(refusal)
         }
         guard savesWholeOn != service.cacheIdentity else {
             return .noRoute
@@ -91,8 +91,8 @@ final class TrainingSync<Draft: SessionDraft> {
             return nil
         case .failed(let error):
             return error
-        case .refused(let reason):
-            return TrainingRefusal(reason: reason)
+        case .refused(let refusal):
+            return refusal
         case .noRoute:
             guard let draft = current() else {
                 return nil
@@ -154,7 +154,7 @@ final class TrainingSync<Draft: SessionDraft> {
             return .noRoute
         } catch {
             if let refusal = refuse(draft, error, instance: instance) {
-                return .refused(refusal.reason)
+                return .refused(refusal)
             }
             failed = TrainingProgress(draft)
             return .failed(error)
@@ -167,8 +167,8 @@ final class TrainingSync<Draft: SessionDraft> {
             return nil
         }
         let progress = TrainingProgress(draft)
-        refused[progress.key] = (progress.revision, refusal.reason)
-        store.refuse(progress.key, revision: progress.revision, reason: refusal.reason, instance: instance)
+        refused[progress.key] = (progress.revision, refusal)
+        store.refuse(progress.key, revision: progress.revision, refusal, instance: instance)
         return refusal
     }
 

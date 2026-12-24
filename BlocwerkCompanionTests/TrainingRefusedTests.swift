@@ -73,7 +73,7 @@ struct TrainingRefusedTests {
         #expect(log.clientRequestId != earlier)
         service.refuses[log.clientRequestId] = .rejected(message: "Too heavy.")
         await log.autosave(using: service, reader: reader)
-        #expect(log.sync.refusal(of: log.progress) == "Too heavy." && log.sets == [5])
+        #expect(log.sync.refusal(of: log.progress)?.reason == "Too heavy." && log.sets == [5])
         #expect(service.saved[earlier] != nil)
 
         await log.finish(using: service, reader: reader)
@@ -101,14 +101,14 @@ struct TrainingRefusedTests {
 
     @Test func anOldRefusedSession_LeavesTheScreenToANewOne() async {
         let key = waiting(1)[0]
-        store.refuse(key, revision: 1, reason: "No.", instance: "test")
+        store.refuse(key, revision: 1, TrainingRefusal(reason: "No."), instance: "test")
         #expect(opened(after: 60).clientRequestId == key)
         #expect(opened(after: day).sets.isEmpty && refused().count == 1)
     }
 
     @Test func theReader_CanSendItAgain() async throws {
         let key = waiting(1)[0]
-        store.refuse(key, revision: 1, reason: "Too long.", instance: "test")
+        store.refuse(key, revision: 1, TrainingRefusal(reason: "Too long."), instance: "test")
         let training = RefusedTraining(draft: try #require(refused().first), store: store)
         #expect(training.sentence.contains("pull-up session") && training.sentence.contains("(1 set)"))
         #expect(training.sentence.contains("Too long."))
@@ -125,7 +125,7 @@ struct TrainingRefusedTests {
 
     @Test func theReader_CanDiscardIt_AlsoWithoutAConnection() async throws {
         let key = waiting(1)[0]
-        store.refuse(key, revision: 1, reason: "No.", instance: "test")
+        store.refuse(key, revision: 1, TrainingRefusal(reason: "No."), instance: "test")
         service.failure = APIError.status(500)
         await RefusedTraining(draft: try #require(refused().first), store: store).discard(using: service, reader: reader)
         #expect(refused().isEmpty && store.thrownAway(.pullups, instance: "test", reader: reader) == [key])

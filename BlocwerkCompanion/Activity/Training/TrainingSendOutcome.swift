@@ -8,5 +8,5 @@ enum TrainingSendOutcome {
     /// It may work later.
     case failed(any Error)
     /// The instance will never take it as it is, and says why.
-    case refused(String)
+    case refused(TrainingRefusal)
 }

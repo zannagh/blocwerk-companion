@@ -16,7 +16,10 @@ struct RefusedTrainingCard: View {
                 Text(error).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             HStack(spacing: BWSpace.m) {
-                Button(isBusy ? "Sending…" : "Try again", action: sendAgain).buttonStyle(BWSecondaryButtonStyle())
+                // The instance never takes back a session that was deleted.
+                if draft.gone != true {
+                    Button(isBusy ? "Sending…" : "Try again", action: sendAgain).buttonStyle(BWSecondaryButtonStyle())
+                }
                 Button("Discard") { asksDiscard = true }
                     .buttonStyle(BWDangerButtonStyle())
                     .confirmationDialog("Throw this session away?", isPresented: $asksDiscard, titleVisibility: .visible) {

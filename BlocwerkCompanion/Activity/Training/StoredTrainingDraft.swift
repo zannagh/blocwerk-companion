@@ -21,9 +21,15 @@ struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sen
     var sent: Bool?
     /// Why the instance will never take it as it is; it is not sent again by itself.
     var refused: String?
+    /// True when it was refused because it was deleted elsewhere: no change of it is taken any more.
+    var gone: Bool?
 
     var isUnsent: Bool {
         thrownAway != true && sent != true
+    }
+
+    var refusal: TrainingRefusal? {
+        refused.map { TrainingRefusal(reason: $0, isGone: gone == true) }
     }
 
     /// Whether a set finished at `time` still belongs to it.
