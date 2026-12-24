@@ -7,6 +7,9 @@ import UIKit.UIGestureRecognizerSubclass
 final class PanelPressRecognizer: UIGestureRecognizer {
     static let holdTime: Duration = .milliseconds(450)
 
+    /// How long this one waits; the magnifier's time unless set.
+    var holdTime = PanelPressRecognizer.holdTime
+
     /// The finger came down.
     var onDown: (() -> Void)?
     /// The finger is somewhere, first where it came down.
@@ -34,8 +37,8 @@ final class PanelPressRecognizer: UIGestureRecognizer {
         start = touch.location(in: nil)
         onDown?()
         onMove?()
-        hold = Task { [weak self] in
-            try? await Task.sleep(for: Self.holdTime)
+        hold = Task { [weak self, holdTime] in
+            try? await Task.sleep(for: holdTime)
             guard !Task.isCancelled, let self, finger != nil, state == .possible else {
                 return
             }

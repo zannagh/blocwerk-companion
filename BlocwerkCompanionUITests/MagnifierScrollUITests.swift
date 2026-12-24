@@ -47,6 +47,17 @@ final class MagnifierScrollUITests: XCTestCase {
         XCTAssertEqual(photo.frame.minY, start, accuracy: 2, "the page moved under a zoomed photo")
     }
 
+    /// The fingers stop just short of the whole photo: it counts as whole, so the page scrolls again.
+    func testAfterAPinchAlmostAllTheWayOutThePageScrolls() {
+        let photo = openBoulder()
+        photo.pinch(withScale: 2.5, velocity: 2)
+        settle()
+        photo.pinch(withScale: 0.2, velocity: -2)
+        settle()
+        drag(photo, forDuration: 0.02, velocity: .default)
+        XCTAssertLessThan(photo.frame.minY, start - 60, "after the pinch out a drag does not scroll the page")
+    }
+
     func testASidewaysSwipeStepsToTheNextPhoto() {
         let photo = openBoulder("745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")
         let label = photo.label

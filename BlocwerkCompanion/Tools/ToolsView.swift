@@ -36,7 +36,9 @@ struct ToolsView: View {
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
         case .wallTraining:
-            if let client = instances.client {
+            if DebugLaunch.trainingSample {
+                WallTrainingListView(service: FixtureWallTrainingService())
+            } else if let client = instances.client {
                 WallTrainingListView(service: HTTPWallTrainingService(client: client))
             } else {
                 BWPage { BWNotice(text: "Sign in to use Wall Training.", kind: .info) }

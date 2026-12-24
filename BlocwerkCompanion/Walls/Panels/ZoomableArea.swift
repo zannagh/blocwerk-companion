@@ -25,6 +25,12 @@ struct ZoomableArea<Content: View>: View {
 
     private static var maxZoom: CGFloat { 5 }
 
+    /// Where a pinch leaves the zoom. Just above the whole photo counts as the whole photo: the eye sees no difference,
+    /// but the page would not scroll.
+    static func settled(_ zoom: CGFloat) -> CGFloat {
+        zoom < 1.05 ? 1 : min(zoom, maxZoom)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let base = proxy.size
@@ -56,7 +62,7 @@ struct ZoomableArea<Content: View>: View {
             }
         }
         .accessibilityZoomAction { action in
-            zoom = min(max(zoom * (action.direction == .zoomIn ? 1.5 : 1 / 1.5), 1), Self.maxZoom)
+            zoom = Self.settled(zoom * (action.direction == .zoomIn ? 1.5 : 1 / 1.5))
             if zoom == 1 {
                 place.reset()
             }
@@ -68,7 +74,7 @@ struct ZoomableArea<Content: View>: View {
             .updating($pinch) { value, state, _ in state = value.magnification }
             .onEnded { value in
                 let was = zoom
-                zoom = min(max(zoom * value.magnification, 1), Self.maxZoom)
+                zoom = Self.settled(zoom * value.magnification)
                 // Zoomed all the way out, the photo sits in its frame again.
                 if was > 1 && zoom == 1 {
                     place.reset()
