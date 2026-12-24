@@ -11,17 +11,10 @@ struct HoldNameField: View {
     var body: some View {
         BWInputField(title: "Name", text: Binding(
             get: { hold.name ?? "" },
-            set: { text in model.change(hold.id) { $0.name = EditedHold.name(typed: text) } }))
+            set: { text in model.rename(hold.id, to: EditedHold.name(typed: text)) }))
             .focused($isTyping)
             .submitLabel(.done)
             .autocorrectionDisabled()
-            .onChange(of: isTyping) {
-                if isTyping {
-                    model.beginStep()
-                } else {
-                    model.endStep()
-                }
-            }
-            .onDisappear { model.endStep() }
+            .onChange(of: isTyping) { model.endTyping() }
     }
 }

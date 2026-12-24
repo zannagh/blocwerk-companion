@@ -54,6 +54,10 @@ enum HoldEditorText {
         return "\(HoldPalette.displayName(color)) \(kind)"
     }
 
+    static func uses(_ count: Int) -> String {
+        count == 0 ? "No boulder uses it" : count == 1 ? "Used by 1 boulder" : "Used by \(count) boulders"
+    }
+
     static func saveLabel(_ count: Int) -> String {
         count == 1 ? "Save 1 change" : "Save \(count) changes"
     }

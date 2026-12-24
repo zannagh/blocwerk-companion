@@ -26,7 +26,7 @@ final class HoldStageView: UIView {
     private var flightTarget: StageViewport?
     /// A card went or shrank: the photo comes down once the stage has its new size.
     private var isUncovered = false
-    /// The picked hold has to come into sight, once the stage has its new size: a card or the keyboard changes that too.
+    /// The picked hold has to come into sight, above a card into the middle of what is left of the stage, once the stage has its new size: a card or the keyboard changes that too.
     private var wantsSight = false
     /// A finger is moving or zooming the photo: the holds wait to be redrawn.
     var isMoving = false
@@ -100,7 +100,8 @@ final class HoldStageView: UIView {
             whole.obscuredBottom = shown.obscuredBottom
             fly(to: whole)
         } else if next.followsSelection, next.selectedId != nil,
-                  next.selectedId != old.selectedId || next.obscuredBottom > old.obscuredBottom || next.smallHold > old.smallHold {
+                  next.selectedId != old.selectedId || next.smallHold > old.smallHold
+                    || (next.obscuredBottom > 0 && next.obscuredBottom != old.obscuredBottom) {
             wantsSight = true
             setNeedsLayout()
         } else if next.obscuredBottom < old.obscuredBottom {
@@ -116,6 +117,7 @@ final class HoldStageView: UIView {
         }
         if viewport?.view != bounds.size {
             fit(photo.size)
+            wantsSight = wantsSight || (state.followsSelection && state.obscuredBottom > 0)
         }
         if isUncovered, let shown = viewport {
             isUncovered = false
@@ -212,12 +214,16 @@ final class HoldStageView: UIView {
     }
 
     private func bringPickedIntoSight() {
-        guard !isDragging, let viewport, let hold = state.picked else {
+        // On the way somewhere already: from where that ends, not from a spot in between.
+        guard !isDragging, var from = flightTarget ?? viewport, let hold = state.picked else {
             return
         }
+        from.obscuredTop = state.obscuredTop
+        from.obscuredBottom = state.obscuredBottom
         let box = HoldOutline.box(hold)
-        if viewport.needsFlight(to: box, small: state.smallHold) {
-            fly(to: viewport.flying(to: box, small: state.smallHold))
+        let target = from.flying(to: box, small: state.smallHold)
+        if state.obscuredBottom > 0 ? target != from : from.needsFlight(to: box, small: state.smallHold) {
+            fly(to: target)
         }
     }
 

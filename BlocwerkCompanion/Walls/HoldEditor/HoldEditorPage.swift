@@ -23,6 +23,8 @@ struct HoldEditorPage: View {
     @State private var redetecting: WallPanel?
     /// Whether the instance has re-detect switched on; nil until it said so, and then the menu does not offer it.
     @State private var offersRedetect: Bool?
+    /// Holds that are one on two photos; nil until the instance said so.
+    @State private var linkPairs: [[UUID]]?
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
@@ -83,7 +85,10 @@ struct HoldEditorPage: View {
         }
         .task(id: dataSource?.cacheIdentity) {
             await loadWall()
-            isAdmin = await dataSource?.facts(wallId).isAdmin ?? false
+            let facts = await dataSource?.facts(wallId)
+            isAdmin = facts?.isAdmin ?? false
+            linkPairs = facts?.linkPairs ?? linkPairs
+            session?.usageCounts = usageCounts
         }
         // Asked until the instance answers, at most once for each photo opened.
         .task(id: model?.panelId) {
@@ -212,7 +217,16 @@ struct HoldEditorPage: View {
         let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         let next = HoldEditorModel(panelId: panelId, source: source)
         session = HoldEditorSession(model: next, tools: tools, highlight: session?.highlight.onAnotherPhoto ?? HoldHighlight())
+        session?.usageCounts = usageCounts
         Task { await next.load() }
+    }
+
+    /// Not without the boulders, and on several photos not before the links are known: a number too low would mislead.
+    private var usageCounts: [UUID: Int]? {
+        guard let data, data.boulders != nil, linkPairs != nil || panels.count <= 1 else {
+            return nil
+        }
+        return WallUsageHeat.counts(data.visibleBoulders, holds: data.holds, pairs: linkPairs ?? [])
     }
 
     private var holdSource: PanelHoldSource? {

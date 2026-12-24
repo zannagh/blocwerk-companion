@@ -6,6 +6,8 @@ struct HoldEditorHistory: Sendable {
     private var past: [HoldEditorSnapshot] = []
     private var future: [HoldEditorSnapshot] = []
     private var start: HoldEditorSnapshot?
+    /// The hold whose name is being typed: its last step takes in the next letters too, until anything else happens.
+    var typing: UUID?
 
     var isOpen: Bool {
         start != nil
@@ -21,6 +23,7 @@ struct HoldEditorHistory: Sendable {
 
     mutating func begin(_ current: HoldEditorSnapshot) {
         start = start ?? current
+        typing = nil
     }
 
     /// A step that changed nothing leaves no trace.
@@ -39,6 +42,7 @@ struct HoldEditorHistory: Sendable {
     }
 
     mutating func undo(from current: HoldEditorSnapshot) -> HoldEditorSnapshot? {
+        typing = nil
         guard let back = past.popLast() else {
             return nil
         }
@@ -47,6 +51,7 @@ struct HoldEditorHistory: Sendable {
     }
 
     mutating func redo(from current: HoldEditorSnapshot) -> HoldEditorSnapshot? {
+        typing = nil
         guard let next = future.popLast() else {
             return nil
         }

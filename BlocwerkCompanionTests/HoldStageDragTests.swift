@@ -25,19 +25,20 @@ struct HoldStageDragTests {
         return stage
     }
 
-    /// The keyboard closes: the card is told to be higher before the stage is, and the hold has to stay in sight above it.
-    @Test func thePickedHoldIsInSightOnceTheKeyboardIsGone() async throws {
+    /// A small card, its fields, the keyboard, and the keyboard gone, when the card is told to be higher before the stage is:
+    /// the picked hold is in the middle of what the card leaves.
+    @Test func thePickedHoldIsInTheMiddleAboveTheCard() async throws {
         let stage = await stage(), photo = try #require(stage.photo)
         var state = HoldStageState(holds: stage.session.model.holds, selectedId: id, followsSelection: true)
-        for (height, card) in [(400, 300), (800, 480)] as [(CGFloat, CGFloat)] {
+        for (height, card) in [(800, 180), (800, 480), (400, 300), (800, 480), (800, 180)] as [(CGFloat, CGFloat)] {
             state.obscuredBottom = card
             stage.show(photo, state)
             stage.frame.size.height = height
             stage.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(600))
+            let y = try #require(stage.viewport?.screen(CGPoint(x: 0.5, y: 0.5)).y)
+            #expect(abs(y - (height - card) / 2) < 1, "\(height) \(card)")
         }
-        let y = try #require(stage.viewport?.screen(CGPoint(x: 0.5, y: 0.5)).y)
-        #expect(y > 20 && y < 320)
     }
 
     /// The drag is only known 60 points further on, and its translation does not say where it came from.

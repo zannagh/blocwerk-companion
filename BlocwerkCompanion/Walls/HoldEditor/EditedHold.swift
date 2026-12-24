@@ -80,9 +80,16 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         return dx * dx + dy * dy <= 1
     }
 
-    /// What a typed name counts as: no blanks in front, not longer than fits a card, and none when nothing is left.
+    /// What a typed name counts as: no blanks in front, not longer than the instance stores (64 units of UTF-16, as the web's
+    /// field counts; no character is cut apart), and none when nothing is left.
     static func name(typed text: String) -> String? {
-        let name = String(text.drop { $0.isWhitespace }.prefix(64))
+        var name = ""
+        for character in text.drop(while: \.isWhitespace) {
+            guard name.utf16.count + character.utf16.count <= 64 else {
+                break
+            }
+            name.append(character)
+        }
         return name.isEmpty ? nil : name
     }
 

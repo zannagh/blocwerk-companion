@@ -92,6 +92,45 @@ struct HoldEditorSessionTests {
         #expect(session.lookSource == nil)
     }
 
+    /// A finger moves the hold while its name's field has the keyboard, and a second one takes that back.
+    @Test func aTypedNameIsAStepOfItsOwn() async {
+        let session = await session(), model = session.model, x = model.holds[0].x
+        model.selectedId = id
+        for text in ["B", "Bi", "Big"] {
+            model.rename(id, to: text)
+        }
+        #expect(model.history.canUndo)
+        #expect(session.beginDrag(at: CGPoint(x: x, y: 0.5), onPicked: true))
+        session.drag(to: CGPoint(x: x + 0.1, y: 0.5))
+        session.cancelDrag()
+        #expect(model.selected?.name == "Big" && model.selected?.x == x)
+        model.rename(id, to: "Bigger")
+        session.paintHold(id, "red")
+        session.undo()
+        #expect(model.selected?.color == "blue" && model.selected?.name == "Bigger")
+        session.undo()
+        #expect(model.selected?.name == "Big")
+        session.undo()
+        #expect(model.selected?.name == nil && !model.history.canUndo)
+    }
+
+    @Test func aNameFitsTheInstance() {
+        let flag = "🇦🇹"
+        #expect(EditedHold.name(typed: String(repeating: flag, count: 64)) == String(repeating: flag, count: 16))
+        #expect(EditedHold.name(typed: " " + String(repeating: "a", count: 70))?.count == 64)
+    }
+
+    @Test func aHoldSaysHowManyBouldersUseIt() async {
+        let session = await session(), hold = session.model.holds[0]
+        #expect(session.uses(of: hold) == nil)
+        session.usageCounts = [:]
+        #expect(session.uses(of: hold).map(HoldEditorText.uses) == "No boulder uses it")
+        session.usageCounts = [id: 2]
+        #expect(session.uses(of: hold).map(HoldEditorText.uses) == "Used by 2 boulders")
+        session.model.add(x: 0.6, y: 0.5)
+        #expect(session.uses(of: session.model.holds[1]) == nil)
+    }
+
     @Test func besideThePhotoNothingIsAdded() async {
         let session = await session()
         session.choose(.add)

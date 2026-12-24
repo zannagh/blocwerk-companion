@@ -6,6 +6,8 @@ struct HoldEditorCard: View {
     let session: HoldEditorSession
     let photo: UIImage
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     private var model: HoldEditorModel {
         session.model
     }
@@ -25,8 +27,8 @@ struct HoldEditorCard: View {
             HoldCutOut(hold: hold, photo: photo)
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
                 Text(HoldEditorText.name(hold)).bwFont(.secondary).foregroundStyle(.bwTextHeading)
-                if hold.name != nil {
-                    Text(HoldEditorText.title(hold)).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                if let about {
+                    Text(about).bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
                 if hold.colorStillProposed {
                     Text("Colour proposed").bwFont(.small).foregroundStyle(.bwTextSecondary)
@@ -42,22 +44,29 @@ struct HoldEditorCard: View {
         }
     }
 
+    /// What a named hold is, and how many boulders use the hold.
+    private var about: String? {
+        let parts = [hold.name == nil ? nil : HoldEditorText.title(hold), session.uses(of: hold).map(HoldEditorText.uses)]
+        let known = parts.compactMap(\.self)
+        return known.isEmpty ? nil : known.joined(separator: " · ")
+    }
+
+    /// One row; two from the large text sizes on.
     private var actions: some View {
-        FlowRow(spacing: BWSpace.m) {
+        let columns = textSize >= .xxLarge ? 2 : hold.isNew ? 3 : 4
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: BWSpace.m), count: columns), spacing: BWSpace.m) {
             Button("Shape") { session.choose(.shape) }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                .buttonStyle(HoldCardButtonStyle())
             if !hold.isNew {
                 let isMarked = model.marked.contains(hold.id)
-                Button("Changed", systemImage: isMarked ? "checkmark" : "exclamationmark.arrow.circlepath") {
-                    model.toggleMarked(hold.id)
-                }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                .accessibilityAddTraits(isMarked ? .isSelected : [])
+                Button("Changed") { model.toggleMarked(hold.id) }
+                    .buttonStyle(HoldCardButtonStyle(isOn: isMarked))
+                    .accessibilityAddTraits(isMarked ? .isSelected : [])
             }
             Button("Remove", role: .destructive) { model.delete(hold.id) }
-                .buttonStyle(BWDangerButtonStyle(compact: true))
+                .buttonStyle(HoldCardButtonStyle(isDanger: true))
             Button(session.showsMore ? "Less" : "More") { session.showsMore.toggle() }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                .buttonStyle(HoldCardButtonStyle())
         }
     }
 }

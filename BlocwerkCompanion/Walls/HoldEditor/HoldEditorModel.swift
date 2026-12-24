@@ -111,6 +111,24 @@ final class HoldEditorModel {
         }
     }
 
+    /// A letter of the hold's name was typed: one visit to its field is one step, and nothing else gets into that step.
+    func rename(_ id: UUID, to name: String?) {
+        guard let index = holds.firstIndex(where: { $0.id == id }), holds[index].name != name else {
+            return
+        }
+        guard history.typing != id else {
+            holds[index].name = name
+            return
+        }
+        change(id) { $0.name = name }
+        history.typing = history.isOpen ? nil : id
+    }
+
+    /// The name's field was left or entered: what is typed next is a step of its own.
+    func endTyping() {
+        history.typing = nil
+    }
+
     func delete(_ id: UUID) {
         guard let hold = holds.first(where: { $0.id == id }) else {
             return
