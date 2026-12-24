@@ -7,6 +7,12 @@ extension APIClient {
         "/api/v1/walls/\(WallPaths.id(wallId))/panels/\(WallPaths.id(panelId))/redetect\(rest)"
     }
 
+    /// Whether the instance has re-detect switched on; nil when it did not say (an older instance, no connection).
+    func offersRedetect(_ wallId: UUID, panelId: UUID) async -> Bool? {
+        let answer: RedetectAvailable? = try? await worded("GET", Self.redetectPath(wallId, panelId: panelId))
+        return answer?.available
+    }
+
     func startRedetect(_ wallId: UUID, panelId: UUID) async throws -> RedetectState {
         try await worded("POST", Self.redetectPath(wallId, panelId: panelId))
     }
