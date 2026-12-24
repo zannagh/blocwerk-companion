@@ -15,7 +15,7 @@ struct GradeVoteTests {
         let (session, base) = StubURLProtocol.session(handler)
         let client = APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_test"), session: session)
         return (
-            GradeVotesModel(boulder: WallPaths.boulder(wall, boulder)), HTTPGradeVoteService(client: client), base)
+            GradeVotesModel(boulder: BoulderPlace.wall(wall).path(of: boulder)), HTTPGradeVoteService(client: client), base)
     }
 
     /// The body with its keys sorted, to compare as text.
@@ -94,7 +94,7 @@ struct GradeVoteTests {
 
     @Test func theSampleShowsOneDisputedLapOfACircuit() async throws {
         let stub = StubGradeVoteService(sample: "setter")
-        let laps = try await stub.votes(WallPaths.boulder(wall, UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!)).laps
+        let laps = try await stub.votes(BoulderPlace.wall(wall).path(of: UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!)).laps
         #expect(laps.map(\.disputed) == [false, true, false] && laps.map(\.canDecide) == [false, true, false])
     }
 }

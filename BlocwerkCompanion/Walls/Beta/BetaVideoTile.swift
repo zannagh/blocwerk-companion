@@ -5,6 +5,7 @@ import SwiftUI
 struct BetaVideoTile: View {
     let wallId: UUID
     let video: BetaVideo
+    var service: (any BetaVideoService)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xs) {
@@ -33,7 +34,7 @@ struct BetaVideoTile: View {
                 Image(uiImage: photo).resizable().scaledToFill()
             }
         } else {
-            Rectangle().fill(.bwBgSurfaceAlt)
+            SignedPoster(video: video, service: service)
         }
     }
 

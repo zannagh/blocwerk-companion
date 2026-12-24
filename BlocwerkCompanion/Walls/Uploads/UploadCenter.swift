@@ -45,13 +45,7 @@ final class UploadCenter {
             guard reader.owns(job), job.target.wallId == wallId, !(photosOnly && job.target.isVideo) else {
                 return false
             }
-            guard let boulderId else {
-                return true
-            }
-            if case .betaVideo(_, let id) = job.target {
-                return id == boulderId
-            }
-            return false
+            return boulderId == nil || job.target.boulderId == boulderId
         }
     }
 
@@ -172,7 +166,8 @@ final class UploadCenter {
             storedCount += 1
         } else if let status = outcome.status {
             jobs[index].state = UploadError.state(
-                status: status, body: outcome.body, retryAfter: outcome.retryAfter, isVideo: jobs[index].target.isVideo)
+                status: status, body: outcome.body, retryAfter: outcome.retryAfter, isVideo: jobs[index].target.isVideo,
+                isInGym: jobs[index].target.isInGym)
             if jobs[index].state == UploadError.needsTerms {
                 onTermsRequired(jobs[index])
             }

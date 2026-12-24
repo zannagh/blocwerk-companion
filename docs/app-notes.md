@@ -56,9 +56,11 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
 - As in no place, only the session that was shown is ended. A start whose answer was lost is found at the next try.
 - A wall of the reader's own list, or any wall for the gym's admins and moderators, opens with the account; another one opens
   read-only as a public wall, on an instance other than blocwerk.app in the browser.
-- A section shows its boulders by the day they were set, with a filter by colour and grade, and its archive. They are to look
-  at: logging one and writing about it are on the web. An instance without `GET /api/v1/gyms/{g}/sections` answers 404, and
-  the page shows none.
+- A section shows its boulders by the day they were set, with a filter by colour and grade, and its archive. A row opens
+  the boulder: log, rate, comment, add a beta video and report, as on the web. Marks go through the queue like a wall's
+  (they carry the section's id); grade votes and barring people stay on the web. An instance without
+  `GET /api/v1/gyms/{g}/boulders/{b}` answers 404: the list then stays to look at, with *Log or comment on the web*. One
+  without `GET /api/v1/gyms/{g}/sections` shows no sections at all.
 - Suggesting a gym and its settings are on the web.
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`.

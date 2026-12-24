@@ -28,6 +28,14 @@ enum GymPaths {
         "\(sections(gymId))/\(WallPaths.id(sectionId))/boulders" + (archived ? "?archived=true" : "")
     }
 
+    static func boulder(_ id: UUID, in gymId: UUID) -> String {
+        "\(gym(gymId))/boulders/\(WallPaths.id(id))"
+    }
+
+    static func comments(on boulderId: UUID, in gymId: UUID) -> String {
+        "\(boulder(boulderId, in: gymId))/comments?limit=500"
+    }
+
     static func climbs(_ id: UUID) -> String {
         "\(ActivityPaths.climbs(gymId: id))?limit=20"
     }

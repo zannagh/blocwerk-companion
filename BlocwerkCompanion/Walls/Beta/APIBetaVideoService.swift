@@ -7,8 +7,16 @@ struct APIBetaVideoService: BetaVideoService {
         WallCaches.partition(for: client.baseURL)
     }
 
-    func videos(wallId: UUID, boulderId: UUID) async throws -> [BetaVideo]? {
-        try await client.getOptional(Self.listPath(wallId: wallId, boulderId: boulderId))
+    func videos(at place: BoulderPlace, boulderId: UUID) async throws -> [BetaVideo]? {
+        try await client.getOptional(Self.listPath(at: place, boulderId: boulderId))
+    }
+
+    /// Only a path on the instance is read: it is added to the instance's address, so the key goes nowhere else.
+    func poster(of video: BetaVideo) async -> Data? {
+        guard let path = video.thumbnailUrl, path.hasPrefix("/"), !path.hasPrefix("//") else {
+            return nil
+        }
+        return try? await client.send(path, method: "GET")
     }
 
     func playback(of video: BetaVideo) async throws -> BetaPlayback {
@@ -34,8 +42,8 @@ struct APIBetaVideoService: BetaVideoService {
         return text
     }
 
-    static func listPath(wallId: UUID, boulderId: UUID) -> String {
-        "/api/v1/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/beta-videos"
+    static func listPath(at place: BoulderPlace, boulderId: UUID) -> String {
+        "\(place.path(of: boulderId))/beta-videos"
     }
 
     /// A path the instance sent, as an address on that instance (same scheme, host and port). A link anywhere else is

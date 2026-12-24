@@ -19,6 +19,16 @@ struct BetaVideo: Codable, Hashable, Identifiable, Sendable {
     let thumbnailUrl: String?
     /// The reader uploaded it, so the reader may delete it.
     let mine: Bool
+    /// Where others do not see the reader's own clip as they might expect, the instance's sentence about it.
+    var note: String? = nil
+
+    /// What the instance sends for somebody else's clip in a gym's section.
+    static let nobody = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+
+    /// Whom a report may offer to block; nil where the reader may not know who it is.
+    var uploader: ReportAuthor? {
+        uploadedByUserId == Self.nobody ? nil : ReportAuthor(id: uploadedByUserId, name: uploaderName)
+    }
 
     /// Ready plays the normalized rendition; Failed plays the original (it played before, so it still must).
     var isPlayable: Bool {

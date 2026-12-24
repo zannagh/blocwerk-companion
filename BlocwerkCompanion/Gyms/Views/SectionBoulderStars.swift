@@ -1,0 +1,26 @@
+import SwiftUI
+
+/// The average and count, and the reader's own stars: to tap for who takes part, else to look at and clear.
+struct SectionBoulderStars: View {
+    let boulder: SectionBoulderDetail
+    let stars: Int?
+    let set: (Int?) -> Void
+
+    var body: some View {
+        BoulderRatingCard(average: boulder.rating.average, count: boulder.rating.count) {
+            if boulder.mayTakePart {
+                RatingPicker(stars: stars, set: set)
+            } else if let stars {
+                HStack(spacing: BWSpace.m) {
+                    Text("Your rating").bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    StarRating(value: Double(stars), size: 20)
+                        .accessibilityLabel("\(stars) star\(stars == 1 ? "" : "s")")
+                    Spacer(minLength: 0)
+                    Button("Clear") { set(nil) }
+                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                        .accessibilityLabel("Clear your rating")
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,155 @@
+import SwiftUI
+
+/// What `SectionBoulderPage` shows once it knows where to read, in the web page's order.
+struct SectionBoulderContent: View {
+    private let place: BoulderPlace
+    private let boulderId: UUID
+    private let webPath: String
+    @State private var model: SectionBoulderModel
+    @State private var toast: String?
+    /// Counts the pulls to refresh, which read the beta videos again too.
+    @State private var pulls = 0
+
+    @Environment(MarkQueue.self) private var queue
+    @Environment(AuthStore.self) private var auth
+    @Environment(WallLiveCenter.self) private var live
+    @Environment(InstanceStore.self) private var instances
+    @Environment(\.openURL) private var openURL
+
+    init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
+        place = .section(gymId: gymId, sectionId: sectionId)
+        self.boulderId = boulderId
+        webPath = WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId).webPath
+        _model = State(initialValue: SectionBoulderModel(gymId: gymId, boulderId: boulderId, service: service))
+    }
+
+    var body: some View {
+        BWPage {
+            if let boulder = model.detail {
+                loaded(boulder)
+            } else if model.isMissing {
+                missing
+            } else if let error = model.error {
+                BWEmptyState(title: "This boulder is not available", message: error) {
+                    Button("Try again") { Task { await reload() } }
+                        .buttonStyle(BWPrimaryButtonStyle(compact: true))
+                }
+            } else {
+                BWLoadingText()
+            }
+        }
+        .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
+        .bwTopBar()
+        .bwToast($toast)
+        .refreshable {
+            await reload()
+            pulls += 1
+        }
+        // The queue raises the revision when a write of this section was applied.
+        .task(id: live.revision(of: place.wallId)) { await reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .termsAgreed)) { _ in
+            Task { await reload() }
+        }
+    }
+
+    @ViewBuilder
+    private func loaded(_ boulder: SectionBoulderDetail) -> some View {
+        SectionBoulderHead(boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms))
+        if let error = model.error {
+            BWNotice(text: error, kind: .danger)
+        }
+        marks(boulder)
+        if boulder.mayTakePart, !boulder.isTakenDown, let hint = boulder.shownAs.hint {
+            Text(hint).bwFont(.small).foregroundStyle(.bwTextSecondary)
+        }
+        comments(boulder)
+        BetaVideosSection(
+            place: place, boulderId: boulderId, isWallAdmin: boulder.mayModerate, mayAdd: boulder.mayTakePart,
+            reload: live.revision(of: place.wallId) + pulls)
+    }
+
+    @ViewBuilder
+    private func marks(_ boulder: SectionBoulderDetail) -> some View {
+        if boulder.mayTakePart {
+            AttemptBar { type in
+                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now, laps: nil))
+                toast = "\(type.rawValue) logged"
+            }
+        }
+        SectionBoulderStars(boulder: boulder, stars: stars(boulder)) { enqueue(.setRating(stars: $0)) }
+        QueueStatus(
+            waiting: queue.pending(for: boulderId).count,
+            failure: queue.refusals.first { $0.boulderId == boulderId }?.message)
+        SectionBoulderLogList(
+            rows: SectionLogRow.rows(
+                logs: boulder.logs, overlay: queue.activityOverlay(for: boulderId), waiting: queue.pending(for: boulderId),
+                reader: readerId),
+            takeBack: takeBack, delete: { enqueue(.deleteAttempt(id: $0)) })
+    }
+
+    private func comments(_ boulder: SectionBoulderDetail) -> some View {
+        BoulderComments(
+            place: place, comments: model.comments ?? [], isSaved: model.comments != nil,
+            pending: queue.overlay(for: boulderId), waitingForRules: queue.parkedForTerms,
+            post: boulder.mayTakePart ? { enqueue(.addComment(text: $0, requestId: UUID())) } : nil,
+            readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id)) },
+            refusal: queue.refusals.first { $0.boulderId == boulderId && $0.kind == QueuedRefusal.commentKind }?.message,
+            isWallAdmin: boulder.mayModerate, reload: { await reload() })
+    }
+
+    @ViewBuilder
+    private var missing: some View {
+        BWPageTitle("Boulder")
+        BWEmptyState(message: "Boulder not found.") {
+            if let url = instances.pageURL(webPath) {
+                Button("Open on the web") { openURL(url) }
+                    .buttonStyle(BWSecondaryButtonStyle())
+                    .accessibilityHint("Opens the browser")
+            }
+        }
+    }
+
+    /// The reader's stars: the last ones waiting or just applied, else the instance's.
+    private func stars(_ boulder: SectionBoulderDetail) -> Int? {
+        for mark in queue.overlay(for: boulderId).reversed() {
+            if case .setRating(let stars) = mark.action {
+                return stars
+            }
+        }
+        return boulder.rating.mine
+    }
+
+    private var readerId: UUID? {
+        if case .signedIn(let account?) = auth.state {
+            return account.id
+        }
+        return nil
+    }
+
+    private func reload() async {
+        let started = Date.now
+        let read = await model.load()
+        guard read != .nothing else {
+            return
+        }
+        // The logs come with the boulder; a comment sent before is only in the comments.
+        queue.listed(boulderId, readStartedAt: started)
+        if read == .all {
+            queue.settled(place.wallId, readStartedAt: started)
+        }
+    }
+
+    /// Takes a waiting go out of the queue again.
+    private func takeBack(_ id: UUID) {
+        if !queue.cancel(id) {
+            toast = "Already sending. Delete it once it is logged."
+        }
+    }
+
+    private func enqueue(_ action: MarkAction) {
+        queue.add(QueuedMark(wallId: place.wallId, boulderId: boulderId, action: action))
+        if action.offersNotifications {
+            PushCenter.shared.noteMeaningfulAction()
+        }
+    }
+}

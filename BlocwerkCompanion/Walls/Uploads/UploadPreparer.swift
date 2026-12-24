@@ -13,7 +13,7 @@ enum UploadPreparer {
 
     /// `file` stays where it is until the body has been copied; the caller removes it afterwards.
     static func clip(
-        file: URL, contentType: String, thumbnail: Data?, wallId: UUID, boulderId: UUID, instance: String,
+        file: URL, contentType: String, thumbnail: Data?, place: BoulderPlace, boulderId: UUID, instance: String,
         instanceHost: String = "", title: String = "Beta video"
     ) throws -> UploadJob {
         let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init) ?? 0
@@ -29,7 +29,7 @@ enum UploadPreparer {
         }
         parts.append(.data(name: "fileName", fileName: nil, contentType: nil, bytes: Data(file.lastPathComponent.utf8)))
         return try job(
-            target: .betaVideo(wallId: wallId, boulderId: boulderId), instance: instance, instanceHost: instanceHost, title: title,
+            target: place.clipTarget(of: boulderId), instance: instance, instanceHost: instanceHost, title: title,
             parts: parts)
     }
 

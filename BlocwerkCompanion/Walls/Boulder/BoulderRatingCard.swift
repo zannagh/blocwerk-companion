@@ -1,25 +1,41 @@
 import SwiftUI
 
-/// The boulder's average rating and its ascents across the wall, with the reader's own rating below.
+/// The boulder's average rating and, on a wall, its ascents, with the reader's own rating below.
 struct BoulderRatingCard<Mine: View>: View {
-    let stats: BouldersDocumentStats
-    @ViewBuilder var mine: Mine
+    let average: Double?
+    let count: Int
+    /// Nil where the instance counts none (a gym's boulder).
+    var ascents: Int?
+    let mine: Mine
+
+    init(stats: BouldersDocumentStats, @ViewBuilder mine: () -> Mine) {
+        self.init(average: stats.ratingAverage, count: stats.ratingCount, ascents: stats.ascents, mine: mine)
+    }
+
+    init(average: Double?, count: Int, ascents: Int? = nil, @ViewBuilder mine: () -> Mine) {
+        self.average = average
+        self.count = count
+        self.ascents = ascents
+        self.mine = mine()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             HStack(spacing: BWSpace.m) {
-                if stats.ratingCount > 0, let average = stats.ratingAverage {
+                if count > 0, let average {
                     StarRating(value: average, size: 20)
                     Text(String(format: "%.1f", average)).bwFont(.button).foregroundStyle(.bwTextHeading)
-                    Text("(\(stats.ratingCount) rating\(stats.ratingCount == 1 ? "" : "s"))")
+                    Text("(\(count) rating\(count == 1 ? "" : "s"))")
                         .bwFont(.small).foregroundStyle(.bwTextSecondary)
                 } else {
                     Text("No ratings yet").bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
             }
-            Text("\(stats.ascents) ascent\(stats.ascents == 1 ? "" : "s")")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
+            if let ascents {
+                Text("\(ascents) ascent\(ascents == 1 ? "" : "s")")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+            }
             mine
         }
         .padding(BWSpace.xxl)

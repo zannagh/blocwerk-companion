@@ -10,11 +10,13 @@ struct ReportTarget: Identifiable, Hashable, Sendable {
     let wallId: UUID?
     /// Whom it is by (for a person, the person); nil when the reader may not see who it is.
     var author: ReportAuthor?
+    /// In a gym's section, where the gym's team handles the report and no wall is named.
+    var isInGym = false
 
     var id: String { "\(kind.rawValue)-\(targetId)" }
 
-    /// The instance needs a wall to report on, except for a gym.
+    /// The instance needs a wall to report on, except for a gym and what is in one.
     var isReportable: Bool {
-        kind == .gym || wallId != nil
+        kind == .gym || wallId != nil || isInGym
     }
 }

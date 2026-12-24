@@ -28,13 +28,13 @@ final class BetaVideosModel {
         return false
     }
 
-    func load(wallId: UUID, boulderId: UUID, from service: (any BetaVideoService)?) async {
+    func load(at place: BoulderPlace, boulderId: UUID, from service: (any BetaVideoService)?) async {
         guard let service else {
             state = .loaded(nil)
             return
         }
         do {
-            state = .loaded(try await service.videos(wallId: wallId, boulderId: boulderId))
+            state = .loaded(try await service.videos(at: place, boulderId: boulderId))
         } catch is CancellationError {
             return
         } catch let error as URLError where error.code == .cancelled {

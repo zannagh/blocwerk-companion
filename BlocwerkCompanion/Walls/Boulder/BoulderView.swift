@@ -22,7 +22,7 @@ struct BoulderView: View {
     init(wallId: UUID, boulderId: UUID) {
         _model = State(initialValue: BoulderViewModel(wallId: wallId, boulderId: boulderId))
         _activity = State(initialValue: ActivityLogModel(wallId: wallId, boulderId: boulderId, pageSize: 5))
-        _votes = State(initialValue: GradeVotesModel(boulder: WallPaths.boulder(wallId, boulderId)))
+        _votes = State(initialValue: GradeVotesModel(boulder: BoulderPlace.wall(wallId).path(of: boulderId)))
     }
 
     var body: some View {
@@ -97,7 +97,7 @@ struct BoulderView: View {
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
         if gates.showsClimberActions {
             actions(boulder, data: data, mine: mine, pending: pending)
-            BetaVideosSection(wallId: model.wallId, boulderId: boulder.id, isWallAdmin: isWallAdmin)
+            BetaVideosSection(place: .wall(model.wallId), boulderId: boulder.id, isWallAdmin: isWallAdmin)
         } else {
             BoulderReadOnlyActions(boulder: boulder)
         }
@@ -113,7 +113,7 @@ struct BoulderView: View {
             PublicVisitorSections(boulderId: boulder.id, source: visitorSource)
         } else {
             BoulderComments(
-                wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
+                place: .wall(model.wallId), comments: model.comments, isSaved: data.comments != nil, pending: pending,
                 waitingForRules: queue.parkedForTerms,
                 post: gates.acceptsComments(isDraft: boulder.isDraft)
                     ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,

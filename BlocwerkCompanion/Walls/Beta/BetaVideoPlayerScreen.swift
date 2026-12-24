@@ -37,8 +37,10 @@ struct BetaVideoPlayerScreen: View {
         } else if let playback {
             VStack(spacing: BWSpace.m) {
                 BetaPlayer(playback: playback)
-                if video.failedToOptimize {
-                    Text("Couldn't optimize this clip — playing the original.")
+                if let note = video.note ?? (video.failedToOptimize ? "Couldn't optimize this clip — playing the original." : nil) {
+                    Text(note)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, BWSpace.xxl)
                         .bwFont(.small)
                         .foregroundStyle(.white.opacity(0.75))
                 }

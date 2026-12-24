@@ -3,8 +3,8 @@ import SwiftUI
 /// One comment: the author's picture (or their initial in a circle), their name, when, and the text.
 struct CommentRow: View {
     let comment: CommentsDocumentComment
-    /// The wall it is on, for its report and its author's profile.
-    var wallId: UUID?
+    /// Where its boulder is, for its report and its author's profile.
+    var place: BoulderPlace?
     /// Deletes it; set only on the reader's own comments.
     var delete: (() -> Void)?
     /// A wall admin's delete of someone else's comment, in its menu.
@@ -13,7 +13,7 @@ struct CommentRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             HStack(spacing: BWSpace.m) {
-                AuthorLink(author: comment.author, wallId: wallId) {
+                AuthorLink(author: comment.author, wallId: place?.reportWallId) {
                     HStack(spacing: BWSpace.m) {
                         avatar
                         Text(comment.author.name)
@@ -51,10 +51,10 @@ struct CommentRow: View {
 
     /// What its menu reports: the comment, by its author where the reader may see who it is.
     private var report: ReportTarget? {
-        wallId.map { wallId in
+        place.map { place in
             ReportTarget(
-                kind: .comment, targetId: comment.id, wallId: wallId,
-                author: comment.author.id.map { ReportAuthor(id: $0, name: comment.author.name) })
+                kind: .comment, targetId: comment.id, wallId: place.reportWallId,
+                author: comment.author.id.map { ReportAuthor(id: $0, name: comment.author.name) }, isInGym: place.isInGym)
         }
     }
 
