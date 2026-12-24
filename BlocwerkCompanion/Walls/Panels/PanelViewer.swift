@@ -167,7 +167,7 @@ struct PanelViewer: View {
             }
             .coordinateSpace(.named(Self.space))
             .gesture(lensGesture)
-            .simultaneousGesture(swipe(from: shown), including: roles != nil && zoom <= 1 ? .all : .subviews)
+            .gesture(swipe(from: shown))
         }
         .onChange(of: shown) { pick = nil; isPulled = false }
         // A live reload keeps the pick, with what is known now.
@@ -247,20 +247,20 @@ struct PanelViewer: View {
     /// A swipe over a boulder's photo steps to the neighbouring panel carrying its holds, as the chevrons do; not
     /// while zoomed in (the drag pans), after a pull or while the magnifier is up. Up and down only in full screen. Touches in the
     /// left-edge strip are the swipe back's.
-    private func swipe(from shown: WallPanel) -> some Gesture {
-        DragGesture(minimumDistance: 20, coordinateSpace: .global)
-            .onEnded { value in
-                guard zoom <= 1, press.lens == nil, !press.wasPulled,
-                      let move = PanelSwipe.step(
-                        translation: value.translation, predicted: value.predictedEndTranslation, allowsVertical: isFullScreen,
-                        startX: value.startLocation.x),
-                      let next = step(from: shown, dCol: move.dCol, dRow: move.dRow)
-                else {
-                    return
-                }
-                panel = next
-                zoom = 1
+    private func swipe(from shown: WallPanel) -> PanelSwipeGesture {
+        PanelSwipeGesture(
+            isEnabled: roles != nil && zoom <= 1, allowsVertical: isFullScreen, mayBegin: { press.lens == nil }
+        ) { translation, predicted, startX in
+            guard zoom <= 1, press.lens == nil, !press.wasPulled,
+                  let move = PanelSwipe.step(
+                    translation: translation, predicted: predicted, allowsVertical: isFullScreen, startX: startX),
+                  let next = step(from: shown, dCol: move.dCol, dRow: move.dRow)
+            else {
+                return
             }
+            panel = next
+            zoom = 1
+        }
     }
 
     /// A tile is gone: the scan view is out of date, so it is asked for again (once per visit).

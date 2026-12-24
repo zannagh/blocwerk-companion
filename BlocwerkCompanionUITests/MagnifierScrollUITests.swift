@@ -23,6 +23,14 @@ final class MagnifierScrollUITests: XCTestCase {
         XCTAssertLessThan(photo.frame.minY, start - 60, "a slow drag on the photo does not scroll the page")
     }
 
+    /// So fast that the first movement is longer than the sideways swipe's start.
+    func testAFastFlickOnTheBoulderPhotoScrolls() {
+        let photo = openBoulder()
+        photo.swipeUp(velocity: XCUIGestureVelocity(5000))
+        settle()
+        XCTAssertLessThan(photo.frame.minY, start - 60, "a fast flick on the photo does not scroll the page")
+    }
+
     func testTheMagnifierHoldsThePageAndLetsItGo() {
         let photo = openBoulder()
         drag(photo, forDuration: 0.9, velocity: .slow)
