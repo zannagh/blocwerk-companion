@@ -41,20 +41,29 @@ final class JoinRequestsModel {
         let asked = generation
         do {
             let answer = try await service.pending(wallId: wallId)
-            // An older server has no such list, and a failed read of it must not hide who waits.
-            let barred = answer == nil ? nil : try? await service.blocked(wallId: wallId)
+            let barred = answer == nil ? (list: [], canUnblock: false) : await readBlocked(service)
             guard asked == generation, !Task.isCancelled else {
                 return
             }
             requests = answer?.filter { !hidden.contains($0.id) }
-            blocked = barred ?? []
-            canUnblock = barred != nil
+            blocked = barred.list
+            canUnblock = barred.canUnblock
             readFailed = false
         } catch {
             guard asked == generation, !Task.isCancelled, !Self.isCancellation(error) else {
                 return
             }
             readFailed = true
+        }
+    }
+
+    /// An older server has no such list. A failed read hides neither who waits nor the list that was read before.
+    private func readBlocked(_ service: any JoinRequestService) async -> (list: [BlockedRequester], canUnblock: Bool) {
+        do {
+            let answer = try await service.blocked(wallId: wallId)
+            return (answer ?? [], answer != nil)
+        } catch {
+            return (blocked, canUnblock)
         }
     }
 
