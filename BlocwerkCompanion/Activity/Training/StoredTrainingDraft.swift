@@ -19,6 +19,8 @@ struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sen
     var thrownAway: Bool?
     /// True once the instance has all of it. It stays until Finish, so that the screen can go on with it.
     var sent: Bool?
+    /// Why the instance will never take it as it is; it is not sent again by itself.
+    var refused: String?
 
     var isUnsent: Bool {
         thrownAway != true && sent != true
@@ -26,10 +28,14 @@ struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sen
 
     /// Whether a set finished at `time` still belongs to it.
     func goesOn(at time: Date) -> Bool {
-        let draft: (any SessionDraft)? = switch kind {
+        session?.goesOn(at: time) == true
+    }
+
+    /// The sets; nil when they cannot be read, as after `thrownAway`.
+    var session: (any SessionDraft)? {
+        switch kind {
         case .hangboard: try? JSONDecoder().decode(HangboardDraft.self, from: payload)
         case .pullups: try? JSONDecoder().decode(PullupDraft.self, from: payload)
         }
-        return draft?.goesOn(at: time) == true
     }
 }

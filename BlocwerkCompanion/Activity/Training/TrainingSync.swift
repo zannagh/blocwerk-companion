@@ -9,6 +9,8 @@ final class TrainingSync<Draft: SessionDraft> {
     private(set) var isSending = false
     /// What the instance has, by session key: the newest state and the session's id there.
     private var saved: [UUID: (revision: Int, id: UUID)] = [:]
+    /// What the instance refused for good, by session key: the state and why.
+    private var refused: [UUID: (revision: Int, reason: String)] = [:]
     /// An instance without the route.
     private var savesWholeOn: String?
 
@@ -35,6 +37,16 @@ final class TrainingSync<Draft: SessionDraft> {
         saved[progress.key]?.id
     }
 
+    /// Why the instance refused exactly this state.
+    func refusal(of progress: TrainingProgress) -> String? {
+        refused[progress.key].flatMap { $0.revision == progress.revision ? $0.reason : nil }
+    }
+
+    /// Goes on with a session the instance refused as it is.
+    func goOn(_ progress: TrainingProgress, refused reason: String) {
+        refused[progress.key] = (progress.revision, reason)
+    }
+
     /// Goes on with a session the instance has: `progress` is saved there under `id`.
     func goOn(_ progress: TrainingProgress, id: UUID) {
         saved[progress.key] = (progress.revision, id)
@@ -54,6 +66,9 @@ final class TrainingSync<Draft: SessionDraft> {
         }
         if !insists, case .failed = outcome, failed == TrainingProgress(draft) {
             return outcome
+        }
+        if !insists, let reason = refusal(of: TrainingProgress(draft)) {
+            return .refused(reason)
         }
         guard savesWholeOn != service.cacheIdentity else {
             return .noRoute
@@ -76,6 +91,8 @@ final class TrainingSync<Draft: SessionDraft> {
             return nil
         case .failed(let error):
             return error
+        case .refused(let reason):
+            return TrainingRefusal(reason: reason)
         case .noRoute:
             guard let draft = current() else {
                 return nil
@@ -85,17 +102,18 @@ final class TrainingSync<Draft: SessionDraft> {
                 store.clear(draft.clientRequestId, instance: service.cacheIdentity)
                 return nil
             } catch {
-                return error
+                return refuse(draft, error, instance: service.cacheIdentity) ?? error
             }
         }
     }
 
     /// Sends the reader's sessions that are not on the screen, for example yesterday's when today's set began a new one.
+    /// One that is refused for good stays behind with its reason; the ones after it still go.
     func sendWaiting(using service: any ActivityService, reader: MarkReader, except key: UUID) async {
         for draft in store.waiting(Draft.self, except: key, instance: service.cacheIdentity, reader: reader) {
             // Still there: it may have been discarded or sent since.
             let isThere = { [store] in store.has(draft.clientRequestId, instance: service.cacheIdentity) }
-            if await finish(using: service, current: { isThere() ? draft : nil }) != nil {
+            if let failure = await finish(using: service, current: { isThere() ? draft : nil }), !(failure is TrainingRefusal) {
                 return
             }
         }
@@ -107,8 +125,8 @@ final class TrainingSync<Draft: SessionDraft> {
         for key in store.thrownAway(Draft.kind, instance: instance, reader: reader) {
             do {
                 try await service.throwAwayTraining(Draft.kind, key: key)
-            } catch APIError.status(404), APIError.status(405) {
-                // Older than the route: no set of it was saved there.
+            } catch APIError.status(404), APIError.status(405), APIError.status(410) {
+                // Older than the route, so no set of it was saved there; or it is gone already.
             } catch {
                 return
             }
@@ -129,14 +147,29 @@ final class TrainingSync<Draft: SessionDraft> {
             let id = try await service.saveTraining(Draft.kind, key: key, soFar: request)
             store.settle(key, revision: request.revision, savedId: id, instance: instance)
             saved[key] = (request.revision, id)
+            refused[key] = nil
             return .saved
         } catch APIError.status(404) where !wasSaved(key, instance), APIError.status(405) where !wasSaved(key, instance) {
             savesWholeOn = instance
             return .noRoute
         } catch {
+            if let refusal = refuse(draft, error, instance: instance) {
+                return .refused(refusal.reason)
+            }
             failed = TrainingProgress(draft)
             return .failed(error)
         }
+    }
+
+    /// Remembers a refusal for good; nil when `error` is none.
+    private func refuse(_ draft: Draft, _ error: any Error, instance: String) -> TrainingRefusal? {
+        guard let refusal = TrainingRefusal(error) else {
+            return nil
+        }
+        let progress = TrainingProgress(draft)
+        refused[progress.key] = (progress.revision, refusal.reason)
+        store.refuse(progress.key, revision: progress.revision, reason: refusal.reason, instance: instance)
+        return refusal
     }
 
     /// A session the instance has in part is never posted whole: it would answer with that part and drop the rest.

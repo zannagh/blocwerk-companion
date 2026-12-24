@@ -130,6 +130,9 @@ final class HangboardLog {
         if let id = store.sentId(progress.key, instance: seat.instance) {
             sync.goOn(progress, id: id)
             notice = "Your session goes on."
+        } else if let reason = store.refusal(progress.key, instance: seat.instance) {
+            sync.goOn(progress, refused: reason)
+            notice = TrainingSaveError.message(for: TrainingRefusal(reason: reason))
         } else {
             notice = "Restored your unsent session."
         }
@@ -150,6 +153,7 @@ final class HangboardLog {
         guard let service, reader.isKnown, !sets.isEmpty, !isFinished, isStillOpen(on: service, for: reader) else {
             return
         }
+        // A refusal is about this session alone: the others still go.
         if case .failed = await sync.push(using: service, current: { unsent }) {
             return
         }

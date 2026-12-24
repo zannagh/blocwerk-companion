@@ -21,23 +21,29 @@ struct TrainingDraftStore: @unchecked Sendable {
         var stored = StoredTrainingDraft(id: draft.clientRequestId, kind: Draft.kind, payload: payload, savedAt: .now)
         stored.setOwner(reader)
         stored.revision = draft.revision
-        stored.savedId = savedId ?? self.savedId(draft.clientRequestId, instance: instance)
-        write(all(instance: instance).filter { $0.id != stored.id } + [stored], instance: instance)
+        let drafts = all(instance: instance)
+        let before = drafts.first { $0.id == stored.id }
+        stored.savedId = savedId ?? before?.savedId
+        // A refusal holds for the state that was refused; any change is worth another try.
+        stored.refused = (before?.revision ?? 1) == (draft.revision ?? 1) ? before?.refused : nil
+        write(drafts.filter { $0.id != stored.id } + [stored], instance: instance)
     }
 
-    /// The reader's newest session that is unsaved, or saved, not finished and still going on at `time`.
+    /// The reader's newest session that is unsaved, or saved, not finished and still going on at `time`. One that was
+    /// refused comes back only while it goes on: later it must not take the place of a new session.
     func load<Draft: SessionDraft>(
         _ type: Draft.Type, instance: String, reader: MarkReader, at time: Date = .now
     ) -> Draft? {
         all(instance: instance)
             .last {
-                $0.kind == Draft.kind && $0.thrownAway != true && reader.owns($0) && ($0.isUnsent || $0.goesOn(at: time))
+                $0.kind == Draft.kind && $0.thrownAway != true && reader.owns($0) && (($0.isUnsent && $0.refused == nil) || $0.goesOn(at: time))
             }
             .flatMap { try? JSONDecoder().decode(Draft.self, from: $0.payload) }
     }
 
+    /// Whether one is unsaved that the screen would send; a refused one is not.
     func hasDraft(kind: TrainingKind, instance: String, reader: MarkReader) -> Bool {
-        all(instance: instance).contains { $0.kind == kind && $0.isUnsent && reader.owns($0) }
+        all(instance: instance).contains { $0.kind == kind && $0.isUnsent && $0.refused == nil && reader.owns($0) }
     }
 
     /// The session was saved, or thrown away.
