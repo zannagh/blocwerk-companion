@@ -21,6 +21,9 @@ enum HoldEditorText {
         return "\(savedStart) \(who) historic now: \(names)."
     }
 
+    /// After a discard, when the save before it got no answer and the panel cannot be read.
+    static let mayHaveArrived = "Your last save may have arrived. The holds are read again once there is a connection."
+
     static let selectionGone = "The hold you picked is no longer on this panel: it was removed or merged meanwhile."
 
     /// After a save that found holds changed by someone else meanwhile (a 409), or edits that clashed with such changes.

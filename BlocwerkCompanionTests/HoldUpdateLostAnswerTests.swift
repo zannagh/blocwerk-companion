@@ -15,6 +15,7 @@ struct HoldUpdateLostAnswerTests {
         let batches = Mutex<[PanelHoldBatch]>([])
         /// What becomes of the next saves; after these every one is answered.
         let losses: Mutex<[Loss]>
+        let isOffline = Mutex(false)
 
         enum Loss {
             case answer, request, refused
@@ -59,6 +60,13 @@ struct HoldUpdateLostAnswerTests {
                 : .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [stored]))
         }
 
+        func load() throws -> [PanelHold] {
+            if isOffline.withLock({ $0 }) {
+                throw URLError(.notConnectedToInternet)
+            }
+            return [stored]
+        }
+
         var stored: PanelHold {
             hold.withLock { HoldUpdateLostAnswerTests.hold(color: $0.color, category: $0.category, name: $0.name, revision: $0.revision ?? 0) }
         }
@@ -74,7 +82,7 @@ struct HoldUpdateLostAnswerTests {
 
     private func model(_ instance: Instance) async -> HoldEditorModel {
         let model = HoldEditorModel(panelId: UUID(), source: PanelHoldSource(
-            load: { _ in [instance.stored] }, save: { _, batch in try instance.save(batch) }))
+            load: { _ in try instance.load() }, save: { _, batch in try instance.save(batch) }))
         await model.load()
         return model
     }
@@ -141,6 +149,134 @@ struct HoldUpdateLostAnswerTests {
         #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 0))
         await model.save()
         #expect(instance.stored.color == "green" && instance.stored.category == "Foot" && model.failure == nil)
+    }
+
+    /// The value is as it was read, but the revision says that our save and one more came: theirs stays.
+    @Test func aFieldSetBackBySomeoneElseStaysAndIsTold() async {
+        let instance = Instance([.answer]), model = await model(instance)
+        model.change(Self.id) { $0.color = "red" }
+        await model.save()
+        instance.hold.withLock {
+            $0.color = "blue"
+            $0.revision = 5
+        }
+        model.change(Self.id) { $0.color = "green" }
+        await model.save()
+        #expect(instance.stored.color == "blue" && model.holds.first?.color == "blue")
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 1))
+    }
+
+    /// Only saved again, without an edit between: where the revision says that others were there and the value is as it was
+    /// read, theirs is kept, and never without a word. The same whether our save came or not: it cannot be told apart.
+    @Test func savedAgainWithoutAnEditIsToldWhenTheirsIsKept() async {
+        for loss in [Instance.Loss.answer, .request] {
+            let instance = Instance([loss]), model = await model(instance)
+            model.change(Self.id) { $0.color = "red" }
+            await model.save()
+            instance.hold.withLock {
+                $0.color = "blue"
+                $0.category = "Foot"
+                $0.revision = 5
+            }
+            await model.save()
+            #expect(model.holds.first?.color == "blue" && model.holds.first?.category == "Foot" && !model.hasChanges)
+            #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 1))
+        }
+    }
+
+    /// Saved again while only one revision came in between: nobody can have put it back, so the change goes out.
+    @Test func savedAgainAfterASaveThatNeverCameKeepsTheChange() async {
+        let instance = Instance([.request]), model = await model(instance)
+        model.change(Self.id) { $0.color = "red" }
+        await model.save()
+        instance.hold.withLock {
+            $0.category = "Foot"
+            $0.revision = 4
+        }
+        await model.save()
+        #expect(model.hasChanges && model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 0))
+        await model.save()
+        #expect(instance.stored.color == "red" && instance.stored.category == "Foot")
+    }
+
+    /// Our save never came, and someone else changed something else once: the revision leaves no room for our save beside it.
+    @Test func aSaveThatNeverCameDoesNotCostTheChange() async {
+        let instance = Instance([.request]), model = await model(instance)
+        model.change(Self.id) { $0.color = "red" }
+        await model.save()
+        instance.hold.withLock {
+            $0.category = "Foot"
+            $0.revision = 4
+        }
+        model.change(Self.id) { $0.color = "green" }
+        await model.save()
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 1, clashes: 0))
+        await model.save()
+        #expect(instance.stored.color == "green" && instance.stored.category == "Foot" && model.failure == nil)
+    }
+
+    @Test func aMarkForReviewMakesRoomForOneMoreRevision() {
+        let read = EditedHold(Self.hold())
+        var form = read, now = read
+        form.color = "red"
+        for (revision, isMarked, isTheirs) in [(4, false, false), (5, false, true), (5, true, false), (6, true, true)] {
+            now.revision = revision
+            var sent = UnansweredHold()
+            sent.add(form, isMarked: isMarked)
+            #expect(sent.accounted(read, for: now).color == (isTheirs ? "red" : "blue"), "\(revision) \(isMarked)")
+        }
+    }
+
+    @Test func discardAfterALostAnswerReadsAgain() async {
+        let instance = Instance([.answer]), model = await model(instance)
+        model.change(Self.id) { $0.color = "red" }
+        await model.save()
+        instance.isOffline.withLock { $0 = true }
+        model.discard()
+        #expect(model.needsReading && !model.hasChanges && model.holds.first?.color == "blue")
+        await model.readAgain()
+        #expect(model.needsReading && model.failure == HoldEditorText.mayHaveArrived)
+        instance.isOffline.withLock { $0 = false }
+        await model.readAgain()
+        #expect(!model.needsReading && model.failure == nil && !model.hasChanges && model.holds.first?.color == "red")
+    }
+
+    @Test func discardReadsAgainOnlyAfterALostAnswer() async {
+        for losses in [[], [Instance.Loss.refused]] {
+            let model = await model(Instance(losses))
+            model.change(Self.id) { $0.color = "red" }
+            if !losses.isEmpty {
+                await model.save()
+            }
+            model.discard()
+            #expect(!model.needsReading)
+        }
+    }
+
+    @Test func readingAgainWaitsForACutOrAJoin() async {
+        let instance = Instance([.answer]), model = await model(instance)
+        model.change(Self.id) { $0.color = "red" }
+        await model.save()
+        model.discard()
+        await model.readAgain { true }
+        #expect(model.needsReading && model.holds.first?.color == "blue")
+        await model.readAgain { false }
+        #expect(!model.needsReading && model.holds.first?.color == "red")
+    }
+
+    /// Edited again before the panel could be read: the edit is left alone, and the discarded value is not put back over
+    /// what the instance has, nor taken for somebody else's.
+    @Test func anEditAfterTheDiscardGoesOnTopOfWhatIsStored() async {
+        let instance = Instance([.answer]), model = await model(instance)
+        model.change(Self.id) { $0.color = "red" }
+        await model.save()
+        model.discard()
+        model.change(Self.id) { $0.category = "Foot" }
+        await model.readAgain()
+        #expect(model.hasChanges && model.needsReading)
+        await model.save()
+        #expect(instance.stored.color == "red" && instance.stored.category == "Foot")
+        #expect(model.failure == nil && !model.needsReading && !model.hasChanges)
     }
 
     /// What was read again is what the instance has: nothing sent before is open any more.

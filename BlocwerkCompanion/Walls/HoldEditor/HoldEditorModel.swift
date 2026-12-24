@@ -18,6 +18,10 @@ final class HoldEditorModel {
     private var sentAdds: [UUID: SentAdd] = [:]
     /// The saved holds in updates whose answer never came, until the instance says what it has.
     private var unanswered: [UUID: UnansweredHold] = [:]
+    /// A save got no answer, so the instance may have more than `original` says.
+    private var isUnsure = false
+    /// The changes were discarded after such a save: the holds shown may be old until they are read again.
+    private(set) var needsReading = false
     var selectedId: UUID? {
         didSet {
             if selectedId != nil {
@@ -182,9 +186,43 @@ final class HoldEditorModel {
         holds = original.values.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
         deleted = []
         marked = []
-        unanswered = [:]
+        sentAdds = [:]
+        for id in unanswered.keys {
+            unanswered[id]?.discard()
+        }
+        needsReading = isUnsure
         selectedId = nil
         history = HoldEditorHistory()
+    }
+
+    /// Reads the panel after a discard that could not know what the instance has. An edit begun meanwhile is left alone, and
+    /// so is what `isBusy` says is under way (a cut or a join).
+    func readAgain(isBusy: () -> Bool = { false }) async {
+        guard canReadAgain, !isBusy() else {
+            return
+        }
+        do {
+            let loaded = try await source.load(panelId)
+            guard canReadAgain, !isBusy() else {
+                return
+            }
+            // The save may have retired boulders.
+            isUsesOld = true
+            take(loaded)
+            failure = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            if case APIError.rateLimited = error {
+                return
+            }
+            needsReading = !APIError.isRefusal(error)
+            failure = needsReading ? HoldEditorText.mayHaveArrived : HoldEditorText.message(for: error)
+        }
+    }
+
+    private var canReadAgain: Bool {
+        needsReading && !hasChanges && !history.isOpen && !isSaving
     }
 
     func save() async {
@@ -229,7 +267,7 @@ final class HoldEditorModel {
         switch try await outcome(of: batch) {
         case .saved(let saved):
             takeSaved(saved)
-            unanswered = [:]
+            settle()
             isUsesOld = isUsesOld || !saved.retired.isEmpty
             return saved
         case .stopped(let stopped):
@@ -254,9 +292,10 @@ final class HoldEditorModel {
             return try await source.save(panelId, batch)
         } catch {
             if !APIError.isRefusal(error) {
-                let sent = Set(batch.updated.map(\.id))
+                isUnsure = true
+                let sent = Set(batch.updated.map(\.id) + batch.markedChanged)
                 for hold in holds where sent.contains(hold.id) {
-                    unanswered[hold.id, default: UnansweredHold(hold)].add(hold)
+                    unanswered[hold.id, default: UnansweredHold()].add(hold, isMarked: batch.markedChanged.contains(hold.id))
                 }
             }
             throw error
@@ -278,11 +317,18 @@ final class HoldEditorModel {
         return clashes
     }
 
+    /// The instance has said what it has.
+    private func settle() {
+        unanswered = [:]
+        isUnsure = false
+        needsReading = false
+    }
+
     private func take(_ loaded: [PanelHold]) {
         let edited = loaded.filter { !$0.isVirtual }.map(EditedHold.init)
         original = Dictionary(uniqueKeysWithValues: edited.map { ($0.id, $0) })
         holds = edited
-        unanswered = [:]
+        settle()
         deleted = []
         marked = []
         history = HoldEditorHistory()
@@ -358,15 +404,18 @@ final class HoldEditorModel {
             guard !written.contains(hold.id), let read = original[hold.id] else {
                 return now
             }
-            let base = unanswered[hold.id]?.accounted(read, for: now) ?? read
-            if unanswered[hold.id] != nil, HoldPart.all.allSatisfy({ $0.isSame(base, now) }) {
-                own.insert(hold.id)
-            }
-            guard base != hold else {
-                return now
+            var base = read
+            var isPutBack = false
+            if let sent = unanswered[hold.id] {
+                let accounted = sent.accounted(read, for: now)
+                if HoldPart.all.allSatisfy({ $0.isSame(accounted, now) }) {
+                    own.insert(hold.id)
+                }
+                base = sent.base(accounted, read: read, for: hold)
+                isPutBack = sent.isPutBack(hold, read: read, now: now)
             }
             let (replayed, clashed) = hold.replayed(from: base, onto: now)
-            clashes += clashed ? 1 : 0
+            clashes += clashed || isPutBack ? 1 : 0
             return replayed
         }
         if let fresh {
@@ -375,6 +424,9 @@ final class HoldEditorModel {
             original = original.filter { server[$0.key] != nil }
             deleted.removeAll { server[$0] == nil }
             marked.removeAll { server[$0] == nil }
+            // Only an added hold that is still to be stored can be there without our knowing.
+            isUnsure = holds.contains(where: \.isNew)
+            needsReading = false
         }
         original.merge(server) { _, now in now }
         unanswered = unanswered.filter { server[$0.key] == nil }
