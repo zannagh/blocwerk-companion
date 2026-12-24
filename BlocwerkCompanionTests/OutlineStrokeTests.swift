@@ -56,6 +56,12 @@ struct OutlineStrokeTests {
         OutlineCheck.area(stage.session.model.selected?.shapePoints ?? [])
     }
 
+    /// The outline's left end is on the photo's edge or less than a cell of the grid before it, never beyond.
+    private func reachesEdge(_ stage: HoldStageView, at edge: Double) -> Bool {
+        let left = stage.session.model.selected?.shapePoints?.map(\.dx).min() ?? 1
+        return left >= edge && left < edge + 0.001
+    }
+
     @Test func aStrokeAddsOrTakesAway_AsOneStep_AndThePhotoStays() async {
         for (tool, grows) in [(OutlineTool.brush, true), (.eraser, false)] {
             let stage = await stage(tool), before = stage.viewport
@@ -122,9 +128,42 @@ struct OutlineStrokeTests {
         let stage = await stage(.brush, x: 0.1)
         stage.viewport?.pan(by: CGPoint(x: 400, y: 0))
         let edge = stage.viewport?.frame.minX ?? 0
-        stroke(stage, [CGPoint(x: edge + 5, y: 400), CGPoint(x: edge - 10, y: 400)])
-        #expect(stage.session.model.notice == nil && stage.session.model.hasChanges)
-        #expect(stage.session.model.selected?.shapePoints?.map(\.dx).min() == -0.1)
+        // Along the edge and past the hold's end, which is at 480.
+        stroke(stage, [CGPoint(x: edge - 5, y: 460), CGPoint(x: edge - 5, y: 480), CGPoint(x: edge - 5, y: 520)])
+        #expect(stage.session.model.notice == nil && area(stage) > 0.0401)
+        #expect(reachesEdge(stage, at: -0.1))
+    }
+
+    /// A tap beside the photo and a stroke slanting out of it, where the paint is wider beyond the edge than at it.
+    @Test func paintAcrossThePhotosEdgeIsTaken() async {
+        for way in [[CGPoint(x: -9, y: 400)], [CGPoint(x: 10, y: 480), CGPoint(x: -5, y: 495), CGPoint(x: -20, y: 510)]] {
+            let stage = await stage(.brush, x: 0.11)
+            stage.viewport?.pan(by: CGPoint(x: 400, y: 0))
+            let edge = stage.viewport?.frame.minX ?? 0
+            stroke(stage, way.map { CGPoint(x: edge + $0.x, y: $0.y) })
+            #expect(stage.session.model.notice == nil && stage.session.model.hasChanges)
+            #expect(area(stage) > 0.04)
+            #expect(reachesEdge(stage, at: -0.11))
+        }
+    }
+
+    @Test func theWholePhotoEndsTheStroke() async {
+        let stage = await stage(.brush), finger = StubPress(target: nil, action: nil)
+        press(stage, finger, .began, at: CGPoint(x: 280, y: 400))
+        press(stage, finger, .changed, at: CGPoint(x: 300, y: 400))
+        let painted = area(stage)
+        stage.session.showWholePhoto()
+        press(stage, finger, .changed, at: CGPoint(x: 200, y: 600))
+        press(stage, finger, .ended, at: CGPoint(x: 200, y: 600))
+        #expect(painted > 0.0401 && area(stage) == painted && !stage.session.isReshaping)
+    }
+
+    @Test func twoFingersThatOnlyRestPaintNothing() async {
+        let stage = await stage(.brush), finger = StubPress(target: nil, action: nil)
+        press(stage, finger, .began, at: CGPoint(x: 280, y: 400))
+        #expect(!stage.gestureRecognizer(stage.pointPress, shouldReceive: UITouch()))
+        press(stage, finger, .ended, at: CGPoint(x: 280, y: 400))
+        #expect(stage.session.model.selected?.shapePoints == Self.square && !stage.session.model.history.canUndo)
     }
 
     @Test func oneFingerPaintsAnywhere_WithPointsOnlyOnThem() async {

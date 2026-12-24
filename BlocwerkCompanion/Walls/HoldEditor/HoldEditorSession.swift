@@ -114,6 +114,8 @@ final class HoldEditorSession {
     }
 
     func showWholePhoto() {
+        // The stroke is painted where the photo was.
+        endReshaping()
         wholePhotoRequests += 1
     }
 

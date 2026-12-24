@@ -42,15 +42,16 @@ struct OutlineStroke {
             return
         }
         hasPainted = true
-        guard let (painted, changed) = OutlineBrush.apply(dabs, to: from, subtracts: subtracts) else {
+        guard let (painted, changed) = OutlineBrush.apply(dabs, to: from, subtracts: subtracts, within: viewport.frame) else {
             isEmpty = !hasChanged
             return
         }
+        isEmpty = false
         guard changed else {
             return
         }
         hasChanged = true
-        // Paint beyond the photo's edge ends there.
+        // On the photo's edge already, but for the last digit.
         outline = HoldShape(corners: painted.map { point in
             let spot = viewport.normalized(point)
             return DocumentPoint(dx: min(max(spot.x, 0), 1) - centre.x, dy: min(max(spot.y, 0), 1) - centre.y)

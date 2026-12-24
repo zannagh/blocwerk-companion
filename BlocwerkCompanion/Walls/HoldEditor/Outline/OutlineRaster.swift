@@ -87,6 +87,19 @@ struct OutlineRaster {
         }
     }
 
+    /// Empties every cell whose centre lies beyond the frame.
+    mutating func clear(beyond frame: CGRect) {
+        for row in 0..<height {
+            let y = origin.y + (CGFloat(row) + 0.5) * cell
+            for column in 0..<width {
+                let x = origin.x + (CGFloat(column) + 0.5) * cell
+                if x < frame.minX || x > frame.maxX || y < frame.minY || y > frame.maxY {
+                    mask[row * width + column] = false
+                }
+            }
+        }
+    }
+
     private func span(_ low: CGFloat, _ high: CGFloat, from start: CGFloat, count: Int) -> Range<Int> {
         let first = max(0, Int(((low - start) / cell).rounded(.down)))
         let last = min(count - 1, Int(((high - start) / cell).rounded(.up)))

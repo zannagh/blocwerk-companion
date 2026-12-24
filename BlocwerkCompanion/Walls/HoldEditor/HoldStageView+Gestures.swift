@@ -22,6 +22,12 @@ extension HoldStageView: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if gestureRecognizer === pointPress {
+            // Two fingers that only rest and lift again paint nothing.
+            if session.outlineStroke != nil {
+                session.cancelReshaping()
+                endPress()
+                return false
+            }
             return pointPress.numberOfTouches == 0 && takesOutline(at: touch.location(in: self))
         }
         if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.numberOfTouches == 0 {
