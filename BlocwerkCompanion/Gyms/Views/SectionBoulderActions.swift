@@ -69,6 +69,9 @@ struct SectionBoulderActions: View {
                 // The boulder's page and the lists behind it read themselves again.
                 live.bump(boulder.sectionId)
             }
+            if let words = model.error ?? model.said {
+                AccessibilityNotification.Announcement(words).post()
+            }
         }
     }
 }

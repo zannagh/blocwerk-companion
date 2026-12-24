@@ -31,6 +31,7 @@ final class GymSectionChangeUITests: XCTestCase {
         XCTAssertTrue(another.isHittable)
         XCTAssertTrue(app.staticTexts["Added just now: 1"].exists)
         keep(app, "add-similar")
+        keepDark(app, "add-dark")
     }
 
     func testAClimberChangesTheirBoulderButNotItsGrade() {
@@ -81,6 +82,7 @@ final class GymSectionChangeUITests: XCTestCase {
         scroll(to: all, in: app)
         XCTAssertTrue(app.buttons["Bring it back"].exists)
         keep(app, "\(name)-actions")
+        keepDark(app, "\(name)-actions-dark")
         all.tap()
         XCTAssertTrue(app.buttons["Bring them back"].waitForExistence(timeout: 5))
         keep(app, "\(name)-question")
@@ -125,6 +127,12 @@ final class GymSectionChangeUITests: XCTestCase {
         for _ in 0..<tries where !element.isHittable {
             app.swipeUp(velocity: .slow)
         }
+    }
+
+    private func keepDark(_ app: XCUIApplication, _ name: String) {
+        XCUIDevice.shared.appearance = .dark
+        keep(app, name)
+        XCUIDevice.shared.appearance = .light
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

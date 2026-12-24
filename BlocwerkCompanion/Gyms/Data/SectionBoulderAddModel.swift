@@ -96,7 +96,7 @@ final class SectionBoulderAddModel {
         } catch {
             mayHaveArrived = GradeLogError.mayHaveArrived(error, before: mayHaveArrived)
             self.error = mayHaveArrived
-                ? "No answer came, so the boulder may not be added. Please try again: it won't be added twice."
+                ? "No answer came, so the boulder may not be added. Please try again and change nothing here: then it won't be added twice."
                 : SectionChangeError.message(for: error, failed: "The boulder was not added")
             return nil
         }
