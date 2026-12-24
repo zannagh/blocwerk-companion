@@ -18,6 +18,8 @@ struct StarRating: View {
                         .frame(width: proxy.size.width * min(max(value, 0), 5) / 5, alignment: .leading)
                         .clipped()
                 }
+                // The grey stars have the label; with these it was read out twice.
+                .accessibilityHidden(true)
             }
             .fixedSize()
             .accessibilityLabel(String(format: "%.1f of 5 stars", value))
