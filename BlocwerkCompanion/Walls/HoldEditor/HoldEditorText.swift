@@ -26,6 +26,19 @@ enum HoldEditorText {
 
     static let selectionGone = "The hold you picked is no longer on this panel: it was removed or merged meanwhile."
 
+    /// After a save that had changes for holds somebody else removed: which ones, by name, the others by their number.
+    static func gone(_ holds: [EditedHold]) -> String {
+        let unnamed = holds.filter { $0.name == nil }.count
+        var list = holds.compactMap(\.name)
+        if unnamed > 0 {
+            list.append(unnamed == 1 ? "1 hold without a name" : "\(unnamed) holds without a name")
+        }
+        let who = list.count == 1 ? list[0] : list.dropLast().joined(separator: ", ") + " and " + list[list.count - 1]
+        return who + (holds.count == 1
+            ? " was removed by someone else meanwhile, so your change to it is gone."
+            : " were removed by someone else meanwhile, so your changes to them are gone.")
+    }
+
     /// After a save that found holds changed by someone else meanwhile (a 409), or edits that clashed with such changes.
     static func changedMeanwhile(stale: Int, clashes: Int) -> String {
         var text = stale == 0 ? "" : "\(stale == 1 ? "1 hold was" : "\(stale) holds were") changed by someone else meanwhile. "

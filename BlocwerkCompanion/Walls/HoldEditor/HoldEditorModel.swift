@@ -18,6 +18,8 @@ final class HoldEditorModel {
     private var sentAdds: [UUID: SentAdd] = [:]
     /// The saved holds in updates whose answer never came, until the instance says what it has.
     private var unanswered: [UUID: UnansweredHold] = [:]
+    /// Holds this save had changes for and that somebody else removed: told once the save is over.
+    private var gone: [EditedHold] = []
     /// A save got no answer, so the instance may have more than `original` says.
     private var isUnsure = false
     /// The changes were discarded after such a save: the holds shown may be old until they are read again.
@@ -235,6 +237,10 @@ final class HoldEditorModel {
         defer {
             isSaving = false
             history = HoldEditorHistory()
+            if !gone.isEmpty {
+                failure = [HoldEditorText.gone(gone), failure].compactMap(\.self).joined(separator: " ")
+                gone = []
+            }
         }
         do {
             let added = holds.filter(\.isNew)
@@ -261,10 +267,21 @@ final class HoldEditorModel {
         }
     }
 
-    /// Sends a batch and takes in what the instance made of it; nil when it stopped part way. When it stopped only at holds
-    /// that an update of ours without an answer had changed, the rest is sent once more.
-    private func send(_ batch: PanelHoldBatch, isAgain: Bool = false) async throws -> PanelHoldSaved? {
-        switch try await outcome(of: batch) {
+    /// Sends a batch and takes in what the instance made of it; nil when it stopped part way or nothing was left to send.
+    /// The rest is sent again, at most `more` times, when it stopped only at holds that an update of ours without an answer
+    /// had changed, or at holds somebody else removed.
+    private func send(_ batch: PanelHoldBatch, more: Int = 2) async throws -> PanelHoldSaved? {
+        let outcome: PanelHoldOutcome
+        do {
+            outcome = try await self.outcome(of: batch)
+        } catch where more > 0 && APIError.isRefusal(error) && error as? APIError != .unauthorized {
+            guard try await dropGone(from: batch) else {
+                throw error
+            }
+            failure = nil
+            return hasChanges ? try await send(self.batch, more: more - 1) : nil
+        }
+        switch outcome {
         case .saved(let saved):
             takeSaved(saved)
             settle()
@@ -275,12 +292,15 @@ final class HoldEditorModel {
             takeProgress(stopped.saved)
             isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
             failure = stopped.message
-            let isOwn = await takeKept(stopped)
+            let canGoOn = await takeKept(stopped)
             let clashes = complete(added, savedIds: stopped.saved.savedIds)
             if clashes > 0 {
                 failure = [failure, HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)].compactMap(\.self).joined(separator: " ")
             }
-            guard isOwn, clashes == 0, !isAgain, hasChanges, let rest = try await send(self.batch, isAgain: true) else {
+            if canGoOn, clashes == 0, !hasChanges {
+                failure = nil
+            }
+            guard canGoOn, clashes == 0, more > 0, hasChanges, let rest = try await send(self.batch, more: more - 1) else {
                 return nil
             }
             return PanelHoldSaved(savedIds: rest.savedIds, retired: stopped.saved.retired + rest.retired, holds: rest.holds)
@@ -300,6 +320,37 @@ final class HoldEditorModel {
             }
             throw error
         }
+    }
+
+    /// The instance refuses a whole batch with a change for a hold that is gone. Reads the panel and lets go of the holds it
+    /// no longer has; false when none of the batch's is among them, so that it was refused for something else.
+    private func dropGone(from batch: PanelHoldBatch) async throws -> Bool {
+        let named = Set(batch.updated.map(\.id) + batch.markedChanged)
+        guard !named.isEmpty else {
+            return false
+        }
+        let live: Set<UUID>
+        do {
+            live = Set(try await source.load(panelId).map(\.id))
+        } catch {
+            // The panel is not as it is shown, or may not be: a discard has to read it.
+            isUnsure = true
+            throw error
+        }
+        let lost = holds.filter { !$0.isNew && !live.contains($0.id) }
+        guard lost.contains(where: { named.contains($0.id) }) else {
+            return false
+        }
+        gone += lost.filter { named.contains($0.id) }
+        for id in lost.map(\.id) {
+            original[id] = nil
+            unanswered[id] = nil
+            marked.removeAll { $0 == id }
+        }
+        holds.removeAll { !$0.isNew && !live.contains($0.id) }
+        isUsesOld = true
+        dropGoneSelection()
+        return true
     }
 
     /// Puts on again what the instance's holds lack of the ones just added; how many clashed with someone else's change.
@@ -377,7 +428,7 @@ final class HoldEditorModel {
     /// on top of the stored state (only the fields the reader changed, on the new revision, so nobody's change is sent
     /// back over); a hold gone there leaves. A hold the instance did not say anything about keeps the edit on the state
     /// (and revision) it was made on, so the next save is refused again rather than overwriting. True when it stopped only
-    /// at holds nobody but us had changed, by an update whose answer never came.
+    /// at holds nobody but us had changed, by an update whose answer never came, or at holds that are gone.
     private func takeKept(_ stopped: PanelHoldStopped) async -> Bool {
         let progress = stopped.saved
         let fresh = try? await source.load(panelId)
@@ -392,6 +443,11 @@ final class HoldEditorModel {
             server[hold.id] = EditedHold(hold)
         }
         let written = Set(progress.updated + Array(progress.savedIds.values))
+        let lost = fresh == nil ? [] : holds.filter {
+            !$0.isNew && server[$0.id] == nil && (original[$0.id] != $0 || marked.contains($0.id))
+        }
+        gone += lost
+        isUsesOld = isUsesOld || !lost.isEmpty
         var clashes = 0
         var own = Set<UUID>()
         var merged: [EditedHold] = holds.compactMap { hold in
@@ -443,7 +499,7 @@ final class HoldEditorModel {
         } else if !stale.isEmpty, !stopped.refusals.isEmpty {
             failure = stopped.refusals.joined(separator: " ")
         }
-        return !stale.isEmpty && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
+        return (!stale.isEmpty || !lost.isEmpty) && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
     }
 
     private var snapshot: HoldEditorSnapshot {
