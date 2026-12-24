@@ -79,6 +79,7 @@ extension AuthStore {
             onSignedOut(leaving, instance)
             healthMemory.forget(instance: instance)
             scanFirstMemory.forget(instance: instance, account: readerId)
+            filterMemory.forget(leaving.marks.accountId)
         }
         key = nil
         state = .signedOut
@@ -129,5 +130,6 @@ extension AuthStore {
         healthMemory.forget(instance: other)
         // Who was signed in there is not known here: every wall waiting on that instance goes.
         scanFirstMemory.forget(instance: other, account: nil)
+        filterMemory.forget(nil, staying: readerId)
     }
 }
