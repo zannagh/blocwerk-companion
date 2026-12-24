@@ -12,6 +12,8 @@ final class EarlierPhotosModel {
     private(set) var readFailed = false
     /// The photo the question is about.
     private(set) var asked: EarlierPhoto?
+    /// The list is read again before the question.
+    private(set) var isAsking = false
     private(set) var isRemoving = false
     /// Why the asked photo was not removed.
     private(set) var failure: String?
@@ -29,33 +31,49 @@ final class EarlierPhotosModel {
         Dictionary(grouping: photos ?? [], by: \.replacedBy).sorted { $0.key > $1.key }.map(\.value)
     }
 
-    func load(from service: (any EarlierPhotoService)?) async {
+    /// True when this read's answer is the one shown now.
+    @discardableResult
+    func load(from service: (any EarlierPhotoService)?) async -> Bool {
         guard let service else {
-            return
+            return false
         }
         generation += 1
         let asked = generation
         do {
             let answer = try await service.photos(wallId: wallId)
             guard asked == generation, !Task.isCancelled else {
-                return
+                return false
             }
             photos = answer
             readFailed = false
+            return true
         } catch {
             guard asked == generation, !Task.isCancelled else {
-                return
+                return false
             }
             readFailed = true
+            return false
         }
     }
 
-    func ask(_ photo: EarlierPhoto) {
-        guard photo.canBeRemoved, !isRemoving else {
+    /// Asks about the photo as the instance has it now: a list from before the last update would leave out that removing
+    /// the photo ends its undo. No question when that can't be read, or when the photo can't be removed any more.
+    func ask(_ photo: EarlierPhoto, with service: (any EarlierPhotoService)?) async {
+        guard photo.canBeRemoved, service != nil, !isRemoving, !isAsking else {
             return
         }
-        asked = photo
+        isAsking = true
         failure = nil
+        defer { isAsking = false }
+        guard await load(from: service), let current = current(photo), current.canBeRemoved else {
+            return
+        }
+        asked = current
+    }
+
+    /// The photo in the list as it was read last.
+    private func current(_ photo: EarlierPhoto) -> EarlierPhoto? {
+        photos?.first { $0.id == photo.id && $0.kind == photo.kind }
     }
 
     /// Not while a removal is under way: its answer belongs to this question.
@@ -82,7 +100,7 @@ final class EarlierPhotosModel {
         } catch {
             await load(from: service)
             // The answer was lost, but the photo is gone: that is what was asked for.
-            if photos?.first(where: { $0.id == photo.id && $0.kind == photo.kind })?.removedAt != nil {
+            if current(photo)?.removedAt != nil {
                 await finish(nil, with: nil, forget: forget)
             } else {
                 failure = Self.message(for: error)

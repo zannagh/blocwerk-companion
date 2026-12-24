@@ -14,7 +14,7 @@ struct EarlierPhotosPage: View {
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
             if model.readFailed {
-                BWNotice(text: "The earlier photos could not be loaded.", kind: .danger)
+                BWNotice(text: "The earlier photos could not be loaded. Try again.", kind: .danger)
                 Button("Try again") { Task { await model.load(from: service) } }
                     .buttonStyle(.bwSecondary)
             }
@@ -32,6 +32,7 @@ struct EarlierPhotosPage: View {
             }
         }
         .bwTopBar()
+        .disabled(model.isAsking)
         .task { await model.load(from: service) }
         .refreshable { await model.load(from: service) }
         .sheet(item: Binding(get: { model.asked }, set: { if $0 == nil { model.dismiss() } })) { photo in
@@ -56,7 +57,7 @@ struct EarlierPhotosPage: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: BWSpace.m, alignment: .top)], spacing: BWSpace.m) {
                 ForEach(photos) { photo in
-                    EarlierPhotoTile(wallId: model.wallId, photo: photo) { model.ask(photo) }
+                    EarlierPhotoTile(wallId: model.wallId, photo: photo) { Task { await model.ask(photo, with: service) } }
                 }
             }
         }

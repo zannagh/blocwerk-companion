@@ -14,11 +14,11 @@ struct EarlierPhotosTests {
         return (HTTPEarlierPhotoService(client: APIClient(baseURL: base, authorizer: BearerAuthorizer(key: "bwk_k"), session: session)), base)
     }
 
-    private func row(_ id: UUID, version: Int = 3, removed: Bool = false, todays: Bool = false) -> String {
+    private func row(_ id: UUID, version: Int = 3, removed: Bool = false, todays: Bool = false, endsUndo: Bool = false) -> String {
         """
         {"kind":"panel","id":"\(id)","position":"Left panel","replacedBy":\(version),"until":"2026-12-16T10:00:00+00:00",
         "sha":"\(String(repeating: "a", count: 64))","removedAt":\(removed ? "\"2026-12-20T10:00:00+00:00\"" : "null"),
-        "removedBy":null,"isTodays":\(todays),"endsUndoOf":null}
+        "removedBy":null,"isTodays":\(todays),"endsUndoOf":\(endsUndo ? "\"2026-12-30T10:00:00+00:00\"" : "null")}
         """
     }
 
@@ -55,11 +55,41 @@ struct EarlierPhotosTests {
         let model = EarlierPhotosModel(wallId: wall)
         await model.load(from: service)
         for photo in try #require(model.photos) {
-            model.ask(photo)
+            await model.ask(photo, with: service)
             #expect(model.asked == nil)
         }
         await model.remove(with: service) {}
         #expect(StubURLProtocol.recorded(for: base).allSatisfy { $0.httpMethod == "GET" })
+    }
+
+    /// Another admin confirmed an update while the page was open: the question has the undo warning.
+    @Test func theQuestionIsAboutThePhotoAsItIsNow() async throws {
+        let before = json(row(first))
+        let after = json(row(first, endsUndo: true))
+        let reads = CallCount()
+        let (service, _) = service { _ in (200, reads.next() == 1 ? before : after) }
+        let model = EarlierPhotosModel(wallId: wall)
+        await model.load(from: service)
+        let shown = try #require(model.photos?.first)
+        #expect(shown.endsUndoOf == nil)
+        await model.ask(shown, with: service)
+        #expect(model.asked?.id == first)
+        #expect(model.asked?.endsUndoOf != nil)
+    }
+
+    @Test func withoutAFreshListThereIsNoQuestion() async throws {
+        let before = json(row(first))
+        let gone = json(row(first, removed: true))
+        for (status, data) in [(502, Data()), (200, gone), (200, json()), (404, Data())] {
+            let reads = CallCount()
+            let (service, _) = service { _ in reads.next() == 1 ? (200, before) : (status, data) }
+            let model = EarlierPhotosModel(wallId: wall)
+            await model.load(from: service)
+            await model.ask(try #require(model.photos?.first), with: service)
+            #expect(model.asked == nil)
+            #expect(!model.isAsking)
+            #expect(model.readFailed == (status == 502))
+        }
     }
 
     @Test func aDismissedQuestionRemovesNothing() async throws {
@@ -67,7 +97,7 @@ struct EarlierPhotosTests {
         let model = EarlierPhotosModel(wallId: wall)
         await model.load(from: service)
         let photo = try #require(model.photos?.first)
-        model.ask(photo)
+        await model.ask(photo, with: service)
         #expect(model.asked == photo)
         model.dismiss()
         await model.remove(with: service) {}
@@ -78,7 +108,7 @@ struct EarlierPhotosTests {
         let (service, base) = removing((200, Data("{\"scanOriginalStays\":true}".utf8)))
         let model = EarlierPhotosModel(wallId: wall)
         await model.load(from: service)
-        model.ask(try #require(model.photos?.first))
+        await model.ask(try #require(model.photos?.first), with: service)
         var forgotten = 0
         await model.remove(with: service) { forgotten += 1 }
         let sent = try #require(StubURLProtocol.recorded(for: base).first { $0.httpMethod == "DELETE" })
@@ -96,7 +126,7 @@ struct EarlierPhotosTests {
         }
         let model = EarlierPhotosModel(wallId: wall)
         await model.load(from: service)
-        model.ask(try #require(model.photos?.first))
+        await model.ask(try #require(model.photos?.first), with: service)
         var forgotten = 0
         await model.remove(with: service) { forgotten += 1 }
         #expect(model.failure == "An update is not finished.")
@@ -110,7 +140,7 @@ struct EarlierPhotosTests {
         let (service, _) = removing((502, Data()))
         let model = EarlierPhotosModel(wallId: wall)
         await model.load(from: service)
-        model.ask(try #require(model.photos?.first))
+        await model.ask(try #require(model.photos?.first), with: service)
         var forgotten = 0
         await model.remove(with: service) { forgotten += 1 }
         #expect(model.asked == nil)
@@ -125,7 +155,7 @@ struct EarlierPhotosTests {
             let (service, _) = removing((answer.0, Data(answer.1.utf8)))
             let model = EarlierPhotosModel(wallId: wall)
             await model.load(from: service)
-            model.ask(try #require(model.photos?.first))
+            await model.ask(try #require(model.photos?.first), with: service)
             await model.remove(with: service) {}
             #expect(model.asked == nil)
             #expect(model.failure == nil)
