@@ -16,10 +16,7 @@ struct HoldEditorFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
-            // An added hold gets its name and its kickboard once it is saved (the add carries neither).
-            if !hold.isNew {
-                HoldNameField(hold: hold, model: model).id(hold.id)
-            }
+            HoldNameField(hold: hold, model: model).id(hold.id)
             Picker("Kind", selection: binding(\.category)) {
                 Text("Hand").tag("Hand")
                 Text("Foot").tag("Foot")
@@ -38,9 +35,7 @@ struct HoldEditorFields: View {
                 Text("This hold has an outline; it moves with the hold. Reshape it with Shape.")
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
-            if !hold.isNew {
-                Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
-            }
+            Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
         }
     }
 
