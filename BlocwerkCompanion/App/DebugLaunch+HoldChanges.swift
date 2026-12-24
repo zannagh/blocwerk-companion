@@ -19,7 +19,7 @@ extension DebugLaunch {
                 id: UUID(uuidString: String(format: "7a000000-0000-4000-8000-%012d", index)) ?? UUID(),
                 x: 0.04 + Double(index % 10) * 0.1, y: 0.02 + Double(index / 10) * 0.16, radius: radius, shapePoints: nil,
                 color: ["blue", "red", "yellow", "green"][index % 4], hasProposedColor: index % 8 == 0, category: "Hand", material: nil,
-                handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false, change: change(at: index))
+                handType: nil, isOnKickboard: false, needsReview: index % 8 == 5, isVirtual: false, change: change(at: index))
         }
     }
 
