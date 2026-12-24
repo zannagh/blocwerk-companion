@@ -3,6 +3,15 @@ import Foundation
 extension APIClient {
     /// A call whose refusals (400, 403, 404, 409) carry `{ message }`: the message is thrown as `rejected`.
     func worded<Response: Decodable>(_ method: String, _ path: String, body: (any Encodable)? = nil) async throws -> Response {
+        try DocumentDecoder.decode(Response.self, from: try await wordedData(method, path, body: body))
+    }
+
+    /// The same for a call that answers without a body (204).
+    func wordedAction(_ method: String, _ path: String, body: (any Encodable)? = nil) async throws {
+        _ = try await wordedData(method, path, body: body)
+    }
+
+    private func wordedData(_ method: String, _ path: String, body: (any Encodable)?) async throws -> Data {
         let data = try body.map { try JSONEncoder().encode($0) }
         let (answer, http) = try await response(path, method: method, body: data)
         if http.statusCode == 401 {
@@ -15,6 +24,6 @@ extension APIClient {
             }
             throw APIError.status(http.statusCode)
         }
-        return try DocumentDecoder.decode(Response.self, from: answer)
+        return answer
     }
 }
