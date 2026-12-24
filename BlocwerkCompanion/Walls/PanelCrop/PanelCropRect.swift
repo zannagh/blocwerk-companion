@@ -14,9 +14,4 @@ struct PanelCropRect: Codable, Equatable, Sendable {
     var isFull: Bool {
         left <= 1e-4 && top <= 1e-4 && left + width >= 1 - 1e-4 && top + height >= 1 - 1e-4
     }
-
-    /// Whether a spot (0..1 of the photo) lies inside.
-    func contains(x: Double, y: Double) -> Bool {
-        x >= left && x <= left + width && y >= top && y <= top + height
-    }
 }

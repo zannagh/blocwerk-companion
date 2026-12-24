@@ -32,9 +32,9 @@ final class PanelCropModel {
         await run { self.state = try await self.client.cropState(self.wallId, panelId: self.panelId) }
     }
 
-    /// The holds (by centre) outside the rectangle, drawn red as the web does.
+    /// The holds the crop would remove, drawn red as the web does.
     func cut(_ holds: [EditedHold]) -> Set<UUID> {
-        Set(holds.filter { !rect.contains(x: $0.x, y: $0.y) }.map(\.id))
+        Set(holds.filter { PanelCropCutoff.isCutOff($0, by: rect) }.map(\.id))
     }
 
     func save() async {
