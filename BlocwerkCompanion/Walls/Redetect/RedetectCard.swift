@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// One re-detect card: what the detector sees, what accepting does, its doubts, and its two answers.
+/// One re-detect card: what the detector sees, the wall as it is and as it would be, what accepting does, its doubts, and its two answers.
 struct RedetectCard: View {
     let proposal: RedetectProposal
+    /// The panel's photo; nil while it loads.
+    let photo: RedetectPhoto
+    let pictures: RedetectPictures?
     @Binding var answer: Bool?
 
     var body: some View {
@@ -14,6 +17,7 @@ struct RedetectCard: View {
                     BWBadge(text: "safe", kind: .success)
                 }
             }
+            views
             Text(RedetectText.detail(proposal)).bwFont(.small).foregroundStyle(.bwTextSecondary)
             ForEach([RedetectText.why(proposal.doubt), RedetectText.earlier(proposal.earlier)].compactMap(\.self), id: \.self) { note in
                 Text(note).bwFont(.small).foregroundStyle(.bwWarningText)
@@ -27,5 +31,21 @@ struct RedetectCard: View {
             .accessibilityValue(answer == nil ? "Not answered" : (answer == true ? "Accepted" : "Kept"))
         }
         .bwCard()
+    }
+
+    @ViewBuilder
+    private var views: some View {
+        if let pictures, photo != .missing {
+            HStack(alignment: .top, spacing: BWSpace.s) {
+                picture(pictures.now, pictures.frame, RedetectText.nowCaption(isEmpty: pictures.now.isEmpty))
+                picture(pictures.then, pictures.frame, RedetectText.thenCaption(isEmpty: pictures.then.isEmpty))
+            }
+        } else {
+            Text(RedetectText.noPictures).bwFont(.small).foregroundStyle(.bwTextSecondary)
+        }
+    }
+
+    private func picture(_ outlines: [RedetectOutline], _ frame: CGRect, _ caption: String) -> some View {
+        RedetectPicture(photo: photo.image, frame: frame, outlines: outlines, caption: caption)
     }
 }

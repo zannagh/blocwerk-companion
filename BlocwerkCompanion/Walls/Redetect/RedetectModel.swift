@@ -14,6 +14,8 @@ final class RedetectModel {
     private let pollLimit: Duration
     private(set) var planId: UUID?
     private(set) var plan: RedetectPlan?
+    /// The panel's stored holds, read when the plan was ready (the editor's own may have unsaved changes); empty when that failed.
+    private var stored: [UUID: PanelHold] = [:]
     /// Each card's answer: true accept, false keep; missing while not answered.
     var answers: [String: Bool] = [:]
     private(set) var failure: String?
@@ -51,6 +53,8 @@ final class RedetectModel {
             planId = started.planId
             let state = try await poll(started)
             if let ready = state.plan {
+                let holds = try? await client.panelHolds(wallId, panelId: panelId)
+                stored = Dictionary((holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 plan = ready
             } else {
                 failure = state.message ?? "Re-detect failed."
@@ -84,6 +88,11 @@ final class RedetectModel {
             wait = asked ?? min(wait * 2, pollCap)
         }
         return state
+    }
+
+    /// The card's two pictures; nil when something they need was not read.
+    func pictures(of proposal: RedetectProposal) -> RedetectPictures? {
+        plan.flatMap { RedetectPictures.of(proposal, in: $0, holds: stored) }
     }
 
     func acceptSafe() {

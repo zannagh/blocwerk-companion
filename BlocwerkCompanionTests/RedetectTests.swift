@@ -15,7 +15,8 @@ struct RedetectTests {
     {"key":"shape:1","kind":"BetterShape","holdId":"7a000000-0000-4000-8000-000000000001","otherHoldIds":[],"detections":[0],"safe":true,"score":0.9,"doubt":"None","earlier":null},
     {"key":"shape:2","kind":"BetterShape","holdId":"7a000000-0000-4000-8000-000000000002","otherHoldIds":[],"detections":[1],"safe":true,"score":0.8,"doubt":"None","earlier":null},
     {"key":"new:2","kind":"NewHold","holdId":null,"otherHoldIds":[],"detections":[2],"safe":false,"score":0.7,"doubt":"PaleHold","earlier":{"kind":0,"when":"2026-11-20T10:00:00+00:00"}}],
-    "detections":[],"photoAspect":1.33,"turnedDown":0,"untraced":0}}
+    "detections":[{"index":0,"x":0.2,"y":0.3,"radius":0.03,"shapePoints":[{"dx":-0.01,"dy":0},{"dx":0.01,"dy":0},{"dx":0,"dy":0.01}],"color":"red"},
+    {"index":1,"x":0.5,"y":0.5,"radius":0.02,"shapePoints":null,"color":null},{"index":2,"x":0.7,"y":0.5,"radius":0.02,"shapePoints":null,"color":null}],"photoAspect":1.33,"turnedDown":0,"untraced":0}}
     """#
 
     @Test func aPlanIsPolledUntilReadyThenTheAcceptedKeysAreApplied() async throws {
@@ -83,6 +84,23 @@ struct RedetectTests {
         }
         let model = RedetectModel(wallId: wall, panelId: panel, client: APIClient(baseURL: base, session: session), pollEvery: .milliseconds(1))
         return (model, base)
+    }
+
+    /// The stored holds are read for the pictures; without them the review stays and its cards say so in words.
+    @Test(arguments: [200, 500]) func theHoldsAreReadForThePictures(status: Int) async throws {
+        let holds = #"[{"id":"7a000000-0000-4000-8000-000000000001","x":0.2,"y":0.3,"radius":0.02,"shapePoints":null,"color":null,"hasProposedColor":false,"category":"Hand","material":null,"handType":null,"isOnKickboard":false,"needsReview":false,"isVirtual":false}]"#
+        let (session, base) = StubURLProtocol.session { request in
+            request.url?.path().hasSuffix("/holds") == true ? (status, Data(holds.utf8)) : (200, Data(Self.ready.utf8))
+        }
+        let model = RedetectModel(wallId: wall, panelId: panel, client: APIClient(baseURL: base, session: session), pollEvery: .milliseconds(1))
+        await model.start()
+        let plan = try #require(model.plan)
+        #expect(model.failure == nil)
+        #expect((model.pictures(of: plan.proposals[0]) != nil) == (status == 200))
+        // Its stored hold is not among those read.
+        #expect(model.pictures(of: plan.proposals[1]) == nil)
+        // A new hold on bare wall needs no stored one.
+        #expect(model.pictures(of: plan.proposals[2]) != nil)
     }
 
     @Test func anApplyRefusedMeanwhileKeepsTheReviewAndItsAnswers() async throws {

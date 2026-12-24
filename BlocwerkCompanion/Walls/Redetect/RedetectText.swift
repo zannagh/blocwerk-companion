@@ -78,6 +78,17 @@ enum RedetectText {
         }
     }
 
+    /// The web's captions of a card's two pictures.
+    static func nowCaption(isEmpty: Bool) -> String {
+        "On the wall now" + (isEmpty ? " (nothing)" : "")
+    }
+
+    static func thenCaption(isEmpty: Bool) -> String {
+        "If you accept" + (isEmpty ? " (nothing)" : "")
+    }
+
+    static let noPictures = "No pictures here: the photo or the hold\u{2019}s outline could not be read."
+
     static func intro(_ plan: RedetectPlan) -> String {
         "\(plural(plan.proposals.count, "proposal")) for this photo. Nothing changes until you apply."
     }
