@@ -44,6 +44,11 @@ enum ActivityPaths {
         "/api/v1/me/activity-grid/\(year)"
     }
 
+    /// A session by the key this app made for it, while its sets are being saved.
+    static func training(_ kind: TrainingKind, key: UUID) -> String {
+        "\(kind == .hangboard ? hangboard : pullups)/by-key/\(WallPaths.id(key))"
+    }
+
     static func hangboard(_ id: UUID) -> String {
         "\(hangboard)/\(WallPaths.id(id))"
     }
