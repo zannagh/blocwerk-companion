@@ -55,6 +55,42 @@ struct OutlineEditTests {
         #expect(session.model.hasChanges)
     }
 
+    /// A finger still holds a point while the other hand uses a button.
+    @Test func aButtonEndsTheDragItIsTappedIn() async {
+        for button in [HoldEditorSession.removePoint, HoldEditorSession.toggleSmooth, HoldEditorSession.backToCircle] {
+            let session = await session(Self.panelHold(Self.square))
+            drag(session, 0, by: CGPoint(x: -0.1, y: 0))
+            button(session)()
+            let after = session.model.selected
+            #expect(session.outlineDrag == nil && session.model.notice == nil)
+            session.dragPoint(to: .zero)
+            session.endPoint()
+            #expect(session.model.selected == after)
+            session.undo()
+            session.undo()
+            #expect(!session.model.hasChanges && !session.model.history.canUndo)
+        }
+    }
+
+    @Test func aSaveChecksTheOutlineUnderTheFinger() async {
+        let session = await session(Self.panelHold(Self.square))
+        drag(session, 0, by: CGPoint(x: 0.4, y: 0.1))
+        #expect(session.model.hasChanges)
+        await session.save()
+        #expect(session.model.selected?.shapePoints == Self.square && !session.model.hasChanges)
+        #expect(session.model.notice == "The outline would cross itself.")
+    }
+
+    @Test func aDragIsOverWhenItsHoldHasOtherPoints() async {
+        let session = await session(Self.panelHold(Self.square))
+        session.beginPoint(3, handles: [0, 1, 2, 3], at: .zero)
+        #expect(session.outlineDrag != nil)
+        session.model.change(Self.id) { $0.outline = HoldShape(corners: Array(Self.square.prefix(3))) }
+        #expect(session.outlineDrag == nil)
+        session.dragPoint(to: CGPoint(x: 0.1, y: 0.1))
+        #expect(session.model.selected?.shapePoints == Array(Self.square.prefix(3)))
+    }
+
     @Test func anOutlineThatWouldCrossItselfIsNotTaken() async {
         let session = await session(Self.panelHold(Self.square))
         drag(session, 0, by: CGPoint(x: 0.4, y: 0.1))

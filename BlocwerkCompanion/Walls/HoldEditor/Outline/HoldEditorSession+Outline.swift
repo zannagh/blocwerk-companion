@@ -11,13 +11,23 @@ extension HoldEditorSession {
         tool == .shape && !isToolBusy && model.selected != nil
     }
 
+    /// The drag under way. It is over once its hold is let go or has other points: its indices mean nothing there.
+    var outlineDrag: OutlineDrag? {
+        guard let heldPoint, isShaping, let hold = model.selected, hold.id == heldPoint.holdId,
+              OutlinePoints(hold).points.count == heldPoint.from.points.count
+        else {
+            return nil
+        }
+        return heldPoint
+    }
+
     func beginPoint(_ index: Int, handles: [Int], at finger: CGPoint) {
         guard isShaping, let hold = model.selected else {
             return
         }
         model.notice = nil
         pickedPoint = index
-        outlineDrag = OutlineDrag(from: OutlinePoints(hold), index: index, handles: handles, finger: finger)
+        heldPoint = OutlineDrag(holdId: hold.id, from: OutlinePoints(hold), index: index, handles: handles, finger: finger)
     }
 
     func dragPoint(to finger: CGPoint) {
@@ -25,7 +35,7 @@ extension HoldEditorSession {
             return
         }
         if !drag.hasMoved {
-            outlineDrag?.hasMoved = true
+            heldPoint?.hasMoved = true
             model.beginStep()
         }
         model.change(id) { $0.outline = drag.moved(to: finger).shape }
@@ -33,10 +43,13 @@ extension HoldEditorSession {
 
     /// The finger is up: an outline that would cross itself is not taken, and the hold stays as it was.
     func endPoint() {
+        defer { heldPoint = nil }
         guard let drag = outlineDrag else {
+            if heldPoint?.hasMoved == true {
+                model.endStep()
+            }
             return
         }
-        outlineDrag = nil
         guard drag.hasMoved, let hold = model.selected else {
             return
         }
@@ -49,10 +62,10 @@ extension HoldEditorSession {
     }
 
     func cancelPoint() {
-        if outlineDrag?.hasMoved == true {
+        if heldPoint?.hasMoved == true {
             model.cancelStep()
         }
-        outlineDrag = nil
+        heldPoint = nil
     }
 
     /// A tap on the line puts a point there. False when the tap was not on the line.
@@ -70,6 +83,7 @@ extension HoldEditorSession {
 
     /// The picked point goes; the photo's size on the screen says which unseen points are beside it.
     func removePoint() {
+        endPoint()
         guard isShaping, let hold = model.selected, let picked = pickedPoint else {
             return
         }
@@ -85,6 +99,7 @@ extension HoldEditorSession {
 
     /// Smooth, or with corners again.
     func toggleSmooth() {
+        endPoint()
         guard var hold = model.selected, hold.outline.hasOutline else {
             return
         }
@@ -95,6 +110,7 @@ extension HoldEditorSession {
     }
 
     func backToCircle() {
+        endPoint()
         model.notice = nil
         pickedPoint = nil
         model.selectedId.map { model.change($0) { $0.outline = .circle } }

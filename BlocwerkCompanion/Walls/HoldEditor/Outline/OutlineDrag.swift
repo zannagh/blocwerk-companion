@@ -1,8 +1,10 @@
 import CoreGraphics
+import Foundation
 
 /// A finger moving one point of the outline: the outline as it was when the finger came down, and where that was. The
 /// point keeps its distance to the finger, so it does not jump under it.
 struct OutlineDrag {
+    let holdId: UUID
     let from: OutlinePoints
     let index: Int
     /// The handles stay the same ones while the finger is down.

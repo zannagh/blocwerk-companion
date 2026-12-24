@@ -90,6 +90,11 @@ extension HoldStageView {
     }
 
     func showPoints(_ viewport: StageViewport) {
+        // A button took the drag from the finger, which is still down: the magnifier goes, and what it does is over.
+        if pressStart != nil, session.outlineDrag == nil {
+            lens.ended()
+            pressStart = nil
+        }
         guard state.showsPoints, let hold = state.picked else {
             pointsLayer.isHidden = true
             return

@@ -39,8 +39,8 @@ final class HoldEditorSession {
         model.selected.map { OutlinePoints($0).points.count } ?? 0
     }
 
-    /// One point of the outline under a finger.
-    @ObservationIgnored var outlineDrag: OutlineDrag?
+    /// One point of the outline under a finger; `outlineDrag` is what it still means.
+    @ObservationIgnored var heldPoint: OutlineDrag?
     /// The photo's size on the screen, as the stage shows it.
     @ObservationIgnored var photoSize = CGSize.zero
     /// Where the picked hold and the finger were when its drag began.
@@ -62,7 +62,7 @@ final class HoldEditorSession {
         tool == .select && !isToolBusy ? model.selected : nil
     }
 
-    /// Undo, redo and another tool end a drag that a finger still holds: what it moves from then on is not counted.
+    /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.
     func undo() {
         endMove()
         pickedPoint = nil
@@ -73,6 +73,11 @@ final class HoldEditorSession {
         endMove()
         pickedPoint = nil
         model.redo()
+    }
+
+    func save() async {
+        endMove()
+        await model.save()
     }
 
     func choose(_ next: HoldEditorTool) {

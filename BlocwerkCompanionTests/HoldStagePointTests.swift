@@ -81,6 +81,22 @@ struct HoldStagePointTests {
         window.isHidden = true
     }
 
+    /// The other hand taps a button while the finger rests on the last point: what is drawn next has fewer of them.
+    @Test func aButtonUnderAHeldFingerEndsThePress() async {
+        for button in [HoldEditorSession.removePoint, HoldEditorSession.backToCircle, HoldEditorSession.undo] {
+            let stage = await stage(), finger = FakePress(target: nil, action: nil)
+            press(stage, finger, .began, at: CGPoint(x: 120, y: 480))
+            #expect(stage.session.pickedPoint == 3 && stage.pressStart != nil)
+            button(stage.session)()
+            show(stage)
+            #expect(stage.pressStart == nil && !stage.lens.isShown)
+            let after = stage.session.model.selected
+            press(stage, finger, .changed, at: CGPoint(x: 20, y: 480))
+            press(stage, finger, .ended, at: CGPoint(x: 20, y: 480))
+            #expect(stage.session.model.selected == after)
+        }
+    }
+
     /// Twice as large as on the screen, never past three points per pixel, never smaller than on the screen.
     @Test func theMagnifierEnlargesWhatIsOnTheScreen() {
         #expect(OutlineLensView.factor(pixels: 4000, shown: 800) == 2)
