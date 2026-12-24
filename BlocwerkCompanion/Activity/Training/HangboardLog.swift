@@ -103,7 +103,7 @@ final class HangboardLog {
             leave(for: before)
         }
         self.seat = seat
-        store.dropEnded(HangboardDraft.self, instance: seat.instance, reader: seat.reader, at: now())
+        store.dropEnded(instance: seat.instance, at: now())
         restore(seat)
     }
 

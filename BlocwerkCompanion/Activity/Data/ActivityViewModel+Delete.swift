@@ -13,6 +13,7 @@ extension ActivityViewModel {
             refuseDeletes()
             return
         } catch APIError.status(404) {
+            endSavedSessions(drafts)
             await load()
             if content?.activities.contains(where: { $0.id == id }) == true {
                 refuseDeletes()
@@ -22,10 +23,14 @@ extension ActivityViewModel {
             notice = ActivityError.message(for: error, doing: "delete the activity")
             return
         }
-        // The training screen would go on with a session that was in it, and save its sets again.
-        drafts.remove(instance: service.cacheIdentity) { $0.sent == true }
+        endSavedSessions(drafts)
         NotificationCenter.default.post(name: .activityEdited, object: nil)
         await load()
+    }
+
+    /// The training screen would go on with a session that was in the activity, and save its sets again.
+    private func endSavedSessions(_ drafts: TrainingDraftStore) {
+        drafts.remove(instance: service.cacheIdentity) { $0.sent == true }
     }
 
     private func refuseDeletes() {

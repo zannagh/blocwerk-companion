@@ -23,4 +23,13 @@ struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sen
     var isUnsent: Bool {
         thrownAway != true && sent != true
     }
+
+    /// Whether a set finished at `time` still belongs to it.
+    func goesOn(at time: Date) -> Bool {
+        let draft: (any SessionDraft)? = switch kind {
+        case .hangboard: try? JSONDecoder().decode(HangboardDraft.self, from: payload)
+        case .pullups: try? JSONDecoder().decode(PullupDraft.self, from: payload)
+        }
+        return draft?.goesOn(at: time) == true
+    }
 }

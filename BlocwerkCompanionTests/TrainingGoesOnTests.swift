@@ -101,8 +101,23 @@ struct TrainingGoesOnTests {
         #expect(store.all(instance: "test").isEmpty)
     }
 
-    @Test func deletingAnActivity_EndsTheSavedSession() async {
-        let stub = TrainingDeleteStub(now: start)
+    /// Without the training screen: signing out of an instance must not ask for the key because of one that has ended.
+    @Test func anEndedSession_IsDropped_AnUnsentOneIsNot() async {
+        await addSet(5, to: pullups())
+        store.dropEnded(instance: "test", at: start.addingTimeInterval(TrainingProgress.longestBreak))
+        #expect(store.all(instance: "test").count == 1)
+        store.dropEnded(instance: "test", at: start.addingTimeInterval(TrainingProgress.longestBreak + 1))
+        #expect(store.all(instance: "test").isEmpty)
+        service.failure = APIError.status(500)
+        await addSet(4, to: pullups())
+        store.dropEnded(instance: "test", at: start.addingTimeInterval(48 * 3600))
+        #expect(store.unsentCount(instance: "test", reader: reader) == 1)
+    }
+
+    /// 404: it was deleted on the website already.
+    @Test(arguments: [nil, .status(404)] as [APIError?])
+    func deletingAnActivity_EndsTheSavedSession(failure: APIError?) async {
+        let stub = TrainingDeleteStub(now: start, failure: failure)
         let log = PullupLog(now: { [start] in start }, store: store)
         log.open(for: TrainingSeat(instance: stub.cacheIdentity, reader: reader))
         log.addRep()

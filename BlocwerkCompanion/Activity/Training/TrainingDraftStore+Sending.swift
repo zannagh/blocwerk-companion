@@ -40,12 +40,9 @@ extension TrainingDraftStore {
         remove(instance: instance) { $0.id == key && $0.sent == true }
     }
 
-    /// Saved sessions of the reader that a set at `time` no longer belongs to.
-    func dropEnded<Draft: SessionDraft>(_ type: Draft.Type, instance: String, reader: MarkReader, at time: Date) {
-        remove(instance: instance) {
-            $0.kind == Draft.kind && $0.sent == true && reader.owns($0)
-                && (try? JSONDecoder().decode(Draft.self, from: $0.payload))?.goesOn(at: time) != true
-        }
+    /// Anybody's saved sessions that a set at `time` no longer belongs to.
+    func dropEnded(instance: String, at time: Date = .now) {
+        remove(instance: instance) { $0.sent == true && !$0.goesOn(at: time) }
     }
 
     /// The session was discarded: its sets go, and the instance is still to be told.

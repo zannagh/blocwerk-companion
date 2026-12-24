@@ -29,13 +29,11 @@ struct TrainingDraftStore: @unchecked Sendable {
     func load<Draft: SessionDraft>(
         _ type: Draft.Type, instance: String, reader: MarkReader, at time: Date = .now
     ) -> Draft? {
-        all(instance: instance).reversed().lazy
-            .filter { $0.kind == Draft.kind && $0.thrownAway != true && reader.owns($0) }
-            .compactMap { stored in
-                let draft = try? JSONDecoder().decode(Draft.self, from: stored.payload)
-                return stored.isUnsent || draft?.goesOn(at: time) == true ? draft : nil
+        all(instance: instance)
+            .last {
+                $0.kind == Draft.kind && $0.thrownAway != true && reader.owns($0) && ($0.isUnsent || $0.goesOn(at: time))
             }
-            .first
+            .flatMap { try? JSONDecoder().decode(Draft.self, from: $0.payload) }
     }
 
     func hasDraft(kind: TrainingKind, instance: String, reader: MarkReader) -> Bool {

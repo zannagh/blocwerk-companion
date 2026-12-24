@@ -93,7 +93,7 @@ final class PullupLog {
             leave(for: before)
         }
         self.seat = seat
-        store.dropEnded(PullupDraft.self, instance: seat.instance, reader: seat.reader, at: now())
+        store.dropEnded(instance: seat.instance, at: now())
         restore(seat)
     }
 
