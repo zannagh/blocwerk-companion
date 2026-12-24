@@ -27,6 +27,7 @@ extension AuthStore {
             return leavingReader
         }
         let partition = WallCaches.partition(for: instance)
+        TrainingDraftStore().dropEnded(instance: partition)
         let somethingWaits = uploadsWait || !PanelPhotoStore.drafts(partition: partition).isEmpty
             || !TrainingDraftStore().all(instance: partition).isEmpty || !MarkQueues.waiting(for: instance).isEmpty
         guard somethingWaits else {

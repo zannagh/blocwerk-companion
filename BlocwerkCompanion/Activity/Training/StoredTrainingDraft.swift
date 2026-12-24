@@ -1,6 +1,6 @@
 import Foundation
 
-/// An unsaved session on this iPhone and the person who logged it.
+/// A session on this iPhone that is not saved, or not finished yet, and the person who logged it.
 struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sendable {
     /// The session's `clientRequestId`.
     let id: UUID
@@ -17,8 +17,19 @@ struct StoredTrainingDraft: Codable, Equatable, Identifiable, OwnedByReader, Sen
     var savedId: UUID?
     /// True for a session that was discarded and that the instance has not been told about yet; `payload` is empty.
     var thrownAway: Bool?
+    /// True once the instance has all of it. It stays until Finish, so that the screen can go on with it.
+    var sent: Bool?
 
     var isUnsent: Bool {
-        thrownAway != true
+        thrownAway != true && sent != true
+    }
+
+    /// Whether a set finished at `time` still belongs to it.
+    func goesOn(at time: Date) -> Bool {
+        let draft: (any SessionDraft)? = switch kind {
+        case .hangboard: try? JSONDecoder().decode(HangboardDraft.self, from: payload)
+        case .pullups: try? JSONDecoder().decode(PullupDraft.self, from: payload)
+        }
+        return draft?.goesOn(at: time) == true
     }
 }
