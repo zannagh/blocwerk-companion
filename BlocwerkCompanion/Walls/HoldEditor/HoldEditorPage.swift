@@ -228,7 +228,7 @@ struct HoldEditorPage: View {
         let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         isUsesOld = isUsesOld || model?.isUsesOld == true
         let next = HoldEditorModel(panelId: panelId, source: source)
-        session = HoldEditorSession(model: next, tools: tools, highlight: session?.highlight.onAnotherPhoto ?? HoldHighlight())
+        session = HoldEditorSession(model: next, tools: tools, after: session)
         next.know(uses)
         Task { await next.load() }
     }

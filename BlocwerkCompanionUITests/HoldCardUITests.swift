@@ -28,7 +28,7 @@ final class HoldCardUITests: XCTestCase {
 
     /// Marked as changed before; "Changed" says it again, with the next save.
     private func lookAtChanged(_ app: XCUIApplication, _ name: String) {
-        app.buttons["Changes since the last update"].firstMatch.tap()
+        showChanges(in: app)
         for _ in 0..<3 {
             app.buttons["Next hold"].tap()
         }
@@ -39,6 +39,12 @@ final class HoldCardUITests: XCTestCase {
         keep("\(name)-on-save", of: app)
     }
 
+    private func showChanges(in app: XCUIApplication) {
+        app.buttons["Layers and highlights"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Changes,")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")
+    }
+
     /// The card reads its name and its line as one.
     private func line(_ words: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'hand hold' AND label CONTAINS %@", words)).firstMatch
@@ -46,7 +52,7 @@ final class HoldCardUITests: XCTestCase {
 
     private func keepAndUndo(_ app: XCUIApplication, _ name: String) {
         // The walk's first hold is a new one, with a proposed colour.
-        app.buttons["Changes since the last update"].firstMatch.tap()
+        showChanges(in: app)
         app.buttons["Next hold"].tap()
         let button = app.buttons["Keep proposed colour"]
         XCTAssertTrue(button.waitForExistence(timeout: 5), "the card has no Keep")
@@ -72,7 +78,7 @@ final class HoldCardUITests: XCTestCase {
             "-bwInitialTab", "walls", "-bwOpenWall", "5c97d764-de30-4729-876a-057113711c6a", "-bwOpenAdmin", "holds",
         ] + more
         app.launch()
-        XCTAssertTrue(app.buttons["Changes since the last update"].firstMatch.waitForExistence(timeout: 60), "the editor did not show")
+        XCTAssertTrue(app.buttons["Layers and highlights"].firstMatch.waitForExistence(timeout: 60), "the editor did not show")
         return app
     }
 }

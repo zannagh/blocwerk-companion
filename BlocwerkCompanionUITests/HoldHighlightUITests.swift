@@ -16,7 +16,7 @@ final class HoldHighlightUITests: XCTestCase {
         XCUIDevice.shared.appearance = .light
         let app = launch()
         keep("changes-off", of: app)
-        button(in: app).tap()
+        showChanges(in: app)
         XCTAssertTrue(app.staticTexts["Go through them one by one"].waitForExistence(timeout: 5))
         keep("changes-on", of: app)
 
@@ -46,7 +46,7 @@ final class HoldHighlightUITests: XCTestCase {
     func testTheDarkStaysWhileThePhotoIsZoomedOut() {
         XCUIDevice.shared.appearance = .dark
         let app = launch()
-        button(in: app).tap()
+        showChanges(in: app)
         app.buttons["Next hold"].tap()
         keep("changes-dark-walk", of: app)
         app.buttons["Let go of this hold"].tap()
@@ -62,14 +62,62 @@ final class HoldHighlightUITests: XCTestCase {
 
     func testTheLargestText() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        button(in: app).tap()
+        showChanges(in: app)
         app.buttons["Next hold"].tap()
         XCTAssertTrue(app.buttons["Next hold"].isHittable)
         keep("changes-largest", of: app)
     }
 
+    func testTheLayersSheetAndTheHoldNames() {
+        lookAtTheSheet(launch(), "layers")
+    }
+
+    func testTheLayersSheetInTheDark() {
+        XCUIDevice.shared.appearance = .dark
+        lookAtTheSheet(launch(), "layers-dark")
+    }
+
+    func testTheLayersSheetInTheLargestText() {
+        lookAtTheSheet(launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]), "layers-largest")
+    }
+
+    /// Opens the sheet, switches the names on by a tap on the word, and looks at the photo with and without the highlight.
+    private func lookAtTheSheet(_ app: XCUIApplication, _ name: String) {
+        button(in: app).tap()
+        let names = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Hold names")).firstMatch
+        XCTAssertTrue(names.waitForExistence(timeout: 5), "the sheet did not show")
+        keep("\(name)-sheet", of: app)
+        if !names.isHittable {
+            app.swipeUp()
+            keep("\(name)-sheet-lower", of: app)
+        }
+        XCTAssertEqual(names.value as? String, "0")
+        names.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertEqual(names.value as? String, "1", "a tap on the row did not turn the switch")
+        names.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(names.value as? String, "0", "the switch itself did not turn")
+        names.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(names.waitForNonExistence(timeout: 5))
+        keep("\(name)-names", of: app)
+        showChanges(in: app)
+        keep("\(name)-names-highlight", of: app)
+        app.buttons["Next hold"].tap()
+        // The photo flies to the hold.
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
+        keep("\(name)-names-picked", of: app)
+    }
+
+    private func showChanges(in app: XCUIApplication) {
+        button(in: app).tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Changes,")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the sheet did not show")
+        row.tap()
+        XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")
+    }
+
     private func button(in app: XCUIApplication) -> XCUIElement {
-        app.buttons["Changes since the last update"].firstMatch
+        app.buttons["Layers and highlights"].firstMatch
     }
 
     private func keep(_ name: String, of app: XCUIApplication) {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// While the highlight "Changes" is on, over the photo: the end of the highlight, a chip per kind (only this one, or all
+/// While a highlight is on, over the photo: its end, its chips (only this one, or all
 /// again), and the walk from one bright hold to the next.
 struct HoldHighlightBar: View {
     let session: HoldEditorSession
@@ -12,10 +12,8 @@ struct HoldHighlightBar: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BWSpace.s) {
                     stop
-                    ForEach(PanelHoldChange.Kind.allCases, id: \.self) { kind in
-                        if let count = session.changeCounts[kind] {
-                            chip(kind, count)
-                        }
+                    if let highlight = session.highlighted {
+                        ForEach(highlight.chips.filter { $0.count > 0 }, id: \.key) { chip($0, of: highlight) }
                     }
                 }
                 .padding(.horizontal, BWSpace.m)
@@ -40,13 +38,13 @@ struct HoldHighlightBar: View {
         .accessibilityLabel("Stop highlighting")
     }
 
-    private func chip(_ kind: PanelHoldChange.Kind, _ count: Int) -> some View {
-        let look = HoldChangeLook(kind)
-        let isOnly = session.highlight.only == kind
-        return Button { session.highlight.choose(kind) } label: {
+    private func chip(_ chip: HighlightChip, of highlight: EditorHighlight) -> some View {
+        let count = chip.count
+        let isOnly = session.highlight.only == chip.key
+        return Button { session.highlight.choose(chip.key, of: highlight.key) } label: {
             HStack(spacing: BWSpace.s) {
-                HoldChangeSign(look: look)
-                Text(look.name).bwFont(.secondary).fontWeight(.semibold)
+                HighlightSignView(look: chip.look)
+                Text(chip.name).bwFont(.secondary).fontWeight(.semibold)
                 Text("\(count)").bwFont(.secondary).fontWeight(.bold).monospacedDigit()
             }
             .lineLimit(1)
@@ -57,8 +55,8 @@ struct HoldHighlightBar: View {
             .overlay { Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 1.5) }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(look.name), \(count == 1 ? "1 hold" : "\(count) holds")")
-        .accessibilityHint(isOnly ? "Shows all changes again" : "Shows only these")
+        .accessibilityLabel("\(chip.name), \(count == 1 ? "1 hold" : "\(count) holds")")
+        .accessibilityHint(isOnly ? "Shows all \(highlight.name.lowercased()) again" : "Shows only these")
         .accessibilityAddTraits(isOnly ? .isSelected : [])
     }
 
@@ -93,7 +91,7 @@ struct HoldHighlightBar: View {
                 .contentShape(.rect)
         }
         .buttonStyle(HoldEditorIconStyle())
-        .disabled(session.changeCounts.isEmpty)
+        .disabled(session.highlighted?.isEmpty ?? true)
         .accessibilityLabel(title)
     }
 }

@@ -7,8 +7,9 @@ struct HoldStageState: Equatable {
     var selectedId: UUID?
     var marked: [UUID] = []
     var showsOutlines = true
+    var showsNames = false
     /// The holds that stay bright under a highlight, and why; nil without one.
-    var lit: [UUID: PanelHoldChange.Kind]?
+    var lit: [UUID: HighlightLook]?
     /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
     var unsaved: Set<UUID> = []
     var toolStep = HoldToolsModel.Step.idle
@@ -42,8 +43,14 @@ struct HoldStageState: Equatable {
         holds.first { $0.id == selectedId }
     }
 
+    /// The holds whose names stand on the photo, beside the picked one. Under a highlight only the bright ones: over a dark
+    /// spot a name would belong to nothing.
+    var named: [EditedHold] {
+        showsNames ? others.filter { lit == nil || lit?[$0.id] != nil } : []
+    }
+
     /// Every hold but the picked one: they share a layer that is redrawn only when one of them changes.
     var others: [EditedHold] {
-        showsOutlines || lit != nil ? holds.filter { $0.id != selectedId } : []
+        showsOutlines || showsNames || lit != nil ? holds.filter { $0.id != selectedId } : []
     }
 }

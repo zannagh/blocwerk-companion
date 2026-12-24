@@ -53,10 +53,9 @@ enum HoldEditorText {
         return text
     }
 
-    /// What the walk through the changed holds says before its first step.
-    static func beforeWalk(_ count: Int, only: PanelHoldChange.Kind?) -> (first: String, second: String) {
-        let what = only.map { HoldChangeLook($0).name.lowercased() } ?? "changed"
-        return ("\(count == 1 ? "1 hold" : "\(count) holds") \(what)", count == 0 ? "Nothing is left to look at" : "Go through them one by one")
+    /// What the walk through the bright holds says before its first step.
+    static func beforeWalk(_ count: Int, word: String) -> (first: String, second: String) {
+        ("\(count == 1 ? "1 hold" : "\(count) holds") \(word)", count == 0 ? "Nothing is left to look at" : "Go through them one by one")
     }
 
     /// The hold's own name, or what it is.

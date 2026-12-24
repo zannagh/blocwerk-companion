@@ -24,7 +24,7 @@ final class HoldEditorSession {
     }
     /// "Copy look": the hold that gives it, once one is tapped.
     var copiedHoldId: UUID?
-    var showsOutlines = true
+    var layers: HoldLayers
     var showsMore = false
     var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.
@@ -62,10 +62,12 @@ final class HoldEditorSession {
     /// Where the picked hold and the finger were when its drag began.
     private var drag: (hold: CGPoint, finger: CGPoint)?
 
-    init(model: HoldEditorModel, tools: HoldToolsModel?, highlight: HoldHighlight = HoldHighlight()) {
+    /// `previous` is the session of the photo that was open before: what it showed stays on.
+    init(model: HoldEditorModel, tools: HoldToolsModel?, after previous: HoldEditorSession? = nil) {
         self.model = model
         self.tools = tools
-        self.highlight = highlight
+        highlight = previous?.highlight.onAnotherPhoto ?? HoldHighlight()
+        layers = previous?.layers ?? HoldLayers()
     }
 
     /// A merge or split is under way: the holds wait until it is done or cancelled.
@@ -138,7 +140,7 @@ final class HoldEditorSession {
                 pickedPoint = nil
             }
             model.selectedId = holdId
-            holdId.map { highlight.arrive(at: $0, in: model.holds) }
+            holdId.map { highlight.arrive(at: $0, in: walkHolds) }
         case .add:
             // The stage is larger than the photo: beside it there is nothing to add to.
             if (0...1).contains(point.x), (0...1).contains(point.y) {

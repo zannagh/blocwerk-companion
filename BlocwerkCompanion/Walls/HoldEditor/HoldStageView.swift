@@ -13,6 +13,9 @@ final class HoldStageView: UIView {
     private let pickedPhoto = UIImageView()
     private let pickedMask = CAShapeLayer()
     private let pickedLayer = CAShapeLayer()
+    let pickedName = UIImageView()
+    /// The name `pickedName` was drawn for.
+    var drawnName: String?
     private let toolLayer = CALayer()
     let pointsLayer = OutlinePointsLayer()
     let lens = OutlineLens()
@@ -45,7 +48,7 @@ final class HoldStageView: UIView {
         holdsView.isUserInteractionEnabled = false
         holdsView.contentMode = .redraw
         darkEdge.fillRule = .evenOdd
-        darkEdge.fillColor = HoldChangeLook.dark.cgColor
+        darkEdge.fillColor = HighlightLook.dark.cgColor
         pickedPhoto.contentMode = .scaleToFill
         pickedPhoto.layer.mask = pickedMask
         addSubview(photoView)
@@ -54,6 +57,7 @@ final class HoldStageView: UIView {
         addSubview(pickedPhoto)
         layer.addSublayer(pickedLayer)
         layer.addSublayer(toolLayer)
+        addSubview(pickedName)
         layer.addSublayer(pointsLayer)
         isAccessibilityElement = true
         accessibilityTraits = .allowsDirectInteraction
@@ -90,7 +94,8 @@ final class HoldStageView: UIView {
         }
         viewport?.obscuredTop = next.obscuredTop
         viewport?.obscuredBottom = next.obscuredBottom
-        if old.others != next.others || old.marked != next.marked || old.lit != next.lit || old.unsaved != next.unsaved {
+        if old.others != next.others || old.marked != next.marked || old.lit != next.lit || old.unsaved != next.unsaved
+            || old.showsOutlines != next.showsOutlines || old.showsNames != next.showsNames {
             redrawHolds()
         }
         follow()
@@ -168,6 +173,7 @@ final class HoldStageView: UIView {
         holdsView.transform = holdsView.drawn.map { viewport.transform(from: $0) } ?? .identity
         showDarkEdge(viewport)
         showPicked(viewport)
+        showPickedName(viewport)
         showToolStrokes(viewport)
         showPoints(viewport)
         CATransaction.commit()
