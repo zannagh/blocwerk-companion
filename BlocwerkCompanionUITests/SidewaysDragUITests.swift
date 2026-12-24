@@ -35,6 +35,15 @@ final class SidewaysDragUITests: XCTestCase {
         assertOnPage()
     }
 
+    /// The first movement is most of the way: it counts from where the finger came down.
+    func testAShortFastFlickStepsToo() {
+        let photo = openLastOfTwo()
+        let last = photo.label
+        drag(photo, hold: 0.01, velocity: XCUIGestureVelocity(5000), by: 90)
+        assertOnPage()
+        XCTAssertNotEqual(photo.label, last, "the flick did not step to the left photo")
+    }
+
     private func staysPut(hold: TimeInterval, velocity: XCUIGestureVelocity) {
         let photo = open(onePhoto)
         drag(photo, hold: hold, velocity: velocity)
@@ -46,11 +55,11 @@ final class SidewaysDragUITests: XCTestCase {
         XCTAssertTrue(XCUIApplication().buttons["Attempt"].exists, "the page went back")
     }
 
-    /// 200 points to the right, off the left edge, where the system's own swipe back begins.
-    private func drag(_ photo: XCUIElement, hold: TimeInterval, velocity: XCUIGestureVelocity) {
+    /// To the right, off the left edge, where the system's own swipe back begins.
+    private func drag(_ photo: XCUIElement, hold: TimeInterval, velocity: XCUIGestureVelocity, by way: CGFloat = 200) {
         let from = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.6))
         from.press(
-            forDuration: hold, thenDragTo: from.withOffset(CGVector(dx: 200, dy: 0)), withVelocity: velocity, thenHoldForDuration: 0.02)
+            forDuration: hold, thenDragTo: from.withOffset(CGVector(dx: way, dy: 0)), withVelocity: velocity, thenHoldForDuration: 0.02)
         settle()
     }
 

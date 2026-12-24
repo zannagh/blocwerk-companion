@@ -13,6 +13,16 @@ struct PanelSwipeGesture: UIGestureRecognizerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var allowsVertical = false
         var mayBegin: () -> Bool = { true }
+        /// Where on the screen the finger came down. The pan's own translation leaves out the way before it was known as a
+        /// drag, for a fast finger 60 points and more.
+        private var touchStart: CGPoint?
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if gestureRecognizer.numberOfTouches == 0 {
+                touchStart = touch.location(in: nil)
+            }
+            return true
+        }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer, mayBegin() else {
@@ -25,6 +35,16 @@ struct PanelSwipeGesture: UIGestureRecognizerRepresentable {
         /// The photo's other gestures go on beside it; a page or carousel that scrolls does not.
         func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             !(other.view is UIScrollView)
+        }
+
+        /// The finger's way from where it came down, and where that way leads at its last speed.
+        func swipe(of pan: UIPanGestureRecognizer) -> (translation: CGSize, predicted: CGSize, startX: CGFloat) {
+            let end = pan.location(in: nil), velocity = pan.velocity(in: nil), moved = pan.translation(in: nil)
+            let start = touchStart ?? CGPoint(x: end.x - moved.x, y: end.y - moved.y)
+            let way = CGSize(width: end.x - start.x, height: end.y - start.y)
+            let predicted = CGSize(
+                width: way.width + PanelSwipeGesture.glide(velocity.x), height: way.height + PanelSwipeGesture.glide(velocity.y))
+            return (way, predicted, start.x)
         }
     }
 
@@ -50,12 +70,8 @@ struct PanelSwipeGesture: UIGestureRecognizerRepresentable {
         guard recognizer.state == .ended else {
             return
         }
-        let way = recognizer.translation(in: nil), velocity = recognizer.velocity(in: nil)
-        let end = recognizer.location(in: nil)
-        ended(
-            CGSize(width: way.x, height: way.y),
-            CGSize(width: way.x + Self.glide(velocity.x), height: way.y + Self.glide(velocity.y)),
-            end.x - way.x)
+        let swipe = context.coordinator.swipe(of: recognizer)
+        ended(swipe.translation, swipe.predicted, swipe.startX)
     }
 
     /// How far a finger that lifts at this speed would have gone on: a quarter of a second, as SwiftUI's own
