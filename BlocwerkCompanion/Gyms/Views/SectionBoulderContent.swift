@@ -128,11 +128,15 @@ struct SectionBoulderContent: View {
 
     private func reload() async {
         let started = Date.now
-        guard await model.load() else {
+        let read = await model.load()
+        guard read != .nothing else {
             return
         }
-        queue.settled(place.wallId, readStartedAt: started)
+        // The logs come with the boulder; a comment sent before is only in the comments.
         queue.listed(boulderId, readStartedAt: started)
+        if read == .all {
+            queue.settled(place.wallId, readStartedAt: started)
+        }
     }
 
     /// Takes a waiting go out of the queue again.

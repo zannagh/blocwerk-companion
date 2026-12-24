@@ -39,7 +39,7 @@ struct SectionBoulderTests {
                 : (200, Self.detail(shownAs: "SomethingNew"))
         }
         let model = SectionBoulderModel(gymId: Self.gym, boulderId: Self.boulder, service: service)
-        #expect(await model.load())
+        #expect(await model.load() == .all)
         #expect(model.detail?.grade == nil && model.detail?.shownAs == .unknown && model.detail?.shownAs.hint == nil)
         #expect(model.detail?.logs.first?.type == .send && model.comments?.map(\.text) == ["Hi"])
         let asked = StubURLProtocol.recorded(for: base).compactMap(\.url)
@@ -51,7 +51,7 @@ struct SectionBoulderTests {
     @Test func aBoulderThatIsNotThereIsMissing() async {
         let (service, _) = service { _ in (404, "") }
         let model = SectionBoulderModel(gymId: Self.gym, boulderId: Self.boulder, service: service)
-        #expect(await !model.load())
+        #expect(await model.load() == .nothing)
         #expect(model.isMissing && model.error == nil && model.detail == nil)
     }
 
@@ -62,10 +62,19 @@ struct SectionBoulderTests {
                 : failing.all.isEmpty ? (200, Self.detail()) : (500, "")
         }
         let model = SectionBoulderModel(gymId: Self.gym, boulderId: Self.boulder, service: service)
-        #expect(await model.load())
+        #expect(await model.load() == .all)
         _ = failing.add(true)
-        #expect(await !model.load())
+        #expect(await model.load() == .nothing)
         #expect(model.detail?.name == "Yellow" && model.error != nil && !model.isMissing)
+    }
+
+    @Test func aBoulderReadWithoutItsCommentsStillBringsTheLogs() async {
+        let (service, _) = service { url in
+            url.path().hasSuffix("/comments") ? (500, "") : (200, Self.detail())
+        }
+        let model = SectionBoulderModel(gymId: Self.gym, boulderId: Self.boulder, service: service)
+        #expect(await model.load() == .boulderOnly)
+        #expect(model.detail?.logs.count == 1 && model.comments == nil && model.error != nil)
     }
 
     @Test(arguments: [(404, false), (200, true), (500, true)])

@@ -23,10 +23,9 @@ final class SectionBoulderModel {
         self.service = service
     }
 
-    /// Reads both at once. True when both were read, so what the queue applied before is in them. After a good read an
-    /// error keeps what is shown.
+    /// Reads both at once and says what was read. After a good read an error keeps what is shown.
     @discardableResult
-    func load() async -> Bool {
+    func load() async -> SectionBoulderRead {
         turn += 1
         let asked = turn
         async let said = readComments()
@@ -34,16 +33,25 @@ final class SectionBoulderModel {
             let found = try await service.boulder(boulderId, in: gymId)
             let answer = await said
             guard asked == turn, !Task.isCancelled else {
-                return false
+                return .nothing
             }
             (detail, isMissing, error) = (found, found == nil, nil)
-            comments = try answer.get()
-            return found != nil
+            guard found != nil else {
+                return .nothing
+            }
+            switch answer {
+            case .success(let read):
+                comments = read
+                return .all
+            case .failure(let failure):
+                error = ActivityError.message(for: failure, doing: "load the boulder")
+                return .boulderOnly
+            }
         } catch {
             if asked == turn, !Task.isCancelled {
                 self.error = ActivityError.message(for: error, doing: "load the boulder")
             }
-            return false
+            return .nothing
         }
     }
 
