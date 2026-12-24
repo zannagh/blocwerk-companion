@@ -45,6 +45,20 @@ struct RedetectTests {
         #expect(model.done == "Applied: 2 better shapes. 1 proposal left out: the hold changed since.")
     }
 
+    @Test(arguments: [
+        (200, #"{"available":true}"#, true),
+        (200, #"{"available":false}"#, false),
+        // An older instance has no such route; the others say nothing about the switch either.
+        (404, "", nil), (405, "", nil), (404, #"{"message":"That panel is not one of this wall's."}"#, nil), (500, "", nil), (200, "{}", nil),
+    ] as [(Int, String, Bool?)])
+    func onlyAnInstanceThatSaysSoOffersReDetect(status: Int, body: String, offered: Bool?) async throws {
+        let (session, base) = StubURLProtocol.session { _ in (status, Data(body.utf8)) }
+        #expect(await APIClient(baseURL: base, session: session).offersRedetect(wall, panelId: panel) == offered)
+        let asked = try #require(StubURLProtocol.recorded(for: base).last)
+        #expect(asked.httpMethod == "GET")
+        #expect(asked.url?.path() == "/api/v1/walls/5c97d764-de30-4729-876a-057113711c6a/panels/7a000000-0000-4000-8000-0000000000a1/redetect")
+    }
+
     @Test func aBusyServerSaysSo() async {
         let busy = "The server is running as many re-detects as it can. Try again in a minute."
         let (session, base) = StubURLProtocol.session { _ in (429, Data(#"{"message":"\#(busy)"}"#.utf8)) }

@@ -8,7 +8,7 @@ struct HoldEditorTopBar: View {
     let show: (WallPanel) -> Void
     /// Opens the crop tool; nil for who may not crop.
     var crop: (() -> Void)?
-    /// Opens the re-detect review; nil where it cannot run (the fixtures).
+    /// Opens the re-detect review; nil where it cannot run (switched off on the instance, the fixtures).
     var redetect: (() -> Void)?
 
     var body: some View {

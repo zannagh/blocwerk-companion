@@ -21,6 +21,8 @@ struct HoldEditorPage: View {
     /// A crop or its undo was saved while the crop sheet was open: the panel reopens when it closes.
     @State private var cropChanged = false
     @State private var redetecting: WallPanel?
+    /// Whether the instance has re-detect switched on; nil until it said so, and then the menu does not offer it.
+    @State private var offersRedetect: Bool?
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
@@ -83,6 +85,12 @@ struct HoldEditorPage: View {
             await loadWall()
             isAdmin = await dataSource?.facts(wallId).isAdmin ?? false
         }
+        // Asked until the instance answers, at most once for each photo opened.
+        .task(id: model?.panelId) {
+            if offersRedetect == nil, let panelId = model?.panelId, let client = instances.client {
+                offersRedetect = await client.offersRedetect(wallId, panelId: panelId)
+            }
+        }
         // An applied re-detect changed the panel's holds: they are read again when the review closes.
         .sheet(item: $redetecting, onDismiss: { Task { await model?.load() } }) { panel in
             if let panelId = panel.id, let client = instances.client {
@@ -121,7 +129,7 @@ struct HoldEditorPage: View {
                 }
             },
             crop: isAdmin && isLive ? { cropping = panel } : nil,
-            redetect: isLive ? { redetecting = panel } : nil)
+            redetect: isLive && offersRedetect == true ? { redetecting = panel } : nil)
     }
 
     @ViewBuilder
