@@ -10,11 +10,18 @@ final class HoldEditorSession {
     let model: HoldEditorModel
     /// The merge and split tools; nil where they cannot be used (the fixtures).
     let tools: HoldToolsModel?
+    private static let pickColour = "Pick a colour first, then tap holds."
     private(set) var tool = HoldEditorTool.select
     var addsFoot = false
     var addRadius = 0.02
     /// The colour each tapped hold gets; nil until one is chosen.
-    var paint: HoldPaint?
+    var paint: HoldPaint? {
+        didSet {
+            if model.notice == Self.pickColour {
+                model.notice = nil
+            }
+        }
+    }
     var showsOutlines = true
     var showsMore = false
     /// Counted up each time the whole photo is asked for.
@@ -86,7 +93,7 @@ final class HoldEditorSession {
             if let paint {
                 holdId.map { paintHold($0, paint.color) }
             } else if holdId != nil {
-                model.notice = "Pick a colour first, then tap holds."
+                model.notice = Self.pickColour
             }
         case .mark:
             holdId.map { model.toggleMarked($0) }

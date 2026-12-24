@@ -20,6 +20,8 @@ final class HoldStageView: UIView {
     /// The tool's own drag is under way.
     var isDragging = false
     var lastTap = Date.distantPast
+    /// Where the finger came down: a fast one is already far away when its movement is known as a drag.
+    var touchStart: CGPoint?
 
     init(session: HoldEditorSession) {
         self.session = session

@@ -32,10 +32,11 @@ struct HoldEditorCard: View {
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            Button("Let go of this hold", systemImage: "xmark") { model.selectedId = nil }
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-                .foregroundStyle(.bwTextSecondary)
+            Button { model.selectedId = nil } label: {
+                Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+            }
+            .foregroundStyle(.bwTextSecondary)
+            .accessibilityLabel("Let go of this hold")
         }
     }
 

@@ -18,10 +18,11 @@ struct HoldToolsPanel: View {
                         BWNotice(text: message, kind: .info)
                     }
                     Spacer(minLength: 0)
-                    Button("Close", systemImage: "xmark") { tools.putAway() }
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .foregroundStyle(.bwTextSecondary)
+                    Button { tools.putAway() } label: {
+                        Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                    }
+                    .foregroundStyle(.bwTextSecondary)
+                    .accessibilityLabel("Close this message")
                 }
             } else if let message = tools.message {
                 BWNotice(text: message, kind: .info)

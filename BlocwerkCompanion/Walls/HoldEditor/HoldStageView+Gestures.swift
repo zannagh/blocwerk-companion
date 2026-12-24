@@ -18,12 +18,19 @@ extension HoldStageView: UIGestureRecognizerDelegate {
         gestureRecognizer.view === other.view
     }
 
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.numberOfTouches == 0 {
+            touchStart = touch.location(in: self)
+        }
+        return true
+    }
+
     @objc private func panned(_ pan: UIPanGestureRecognizer) {
         let point = pan.location(in: self)
         let moved = pan.translation(in: self)
         switch pan.state {
         case .began:
-            begin(at: CGPoint(x: point.x - moved.x, y: point.y - moved.y), fingers: pan.numberOfTouches)
+            begin(at: touchStart ?? CGPoint(x: point.x - moved.x, y: point.y - moved.y), fingers: pan.numberOfTouches)
             move(to: point, by: moved)
         case .changed:
             if pan.numberOfTouches > 1 {
