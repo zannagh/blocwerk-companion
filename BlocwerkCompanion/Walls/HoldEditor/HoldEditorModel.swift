@@ -190,21 +190,56 @@ final class HoldEditorModel {
             history = HoldEditorHistory()
         }
         do {
-            switch try await source.save(panelId, batch) {
-            case .saved(let saved):
-                takeSaved(saved)
-                isUsesOld = isUsesOld || !saved.retired.isEmpty
-                notice = HoldEditorText.saved(retired: saved.retired)
-                failure = nil
-            case .stopped(let stopped):
-                takeProgress(stopped.saved)
-                isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
-                failure = stopped.message
-                await takeKept(stopped)
+            let added = holds.filter(\.isNew)
+            guard let saved = try await send(batch) else {
+                return
             }
+            // Said even if the second save below fails: the boulders are retired.
+            if !saved.retired.isEmpty {
+                notice = HoldEditorText.saved(retired: saved.retired)
+            }
+            // An older instance leaves out part of an added hold. If this fails, that part stays an unsaved change.
+            if complete(added, savedIds: saved.savedIds), try await send(self.batch) == nil {
+                return
+            }
+            notice = HoldEditorText.saved(retired: saved.retired)
+            failure = nil
         } catch {
             failure = HoldEditorText.message(for: error)
         }
+    }
+
+    /// Sends a batch and takes in what the instance made of it; nil when it stopped part way.
+    private func send(_ batch: PanelHoldBatch) async throws -> PanelHoldSaved? {
+        switch try await source.save(panelId, batch) {
+        case .saved(let saved):
+            takeSaved(saved)
+            isUsesOld = isUsesOld || !saved.retired.isEmpty
+            return saved
+        case .stopped(let stopped):
+            let added = holds.filter(\.isNew)
+            takeProgress(stopped.saved)
+            isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
+            failure = stopped.message
+            await takeKept(stopped)
+            _ = complete(added, savedIds: stopped.saved.savedIds)
+            return nil
+        }
+    }
+
+    /// Puts on again what the instance left out of the holds just added; whether there was anything.
+    private func complete(_ added: [EditedHold], savedIds: [String: UUID]) -> Bool {
+        let progress = PanelHoldProgress(savedIds: savedIds)
+        var isMissing = false
+        for hold in added {
+            guard let id = progress.savedId(of: hold.id), let index = holds.firstIndex(where: { $0.id == id }) else {
+                continue
+            }
+            let whole = hold.completing(holds[index])
+            isMissing = isMissing || whole != holds[index]
+            holds[index] = whole
+        }
+        return isMissing
     }
 
     private func take(_ loaded: [PanelHold]) {
@@ -262,6 +297,12 @@ final class HoldEditorModel {
     private func takeKept(_ stopped: PanelHoldStopped) async {
         let progress = stopped.saved
         let fresh = try? await source.load(panelId)
+        if fresh == nil {
+            // Not known how much of the added holds was stored: the rest counts as unsaved.
+            for id in progress.savedIds.values {
+                original[id] = original[id]?.bare
+            }
+        }
         var server: [UUID: EditedHold] = [:]
         for hold in (fresh ?? []).filter({ !$0.isVirtual }) + (stopped.current ?? []) {
             server[hold.id] = EditedHold(hold)

@@ -101,13 +101,6 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         category == "Foot"
     }
 
-    /// An added hold as the instance takes it. The add has no kickboard: that is set on a saved hold. Nor does it take the
-    /// points of a smooth outline: the curve is saved as it looks, with corners.
-    var asAdd: PanelHoldAdd {
-        PanelHoldAdd(clientId: id, x: x, y: y, radius: radius, color: color, category: category, shapePoints: shapePoints,
-                     material: material, handType: handType)
-    }
-
     /// The update for this hold against its state as read: with a revision, only the changed fields (the rest is kept and
     /// a hold changed meanwhile is not overwritten); without one, its whole state, as the web editor sends it.
     func update(from read: EditedHold) -> PanelHoldUpdate {
