@@ -25,10 +25,17 @@ struct TrainingDraftStore: @unchecked Sendable {
         write(all(instance: instance).filter { $0.id != stored.id } + [stored], instance: instance)
     }
 
-    /// The reader's newest unsaved session.
-    func load<Draft: SessionDraft>(_ type: Draft.Type, instance: String, reader: MarkReader) -> Draft? {
-        all(instance: instance).last { $0.kind == Draft.kind && $0.isUnsent && reader.owns($0) }
-            .flatMap { try? JSONDecoder().decode(Draft.self, from: $0.payload) }
+    /// The reader's newest session that is unsaved, or saved, not finished and still going on at `time`.
+    func load<Draft: SessionDraft>(
+        _ type: Draft.Type, instance: String, reader: MarkReader, at time: Date = .now
+    ) -> Draft? {
+        all(instance: instance).reversed().lazy
+            .filter { $0.kind == Draft.kind && $0.thrownAway != true && reader.owns($0) }
+            .compactMap { stored in
+                let draft = try? JSONDecoder().decode(Draft.self, from: stored.payload)
+                return stored.isUnsent || draft?.goesOn(at: time) == true ? draft : nil
+            }
+            .first
     }
 
     func hasDraft(kind: TrainingKind, instance: String, reader: MarkReader) -> Bool {

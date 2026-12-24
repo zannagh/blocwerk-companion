@@ -84,7 +84,7 @@ final class PullupLog {
     }
 
     /// The log is open for `seat`. Sets of somebody else are kept for them and leave the screen; the reader's own that
-    /// were logged but not saved come back. While nobody is signed in, the sets stay for the next sign-in.
+    /// are not saved, or not finished yet, come back. While nobody is signed in, the sets stay for the next sign-in.
     func open(for seat: TrainingSeat) {
         guard seat.reader.isKnown else {
             return
@@ -93,7 +93,8 @@ final class PullupLog {
             leave(for: before)
         }
         self.seat = seat
-        restoreUnsent(seat)
+        store.dropEnded(PullupDraft.self, instance: seat.instance, reader: seat.reader, at: now())
+        restore(seat)
     }
 
     private func leave(for before: TrainingSeat) {
@@ -107,14 +108,20 @@ final class PullupLog {
         notice = nil
     }
 
-    private func restoreUnsent(_ seat: TrainingSeat) {
-        guard sets.isEmpty, let draft = store.load(PullupDraft.self, instance: seat.instance, reader: seat.reader) else {
+    private func restore(_ seat: TrainingSeat) {
+        guard sets.isEmpty, let draft = store.load(PullupDraft.self, instance: seat.instance, reader: seat.reader, at: now())
+        else {
             return
         }
         weight = draft.weight
         sets = draft.sets
         progress = TrainingProgress(draft)
-        notice = "Restored your unsent session."
+        if let id = store.sentId(progress.key, instance: seat.instance) {
+            sync.goOn(progress, id: id)
+            notice = "Your session goes on."
+        } else {
+            notice = "Restored your unsent session."
+        }
     }
 
     private var draft: PullupDraft {

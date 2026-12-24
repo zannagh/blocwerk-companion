@@ -35,6 +35,11 @@ final class TrainingSync<Draft: SessionDraft> {
         saved[progress.key]?.id
     }
 
+    /// Goes on with a session the instance has: `progress` is saved there under `id`.
+    func goOn(_ progress: TrainingProgress, id: UUID) {
+        saved[progress.key] = (progress.revision, id)
+    }
+
     /// Sends what `current` says once it is this send's turn; nil means there is nothing any more. One that waited gives
     /// up when the send before it failed with the same state, unless `insists`: with bad reception each try takes a minute.
     func push(
@@ -62,8 +67,12 @@ final class TrainingSync<Draft: SessionDraft> {
 
     /// Sends what is left. The session is complete on the instance when this answers nil.
     func finish(using service: any ActivityService, current: @MainActor () -> Draft?) async -> (any Error)? {
+        let key = current()?.clientRequestId
         switch await push(using: service, insists: true, current: current) {
         case .saved:
+            if let key {
+                store.finish(key, instance: service.cacheIdentity)
+            }
             return nil
         case .failed(let error):
             return error
