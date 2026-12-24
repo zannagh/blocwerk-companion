@@ -96,4 +96,9 @@ struct BoulderListTests {
         filter.sort = .myAttempts
         #expect(Self.apply([sent, tried], filter, mine: mine).active.map(\.name) == ["Tried", "Sent"])
     }
+
+    @Test func keptBoundsSayTheirScale() {
+        #expect(GradeScale.isFont(min: "3+", max: nil) == true && GradeScale.isFont(min: nil, max: "7A") == true)
+        #expect(GradeScale.isFont(min: "V2", max: nil) == false && GradeScale.isFont(min: nil, max: nil) == nil)
+    }
 }

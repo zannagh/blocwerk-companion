@@ -336,8 +336,10 @@ final class HoldEditorModel {
         let stale = progress.stale ?? []
         if !stale.isEmpty || clashes > 0 {
             let meanwhile = HoldEditorText.changedMeanwhile(stale: stale.count, clashes: clashes)
-            // A 409's own message says what this one says; after another stop, why it stopped stays first.
-            failure = stale.isEmpty ? [failure, meanwhile].compactMap(\.self).joined(separator: " ") : meanwhile
+            // Of a 409's own message only the reasons for refused holds are not in this one; after another stop, why it
+            // stopped stays first.
+            let why = stale.isEmpty ? [stopped.message] : stopped.refusals
+            failure = (why + [meanwhile]).joined(separator: " ")
         }
     }
 
