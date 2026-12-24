@@ -51,7 +51,11 @@ struct HoldHighlightBar: View {
             HStack(spacing: BWSpace.s) {
                 HighlightSignView(look: chip.look)
                 Text(chip.name).bwFont(.secondary).fontWeight(.semibold)
-                Text("\(count)").bwFont(.secondary).fontWeight(.bold).monospacedDigit()
+                // Apart from the chip's name, which can be a number too.
+                Text("\(count)").bwFont(.secondary).fontWeight(.medium).monospacedDigit()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(isOnly ? Color.black.opacity(0.12) : .white.opacity(0.2), in: .capsule)
             }
             .lineLimit(1)
             .foregroundStyle(isOnly ? Color.black : .white)
