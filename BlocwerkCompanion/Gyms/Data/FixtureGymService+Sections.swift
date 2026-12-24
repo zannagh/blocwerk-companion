@@ -25,6 +25,11 @@ extension FixtureGymService {
             boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now) : [])
     }
 
+    /// The samples of `-bwDisputes`.
+    func gradeDisputes(of sectionId: UUID, in gymId: UUID) async throws -> [GradeDispute]? {
+        DebugLaunch.disputesSample
+    }
+
     static let now: [SectionBoulder] = {
         let first = CalendarDay.today().adding(days: -4)
         return [

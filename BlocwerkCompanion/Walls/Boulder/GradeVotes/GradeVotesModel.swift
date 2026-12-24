@@ -8,6 +8,8 @@ final class GradeVotesModel {
     /// The boulder's path on the instance.
     let boulder: String
     private(set) var blocks: [GradeVoteBlock] = []
+    /// Who can't vote any more can still take their own vote back: in a gym's section, not on a wall.
+    let offersTakeBack: Bool
     /// The instance has no grade votes: the page keeps the grade proposal card.
     private(set) var isMissing = false
     private(set) var refusal: String?
@@ -15,13 +17,19 @@ final class GradeVotesModel {
     /// Counts the saved changes: a read that began before one would bring the old votes back.
     private var changes = 0
 
-    init(boulder: String) {
+    init(boulder: String, offersTakeBack: Bool = false) {
         self.boulder = boulder
+        self.offersTakeBack = offersTakeBack
     }
 
     /// The web card shows only with something to show.
     var isShown: Bool {
-        refusal != nil || blocks.contains { $0.canVote || $0.leading != nil }
+        refusal != nil || blocks.contains { $0.canVote || $0.leading != nil || onlyTakesBack($0) }
+    }
+
+    /// The vote stands there with nothing but the way to take it back.
+    func onlyTakesBack(_ block: GradeVoteBlock) -> Bool {
+        offersTakeBack && !block.canVote && block.mine != nil
     }
 
     /// Reads the votes; a read that fails otherwise keeps the last ones.

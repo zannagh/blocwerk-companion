@@ -86,11 +86,11 @@ struct SectionContent: View {
     private func row(_ boulder: SectionBoulder) -> some View {
         if model.opensBoulders {
             NavigationLink(value: WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulder.id)) {
-                SectionBoulderRow(boulder: boulder, opens: true)
+                SectionBoulderRow(boulder: boulder, opens: true, marks: model.marks)
             }
             .buttonStyle(.plain)
         } else {
-            SectionBoulderRow(boulder: boulder)
+            SectionBoulderRow(boulder: boulder, marks: model.marks)
         }
     }
 

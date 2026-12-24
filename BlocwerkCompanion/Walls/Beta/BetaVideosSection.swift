@@ -118,20 +118,16 @@ struct BetaVideosSection: View {
                                 .moderationContextMenu(video.mine ? nil : report(video))
                                 .overlay(alignment: .topTrailing) {
                                     if video.mine || isWallAdmin {
-                                        Button("Delete beta video", systemImage: "xmark") { pendingDelete = video }
-                                            .labelStyle(.iconOnly)
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundStyle(.white)
-                                            .frame(width: 24, height: 24)
-                                            .background(.black.opacity(0.55), in: .circle)
-                                            .padding(BWSpace.s)
+                                        Button { pendingDelete = video } label: {
+                                            ClipButtonFace(systemName: "xmark", corner: .topTrailing)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel("Delete beta video")
                                     }
                                 }
                                 .overlay(alignment: .topLeading) {
                                     if !video.mine {
-                                        ModerationMenu(target: report(video), tint: .white)
-                                            .background(.black.opacity(0.55), in: .circle)
-                                            .padding(BWSpace.xs)
+                                        ModerationMenu(target: report(video), isOnClip: true)
                                     }
                                 }
                         }

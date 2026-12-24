@@ -28,6 +28,10 @@ enum GymPaths {
         "\(sections(gymId))/\(WallPaths.id(sectionId))/boulders" + (archived ? "?archived=true" : "")
     }
 
+    static func gradeDisputes(of sectionId: UUID, in gymId: UUID) -> String {
+        "\(sections(gymId))/\(WallPaths.id(sectionId))/grade-disputes"
+    }
+
     static func boulder(_ id: UUID, in gymId: UUID) -> String {
         "\(gym(gymId))/boulders/\(WallPaths.id(id))"
     }

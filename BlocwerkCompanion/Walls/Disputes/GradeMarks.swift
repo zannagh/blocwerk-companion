@@ -16,13 +16,22 @@ struct GradeMarks: Equatable, Sendable {
     /// The marks of a list's disputes; a boulder without a set grade there gets none.
     init(_ found: [GradeDispute], boulders: [BouldersDocumentBoulder]) {
         let byId = Dictionary(boulders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        add(found) { dispute in
+            byId[dispute.boulderId].flatMap { LapGrades.grade($0.grade, lapGrades: $0.lapGrades, laps: dispute.lap) }
+        }
+    }
+
+    /// The marks of a gym section's list, which has no circuits.
+    init(_ found: [GradeDispute], section boulders: [SectionBoulder]) {
+        let grades = Dictionary(boulders.map { ($0.id, $0.grade) }, uniquingKeysWith: { first, _ in first })
+        add(found) { $0.lap == 1 ? grades[$0.boulderId] ?? nil : nil }
+    }
+
+    private mutating func add(_ found: [GradeDispute], setGrade: (GradeDispute) -> String?) {
         for dispute in found {
-            guard let boulder = byId[dispute.boulderId],
-                  let set = LapGrades.grade(boulder.grade, lapGrades: boulder.lapGrades, laps: dispute.lap), !set.isEmpty
-            else {
-                continue
+            if let set = setGrade(dispute), !set.isEmpty {
+                disputes[dispute.boulderId, default: [:]][dispute.lap] = Dispute(set: set, countsAs: dispute.grade)
             }
-            disputes[boulder.id, default: [:]][dispute.lap] = Dispute(set: set, countsAs: dispute.grade)
         }
     }
 

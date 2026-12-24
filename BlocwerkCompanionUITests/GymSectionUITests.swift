@@ -59,6 +59,31 @@ final class GymSectionUITests: XCTestCase {
         walkBoulder(openSection(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]), "boulder-largest")
     }
 
+    func testADisputedGradeIsMarkedAndVotedOn() {
+        walkVotes(openSection(["-bwDisputes", "YES", "-bwGradeVotes", "climber"]), "votes")
+    }
+
+    func testADisputedGradeWithTheLargestText() {
+        walkVotes(
+            openSection([
+                "-bwDisputes", "YES", "-bwGradeVotes", "setter",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+            "votes-largest")
+    }
+
+    func testTheAverageStars() {
+        for average in ["3.5", "4.2", "4.9"] {
+            showStars(average, name: "stars-\(average.replacingOccurrences(of: ".", with: ""))")
+        }
+    }
+
+    func testTheAverageStarsWithTheLargestText() {
+        showStars(
+            "4.2", name: "stars-largest",
+            ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
     func testAnArchivedBoulderSaysSo() {
         let app = openSection()
         let archive = app.buttons["Boulders that stood here before"]
@@ -79,6 +104,42 @@ final class GymSectionUITests: XCTestCase {
         section.tap()
         XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
         return app
+    }
+
+    private func showStars(_ average: String, name: String, _ more: [String] = []) {
+        let app = openSection(["-bwAverage", average] + more)
+        let yellow = row("Yellow", in: app)
+        scroll(to: yellow, in: app, tries: 14)
+        yellow.tap()
+        let stars = app.staticTexts["\(average) of 5 stars"]
+        XCTAssertTrue(stars.waitForExistence(timeout: 5))
+        scroll(to: stars, in: app, tries: 14)
+        // Up to the middle and no further, so the card around them is in the picture.
+        for _ in 0..<8 where stars.frame.midY > app.frame.height * 0.5 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(stars.isHittable, "the stars are not in the picture")
+        keep(app, name)
+        app.terminate()
+    }
+
+    private func walkVotes(_ app: XCUIApplication, _ name: String) {
+        let yellow = row("Yellow", in: app)
+        scroll(to: yellow, in: app, tries: 14)
+        XCTAssertTrue(yellow.label.contains("Grade 5+, disputed, counts as about 6A for now"), yellow.label)
+        if yellow.frame.maxY > app.frame.height * 0.8 {
+            app.swipeUp(velocity: .slow)
+        }
+        keep(app, "\(name)-list")
+        yellow.tap()
+        XCTAssertTrue(app.buttons["More for this boulder"].waitForExistence(timeout: 5))
+        keep(app, "\(name)-top")
+        let votes = app.staticTexts["Grade votes"]
+        XCTAssertTrue(votes.waitForExistence(timeout: 5))
+        scroll(to: votes, in: app, tries: 14)
+        app.swipeUp(velocity: .slow)
+        keep(app, "\(name)-card")
     }
 
     private func walkBoulder(_ app: XCUIApplication, _ name: String) {

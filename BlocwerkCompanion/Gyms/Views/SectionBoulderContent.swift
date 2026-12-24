@@ -6,6 +6,7 @@ struct SectionBoulderContent: View {
     private let boulderId: UUID
     private let webPath: String
     @State private var model: SectionBoulderModel
+    @State private var votes: GradeVotesModel
     @State private var toast: String?
     /// Counts the pulls to refresh, which read the beta videos again too.
     @State private var pulls = 0
@@ -14,6 +15,7 @@ struct SectionBoulderContent: View {
     @Environment(AuthStore.self) private var auth
     @Environment(WallLiveCenter.self) private var live
     @Environment(InstanceStore.self) private var instances
+    @Environment(\.wallDataSource) private var source
     @Environment(\.openURL) private var openURL
 
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
@@ -21,6 +23,7 @@ struct SectionBoulderContent: View {
         self.boulderId = boulderId
         webPath = WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId).webPath
         _model = State(initialValue: SectionBoulderModel(gymId: gymId, boulderId: boulderId, service: service))
+        _votes = State(initialValue: GradeVotesModel(boulder: place.path(of: boulderId), offersTakeBack: true))
     }
 
     var body: some View {
@@ -54,7 +57,9 @@ struct SectionBoulderContent: View {
 
     @ViewBuilder
     private func loaded(_ boulder: SectionBoulderDetail) -> some View {
-        SectionBoulderHead(boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms))
+        SectionBoulderHead(
+            boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms),
+            marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: false))
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
@@ -76,6 +81,8 @@ struct SectionBoulderContent: View {
                 toast = "\(type.rawValue) logged"
             }
         }
+        // A section has no grades in between.
+        GradeVoteCard(model: votes, inBetween: false, showsMarks: true) { await reload() }
         SectionBoulderStars(boulder: boulder, stars: stars(boulder)) { enqueue(.setRating(stars: $0)) }
         QueueStatus(
             waiting: queue.pending(for: boulderId).count,
@@ -137,6 +144,8 @@ struct SectionBoulderContent: View {
         if read == .all {
             queue.settled(place.wallId, readStartedAt: started)
         }
+        // A go that was sent or deleted changes who may vote.
+        await votes.load(source.map(GradeVoteServices.service(for:)))
     }
 
     /// Takes a waiting go out of the queue again.

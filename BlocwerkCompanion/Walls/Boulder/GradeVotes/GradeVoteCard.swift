@@ -26,8 +26,10 @@ struct GradeVoteCard: View {
                             }
                         }
                     }
-                    if block.canVote {
-                        GradeVoteAsk(block: block, inBetween: inBetween, isBusy: model.isBusy) { grade in
+                    if block.canVote || model.onlyTakesBack(block) {
+                        GradeVoteAsk(
+                            block: block, inBetween: inBetween, isBusy: model.isBusy, onlyTakesBack: !block.canVote
+                        ) { grade in
                             Task { await model.vote(service, on: block, grade: grade) }
                         }
                     }

@@ -16,6 +16,8 @@ protocol GymService: Sendable {
     func sections(of gymId: UUID) async throws -> [GymSection]?
     /// The boulders there now, or those that stood there before; nil for a section that is not there.
     func boulders(of sectionId: UUID, in gymId: UUID, archived: Bool) async throws -> SectionBoulders?
+    /// The disputed grades of the section's boulders, archived ones too; nil from an instance without the route.
+    func gradeDisputes(of sectionId: UUID, in gymId: UUID) async throws -> [GradeDispute]?
     /// One boulder of a section; nil when it is gone or hidden, or from an instance without the route.
     func boulder(_ id: UUID, in gymId: UUID) async throws -> SectionBoulderDetail?
     /// Its comments, newest first; nil when the instance has none to give.
