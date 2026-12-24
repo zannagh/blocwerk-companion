@@ -15,10 +15,7 @@ extension EditedHold {
         merged.radius = geometry.radius
         merged.outline = Self.pick(outline, base.outline, now.outline, &clashed)
         merged.name = Self.pick(name, base.name, now.name, &clashed)
-        merged.color = Self.pick(color, base.color, now.color, &clashed)
-        if merged.color == color, color != base.color {
-            merged.colorStillProposed = colorStillProposed
-        }
+        merged.colour = Self.pick(colour, base.colour, now.colour, &clashed)
         merged.category = Self.pick(category, base.category, now.category, &clashed)
         merged.isOnKickboard = Self.pick(isOnKickboard, base.isOnKickboard, now.isOnKickboard, &clashed)
         merged.material = Self.pick(material, base.material, now.material, &clashed)

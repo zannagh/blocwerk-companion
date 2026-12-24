@@ -15,6 +15,9 @@ struct HoldEditorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             header
+            if hold.colorStillProposed, isLargeText {
+                keepColour("Keep proposed colour")
+            }
             actions
             if session.showsMore {
                 HoldEditorFields(hold: hold, session: session)
@@ -30,18 +33,33 @@ struct HoldEditorCard: View {
                 if let about {
                     Text(about).bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
-                if hold.colorStillProposed {
+                if hold.colorStillProposed, !isLargeText {
                     Text("Colour proposed").bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
             }
             .accessibilityElement(children: .combine)
             Spacer()
+            if hold.colorStillProposed, !isLargeText {
+                keepColour("Keep").fixedSize()
+            }
             Button { model.selectedId = nil } label: {
                 Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }
             .foregroundStyle(.bwTextSecondary)
             .accessibilityLabel("Let go of this hold")
         }
+    }
+
+    /// The proposed colour is right: it is saved as the hold's own. Beside the text, so that the card stays as high; from
+    /// the large text sizes on a row that also says what "Colour proposed" would.
+    private func keepColour(_ title: String) -> some View {
+        Button(title) { session.paintHold(hold.id, hold.color) }
+            .buttonStyle(HoldCardButtonStyle())
+            .accessibilityLabel("Keep proposed colour")
+    }
+
+    private var isLargeText: Bool {
+        textSize >= .xxLarge
     }
 
     /// What a named hold is, and how many boulders use the hold.
@@ -53,7 +71,7 @@ struct HoldEditorCard: View {
 
     /// One row; two from the large text sizes on.
     private var actions: some View {
-        let columns = textSize >= .xxLarge ? 2 : hold.isNew ? 3 : 4
+        let columns = isLargeText ? 2 : hold.isNew ? 3 : 4
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: BWSpace.m), count: columns), spacing: BWSpace.m) {
             Button("Shape") { session.choose(.shape) }
                 .buttonStyle(HoldCardButtonStyle())

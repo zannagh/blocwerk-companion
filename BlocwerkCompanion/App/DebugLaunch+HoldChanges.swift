@@ -11,14 +11,14 @@ extension DebugLaunch {
     }
 
     /// 70 holds in rows over the whole photo, up to its edges; half of them changed, of every kind. Every tenth is
-    /// large, and some are so small that they get no sign.
+    /// large, and some are so small that they get no sign. The new ones have a proposed colour.
     static var changedHolds: [PanelHold] {
         (0..<70).map { index in
             let radius = index % 10 == 3 ? 0.05 : index % 7 == 5 ? 0.006 : 0.018
             return PanelHold(
                 id: UUID(uuidString: String(format: "7a000000-0000-4000-8000-%012d", index)) ?? UUID(),
                 x: 0.04 + Double(index % 10) * 0.1, y: 0.02 + Double(index / 10) * 0.16, radius: radius, shapePoints: nil,
-                color: ["blue", "red", "yellow", "green"][index % 4], hasProposedColor: false, category: "Hand", material: nil,
+                color: ["blue", "red", "yellow", "green"][index % 4], hasProposedColor: index % 8 == 0, category: "Hand", material: nil,
                 handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false, change: change(at: index))
         }
     }
