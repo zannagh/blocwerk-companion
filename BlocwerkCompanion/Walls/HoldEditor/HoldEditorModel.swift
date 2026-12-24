@@ -233,6 +233,8 @@ final class HoldEditorModel {
             return
         }
         isSaving = true
+        // What the save before this one did says nothing about this one.
+        notice = nil
         // Whatever the instance wrote cannot be undone here, so a save ends the history.
         defer {
             isSaving = false
@@ -274,8 +276,8 @@ final class HoldEditorModel {
         let outcome: PanelHoldOutcome
         do {
             outcome = try await self.outcome(of: batch)
-        } catch where more > 0 && APIError.isRefusal(error) && error as? APIError != .unauthorized {
-            guard try await dropGone(from: batch) else {
+        } catch where more > 0 && APIError.isRefusal(error) && !APIError.isAboutTheCaller(error) {
+            guard try await dropGone(from: batch, refusal: error) else {
                 throw error
             }
             failure = nil
@@ -324,7 +326,7 @@ final class HoldEditorModel {
 
     /// The instance refuses a whole batch with a change for a hold that is gone. Reads the panel and lets go of the holds it
     /// no longer has; false when none of the batch's is among them, so that it was refused for something else.
-    private func dropGone(from batch: PanelHoldBatch) async throws -> Bool {
+    private func dropGone(from batch: PanelHoldBatch, refusal: any Error) async throws -> Bool {
         let named = Set(batch.updated.map(\.id) + batch.markedChanged)
         guard !named.isEmpty else {
             return false
@@ -335,7 +337,7 @@ final class HoldEditorModel {
         } catch {
             // The panel is not as it is shown, or may not be: a discard has to read it.
             isUnsure = true
-            throw error
+            throw APIError.rejected(message: HoldEditorText.message(for: refusal) + " " + HoldEditorText.notReadAgain)
         }
         let lost = holds.filter { !$0.isNew && !live.contains($0.id) }
         guard lost.contains(where: { named.contains($0.id) }) else {
@@ -448,6 +450,9 @@ final class HoldEditorModel {
         }
         gone += lost
         isUsesOld = isUsesOld || !lost.isEmpty
+        // Then that is why it stopped, and it is told in our own words.
+        let reason = lost.isEmpty ? stopped.message : nil
+        failure = reason
         var clashes = 0
         var own = Set<UUID>()
         var merged: [EditedHold] = holds.compactMap { hold in
@@ -494,7 +499,7 @@ final class HoldEditorModel {
             let meanwhile = HoldEditorText.changedMeanwhile(stale: others.count, clashes: clashes)
             // Of a 409's own message only the reasons for refused holds are not in this one; after another stop, why it
             // stopped stays first.
-            let why = stale.isEmpty ? [stopped.message] : stopped.refusals
+            let why = stale.isEmpty ? [reason].compactMap(\.self) : stopped.refusals
             failure = (why + [meanwhile]).joined(separator: " ")
         } else if !stale.isEmpty, !stopped.refusals.isEmpty {
             failure = stopped.refusals.joined(separator: " ")
