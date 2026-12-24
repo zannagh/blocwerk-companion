@@ -84,7 +84,7 @@ struct WallView: View {
                 withAnimation { self.page = next }
             }
         case .boulders:
-            BWPage { WallBoulderSection(model: model) }
+            BWPage { WallBoulderSection(model: model) }.defaultScrollAnchor(DebugLaunch.pageAnchor)
                 // Over the page, not the list: a restore's toast shows wherever the list is scrolled.
                 .bwToast(Bindable(model).notice)
         case .details:

@@ -8,15 +8,21 @@ struct BoulderActionsSection: View {
     let canEdit: Bool?
     /// The wall allows grades in between.
     let inBetween: Bool
+    /// The instance has no grade votes: the grade proposal card stands for them.
+    let offersProposal: Bool
     let reload: () async -> Void
 
     @Environment(\.wallDataSource) private var source
     @State private var model: BoulderActionsModel
 
-    init(boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, inBetween: Bool, reload: @escaping () async -> Void) {
+    init(
+        boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, inBetween: Bool, offersProposal: Bool,
+        reload: @escaping () async -> Void
+    ) {
         self.boulder = boulder
         self.canEdit = canEdit
         self.inBetween = inBetween
+        self.offersProposal = offersProposal
         self.reload = reload
         _model = State(initialValue: BoulderActionsModel(wallId: wallId, boulderId: boulder.id))
     }
@@ -36,7 +42,7 @@ struct BoulderActionsSection: View {
                     Task { if await model.setArchived(service, archived) { await reload() } }
                 }
             }
-            if let state = model.proposal, !boulder.isDraft {
+            if let state = model.proposal, offersProposal, !boulder.isDraft {
                 GradeProposalCard(
                     state: state, currentGrade: boulder.grade, inBetween: inBetween, isBusy: model.isBusy,
                     accept: { Task { await model.accept(service); await reload() } },
@@ -44,7 +50,11 @@ struct BoulderActionsSection: View {
                     propose: { await model.propose(service, grade: $0) })
             }
         }
-        .task(id: source?.cacheIdentity) { await model.loadProposal(service) }
+        .task(id: offersProposal ? source?.cacheIdentity : nil) {
+            if offersProposal {
+                await model.loadProposal(service)
+            }
+        }
     }
 
     private var service: (any BoulderActionService)? {

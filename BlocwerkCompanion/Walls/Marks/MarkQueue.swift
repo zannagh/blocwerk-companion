@@ -22,8 +22,8 @@ final class MarkQueue {
     /// The last refusal, shown until the next write.
     /// The refused changes, newest first, at most `refusalLimit`; kept with the queue until dismissed.
     private(set) var refusals: [QueuedRefusal]
-    /// The instance's sentence about a write it stored differently, until the pill takes it.
-    private(set) var notice: String?
+    /// The instance's sentences about writes it stored differently, oldest first, until the pill takes them.
+    private(set) var notices: [String] = []
     /// Who is signed in; only their writes are sent. Changes together with the writer, which signs with their key.
     private(set) var reader = MarkReader()
 
@@ -112,10 +112,9 @@ final class MarkQueue {
         flush()
     }
 
-    /// Hands the notice to whoever shows it, once.
+    /// Hands the oldest notice to whoever shows it, once.
     func takeNotice() -> String? {
-        defer { notice = nil }
-        return notice
+        notices.isEmpty ? nil : notices.removeFirst()
     }
 
     /// Waits for the running send to end (tests).
@@ -159,7 +158,7 @@ final class MarkQueue {
         recentlyApplied = []
         unlisted = []
         refusals = []
-        notice = nil
+        notices = []
         save()
     }
 
@@ -185,7 +184,7 @@ final class MarkQueue {
                 applied(head)
             case .noted(let sentence):
                 failures = 0
-                notice = sentence
+                notices.append(sentence)
                 applied(head)
             case .permanent(let message):
                 refusals = Array(([QueuedRefusal(head, message: message, at: now())] + refusals).prefix(Self.refusalLimit))

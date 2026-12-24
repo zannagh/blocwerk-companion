@@ -8,6 +8,8 @@ struct SyncBubble: Equatable {
         case uploading
         case uploaded
         case conflict
+        /// The instance's sentence about a change it stored differently.
+        case notice
     }
 
     let kind: Kind
@@ -31,6 +33,10 @@ struct SyncBubble: Equatable {
         SyncBubble(
             kind: .uploaded, label: "\(SyncSummary.changes(count).capitalizedFirst) uploaded", tone: .ok,
             detail: "Everything you did while offline is saved.", lifetime: 3)
+    }
+
+    static func notice(_ sentence: String) -> SyncBubble {
+        SyncBubble(kind: .notice, label: sentence, tone: .warn, detail: "", lifetime: 10)
     }
 
     static func conflict(_ count: Int) -> SyncBubble {

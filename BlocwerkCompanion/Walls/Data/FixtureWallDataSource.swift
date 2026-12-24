@@ -22,7 +22,11 @@ struct FixtureWallDataSource: DocumentWallDataSource {
 
     /// The captured walls have no linked holds.
     func facts(_ id: UUID) async -> WallFacts {
-        WallFacts(linkPairs: [])
+        WallFacts(isGuest: false, linkPairs: [])
+    }
+
+    func gradeDisputes(_ wallId: UUID) async -> [GradeDispute] {
+        DebugLaunch.disputesSample
     }
 
     func wall(_ id: UUID) async throws -> WallData {

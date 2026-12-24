@@ -4,10 +4,12 @@ import SwiftUI
 struct LapGradeTable: View {
     let grade: String?
     let lapGrades: [String]?
+    var boulderId = UUID()
+    var marks = GradeMarks()
 
     var body: some View {
         if let lapGrades, !lapGrades.isEmpty {
-            FlowRow(spacing: 14) {
+            FlowRow(spacing: 14, isCentered: true) {
                 ForEach(1...(lapGrades.count + 1), id: \.self) { laps in
                     entry(laps, LapGrades.grade(grade, lapGrades: lapGrades, laps: laps) ?? "?")
                 }
@@ -18,7 +20,8 @@ struct LapGradeTable: View {
     }
 
     private func entry(_ laps: Int, _ counted: String) -> some View {
-        HStack(spacing: BWSpace.s) {
+        let mark = marks.onLap(counted, boulder: boulderId, lap: laps)
+        return HStack(spacing: BWSpace.s) {
             Text(LapGrades.count(laps))
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
@@ -28,8 +31,9 @@ struct LapGradeTable: View {
                 .padding(.horizontal, BWSpace.s)
                 .padding(.vertical, 1)
                 .background(.bwAccent, in: .rect(cornerRadius: 3))
+                .disputeMark(mark, overlap: 1)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(LapGrades.count(laps)), grade \(counted)")
+        .accessibilityLabel("\(LapGrades.count(laps)), \(mark?.spoken ?? "grade \(counted)")")
     }
 }

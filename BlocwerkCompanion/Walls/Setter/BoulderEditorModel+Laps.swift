@@ -33,8 +33,16 @@ extension BoulderEditorModel {
         return isRevise && !openedLapGrades.isEmpty ? [] : nil
     }
 
+    /// The second lap starts with the grade of one lap as the scale spells it, or with the first Font grade where that
+    /// is in no scale (the instance would refuse it), as on the web.
     func setCircuit(_ on: Bool) {
-        lapGrades = on ? [grade].compactMap { $0 } : []
+        lapGrades = on ? [grade].compactMap { $0 }.map(Self.spelled) : []
+    }
+
+    private static func spelled(_ grade: String) -> String {
+        let typed = grade.trimmingCharacters(in: .whitespaces)
+        return (InBetweenGrades.fontLadder + InBetweenGrades.vLadder).first { $0.caseInsensitiveCompare(typed) == .orderedSame }
+            ?? GradeScale.fontGrades[0]
     }
 
     /// A new lap starts with the grade of the one before.

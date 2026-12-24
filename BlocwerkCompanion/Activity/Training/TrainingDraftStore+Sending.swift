@@ -17,18 +17,32 @@ extension TrainingDraftStore {
         all(instance: instance).contains { $0.id == key && $0.isUnsent }
     }
 
-    /// The instance has the session up to `revision`: the draft goes, unless it changed since or was discarded.
+    /// The session on the instance, when the instance has all of it.
+    func sentId(_ key: UUID, instance: String) -> UUID? {
+        all(instance: instance).first { $0.id == key && $0.sent == true }?.savedId
+    }
+
+    /// The instance has the session up to `revision`: nothing is left to send, unless it changed since or was discarded.
     func settle(_ key: UUID, revision: Int, savedId: UUID, instance: String) {
         var drafts = all(instance: instance)
         guard let index = drafts.firstIndex(where: { $0.id == key }), drafts[index].isUnsent else {
             return
         }
+        drafts[index].savedId = savedId
         if (drafts[index].revision ?? 1) <= revision {
-            drafts.remove(at: index)
-        } else {
-            drafts[index].savedId = savedId
+            drafts[index].sent = true
         }
         write(drafts, instance: instance)
+    }
+
+    /// The session is finished: it goes, unless a change of it is still to be sent.
+    func finish(_ key: UUID, instance: String) {
+        remove(instance: instance) { $0.id == key && $0.sent == true }
+    }
+
+    /// Anybody's saved sessions that a set at `time` no longer belongs to.
+    func dropEnded(instance: String, at time: Date = .now) {
+        remove(instance: instance) { $0.sent == true && !$0.goesOn(at: time) }
     }
 
     /// The session was discarded: its sets go, and the instance is still to be told.
@@ -40,6 +54,6 @@ extension TrainingDraftStore {
     }
 
     func thrownAway(_ kind: TrainingKind, instance: String, reader: MarkReader) -> [UUID] {
-        all(instance: instance).filter { $0.kind == kind && !$0.isUnsent && reader.owns($0) }.map(\.id)
+        all(instance: instance).filter { $0.kind == kind && $0.thrownAway == true && reader.owns($0) }.map(\.id)
     }
 }
