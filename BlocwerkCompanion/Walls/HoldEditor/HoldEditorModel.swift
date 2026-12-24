@@ -16,6 +16,8 @@ final class HoldEditorModel {
     private(set) var marked: [UUID] = []
     /// The added holds as they were sent, until the instance has answered for them.
     private var sentAdds: [UUID: SentAdd] = [:]
+    /// The saved holds in updates whose answer never came, until the instance says what it has.
+    private var unanswered: [UUID: UnansweredHold] = [:]
     var selectedId: UUID? {
         didSet {
             if selectedId != nil {
@@ -54,7 +56,11 @@ final class HoldEditorModel {
         PanelHoldBatch(
             added: holds.filter(\.isNew).map(\.asAdd),
             updated: holds.compactMap { hold in
-                guard !hold.isNew, let read = original[hold.id], read != hold else {
+                guard !hold.isNew, let known = original[hold.id] else {
+                    return nil
+                }
+                let read = unanswered[hold.id]?.unsettled(known, for: hold) ?? known
+                guard read != hold else {
                     return nil
                 }
                 let update = hold.update(from: read)
@@ -176,6 +182,7 @@ final class HoldEditorModel {
         holds = original.values.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
         deleted = []
         marked = []
+        unanswered = [:]
         selectedId = nil
         history = HoldEditorHistory()
     }
@@ -216,11 +223,13 @@ final class HoldEditorModel {
         }
     }
 
-    /// Sends a batch and takes in what the instance made of it; nil when it stopped part way.
-    private func send(_ batch: PanelHoldBatch) async throws -> PanelHoldSaved? {
-        switch try await source.save(panelId, batch) {
+    /// Sends a batch and takes in what the instance made of it; nil when it stopped part way. When it stopped only at holds
+    /// that an update of ours without an answer had changed, the rest is sent once more.
+    private func send(_ batch: PanelHoldBatch, isAgain: Bool = false) async throws -> PanelHoldSaved? {
+        switch try await outcome(of: batch) {
         case .saved(let saved):
             takeSaved(saved)
+            unanswered = [:]
             isUsesOld = isUsesOld || !saved.retired.isEmpty
             return saved
         case .stopped(let stopped):
@@ -228,12 +237,29 @@ final class HoldEditorModel {
             takeProgress(stopped.saved)
             isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
             failure = stopped.message
-            await takeKept(stopped)
+            let isOwn = await takeKept(stopped)
             let clashes = complete(added, savedIds: stopped.saved.savedIds)
             if clashes > 0 {
                 failure = [failure, HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)].compactMap(\.self).joined(separator: " ")
             }
-            return nil
+            guard isOwn, clashes == 0, !isAgain, hasChanges, let rest = try await send(self.batch, isAgain: true) else {
+                return nil
+            }
+            return PanelHoldSaved(savedIds: rest.savedIds, retired: stopped.saved.retired + rest.retired, holds: rest.holds)
+        }
+    }
+
+    private func outcome(of batch: PanelHoldBatch) async throws -> PanelHoldOutcome {
+        do {
+            return try await source.save(panelId, batch)
+        } catch {
+            if !APIError.isRefusal(error) {
+                let sent = Set(batch.updated.map(\.id))
+                for hold in holds where sent.contains(hold.id) {
+                    unanswered[hold.id, default: UnansweredHold(hold)].add(hold)
+                }
+            }
+            throw error
         }
     }
 
@@ -256,6 +282,7 @@ final class HoldEditorModel {
         let edited = loaded.filter { !$0.isVirtual }.map(EditedHold.init)
         original = Dictionary(uniqueKeysWithValues: edited.map { ($0.id, $0) })
         holds = edited
+        unanswered = [:]
         deleted = []
         marked = []
         history = HoldEditorHistory()
@@ -303,8 +330,9 @@ final class HoldEditorModel {
     /// (a 409) their state as the answer gives it. A written hold takes its stored state; an edit not written yet is put
     /// on top of the stored state (only the fields the reader changed, on the new revision, so nobody's change is sent
     /// back over); a hold gone there leaves. A hold the instance did not say anything about keeps the edit on the state
-    /// (and revision) it was made on, so the next save is refused again rather than overwriting.
-    private func takeKept(_ stopped: PanelHoldStopped) async {
+    /// (and revision) it was made on, so the next save is refused again rather than overwriting. True when it stopped only
+    /// at holds nobody but us had changed, by an update whose answer never came.
+    private func takeKept(_ stopped: PanelHoldStopped) async -> Bool {
         let progress = stopped.saved
         let fresh = try? await source.load(panelId)
         if fresh == nil {
@@ -319,6 +347,7 @@ final class HoldEditorModel {
         }
         let written = Set(progress.updated + Array(progress.savedIds.values))
         var clashes = 0
+        var own = Set<UUID>()
         var merged: [EditedHold] = holds.compactMap { hold in
             guard !hold.isNew else {
                 return hold
@@ -326,7 +355,14 @@ final class HoldEditorModel {
             guard let now = server[hold.id] else {
                 return fresh == nil ? hold : nil
             }
-            guard !written.contains(hold.id), let base = original[hold.id], base != hold else {
+            guard !written.contains(hold.id), let read = original[hold.id] else {
+                return now
+            }
+            let base = unanswered[hold.id]?.accounted(read, for: now) ?? read
+            if unanswered[hold.id] != nil, HoldPart.all.allSatisfy({ $0.isSame(base, now) }) {
+                own.insert(hold.id)
+            }
+            guard base != hold else {
                 return now
             }
             let (replayed, clashed) = hold.replayed(from: base, onto: now)
@@ -341,16 +377,21 @@ final class HoldEditorModel {
             marked.removeAll { server[$0] == nil }
         }
         original.merge(server) { _, now in now }
+        unanswered = unanswered.filter { server[$0.key] == nil }
         holds = merged
         dropGoneSelection()
         let stale = progress.stale ?? []
-        if !stale.isEmpty || clashes > 0 {
-            let meanwhile = HoldEditorText.changedMeanwhile(stale: stale.count, clashes: clashes)
+        let others = stale.filter { !own.contains($0) }
+        if !others.isEmpty || clashes > 0 {
+            let meanwhile = HoldEditorText.changedMeanwhile(stale: others.count, clashes: clashes)
             // Of a 409's own message only the reasons for refused holds are not in this one; after another stop, why it
             // stopped stays first.
             let why = stale.isEmpty ? [stopped.message] : stopped.refusals
             failure = (why + [meanwhile]).joined(separator: " ")
+        } else if !stale.isEmpty, !stopped.refusals.isEmpty {
+            failure = stopped.refusals.joined(separator: " ")
         }
+        return !stale.isEmpty && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
     }
 
     private var snapshot: HoldEditorSnapshot {
