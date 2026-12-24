@@ -102,6 +102,7 @@ struct HoldEditorTests {
             return
         }
         #expect(PanelHoldProgress(savedIds: saved.savedIds).savedId(of: UUID(uuidString: "7A000000-0000-4000-8000-0000000000C1")!) != nil)
+        #expect(HoldEditorText.isSaved(HoldEditorText.saved(retired: [])))
         #expect(HoldEditorText.saved(retired: saved.retired) == "Hold changes saved. 1 boulder lost a hold and is historic now: Edge.")
         guard case .stopped(let refusal) = try await client.savePanelHolds(wall, panelId: panel, PanelHoldBatch()) else {
             Issue.record("not stopped")

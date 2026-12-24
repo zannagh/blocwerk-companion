@@ -27,8 +27,18 @@ final class HoldEditorSession {
     var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0
-    /// The outline's point that was tapped or moved last.
-    var pickedPoint: Int?
+    /// The outline's point that was tapped or moved last. It is let go when the outline gets other points, as when a save
+    /// brings someone else's.
+    var pickedPoint: Int? {
+        get { pointPick.flatMap { $0.count == pointCount ? $0.index : nil } }
+        set { pointPick = newValue.map { ($0, pointCount) } }
+    }
+
+    private var pointPick: (index: Int, count: Int)?
+    private var pointCount: Int {
+        model.selected.map { OutlinePoints($0).points.count } ?? 0
+    }
+
     /// One point of the outline under a finger.
     @ObservationIgnored var outlineDrag: OutlineDrag?
     /// The photo's size on the screen, as the stage shows it.

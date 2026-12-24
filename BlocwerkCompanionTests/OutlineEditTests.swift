@@ -110,7 +110,15 @@ struct OutlineEditTests {
             session.removePoint()
             #expect(session.model.selected?.shapePoints?.count == expected)
         }
-        #expect(session.model.notice == HoldEditorSession.threeStay)
+        #expect(session.model.notice == HoldEditorSession.threeStay && !HoldEditorText.isSaved(HoldEditorSession.threeStay))
+    }
+
+    @Test func thePickedPointGoesWithItsOutline() async {
+        let session = await session(Self.panelHold(Self.square))
+        session.pickedPoint = 3
+        #expect(session.pickedPoint == 3)
+        session.model.change(Self.id) { $0.outline = HoldShape(corners: Array(Self.square.prefix(3))) }
+        #expect(session.pickedPoint == nil)
     }
 
     @Test func backToACircleSaysSo() async throws {

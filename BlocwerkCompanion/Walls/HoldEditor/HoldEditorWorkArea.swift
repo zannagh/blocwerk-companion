@@ -64,7 +64,7 @@ struct HoldEditorWorkArea: View {
                 Button { model.failure = nil } label: { BWNotice(text: failure, kind: .danger) }
             }
             if let notice = model.notice {
-                Button { model.notice = nil } label: { BWNotice(text: notice, kind: .success) }
+                Button { model.notice = nil } label: { BWNotice(text: notice, kind: HoldEditorText.isSaved(notice) ? .success : .info) }
             }
             if model.selectionGone {
                 BWNotice(text: HoldEditorText.selectionGone, kind: .info)

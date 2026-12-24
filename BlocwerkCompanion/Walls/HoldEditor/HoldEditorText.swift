@@ -5,13 +5,20 @@ enum HoldEditorText {
     static let switchQuestion = "Unsaved hold changes on this panel will be discarded. Switch anyway?"
     static let leaveQuestion = "Unsaved hold changes on this panel will be discarded. Leave anyway?"
 
+    private static let savedStart = "Hold changes saved."
+
+    /// Of the notices only this one says that something went well; the others say why nothing happened.
+    static func isSaved(_ notice: String) -> Bool {
+        notice.hasPrefix(savedStart)
+    }
+
     static func saved(retired: [RetiredBoulder]) -> String {
         guard !retired.isEmpty else {
-            return "Hold changes saved."
+            return savedStart
         }
         let names = retired.map(\.name).joined(separator: ", ")
         let who = retired.count == 1 ? "1 boulder lost a hold and is" : "\(retired.count) boulders lost a hold and are"
-        return "Hold changes saved. \(who) historic now: \(names)."
+        return "\(savedStart) \(who) historic now: \(names)."
     }
 
     static let selectionGone = "The hold you picked is no longer on this panel: it was removed or merged meanwhile."
