@@ -27,6 +27,12 @@ final class HoldEditorSession {
     var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0
+    /// The outline's point that was tapped or moved last.
+    var pickedPoint: Int?
+    /// One point of the outline under a finger.
+    @ObservationIgnored var outlineDrag: OutlineDrag?
+    /// The photo's size on the screen, as the stage shows it.
+    @ObservationIgnored var photoSize = CGSize.zero
     /// Where the picked hold and the finger were when its drag began.
     private var drag: (hold: CGPoint, finger: CGPoint)?
 
@@ -49,11 +55,13 @@ final class HoldEditorSession {
     /// Undo, redo and another tool end a drag that a finger still holds: what it moves from then on is not counted.
     func undo() {
         endMove()
+        pickedPoint = nil
         model.undo()
     }
 
     func redo() {
         endMove()
+        pickedPoint = nil
         model.redo()
     }
 
@@ -61,6 +69,7 @@ final class HoldEditorSession {
         endMove()
         tools?.putAway()
         tool = next
+        pickedPoint = nil
         showsMore = false
         if !next.keepsSelection {
             model.selectedId = nil
@@ -91,6 +100,7 @@ final class HoldEditorSession {
         case .select, .shape:
             if holdId != model.selectedId {
                 showsMore = false
+                pickedPoint = nil
             }
             model.selectedId = holdId
             holdId.map { highlight.arrive(at: $0, in: model.holds) }
@@ -157,6 +167,7 @@ final class HoldEditorSession {
     }
 
     private func endMove() {
+        endPoint()
         drag = nil
         model.endStep()
     }

@@ -11,6 +11,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
             gesture.delegate = self
             addGestureRecognizer(gesture)
         }
+        addPointPress()
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     }
 
@@ -20,6 +21,9 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer === pointPress {
+            return pointPress.numberOfTouches == 0 && handle(at: touch.location(in: self)) != nil
+        }
         if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.numberOfTouches == 0 {
             touchStart = touch.location(in: self)
         }
@@ -66,7 +70,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
 
     private func begin(at start: CGPoint, fingers: Int) {
         stopFlight()
-        guard fingers == 1, let viewport else {
+        guard fingers == 1, session.outlineDrag == nil, let viewport else {
             return
         }
         let onPicked = state.picked.map { HoldHitTest.hold(at: start, in: [$0], viewport: viewport) != nil } ?? false
@@ -74,7 +78,8 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     private func move(to point: CGPoint, by delta: CGPoint) {
-        guard let viewport else {
+        // The finger is on a point: the photo stays.
+        guard session.outlineDrag == nil, let viewport else {
             return
         }
         if isDragging {
@@ -87,6 +92,10 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     private func takeBackDrag() {
+        if session.outlineDrag != nil {
+            session.cancelPoint()
+            endPress()
+        }
         if isDragging {
             isDragging = false
             session.cancelDrag()
@@ -112,6 +121,9 @@ extension HoldStageView: UIGestureRecognizerDelegate {
             return
         }
         let point = tap.location(in: self)
+        if state.showsPoints, tapOutline(at: point, in: viewport) {
+            return
+        }
         let hit = HoldHitTest.hold(at: point, in: state.tappable, viewport: viewport)
         // A double tap on empty photo comes closer (not while adding, where each tap is a hold).
         if hit == nil, session.tool != .add, !session.isToolBusy, Date.now.timeIntervalSince(lastTap) < 0.3 {
@@ -122,6 +134,10 @@ extension HoldStageView: UIGestureRecognizerDelegate {
             return
         }
         lastTap = .now
+        // Beside the outline the hold stays picked: a tap that just missed must not end the work on it.
+        if state.showsPoints, hit == nil {
+            return
+        }
         session.tap(hit?.id, at: viewport.normalized(point))
     }
 }

@@ -35,7 +35,8 @@ struct PanelCropTests {
         #expect(PanelCropCutoff.isCutOff(circle(0.928, 0.928), by: rect))
         // The outline decides, not the radius.
         var drawn = circle(0.95, 0.5)
-        drawn.shapePoints = [DocumentPoint(dx: -0.06, dy: 0), DocumentPoint(dx: 0.02, dy: -0.02), DocumentPoint(dx: 0.02, dy: 0.02)]
+        drawn.outline = HoldShape(
+            corners: [DocumentPoint(dx: -0.06, dy: 0), DocumentPoint(dx: 0.02, dy: -0.02), DocumentPoint(dx: 0.02, dy: 0.02)])
         #expect(!PanelCropCutoff.isCutOff(drawn, by: rect))
         drawn.x = 0.97
         #expect(PanelCropCutoff.isCutOff(drawn, by: rect))

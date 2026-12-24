@@ -87,18 +87,18 @@ struct StageViewport: Equatable, Sendable {
     }
 
     /// Whether a hold (its box in photo points) is too small to work on, or not in sight.
-    func needsFlight(to box: CGRect) -> Bool {
+    func needsFlight(to box: CGRect, small: CGFloat = smallHold) -> Bool {
         let shown = CGRect(origin: screen(box.origin), size: CGSize(width: box.width * size.width, height: box.height * size.height))
         let visible = CGRect(x: 0, y: obscuredTop, width: view.width, height: max(view.height - obscuredBottom - obscuredTop, 1))
-        return max(shown.width, shown.height) < Self.smallHold || !visible.contains(CGPoint(x: shown.midX, y: shown.midY))
+        return max(shown.width, shown.height) < small || !visible.contains(CGPoint(x: shown.midX, y: shown.midY))
     }
 
     /// This viewport moved to a hold: in the middle of what is in sight, and closer when it is small. Never further away.
-    func flying(to box: CGRect) -> StageViewport {
+    func flying(to box: CGRect, small: CGFloat = smallHold) -> StageViewport {
         var next = self
         let side = max(box.width * size.width, box.height * size.height)
-        if side < Self.smallHold {
-            next.zoom = min(max(zoom * 2 * Self.smallHold / max(side, 1), zoom), Self.maxZoom)
+        if side < small {
+            next.zoom = min(max(zoom * 2 * small / max(side, 1), zoom), Self.maxZoom)
         }
         let middle = CGPoint(x: view.width / 2, y: obscuredTop + max(view.height - obscuredBottom - obscuredTop, 1) / 2)
         next.centre(CGPoint(x: box.midX, y: box.midY), at: middle)

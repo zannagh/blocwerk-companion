@@ -13,6 +13,7 @@ extension EditedHold {
         merged.x = geometry.x
         merged.y = geometry.y
         merged.radius = geometry.radius
+        merged.outline = Self.pick(outline, base.outline, now.outline, &clashed)
         merged.color = Self.pick(color, base.color, now.color, &clashed)
         if merged.color == color, color != base.color {
             merged.colorStillProposed = colorStillProposed

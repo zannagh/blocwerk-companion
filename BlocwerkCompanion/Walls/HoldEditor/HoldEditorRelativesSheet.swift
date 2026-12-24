@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The relatives of the active tool: "Add" and "Remove", or what "Shape" does with the picked hold.
+/// The relatives of the active tool: "Add" and "Remove", or what else "Shape" does with the picked hold.
 struct HoldEditorRelativesSheet: View {
     let session: HoldEditorSession
 
@@ -10,15 +10,8 @@ struct HoldEditorRelativesSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: BWSpace.m) {
                 if session.tool == .shape {
-                    let hold = session.model.selected.flatMap { $0.isNew || session.model.hasChanges ? nil : $0 }
-                    row(HoldToolsText.splitLabel, "scissors") { hold.map { session.tools?.startSplit($0.id) } }
-                        .disabled(hold == nil || session.tools == nil)
-                    row(HoldToolsText.mergeLabel, "circle.circle") { hold.map { session.tools?.startMerge($0.id) } }
-                        .disabled(hold == nil || session.tools == nil)
-                    if hold == nil {
-                        Text(session.model.hasChanges ? HoldToolsText.saveFirst : "Pick a saved hold first.")
-                            .bwFont(.small).foregroundStyle(.bwTextSecondary)
-                    }
+                    outline
+                    otherTools
                 } else {
                     ForEach([HoldEditorTool.add, .remove], id: \.self) { tool in
                         row(tool.title, tool.symbol) { session.choose(tool) }
@@ -28,7 +21,41 @@ struct HoldEditorRelativesSheet: View {
             }
             .padding(BWSpace.xxl)
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private var outline: some View {
+        if session.isShaping, let hold = session.model.selected {
+            title("This outline")
+            row(hold.outline.isSmooth ? "Back to corners" : "Smooth it", "scribble.variable") { session.toggleSmooth() }
+                .disabled(!hold.outline.hasOutline)
+            row("Back to a circle", "circle") { session.backToCircle() }
+                .disabled(!hold.outline.hasOutline)
+            title("Other tools")
+        }
+    }
+
+    @ViewBuilder
+    private var otherTools: some View {
+        let hold = session.model.selected.flatMap { $0.isNew || session.model.hasChanges ? nil : $0 }
+        row(HoldToolsText.splitLabel, "scissors") { hold.map { session.tools?.startSplit($0.id) } }
+            .disabled(hold == nil || session.tools == nil)
+        row(HoldToolsText.mergeLabel, "circle.circle") { hold.map { session.tools?.startMerge($0.id) } }
+            .disabled(hold == nil || session.tools == nil)
+        if session.tools == nil {
+            note("Cutting and joining need your instance.")
+        } else if hold == nil {
+            note(session.model.hasChanges ? HoldToolsText.saveFirst : "Pick a saved hold first.")
+        }
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text).bwFont(.secondary).foregroundStyle(.bwTextHeading).accessibilityAddTraits(.isHeader)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).bwFont(.small).foregroundStyle(.bwTextSecondary)
     }
 
     private func row(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {

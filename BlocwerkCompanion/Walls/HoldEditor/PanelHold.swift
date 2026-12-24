@@ -28,4 +28,6 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     var squeeze: DocumentPoint? = nil
     /// What the last wall update did to the hold; nil when it stayed as it was, and from an instance that does not say.
     var change: PanelHoldChange? = nil
+    /// Of a smooth outline, the points it was drawn through; nil for one with corners.
+    var shapeControlPoints: [DocumentPoint]? = nil
 }
