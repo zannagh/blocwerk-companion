@@ -65,6 +65,15 @@ final class HoldEditorSession {
         }
     }
 
+    /// Reads the holds again after a merge or split. Of two joined holds the one that stays is picked, so that the
+    /// editor does not report the other as gone.
+    func toolMadeChange() async {
+        if let last = tools?.last, last.otherHoldId == model.selectedId {
+            model.selectedId = last.keptHoldId
+        }
+        await model.load()
+    }
+
     func showWholePhoto() {
         wholePhotoRequests += 1
     }

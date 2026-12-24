@@ -14,8 +14,9 @@ extension HoldStageView: UIGestureRecognizerDelegate {
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     }
 
+    /// Moving and zooming go together. A drag is never also a tap: a short one would unpick the hold it has just moved.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        gestureRecognizer.view === other.view
+        gestureRecognizer.view === other.view && !(other is UITapGestureRecognizer)
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {

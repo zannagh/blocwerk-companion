@@ -102,7 +102,7 @@ struct HoldEditorWorkArea: View {
     private func cards(_ photo: UIImage) -> some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             if let tools {
-                HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await model.load() }
+                HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await session.toolMadeChange() }
             }
             if let carded {
                 HoldEditorCard(hold: carded, session: session, photo: photo)

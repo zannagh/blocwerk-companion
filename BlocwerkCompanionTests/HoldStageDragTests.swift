@@ -56,6 +56,17 @@ struct HoldStageDragTests {
         #expect(!stage.session.model.hasChanges)
         #expect(stage.viewport != before)
     }
+
+    @Test func aDragGoesWithAPinchButIsNeverAlsoATap() async throws {
+        let stage = await stage()
+        let gestures = stage.gestureRecognizers ?? []
+        let pan = try #require(gestures.first { $0 is UIPanGestureRecognizer })
+        let pinch = try #require(gestures.first { $0 is UIPinchGestureRecognizer })
+        let tap = try #require(gestures.first { $0 is UITapGestureRecognizer })
+        #expect(stage.gestureRecognizer(pan, shouldRecognizeSimultaneouslyWith: pinch))
+        #expect(!stage.gestureRecognizer(pan, shouldRecognizeSimultaneouslyWith: tap))
+        #expect(!stage.gestureRecognizer(pinch, shouldRecognizeSimultaneouslyWith: tap))
+    }
 }
 
 private final class FakeTouch: UITouch {
