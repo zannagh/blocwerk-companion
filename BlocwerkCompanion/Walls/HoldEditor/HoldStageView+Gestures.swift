@@ -25,7 +25,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
         return true
     }
 
-    @objc private func panned(_ pan: UIPanGestureRecognizer) {
+    @objc func panned(_ pan: UIPanGestureRecognizer) {
         let point = pan.location(in: self)
         let moved = pan.translation(in: self)
         switch pan.state {
