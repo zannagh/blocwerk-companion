@@ -37,6 +37,7 @@ struct UnsentTrainingNotice: View {
             (kinds, refused) = ([], [])
             return
         }
+        DebugLaunch.keepRefusedTraining(for: seat)
         let store = TrainingDraftStore()
         let found = TrainingKind.allCases.filter { store.hasDraft(kind: $0, instance: seat.instance, reader: seat.reader) }
         if found != kinds {

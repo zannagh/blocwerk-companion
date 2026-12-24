@@ -12,7 +12,8 @@ import Foundation
 /// ago) and `-bwWallPage activity|members|overview|boulders|details`.
 /// Profile: `-bwProfileFixtures YES`, `-bwProfileSection app|account|topLogger`, `-bwExpandNotifications YES`.
 /// Uploads: `-bwUploadSample YES`. Sign-in: `-bwPasswordSignIn credentials|code|error` (with `-bwAuthStub signedOut`).
-/// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`.
+/// Activity: `-bwActivityFixtures YES`, `-bwActivitySession YES`, `-bwActivityPage overview|list`, `-bwOpenActivity <id>`, `-bwOpenTraining hangboard|pullups`,
+/// `-bwRefusedTraining YES`.
 enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
