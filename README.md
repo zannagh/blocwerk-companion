@@ -6,7 +6,7 @@ The app is built for iPhone; an iPad runs it as an iPhone app. Capturing a wall 
 
 ## What it does
 
-- **Walls and boulders.** Browse a wall's boulders with filters, open one to see its holds, pull directions and comments, and log attempts, sends, flashes, favourites and projects. Set and revise boulders, rate them, add beta videos and gallery photos.
+- **Walls and boulders.** Browse a wall's boulders with filters, open one to see its holds, pull directions and comments, and log attempts, sends, flashes, favourites and projects. Set and revise boulders, rate them, add beta videos and gallery photos. In a gym, a boulder of a section can be logged, rated and commented too.
 - **Wall creation from a scan.** *Create Wall* makes the wall, then walks you through filming it and uploads the scan. A signed-out visitor can look at the instance's demo wall without an account.
 - **Wall scan.** Tools > Wall scan records 4K video with depth and the ARKit mesh as a `.bwscan` package, guided by four stages (far pass, strips, special areas, close pass). Scans upload to the wall in chunks, can resume, and keep going in the background. They can also be exported as a file. Turning a scan into holds and a 3D model happens on the server and needs a runner there; see the server's README.
 - **Wall updates.** Take photos of the panels you changed and send them to the wall's update; review and apply updates; edit and link holds. *Now* and *Then* show a boulder on today's wall or on the wall it was set on, and a hold inventory page lists a wall's holds.

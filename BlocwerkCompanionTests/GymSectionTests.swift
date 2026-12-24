@@ -33,7 +33,7 @@ struct GymSectionTests {
         let model = SectionPageModel(gymId: Self.gym, sectionId: Self.section, isArchive: true, service: service)
         await model.load()
         #expect(model.section?.boulders.first?.myBest == .flash && model.section?.boulders.first?.setOn?.day == 20)
-        let asked = StubURLProtocol.recorded(for: base).last?.url
+        let asked = StubURLProtocol.recorded(for: base).compactMap(\.url).first { $0.path().hasSuffix("/boulders") }
         #expect(asked?.path() == "/api/v1/gyms/6b1b0c2e-1111-4a6f-9c11-00000000a001/sections/6b1b0c2e-1111-4a6f-9c11-00000000e001/boulders")
         #expect(asked?.query() == "archived=true")
     }

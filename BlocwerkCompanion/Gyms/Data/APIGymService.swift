@@ -32,6 +32,15 @@ struct APIGymService: GymService {
         try await client.getOptional(GymPaths.boulders(of: sectionId, in: gymId, archived: archived))
     }
 
+    func boulder(_ id: UUID, in gymId: UUID) async throws -> SectionBoulderDetail? {
+        try await client.getOptional(GymPaths.boulder(id, in: gymId))
+    }
+
+    func comments(on boulderId: UUID, in gymId: UUID) async throws -> [CommentsDocumentComment]? {
+        let found: SectionComments? = try await client.getOptional(GymPaths.comments(on: boulderId, in: gymId))
+        return found?.comments
+    }
+
     func climbs(in gymId: UUID) async throws -> [GymClimb] {
         try await client.getDocument(GymPaths.climbs(gymId), as: GymClimbsResponse.self).ascents
     }

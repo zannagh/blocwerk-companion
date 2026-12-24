@@ -3,6 +3,8 @@ import SwiftUI
 /// One boulder of a section: the colour to look for, its name, the reader's own result and its grade.
 struct SectionBoulderRow: View {
     let boulder: SectionBoulder
+    /// The row leads to the boulder's page.
+    var opens = false
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.dynamicTypeSize) private var textSize
@@ -20,6 +22,12 @@ struct SectionBoulderRow: View {
                 }
                 if let grade = boulder.grade, !grade.isEmpty {
                     BWGradePill(grade: GradeScale.label(grade, usesFont: prefersFont))
+                }
+                if opens {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.bwTextSecondary)
+                        .accessibilityHidden(true)
                 }
             }
             .fixedSize()
@@ -52,8 +60,12 @@ struct SectionBoulderRow: View {
 
     /// The colour in words, unless the boulder is called by it, its rule, and whether it was taken down.
     static func facts(of boulder: SectionBoulder) -> String? {
-        let color = boulder.holdColor.map(SectionColor.name)
-        let facts = [color == boulder.name ? nil : color, boulder.rule, boulder.isTakenDown ? "Taken down" : nil]
+        facts(holdColor: boulder.holdColor, name: boulder.name, rule: boulder.rule, isTakenDown: boulder.isTakenDown)
+    }
+
+    static func facts(holdColor: String?, name: String, rule: String?, isTakenDown: Bool) -> String? {
+        let color = holdColor.map(SectionColor.name)
+        let facts = [color == name ? nil : color, rule, isTakenDown ? "Taken down" : nil]
             .compactMap(\.self).filter { !$0.isEmpty }
         return facts.isEmpty ? nil : facts.joined(separator: " · ")
     }

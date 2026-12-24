@@ -12,7 +12,7 @@ struct UploadDeleteTests {
         let image = UUID()
         let video = UUID()
         try await service.deletePhoto(wallId: UploadTestKit.wall, imageId: image)
-        try await service.deleteClip(wallId: UploadTestKit.wall, boulderId: UploadTestKit.boulder, videoId: video)
+        try await service.deleteClip(at: .wall(UploadTestKit.wall), boulderId: UploadTestKit.boulder, videoId: video)
         let requests = StubURLProtocol.recorded(for: base)
         #expect(requests.map(\.httpMethod) == ["DELETE", "DELETE"])
         #expect(requests[0].url?.path() == "/api/v1/walls/\(UploadTestKit.wall.uuidString.lowercased())/gallery/\(image.uuidString.lowercased())")

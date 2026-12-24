@@ -83,7 +83,7 @@ struct BoulderView: View {
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
         if gates.showsClimberActions {
             actions(boulder, mine: mine, pending: pending)
-            BetaVideosSection(wallId: model.wallId, boulderId: boulder.id, isWallAdmin: isWallAdmin)
+            BetaVideosSection(place: .wall(model.wallId), boulderId: boulder.id, isWallAdmin: isWallAdmin)
         } else {
             BoulderReadOnlyActions(boulder: boulder)
         }
@@ -99,7 +99,7 @@ struct BoulderView: View {
             PublicVisitorSections(boulderId: boulder.id, source: visitorSource)
         } else {
             BoulderComments(
-                wallId: model.wallId, comments: model.comments, isSaved: data.comments != nil, pending: pending,
+                place: .wall(model.wallId), comments: model.comments, isSaved: data.comments != nil, pending: pending,
                 waitingForRules: queue.parkedForTerms,
                 post: gates.acceptsComments(isDraft: boulder.isDraft)
                     ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,

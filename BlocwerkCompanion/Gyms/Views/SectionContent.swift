@@ -10,6 +10,7 @@ struct SectionContent: View {
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.openURL) private var openURL
     @Environment(InstanceStore.self) private var instances
+    @Environment(WallLiveCenter.self) private var live
 
     init(gymId: UUID, sectionId: UUID, isArchive: Bool, service: any GymService) {
         self.gymId = gymId
@@ -40,8 +41,10 @@ struct SectionContent: View {
                 BWLoadingText()
             }
         }
+        .bwTopBar()
         .refreshable { await model.load() }
-        .task { await model.load() }
+        // A log sent from a boulder's page shows in the list behind it.
+        .task(id: live.revision(of: sectionId)) { await model.load() }
     }
 
     @ViewBuilder
@@ -74,8 +77,20 @@ struct SectionContent: View {
                     .bwFont(.overline)
                     .foregroundStyle(.bwTextSecondary)
                     .accessibilityAddTraits(.isHeader)
-                ForEach(set.boulders) { SectionBoulderRow(boulder: $0) }
+                ForEach(set.boulders) { row($0) }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ boulder: SectionBoulder) -> some View {
+        if model.opensBoulders {
+            NavigationLink(value: WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulder.id)) {
+                SectionBoulderRow(boulder: boulder, opens: true)
+            }
+            .buttonStyle(.plain)
+        } else {
+            SectionBoulderRow(boulder: boulder)
         }
     }
 
@@ -88,7 +103,7 @@ struct SectionContent: View {
             .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
         }
         let path = WallRoute.gymSection(gymId: gymId, sectionId: sectionId, isArchive: isArchive).webPath
-        if !section.boulders.isEmpty, let url = instances.pageURL(path) {
+        if !model.opensBoulders, !section.boulders.isEmpty, let url = instances.pageURL(path) {
             Button("Log or comment on the web") { openURL(url) }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 .accessibilityHint("Opens the browser")

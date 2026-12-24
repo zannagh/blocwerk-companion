@@ -26,7 +26,7 @@ struct BetaVideoTests {
     @Test func listsTheBouldersClipsFromTheDeviceRoute() async throws {
         let body = Data(list().utf8)
         let (service, base) = service { _ in (200, body) }
-        let videos = try #require(try await service.videos(wallId: wall, boulderId: boulder))
+        let videos = try #require(try await service.videos(at: .wall(wall), boulderId: boulder))
         #expect(videos.count == 1)
         #expect(videos[0].mine)
         #expect(videos[0].title == "Beta by Alex")
@@ -36,9 +36,9 @@ struct BetaVideoTests {
 
     @Test func anInstanceThatCannotListHasNoStrip() async throws {
         let (service, _) = service { _ in (404, Data()) }
-        #expect(try await service.videos(wallId: wall, boulderId: boulder) == nil)
+        #expect(try await service.videos(at: .wall(wall), boulderId: boulder) == nil)
         let model = BetaVideosModel()
-        await model.load(wallId: wall, boulderId: boulder, from: service)
+        await model.load(at: .wall(wall), boulderId: boulder, from: service)
         #expect(!model.isAvailable)
         #expect(model.videos.isEmpty)
     }
@@ -46,7 +46,7 @@ struct BetaVideoTests {
     @Test func aFailedListHidesTheStripNotThePage() async {
         let (service, _) = service { _ in (500, Data()) }
         let model = BetaVideosModel()
-        await model.load(wallId: wall, boulderId: boulder, from: service)
+        await model.load(at: .wall(wall), boulderId: boulder, from: service)
         #expect(!model.isAvailable)
     }
 
@@ -62,7 +62,7 @@ struct BetaVideoTests {
             }
             return (200, body)
         }
-        let video = try #require(try await service.videos(wallId: wall, boulderId: boulder)?.first)
+        let video = try #require(try await service.videos(at: .wall(wall), boulderId: boulder)?.first)
         let playback = try await service.playback(of: video)
         let fetched = StubURLProtocol.recorded(for: base).map { $0.url?.path() ?? "" }
         #expect(fetched.contains { $0.hasSuffix("/hls/master.m3u8") } && fetched.contains { $0.hasSuffix("/v0/index.m3u8") })
@@ -77,7 +77,7 @@ struct BetaVideoTests {
     @Test func withoutALadderTheFilePlays() async throws {
         let body = Data(list(hls: false).utf8)
         let (service, _) = service { _ in (200, body) }
-        let video = try #require(try await service.videos(wallId: wall, boulderId: boulder)?.first)
+        let video = try #require(try await service.videos(at: .wall(wall), boulderId: boulder)?.first)
         let playback = try await service.playback(of: video)
         #expect(!playback.usesLadder)
         #expect(playback.url.path() == "/api/v1/beta-videos/\(videoId)")
@@ -151,12 +151,12 @@ struct BetaVideoTests {
 
     @Test func aCancelledRequestIsNotAFailure() async {
         let model = BetaVideosModel()
-        await model.load(wallId: wall, boulderId: boulder, from: ThrowingBetaService(error: URLError(.cancelled)))
+        await model.load(at: .wall(wall), boulderId: boulder, from: ThrowingBetaService(error: URLError(.cancelled)))
         guard case .loading = model.state else {
             Issue.record("a cancelled load changed the state")
             return
         }
-        await model.load(wallId: wall, boulderId: boulder, from: ThrowingBetaService(error: URLError(.notConnectedToInternet)))
+        await model.load(at: .wall(wall), boulderId: boulder, from: ThrowingBetaService(error: URLError(.notConnectedToInternet)))
         #expect(model.failure == "The beta videos could not be loaded. Check your connection and try again.")
         #expect(!model.isAvailable)
     }
@@ -165,6 +165,6 @@ struct BetaVideoTests {
 private struct ThrowingBetaService: BetaVideoService {
     let error: any Error
     var cacheIdentity: String { "throwing" }
-    func videos(wallId: UUID, boulderId: UUID) async throws -> [BetaVideo]? { throw error }
+    func videos(at place: BoulderPlace, boulderId: UUID) async throws -> [BetaVideo]? { throw error }
     func playback(of video: BetaVideo) async throws -> BetaPlayback { throw error }
 }

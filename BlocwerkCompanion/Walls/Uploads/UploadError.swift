@@ -2,17 +2,22 @@ import Foundation
 
 /// The sentence an upload's answer is shown as, and whether a retry can ever work.
 enum UploadError {
-    static func state(status: Int, body: Data?, retryAfter: Int? = nil, isVideo: Bool) -> UploadState {
+    static func state(
+        status: Int, body: Data?, retryAfter: Int? = nil, isVideo: Bool, isInGym: Bool = false
+    ) -> UploadState {
         let refusal = body.flatMap { try? JSONDecoder().decode(UploadRefusal.self, from: $0) }
         switch status {
         case 401:
             return .failed(message: "You were signed out. Sign in and try again; the file is kept.", permanent: false)
         case 403 where refusal?.code == TermsRefusal.code:
             return needsTerms
+        case 403 where isInGym:
+            return .failed(message: "You can't add videos here.", permanent: true)
         case 403:
             return .failed(message: isVideo ? "Only wall members can add beta videos." : "Only the wall's admins can add photos.", permanent: true)
         case 404:
-            return .failed(message: "This wall or boulder is not available to you.", permanent: true)
+            let what = isInGym ? "This boulder" : "This wall or boulder"
+            return .failed(message: "\(what) is not available to you.", permanent: true)
         case 409:
             return conflict(refusal)
         case 411:

@@ -1,10 +1,10 @@
 import PhotosUI
 import SwiftUI
 
-/// "Add video" for a wall's members: pick a clip from the library; it is copied, given a poster frame and uploaded in
+/// "Add video" for who may add one: pick a clip from the library; it is copied, given a poster frame and uploaded in
 /// the background (a clip over 1 GiB is refused here, before anything is sent).
 struct AddClipButton: View {
-    let wallId: UUID
+    let place: BoulderPlace
     let boulderId: UUID
 
     @Environment(UploadCenter.self) private var center
@@ -54,7 +54,7 @@ struct AddClipButton: View {
             defer { UploadFiles.remove(clean.file) }
             let poster = await ThumbnailMaker.poster(for: clean.file)
             let job = try UploadPreparer.clip(
-                file: clean.file, contentType: clean.contentType, thumbnail: poster, wallId: wallId, boulderId: boulderId,
+                file: clean.file, contentType: clean.contentType, thumbnail: poster, place: place, boulderId: boulderId,
                 instance: WallCaches.partition(for: client.baseURL), instanceHost: client.baseURL.host() ?? "")
             await center.enqueue(job, client: client, reader: reader)
         } catch let error as UploadPrepareError {

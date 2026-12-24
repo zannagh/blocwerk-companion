@@ -4,7 +4,7 @@ import SwiftUI
 /// time and text, ten at a time with "Load more" as on the web. Without the comments document it says they are not
 /// available, never that there are none.
 struct BoulderComments: View {
-    let wallId: UUID
+    let place: BoulderPlace
     let comments: [CommentsDocumentComment]
     let isSaved: Bool
     var pending: [QueuedMark] = []
@@ -17,7 +17,8 @@ struct BoulderComments: View {
     var delete: ((CommentsDocumentComment) -> Void)?
     /// Why the instance refused the reader's last comment here (a prohibited word, for one); nil when it did not.
     var refusal: String?
-    /// The reader administers the wall: they may delete anyone's comment, which needs a connection.
+    /// The reader administers the wall: they may delete anyone's comment, which needs a connection. In a gym it is
+    /// whoever moderates there, and the delete waits in the queue like the reader's own.
     var isWallAdmin = false
     /// Reads the comments again after an admin delete.
     var reload: () async -> Void = {}
@@ -56,7 +57,7 @@ struct BoulderComments: View {
                 PendingCommentRow(text: comment.text, waitsForRules: waitingForRules.contains(comment.id))
             }
             if !isSaved {
-                BWNotice(text: "Comments are not available for this wall.", kind: .info)
+                BWNotice(text: "Comments are not available \(place.isInGym ? "here" : "for this wall").", kind: .info)
             } else if shown.isEmpty && pendingComments.isEmpty {
                 Text("No comments yet.")
                     .bwFont(.secondary)
@@ -66,7 +67,7 @@ struct BoulderComments: View {
             } else {
                 ForEach(shown.prefix(window)) { comment in
                     CommentRow(
-                        comment: comment, wallId: wallId, delete: canDelete(comment) ? { delete?(comment) } : nil,
+                        comment: comment, place: place, delete: canDelete(comment) ? { delete?(comment) } : nil,
                         adminDelete: isWallAdmin && !canDelete(comment) ? { removing = comment } : nil)
                 }
                 if shown.count > window {
@@ -81,18 +82,24 @@ struct BoulderComments: View {
         ) { comment in
             Button("Delete", role: .destructive) { Task { await removeForEveryone(comment) } }
         } message: { comment in
-            Text("\(comment.author.name)'s comment is removed from the wall. Admins see it in the wall's activity log.")
+            Text(place.isInGym
+                ? "\(comment.author.name)'s comment is removed for everyone."
+                : "\(comment.author.name)'s comment is removed from the wall. Admins see it in the wall's activity log.")
         }
     }
 
     /// A wall admin's delete of someone else's comment: straight to the instance, then the comments are read again.
     private func removeForEveryone(_ comment: CommentsDocumentComment) async {
         removing = nil
+        guard !place.isInGym else {
+            delete?(comment)
+            return
+        }
         guard let service = WallModerationServices.current(instances: instances) else {
             return
         }
         do {
-            try await service.deleteComment(wallId: wallId, commentId: comment.id)
+            try await service.deleteComment(wallId: place.wallId, commentId: comment.id)
             removeFailure = nil
             await reload()
         } catch {

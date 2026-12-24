@@ -31,6 +31,7 @@ struct GymContent: View {
         ScrollViewReader { proxy in
             BWPage { page { proxy.scrollTo(GradeLogCard.answer) } }
         }
+        .bwTopBar()
         .refreshable { await model.load() }
         .task { await model.load() }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in

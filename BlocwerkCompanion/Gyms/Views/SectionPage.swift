@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The boulders of a gym's section by the day they were set, to look at; logging one and writing about it are on the web.
+/// The boulders of a gym's section by the day they were set; a row opens the boulder.
 struct SectionPage: View {
     let gymId: UUID
     let sectionId: UUID

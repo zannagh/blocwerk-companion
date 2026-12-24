@@ -6,7 +6,7 @@ struct ReportComposeStep: View {
     let send: () -> Void
 
     var body: some View {
-        Text(Self.audience(for: model.target.kind))
+        Text(Self.audience(for: model.target.kind, isInGym: model.target.isInGym))
             .bwFont(.secondary)
             .foregroundStyle(.bwTextSecondary)
         VStack(spacing: 0) {
@@ -22,6 +22,11 @@ struct ReportComposeStep: View {
             Text("Note (optional)")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
+            if model.target.isInGym {
+                Text(Self.teamReadsNote)
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+            }
             TextField("What is wrong with it?", text: $model.note, axis: .vertical)
                 .lineLimit(3...6)
                 .bwFont(.body)
@@ -49,10 +54,14 @@ struct ReportComposeStep: View {
         .accessibilityLabel(model.isWorking ? "Sending the report" : "Send report")
     }
 
+    static let teamReadsNote = "The gym's team reads your note as you write it, but not who sent it."
+
     /// A report about a gym goes to the operator alone, who sees who sent it.
-    static func audience(for kind: ReportKind) -> String {
-        kind == .gym
-            ? "The operator of this Blocwerk instance sees your report."
-            : "The wall's admins and the operator of this Blocwerk instance see your report. They are not told who sent it."
+    static func audience(for kind: ReportKind, isInGym: Bool = false) -> String {
+        if kind == .gym {
+            return "The operator of this Blocwerk instance sees your report."
+        }
+        let team = isInGym ? "The gym's team" : "The wall's admins"
+        return "\(team) and the operator of this Blocwerk instance see your report. They are not told who sent it."
     }
 }

@@ -33,7 +33,7 @@ struct UploadPrepareTests {
         try Data(repeating: 9, count: 5_000).write(to: file)
         defer { UploadFiles.remove(file) }
         let job = try UploadPreparer.clip(
-            file: file, contentType: "video/quicktime", thumbnail: Data([1, 2, 3]), wallId: UploadTestKit.wall, boulderId: UploadTestKit.boulder, instance: "i")
+            file: file, contentType: "video/quicktime", thumbnail: Data([1, 2, 3]), place: .wall(UploadTestKit.wall), boulderId: UploadTestKit.boulder, instance: "i")
         let body = try Data(contentsOf: job.bodyFile)
         defer { UploadFiles.remove(job.bodyFile) }
         for fragment in ["name=\"file\"; filename=\"clip-test.mov\"", "Content-Type: video/quicktime", "name=\"thumbnail\"", "name=\"fileName\"\r\n\r\nclip-test.mov"] {
@@ -50,7 +50,7 @@ struct UploadPrepareTests {
         try handle.close()
         defer { UploadFiles.remove(file) }
         #expect(throws: UploadPrepareError.clipTooLarge) {
-            _ = try UploadPreparer.clip(file: file, contentType: "video/mp4", thumbnail: nil, wallId: UploadTestKit.wall, boulderId: UploadTestKit.boulder, instance: "i")
+            _ = try UploadPreparer.clip(file: file, contentType: "video/mp4", thumbnail: nil, place: .wall(UploadTestKit.wall), boulderId: UploadTestKit.boulder, instance: "i")
         }
         #expect(UploadPrepareError.clipTooLarge.message == "This clip is over 1 GiB. Trim or compress it and add it again.")
     }

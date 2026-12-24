@@ -51,6 +51,52 @@ final class GymSectionUITests: XCTestCase {
         keep(app, "section-largest")
     }
 
+    func testABoulderOpensWithItsLogsAndComments() {
+        walkBoulder(openSection(), "boulder")
+    }
+
+    func testABoulderWithTheLargestText() {
+        walkBoulder(openSection(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]), "boulder-largest")
+    }
+
+    func testAnArchivedBoulderSaysSo() {
+        let app = openSection()
+        let archive = app.buttons["Boulders that stood here before"]
+        scroll(to: archive, in: app, tries: 10)
+        archive.tap()
+        XCTAssertTrue(app.staticTexts["Archive of Slab left of the entrance"].waitForExistence(timeout: 5))
+        let project = row("Project", in: app)
+        scroll(to: project, in: app)
+        project.tap()
+        XCTAssertTrue(app.staticTexts["This boulder is gone from the wall. You can still log it."].waitForExistence(timeout: 5))
+        keep(app, "boulder-archived")
+    }
+
+    private func openSection(_ more: [String] = []) -> XCUIApplication {
+        let app = openGym(more)
+        let section = row("Slab left of the entrance", in: app)
+        scroll(to: section, in: app, tries: 14)
+        section.tap()
+        XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func walkBoulder(_ app: XCUIApplication, _ name: String) {
+        let yellow = row("Yellow", in: app)
+        scroll(to: yellow, in: app, tries: 14)
+        yellow.tap()
+        XCTAssertTrue(app.buttons["More for this boulder"].waitForExistence(timeout: 5))
+        keep(app, "\(name)-top")
+        let comments = app.staticTexts["Comments"]
+        scroll(to: comments, in: app, tries: 14)
+        app.swipeUp(velocity: .slow)
+        keep(app, "\(name)-middle")
+        for _ in 0..<8 {
+            app.swipeUp()
+        }
+        keep(app, "\(name)-end")
+    }
+
     private func openGym(_ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

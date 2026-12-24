@@ -2,7 +2,7 @@ import Foundation
 
 /// The sections of the first sample gym; the second has none.
 extension FixtureGymService {
-    private static let slab = UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000e001")!
+    static let slab = UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000e001")!
     private static let cave = UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000e002")!
 
     func sections(of gymId: UUID) async throws -> [GymSection]? {
@@ -25,7 +25,7 @@ extension FixtureGymService {
             boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now) : [])
     }
 
-    private static let now: [SectionBoulder] = {
+    static let now: [SectionBoulder] = {
         let first = CalendarDay.today().adding(days: -4)
         return [
             boulder(1, "Yellow", "5+", "yellow", first, best: .flash),
