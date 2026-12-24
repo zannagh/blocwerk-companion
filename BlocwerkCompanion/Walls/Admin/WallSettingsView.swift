@@ -6,6 +6,8 @@ struct WallSettingsView: View {
     @Environment(\.wallAdmin) private var service
     @Environment(\.wallDataSource) private var source
     @State private var model: WallAdminModel
+    /// Counts what changed the whole wall: the cards that depend on it read their offers again.
+    @State private var rereads = 0
 
     init(wallId: UUID) {
         _model = State(initialValue: WallAdminModel(wallId: wallId))
@@ -40,7 +42,7 @@ struct WallSettingsView: View {
             Task { await model.uploadPhoto(service, data: data, contentType: type, autoDetect: autoDetect) }
         }
         if model.isAdmin {
-            EarlierPhotosCard(wallId: model.wallId)
+            EarlierPhotosCard(wallId: model.wallId, reread: rereads)
         }
         WallAngleCard(angle: settings.angle) { angle in
             Task { await model.change(service, WallSettingsChange(angle: angle)) }
@@ -54,8 +56,8 @@ struct WallSettingsView: View {
             ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
         }
         if model.isAdmin {
-            UpdateUndoCard(wallId: model.wallId) { await readAgain() }
-            StartAgainCard(wallId: model.wallId) { await readAgain() }
+            UpdateUndoCard(wallId: model.wallId, reread: rereads) { await readAgain() }
+            StartAgainCard(wallId: model.wallId, reread: rereads) { await readAgain() }
         }
         LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
@@ -63,9 +65,10 @@ struct WallSettingsView: View {
         PublicWallCard(wallId: model.wallId)
     }
 
-    /// After an undo or an emptied wall: its settings (the angle changes too) and its documents.
+    /// After an undo or an emptied wall: the other cards, its settings (the angle changes too) and its documents.
     private func readAgain() async {
-        await model.loadSettings(service)
+        rereads += 1
+        await model.rereadSettings(service)
         _ = try? await source?.wall(model.wallId)
     }
 }

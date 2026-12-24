@@ -21,7 +21,9 @@ struct EarlierPhotosPage: View {
             if let note = model.note {
                 BWNotice(text: note, kind: .info)
             }
-            if model.photos == nil, !model.readFailed {
+            if model.isNotOffered {
+                BWEmptyState(message: "Only the wall's admins can see its earlier photos.")
+            } else if model.photos == nil, !model.readFailed {
                 BWLoadingText()
             }
             if model.photos?.isEmpty == true {
