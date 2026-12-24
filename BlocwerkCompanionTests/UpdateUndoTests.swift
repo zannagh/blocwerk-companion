@@ -84,7 +84,7 @@ struct UpdateUndoTests {
         await model.load(from: service)
         _ = await model.undo(try #require(model.state?.offer), with: service)
         #expect(model.state?.offer == nil)
-        #expect(model.failure == "The update could not be undone. Look at the wall before you try again.")
+        #expect(model.failure == WallTakeBackError.noAnswer)
         #expect(model.isShown)
         #expect(posts(base).count == 1)
     }

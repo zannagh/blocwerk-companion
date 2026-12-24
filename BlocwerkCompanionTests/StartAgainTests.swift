@@ -84,7 +84,13 @@ struct StartAgainTests {
         #expect(await model.startAgain(try #require(model.asked), with: service))
         #expect(posts(base).count == 1)
         #expect(model.asked == nil)
-        #expect(model.message == "The wall could not be started again. Look at the wall before you try again.")
+        #expect(model.message == WallTakeBackError.noAnswer)
+    }
+
+    @Test func onlyTheServersOwnErrorSaysThatItFailed() {
+        #expect(WallTakeBackError.message(for: APIError.status(500), failed: "It failed.") == "It failed.")
+        #expect(WallTakeBackError.message(for: APIError.status(504), failed: "It failed.") == WallTakeBackError.noAnswer)
+        #expect(WallTakeBackError.message(for: URLError(.timedOut), failed: "It failed.") == WallTakeBackError.noAnswer)
     }
 
     @Test func aRefusalIsShownInItsWords() async throws {
