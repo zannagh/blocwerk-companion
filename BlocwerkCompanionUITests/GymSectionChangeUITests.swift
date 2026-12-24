@@ -1,6 +1,6 @@
 import XCTest
 
-/// Adding, editing and archiving the boulders of a gym's section (`-bwTabSamples gyms -bwSectionRole team`).
+/// Adding, editing and archiving the boulders of a gym's section, and changing the section (`-bwTabSamples gyms -bwSectionRole team`).
 @MainActor
 final class GymSectionChangeUITests: XCTestCase {
     private static let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -76,6 +76,58 @@ final class GymSectionChangeUITests: XCTestCase {
         }
     }
 
+    func testTheTeamChangesASection() {
+        manage("manage")
+    }
+
+    func testChangingASectionWithTheLargestText() {
+        manage("manage-largest", Self.largest)
+    }
+
+    func testAClosedSectionIsFoundAndASectionAdded() {
+        let app = openGym("team")
+        let closed = app.buttons["Closed sections (1)"]
+        XCTAssertTrue(closed.waitForExistence(timeout: 10))
+        scroll(to: closed, in: app)
+        closed.tap()
+        keep(app, "gym-closed")
+        app.buttons["Old barn"].tap()
+        XCTAssertTrue(app.staticTexts["This section is closed."].waitForExistence(timeout: 5))
+        app.buttons["Change this section"].tap()
+        XCTAssertTrue(app.buttons["Open this section again"].waitForExistence(timeout: 5))
+        keep(app, "manage-closed")
+    }
+
+    func testASectionIsAddedAndOpens() {
+        let app = openGym("team")
+        let add = app.buttons["Add a section"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        scroll(to: add, in: app)
+        add.tap()
+        let field = app.textFields["Name of the section"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Roof")
+        keep(app, "gym-add")
+        app.buttons["Add"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No boulders here right now."].waitForExistence(timeout: 5))
+    }
+
+    private func manage(_ name: String, _ more: [String] = []) {
+        let app = openSection("team", more)
+        let change = app.buttons["Change this section"]
+        scroll(to: change, in: app, tries: 25)
+        change.tap()
+        let undo = app.buttons["Undo the last reset"]
+        scroll(to: undo, in: app)
+        keep(app, "\(name)-card")
+        undo.tap()
+        XCTAssertTrue(app.buttons["Bring back"].waitForExistence(timeout: 5))
+        keep(app, "\(name)-question")
+        app.buttons["Bring back"].tap()
+        XCTAssertTrue(app.staticTexts["12 boulders brought back."].waitForExistence(timeout: 5))
+    }
+
     private func bringBack(_ name: String, _ more: [String] = []) {
         let app = openBoulder("Project", role: "team", more)
         let all = app.buttons["Bring back 3 this climber marked as gone"]
@@ -101,6 +153,16 @@ final class GymSectionChangeUITests: XCTestCase {
     }
 
     private func openSection(_ role: String, _ more: [String] = []) -> XCUIApplication {
+        let app = openGym(role, more)
+        let section = row("Slab left of the entrance", in: app)
+        XCTAssertTrue(section.waitForExistence(timeout: 10))
+        scroll(to: section, in: app, tries: 14)
+        section.tap()
+        XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func openGym(_ role: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "walls",
@@ -109,13 +171,10 @@ final class GymSectionChangeUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Gyms"].waitForExistence(timeout: 20))
         app.buttons["Gyms"].tap()
-        for name in ["Boulder Gym", "Slab left of the entrance"] {
-            let next = row(name, in: app)
-            XCTAssertTrue(next.waitForExistence(timeout: 10))
-            scroll(to: next, in: app, tries: 14)
-            next.tap()
-        }
-        XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
+        let gym = row("Boulder Gym", in: app)
+        XCTAssertTrue(gym.waitForExistence(timeout: 10))
+        scroll(to: gym, in: app, tries: 14)
+        gym.tap()
         return app
     }
 

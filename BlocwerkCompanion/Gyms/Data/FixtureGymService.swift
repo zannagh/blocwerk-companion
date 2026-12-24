@@ -8,7 +8,8 @@ struct FixtureGymService: GymService {
     var cacheIdentity: String { "fixture" }
 
     private let all = [
-        Gym(id: Self.gymId, name: "Boulder Gym", address: "Hallenstraße 4, 80331 Munich"),
+        Gym(id: Self.gymId, name: "Boulder Gym", address: "Hallenstraße 4, 80331 Munich",
+            myRole: DebugLaunch.sectionRole == "team" ? "Moderator" : nil),
         Gym(id: UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000a002")!, name: "Blockhaus",
             address: "Am Alten Güterbahnhof 12, 86150 Augsburg", syncedFromTopLogger: true),
     ]

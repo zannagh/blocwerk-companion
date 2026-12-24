@@ -6,6 +6,7 @@ struct SectionContent: View {
     private let sectionId: UUID
     private let isArchive: Bool
     @State private var model: SectionPageModel
+    @State private var manage: SectionManageModel
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.openURL) private var openURL
@@ -18,6 +19,7 @@ struct SectionContent: View {
         self.isArchive = isArchive
         _model = State(initialValue: SectionPageModel(
             gymId: gymId, sectionId: sectionId, isArchive: isArchive, service: service))
+        _manage = State(initialValue: SectionManageModel(gymId: gymId, sectionId: sectionId, service: service))
     }
 
     var body: some View {
@@ -105,6 +107,9 @@ struct SectionContent: View {
                 Text("Boulders that stood here before")
             }
             .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        }
+        if section.mayManage == true, !isArchive {
+            SectionManageCard(section: section, model: manage)
         }
         let path = WallRoute.gymSection(gymId: gymId, sectionId: sectionId, isArchive: isArchive).webPath
         if !model.opensBoulders, !section.boulders.isEmpty, let url = instances.pageURL(path) {
