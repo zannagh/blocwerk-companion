@@ -21,6 +21,9 @@ struct EarlierPhotosPage: View {
             if let note = model.note {
                 BWNotice(text: note, kind: .info)
             }
+            if model.photos == nil, !model.readFailed {
+                BWLoadingText()
+            }
             if model.photos?.isEmpty == true {
                 BWEmptyState(message: "No update has replaced a photo of this wall yet.")
             }

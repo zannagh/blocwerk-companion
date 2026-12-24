@@ -18,18 +18,19 @@ struct EarlierPhotoTile: View {
 
     private var tile: some View {
         VStack(alignment: .leading, spacing: BWSpace.xs) {
-            Group {
-                if photo.removedAt == nil {
-                    WallPhoto(wallId: wallId, sha: photo.sha) { image in
-                        Image(uiImage: image).resizable().scaledToFill()
+            // The picture lies on the grey tile, so its own width never pushes the next one aside.
+            Rectangle()
+                .fill(.bwBorder)
+                .frame(height: 110)
+                .overlay {
+                    if photo.removedAt == nil {
+                        WallPhoto(wallId: wallId, sha: photo.sha) { image in
+                            Image(uiImage: image).resizable().scaledToFill()
+                        }
                     }
-                } else {
-                    Rectangle().fill(.bwBgSurfaceAlt)
                 }
-            }
-            .frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110)
-            .clipShape(.rect(cornerRadius: BWRadius.small))
-            .accessibilityHidden(true)
+                .clipShape(.rect(cornerRadius: BWRadius.small))
+                .accessibilityHidden(true)
             Text(photo.position).bwFont(.secondary).foregroundStyle(.bwText)
             if let line {
                 Text(line).bwFont(.small).foregroundStyle(.bwTextSecondary)
