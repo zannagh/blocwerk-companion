@@ -4,6 +4,8 @@ import SwiftUI
 struct SectionBoulderHead: View {
     let boulder: SectionBoulderDetail
     let note: SectionBoulderNote?
+    /// The mark on a disputed grade.
+    var marks = GradeMarks()
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.dynamicTypeSize) private var textSize
@@ -46,7 +48,9 @@ struct SectionBoulderHead: View {
     @ViewBuilder
     private var trailing: some View {
         if let grade = boulder.grade, !grade.isEmpty {
-            BWGradePill(grade: GradeScale.label(grade, usesFont: prefersFont))
+            let shown = GradeScale.label(grade, usesFont: prefersFont)
+            BWGradePill(grade: shown)
+                .disputeMark(marks.on(shown, boulder: boulder.id, lapGrades: nil))
         }
         if !boulder.addedByMe, !boulder.isTakenDown {
             ModerationMenu(target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: nil, isInGym: true))

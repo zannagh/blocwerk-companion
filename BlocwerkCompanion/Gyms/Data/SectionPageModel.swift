@@ -7,6 +7,8 @@ import Observation
 final class SectionPageModel {
     var filter = SectionFilter()
     private(set) var section: SectionBoulders?
+    /// The disputed grades of the list: an extra, empty when they could not be read.
+    private(set) var marks = GradeMarks()
     private(set) var isMissing = false
     private(set) var error: String?
     /// The instance has the boulder's own page, so a row leads there.
@@ -36,10 +38,18 @@ final class SectionPageModel {
             }
             (section, opensBoulders, isMissing, error) = (found, opens, found == nil, nil)
             filter.dropGone(from: found?.boulders ?? [])
+            await readMarks(of: found?.boulders ?? [])
         } catch {
             if !Task.isCancelled {
                 self.error = ActivityError.message(for: error, doing: "load the boulders")
             }
+        }
+    }
+
+    private func readMarks(of boulders: [SectionBoulder]) async {
+        let found = boulders.isEmpty ? nil : try? await service.gradeDisputes(of: sectionId, in: gymId)
+        if !Task.isCancelled {
+            marks = GradeMarks(found ?? [], section: boulders)
         }
     }
 

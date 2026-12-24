@@ -5,6 +5,8 @@ struct SectionBoulderRow: View {
     let boulder: SectionBoulder
     /// The row leads to the boulder's page.
     var opens = false
+    /// The disputed grades of the list.
+    var marks = GradeMarks()
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.dynamicTypeSize) private var textSize
@@ -21,7 +23,9 @@ struct SectionBoulderRow: View {
                     ResultBadge(result: best.rawValue)
                 }
                 if let grade = boulder.grade, !grade.isEmpty {
-                    BWGradePill(grade: GradeScale.label(grade, usesFont: prefersFont))
+                    let shown = GradeScale.label(grade, usesFont: prefersFont)
+                    BWGradePill(grade: shown)
+                        .disputeMark(marks.on(shown, boulder: boulder.id, lapGrades: nil))
                 }
                 if opens {
                     Image(systemName: "chevron.right")

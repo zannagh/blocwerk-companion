@@ -58,7 +58,9 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   read-only as a public wall, on an instance other than blocwerk.app in the browser.
 - A section shows its boulders by the day they were set, with a filter by colour and grade, and its archive. A row opens
   the boulder: log, rate, comment, add a beta video and report, as on the web. Marks go through the queue like a wall's
-  (they carry the section's id); grade votes and barring people stay on the web. An instance without
+  (they carry the section's id). Grade votes and the bubble on a disputed grade work as on a wall (see `GradeVoteCard`), over
+  `.../gyms/{g}/boulders/{b}/grade-vote` and `.../sections/{s}/grade-disputes`; who can't vote any more can still take their
+  vote back there. Barring people stays on the web. An instance without
   `GET /api/v1/gyms/{g}/boulders/{b}` answers 404: the list then stays to look at, with *Log or comment on the web*. One
   without `GET /api/v1/gyms/{g}/sections` shows no sections at all.
 - Suggesting a gym and its settings are on the web.

@@ -8,6 +8,8 @@ actor StubGradeVoteService: GradeVoteService {
     private static let sets: [String: [String]] = [
         "3684eda9-3d87-4a3d-aaae-45959a323298": ["6B"],
         "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e": ["6B", "6C", "7A"],
+        // In a gym's section.
+        "6b1b0c2e-1111-4a6f-9c11-00000000f001": ["5+"],
     ]
 
     private let sample: String?

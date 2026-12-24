@@ -5,6 +5,8 @@ struct GradeVoteAsk: View {
     let block: GradeVoteBlock
     let inBetween: Bool
     let isBusy: Bool
+    /// The reader can't vote any more.
+    var onlyTakesBack = false
     /// The grade picked, or nil to take the vote back.
     let pick: (String?) -> Void
 
@@ -14,7 +16,7 @@ struct GradeVoteAsk: View {
     @State private var other: String?
 
     var body: some View {
-        if let mine = block.mine, !isChanging {
+        if let mine = block.mine, onlyTakesBack || !isChanging {
             said(mine)
         } else {
             ask
@@ -33,9 +35,13 @@ struct GradeVoteAsk: View {
         Text(GradeVoteWords.said(mine, on: block))
             .bwFont(.small)
             .foregroundStyle(.bwTextSecondary)
-        link("Change") {
-            isChanging = true
-            other = nil
+        if onlyTakesBack {
+            link("Take my vote back") { send(nil) }
+        } else {
+            link("Change") {
+                isChanging = true
+                other = nil
+            }
         }
     }
 

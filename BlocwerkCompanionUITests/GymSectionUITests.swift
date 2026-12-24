@@ -59,6 +59,19 @@ final class GymSectionUITests: XCTestCase {
         walkBoulder(openSection(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]), "boulder-largest")
     }
 
+    func testADisputedGradeIsMarkedAndVotedOn() {
+        walkVotes(openSection(["-bwDisputes", "YES", "-bwGradeVotes", "climber"]), "votes")
+    }
+
+    func testADisputedGradeWithTheLargestText() {
+        walkVotes(
+            openSection([
+                "-bwDisputes", "YES", "-bwGradeVotes", "setter",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+            "votes-largest")
+    }
+
     func testAnArchivedBoulderSaysSo() {
         let app = openSection()
         let archive = app.buttons["Boulders that stood here before"]
@@ -79,6 +92,24 @@ final class GymSectionUITests: XCTestCase {
         section.tap()
         XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
         return app
+    }
+
+    private func walkVotes(_ app: XCUIApplication, _ name: String) {
+        let yellow = row("Yellow", in: app)
+        scroll(to: yellow, in: app, tries: 14)
+        XCTAssertTrue(yellow.label.contains("Grade 5+, disputed, counts as about 6A for now"), yellow.label)
+        if yellow.frame.maxY > app.frame.height * 0.8 {
+            app.swipeUp(velocity: .slow)
+        }
+        keep(app, "\(name)-list")
+        yellow.tap()
+        XCTAssertTrue(app.buttons["More for this boulder"].waitForExistence(timeout: 5))
+        keep(app, "\(name)-top")
+        let votes = app.staticTexts["Grade votes"]
+        XCTAssertTrue(votes.waitForExistence(timeout: 5))
+        scroll(to: votes, in: app, tries: 14)
+        app.swipeUp(velocity: .slow)
+        keep(app, "\(name)-card")
     }
 
     private func walkBoulder(_ app: XCUIApplication, _ name: String) {
