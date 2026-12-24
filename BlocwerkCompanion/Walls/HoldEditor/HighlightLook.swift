@@ -1,7 +1,7 @@
 import UIKit
 
-/// How a highlighted hold looks on the photo and on its chip: a colour, a kind of line and a sign, so colour is never
-/// alone. The same as in the web's editor. The photo is dark in both themes, so the colours do not change with them.
+/// How a highlighted hold looks on the photo and on its chip: a colour, a kind of line and a sign or a number, so colour is
+/// never alone. The same as in the web's editor. The photo is dark in both themes, so the colours do not change with them.
 struct HighlightLook: Equatable, Sendable {
     static let signSize: CGFloat = 17
     /// The thin edge around lines and signs, so they are seen on any photo.
@@ -11,5 +11,10 @@ struct HighlightLook: Equatable, Sendable {
 
     let color: UIColor
     let dash: [CGFloat]
-    let sign: HighlightSign
+    /// Nil for a chip with a patch of its colour instead.
+    let sign: HighlightSign?
+    /// The hold itself has the colour, not only its outline.
+    var painted = false
+    /// Its chip is off: the hold stays dark, with one thin line.
+    var isFaint = false
 }

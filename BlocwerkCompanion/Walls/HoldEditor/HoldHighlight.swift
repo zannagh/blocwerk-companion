@@ -49,7 +49,12 @@ struct HoldHighlight: Equatable, Sendable {
 
     /// The chips whose holds are bright.
     func chips(of highlight: EditorHighlight) -> [HighlightChip] {
-        alone(in: highlight).map { [$0] } ?? highlight.chips
+        alone(in: highlight).map { [$0] } ?? highlight.chips.filter { !$0.startsOff }
+    }
+
+    /// The chips that are off: their holds stay dark, with a faint line.
+    func quiet(of highlight: EditorHighlight) -> [HighlightChip] {
+        alone(in: highlight) == nil ? highlight.chips.filter(\.startsOff) : []
     }
 
     /// The bright holds in the order of the walk.

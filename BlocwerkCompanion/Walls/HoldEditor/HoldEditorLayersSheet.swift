@@ -15,7 +15,7 @@ struct HoldEditorLayersSheet: View {
                     ForEach(session.highlights, id: \.key) { highlight in
                         choice(
                             highlight.name, key: highlight.key, about: highlight.isEmpty ? highlight.nothing : highlight.about,
-                            count: highlight.count, isEmpty: highlight.isEmpty)
+                            count: highlight.pending == nil ? highlight.count : nil, isEmpty: highlight.isEmpty)
                     }
                 }
                 section("Show on the photo") {
@@ -56,6 +56,8 @@ struct HoldEditorLayersSheet: View {
         _ name: String, key: HighlightKey?, about: String? = nil, count: Int? = nil, isEmpty: Bool = false
     ) -> some View {
         let isOn = session.highlight.key == key
+        // While a merge or split is under way the highlight waits; what is shown on the photo can still be switched.
+        let isOff = isEmpty || session.isToolBusy
         return Button {
             session.show(key)
             dismiss()
@@ -65,7 +67,7 @@ struct HoldEditorLayersSheet: View {
                     .foregroundStyle(isOn ? Color.bwAccent : .bwTextSecondary)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(name).bwFont(.body).foregroundStyle(isEmpty ? Color.bwTextSecondary : .bwTextHeading)
+                    Text(name).bwFont(.body).foregroundStyle(isOff ? Color.bwTextSecondary : .bwTextHeading)
                     if let about {
                         Text(about).bwFont(.small).foregroundStyle(.bwTextSecondary)
                     }
@@ -79,7 +81,7 @@ struct HoldEditorLayersSheet: View {
             .frame(minHeight: 44)
         }
         .buttonStyle(.bwRow)
-        .disabled(isEmpty)
+        .disabled(isOff)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

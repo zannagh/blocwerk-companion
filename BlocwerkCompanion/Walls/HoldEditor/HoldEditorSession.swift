@@ -25,6 +25,8 @@ final class HoldEditorSession {
     /// "Copy look": the hold that gives it, once one is tapped.
     var copiedHoldId: UUID?
     var layers: HoldLayers
+    /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
+    var usageRequests = 0
     var showsMore = false
     var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.

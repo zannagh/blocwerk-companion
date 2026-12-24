@@ -1,10 +1,11 @@
 import CoreGraphics
 import SwiftUI
 
-/// A bright hold on the layer that is drawn: its look and its outline there.
+/// A highlighted hold on the layer that is drawn: its look, its outline there and its number.
 struct HoldHighlightMark {
     let look: HighlightLook
     let path: Path
+    var number: Int?
 
     var box: CGRect {
         path.boundingRect

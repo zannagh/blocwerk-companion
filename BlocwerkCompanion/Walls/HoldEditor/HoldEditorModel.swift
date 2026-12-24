@@ -45,9 +45,16 @@ final class HoldEditorModel {
         didSet {
             if isUsesOld {
                 uses = nil
+                isUsesUnread = false
+                usesAge += 1
             }
         }
     }
+
+    /// Counted up each time the boulders may use other holds: a count that was read before that is old.
+    private(set) var usesAge = 0
+    /// The boulders could not be read.
+    private(set) var isUsesUnread = false
 
     init(panelId: UUID, source: PanelHoldSource) {
         self.panelId = panelId
@@ -56,6 +63,11 @@ final class HoldEditorModel {
 
     var selected: EditedHold? {
         holds.first { $0.id == selectedId }
+    }
+
+    /// A finger or the keyboard is still at the picked hold.
+    var isEditingSelected: Bool {
+        history.isOpen || (history.typing != nil && history.typing == selectedId)
     }
 
     var batch: PanelHoldBatch {
@@ -105,6 +117,19 @@ final class HoldEditorModel {
 
     func know(_ uses: HoldUses?) {
         self.uses = isUsesOld ? nil : uses
+        isUsesUnread = false
+    }
+
+    /// The boulders were read again, or could not be (nil), when `usesAge` was `age`.
+    func knowAgain(_ uses: HoldUses?, age: Int) {
+        guard age == usesAge else {
+            return
+        }
+        if let uses {
+            isUsesOld = false
+            self.uses = uses
+        }
+        isUsesUnread = uses == nil
     }
 
     /// Reads the panel's holds. They are read again only after something changed them on the instance.

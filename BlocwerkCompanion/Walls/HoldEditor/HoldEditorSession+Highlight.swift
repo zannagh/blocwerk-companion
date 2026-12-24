@@ -4,7 +4,9 @@ import Foundation
 extension HoldEditorSession {
     /// What can be highlighted, in the order of the Layers sheet.
     var highlights: [EditorHighlight] {
-        [.changes(model.holds)]
+        // A hold the last update did not find counts for "Usage" only while such holds are shown.
+        let counted = model.holds.filter { layers.notFound || $0.change?.kind != .notFound }
+        return [.changes(model.holds), .usage(counted, uses: model.uses, isUnread: model.isUsesUnread)]
     }
 
     /// The highlight that is on.
@@ -22,14 +24,28 @@ extension HoldEditorSession {
         highlight.isOn && !isToolBusy
     }
 
-    /// The bright holds and their looks; nil without a highlight, and when nothing is left to highlight: the photo is then
-    /// not darkened.
+    /// The holds a highlight draws and their looks, the faint ones too; nil without a highlight, and when nothing is left to
+    /// highlight: the photo is then not darkened.
     var lit: [UUID: HighlightLook]? {
         guard isHighlighting, let highlighted else {
             return nil
         }
-        let looks = highlight.chips(of: highlighted).flatMap { chip in chip.lines.keys.map { ($0, chip.look) } }
+        let faint = highlight.quiet(of: highlighted).flatMap { chip in
+            var look = chip.look
+            look.isFaint = true
+            return chip.lines.keys.map { ($0, look) }
+        }
+        let bright = highlight.chips(of: highlighted).flatMap { chip in chip.lines.keys.map { ($0, chip.look) } }
+        let looks = faint + bright
         return looks.isEmpty ? nil : Dictionary(looks) { first, _ in first }
+    }
+
+    /// The numbers on the bright holds.
+    var numbers: [UUID: Int] {
+        guard isHighlighting, let highlighted else {
+            return [:]
+        }
+        return highlight.chips(of: highlighted).reduce(into: [:]) { all, chip in all.merge(chip.numbers) { first, _ in first } }
     }
 
     /// Nil ends the highlight. The one that is on already goes on where its walk is.
@@ -40,6 +56,7 @@ extension HoldEditorSession {
         }
         if highlight.key != key {
             highlight.start(key)
+            usageRequests += key == .usage ? 1 : 0
         }
     }
 
@@ -68,6 +85,9 @@ extension HoldEditorSession {
 
     /// The two lines between "previous" and "next".
     var walkLines: (first: String, second: String) {
+        if let highlighted, let pending = highlighted.pending {
+            return (highlighted.name, pending)
+        }
         let bright = walkHolds
         guard let index = bright.firstIndex(where: { $0.id == highlight.current }) else {
             let word = highlighted.map { highlight.alone(in: $0)?.word ?? $0.word } ?? ""

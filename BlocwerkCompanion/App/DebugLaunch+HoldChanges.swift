@@ -24,6 +24,13 @@ extension DebugLaunch {
         }
     }
 
+    /// What the boulders do with those holds: every step of "Usage", and none.
+    static var changedUses: HoldUses {
+        let ids = changedHolds.map(\.id)
+        let counts = ids.indices.map { (ids[$0], [0, 1, 2, 3, 4, 5, 6, 9][($0 + $0 / 8) % 8]) }
+        return HoldUses(counts: Dictionary(uniqueKeysWithValues: counts), known: Set(ids))
+    }
+
     private static func change(at index: Int) -> PanelHoldChange? {
         switch index % 8 {
         case 0: PanelHoldChange(kind: .new, text: PanelHoldChange.newText)
