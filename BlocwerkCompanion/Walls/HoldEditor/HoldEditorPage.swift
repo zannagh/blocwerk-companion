@@ -98,6 +98,13 @@ struct HoldEditorPage: View {
                 offersRedetect = await client.offersRedetect(wallId, panelId: panelId)
             }
         }
+        // Discarded after a save without an answer: the panel is read again, until the instance answers.
+        .task(id: model?.needsReading) {
+            while let model, model.needsReading, !Task.isCancelled {
+                await model.readAgain()
+                try? await Task.sleep(for: .seconds(model.needsReading ? 10 : 0))
+            }
+        }
         // An applied re-detect changed the panel's holds: they are read again when the review closes.
         .sheet(item: $redetecting, onDismiss: { Task { await model?.load() } }) { panel in
             if let panelId = panel.id, let client = instances.client {

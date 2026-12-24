@@ -1,24 +1,39 @@
-/// A saved hold as it was sent in updates whose answer never came: the instance may have any of these forms, or none.
+/// A saved hold as it was sent in saves whose answer never came: the instance may have any of these forms, or none.
 struct UnansweredHold: Equatable, Sendable {
     private var forms: [EditedHold] = []
+    private var isMarked = false
+    private var isDiscarded = false
 
-    init(_ hold: EditedHold) {
-        forms = [hold]
-    }
-
-    mutating func add(_ hold: EditedHold) {
+    mutating func add(_ hold: EditedHold, isMarked: Bool) {
         if !forms.contains(hold) {
             forms.append(hold)
         }
+        self.isMarked = self.isMarked || isMarked
+        isDiscarded = false
     }
 
-    /// `read` with every part that `now` has from one of the forms: what differs from it after that is somebody else's.
+    /// The reader has let the changes go: what is back as it was read is no edit any more.
+    mutating func discard() {
+        isDiscarded = true
+    }
+
+    /// `read` with what our saves explain in `now`: what differs from it after that is somebody else's.
     func accounted(_ read: EditedHold, for now: EditedHold) -> EditedHold {
+        let othersWereThere = othersWereThere(read, now)
         var base = read
         for form in forms {
-            for part in HoldPart.all where part.isSame(form, now) {
+            for part in HoldPart.all where part.isSame(form, now) || (othersWereThere && part.isSame(read, now) && !part.isSame(form, read)) {
                 part.copy(form, &base)
             }
+        }
+        return base
+    }
+
+    /// What `hold` was edited from, given what is `accounted` for.
+    func base(_ accounted: EditedHold, read: EditedHold, for hold: EditedHold) -> EditedHold {
+        var base = accounted
+        for part in HoldPart.all where isDiscarded && part.isSame(hold, read) {
+            part.copy(read, &base)
         }
         return base
     }
@@ -27,11 +42,21 @@ struct UnansweredHold: Equatable, Sendable {
     /// may have the other value, so they have to be sent as well.
     func unsettled(_ read: EditedHold, for hold: EditedHold) -> EditedHold {
         var base = read
-        for form in forms {
+        for form in forms where !isDiscarded {
             for part in HoldPart.all where part.isSame(hold, read) && !part.isSame(form, read) {
                 part.copy(form, &base)
             }
         }
         return base
+    }
+
+    /// The instance counts a revision for every save that changes what the editor shows. All our saves were made on the
+    /// revision read, so at most one update of them was stored, and a mark for review counts once. With more than that a
+    /// value that is as it was read may have been put back by somebody else.
+    private func othersWereThere(_ read: EditedHold, _ now: EditedHold) -> Bool {
+        guard let before = read.revision, let after = now.revision else {
+            return false
+        }
+        return after > before + (isMarked && !read.needsReview ? 2 : 1)
     }
 }
