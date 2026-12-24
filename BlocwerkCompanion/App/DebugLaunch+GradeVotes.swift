@@ -21,6 +21,15 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwSectionRole climber|team`: the gyms' sample takes changes to its sections, from a climber or from the gym's team.
+    static var sectionRole: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwSectionRole")
+        #else
+        nil
+        #endif
+    }
+
     /// `-bwGradeVotes climber|ask|setter`: the fixtures' instance has grade votes (see `StubGradeVoteService`).
     static var gradeVoteSample: String? {
         #if DEBUG

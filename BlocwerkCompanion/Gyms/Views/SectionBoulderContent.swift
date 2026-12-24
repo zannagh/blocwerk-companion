@@ -7,6 +7,7 @@ struct SectionBoulderContent: View {
     private let webPath: String
     @State private var model: SectionBoulderModel
     @State private var votes: GradeVotesModel
+    @State private var actions: SectionBoulderActionsModel
     @State private var toast: String?
     /// Counts the pulls to refresh, which read the beta videos again too.
     @State private var pulls = 0
@@ -23,6 +24,7 @@ struct SectionBoulderContent: View {
         self.boulderId = boulderId
         webPath = WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId).webPath
         _model = State(initialValue: SectionBoulderModel(gymId: gymId, boulderId: boulderId, service: service))
+        _actions = State(initialValue: SectionBoulderActionsModel(gymId: gymId, boulderId: boulderId, service: service))
         _votes = State(initialValue: GradeVotesModel(boulder: place.path(of: boulderId), offersTakeBack: true))
     }
 
@@ -63,6 +65,7 @@ struct SectionBoulderContent: View {
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
+        SectionBoulderActions(boulder: boulder, model: actions)
         marks(boulder)
         if boulder.mayTakePart, !boulder.isTakenDown, let hint = boulder.shownAs.hint {
             Text(hint).bwFont(.small).foregroundStyle(.bwTextSecondary)

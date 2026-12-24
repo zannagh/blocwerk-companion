@@ -8,4 +8,8 @@ struct SectionBoulders: Codable, Equatable, Sendable {
     let hasArchive: Bool
     /// The latest set first, those without a day last.
     let boulders: [SectionBoulder]
+    /// The reader may add boulders there now. This and the next are nil from an instance that takes no changes from the app.
+    var mayAdd: Bool? = nil
+    /// The reader runs the gym.
+    var mayManage: Bool? = nil
 }

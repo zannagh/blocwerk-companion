@@ -47,16 +47,7 @@ struct SectionFilterCard: View {
 
     private func color(_ key: String) -> some View {
         let isPicked = filter.color == key
-        return Button { filter.color = isPicked ? nil : key } label: {
-            HoldColorDot(color: key, size: 26)
-                .padding(BWSpace.xs)
-                .overlay { Circle().strokeBorder(isPicked ? Color.bwAccent : .clear, lineWidth: 2.5) }
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(SectionColor.name(key))
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
+        return HoldColorButton(color: key, isPicked: isPicked) { filter.color = isPicked ? nil : key }
     }
 
     private func bound(_ title: String, _ value: Binding<String?>, _ grades: [String]) -> some View {

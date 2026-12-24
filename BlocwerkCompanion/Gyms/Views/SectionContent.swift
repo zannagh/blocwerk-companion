@@ -27,6 +27,10 @@ struct SectionContent: View {
                 if let error = model.error {
                     BWNotice(text: error, kind: .danger)
                 }
+                if section.mayAdd == true, !isArchive {
+                    NavigationLink("Add boulders", value: WallRoute.addSectionBoulders(gymId: gymId, sectionId: sectionId))
+                        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                }
                 boulders(section)
                 foot(section)
             } else if model.isMissing {

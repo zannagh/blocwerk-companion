@@ -10,6 +10,7 @@ extension FixtureGymService {
             return nil
         }
         let isYellow = boulder.name == "Yellow"
+        let role = DebugLaunch.sectionRole
         return SectionBoulderDetail(
             id: id, gymId: gymId, gymName: "Boulder Gym", sectionId: Self.slab, sectionName: "Slab left of the entrance",
             isSectionClosed: false, name: boulder.name, grade: boulder.grade, holdColor: boulder.holdColor,
@@ -17,7 +18,10 @@ extension FixtureGymService {
             addedBy: isYellow ? "Kim Setter" : nil, addedByMe: false, mayTakePart: boulder.name != "Black",
             mayModerate: false, shownAs: .named,
             rating: SectionBoulderRating(average: isYellow ? DebugLaunch.averageSample : nil, count: isYellow ? 5 : 0, mine: isYellow ? 4 : nil),
-            logs: isYellow ? Self.logs : [])
+            logs: isYellow ? Self.logs : [], mayEdit: role.map { $0 == "team" || isYellow },
+            mayGrade: role.map { $0 == "team" }, mayArchive: role.map { _ in boulder.name != "Project" },
+            mayBringBack: role.map { $0 == "team" && boulder.name == "Project" },
+            goneBySamePerson: role.map { $0 == "team" && boulder.name == "Project" ? 3 : 0 })
     }
 
     func comments(on boulderId: UUID, in gymId: UUID) async throws -> [CommentsDocumentComment]? {

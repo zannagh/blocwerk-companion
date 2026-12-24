@@ -1,0 +1,23 @@
+import Foundation
+
+extension APIGymService {
+    func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
+        try await client.getDocument(GymPaths.similar(grade: grade, holdColor: holdColor, in: sectionId, of: gymId))
+    }
+
+    func add(_ boulder: SectionBoulderInput, to sectionId: UUID, in gymId: UUID) async throws -> SectionBoulder {
+        try await client.worded("POST", GymPaths.boulders(of: sectionId, in: gymId, archived: false), body: boulder)
+    }
+
+    func change(_ boulderId: UUID, in gymId: UUID, to boulder: SectionBoulderInput) async throws {
+        try await client.wordedAction("PUT", GymPaths.boulder(boulderId, in: gymId), body: boulder)
+    }
+
+    func setArchived(_ boulderId: UUID, in gymId: UUID, archived: Bool) async throws {
+        try await client.wordedAction("POST", GymPaths.boulder(boulderId, in: gymId) + (archived ? "/archive" : "/bring-back"))
+    }
+
+    func bringBackAll(with boulderId: UUID, in gymId: UUID) async throws -> SectionBringBack {
+        try await client.worded("POST", GymPaths.boulder(boulderId, in: gymId) + "/bring-back-all")
+    }
+}

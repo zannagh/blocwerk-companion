@@ -24,6 +24,10 @@ struct WallRouteScreen: View {
             SectionPage(gymId: gymId, sectionId: sectionId, isArchive: isArchive)
         case .sectionBoulder(let gymId, let sectionId, let boulderId):
             SectionBoulderPage(gymId: gymId, sectionId: sectionId, boulderId: boulderId)
+        case .addSectionBoulders(let gymId, let sectionId):
+            SectionBoulderAddPage(gymId: gymId, sectionId: sectionId)
+        case .editSectionBoulder(let gymId, let sectionId, let boulderId):
+            SectionBoulderEditPage(gymId: gymId, sectionId: sectionId, boulderId: boulderId)
         case .newBoulder(let wallId, let origin):
             BoulderEditorView(wallId: wallId, mode: .create(variantOf: origin))
         case .editBoulder(let wallId, let boulderId):

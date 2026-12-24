@@ -28,6 +28,10 @@ enum GymPaths {
         "\(sections(gymId))/\(WallPaths.id(sectionId))/boulders" + (archived ? "?archived=true" : "")
     }
 
+    static func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) -> String {
+        "\(boulders(of: sectionId, in: gymId, archived: false))/similar?grade=\(encoded(grade))&holdColor=\(encoded(holdColor))"
+    }
+
     static func gradeDisputes(of sectionId: UUID, in gymId: UUID) -> String {
         "\(sections(gymId))/\(WallPaths.id(sectionId))/grade-disputes"
     }
