@@ -21,12 +21,20 @@ struct StartSessionSheet: View {
                     .foregroundStyle(.bwTextHeading)
                     .accessibilityAddTraits(.isHeader)
                 walls
-                gyms
-                elsewhere
-                Button("Cancel") { dismiss() }
-                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+                if places.hasAskedForWalls {
+                    gyms
+                    elsewhere
+                }
             }
             .padding(BWSpace.xxxl)
+        }
+        // It stays where it is while the gyms come in.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button("Cancel") { dismiss() }
+                .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+                .padding(.horizontal, BWSpace.xxxl)
+                .padding(.vertical, BWSpace.m)
+                .background(.bwBgSurface)
         }
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.medium, .large])

@@ -10,6 +10,9 @@ final class StartSessionModel {
 
     private(set) var walls: [MeWall]?
     private(set) var wallsError: String?
+    /// The walls were read or could not be. The gyms show only then: walls that came in above them would move a gym away
+    /// from under a finger.
+    private(set) var hasAskedForWalls = false
     private(set) var gyms: [Gym] = []
     /// Whether the instance has gyms; nil while that is read.
     private(set) var offersGyms: Bool?
@@ -28,6 +31,7 @@ final class StartSessionModel {
 
     func loadWalls(from activity: ActivityViewModel) async {
         wallsError = nil
+        defer { hasAskedForWalls = true }
         do {
             walls = try await activity.loadWalls()
         } catch {

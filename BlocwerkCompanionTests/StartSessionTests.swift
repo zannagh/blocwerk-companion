@@ -69,6 +69,19 @@ struct StartSessionTests {
         #expect(model.walls?.count == 1 && model.gyms.count == 1 && model.offersGyms == true)
     }
 
+    @Test func theGymsWaitForTheWallsButNotForTheirRetry() async throws {
+        let isDown = Mutex(true)
+        let (session, base) = StubURLProtocol.session { _ in isDown.withLock { $0 } ? (500, Data()) : (200, Data("[]".utf8)) }
+        let activity = ActivityViewModel(service: APIActivityService(client: APIClient(baseURL: base, session: session)))
+        let model = StartSessionModel(defaults: try freshDefaults())
+        #expect(!model.hasAskedForWalls)
+        await model.loadWalls(from: activity)
+        #expect(model.hasAskedForWalls && model.wallsError != nil)
+        isDown.withLock { $0 = false }
+        await model.loadWalls(from: activity)
+        #expect(model.hasAskedForWalls && model.wallsError == nil && model.walls?.isEmpty == true)
+    }
+
     @Test func theWallsCanBePickedWhenTheGymsFail() async throws {
         let (service, _) = gyms(500)
         let model = StartSessionModel(defaults: try freshDefaults())
