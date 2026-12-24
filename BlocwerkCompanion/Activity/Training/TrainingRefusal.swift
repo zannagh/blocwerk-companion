@@ -19,7 +19,7 @@ struct TrainingRefusal: Error, Equatable {
         case APIError.rejected(let message): reason = message
         case APIError.status(400), APIError.status(422): reason = "Something in it is not allowed."
         case APIError.status(410):
-            reason = "It was deleted, on the website or on another device."
+            reason = "It was deleted before."
             isGone = true
         default: return nil
         }
