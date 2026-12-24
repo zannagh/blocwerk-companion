@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A boulder set on this iPhone that waits to be sent: its name and grade, dashed, "Waiting to sync".
+/// A boulder set on this iPhone that waits to be sent: its name and grade (a circuit's range), dashed, "Waiting to sync".
 struct PendingBoulderRow: View {
     let name: String
     let grade: String?

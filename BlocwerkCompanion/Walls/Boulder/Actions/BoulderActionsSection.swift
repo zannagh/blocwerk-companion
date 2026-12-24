@@ -6,14 +6,17 @@ struct BoulderActionsSection: View {
     let boulder: BouldersDocumentBoulder
     /// `boulder-meta`'s `canEdit`; nil when the instance did not say (the buttons show, a refusal comes back here).
     let canEdit: Bool?
+    /// The wall allows grades in between.
+    let inBetween: Bool
     let reload: () async -> Void
 
     @Environment(\.wallDataSource) private var source
     @State private var model: BoulderActionsModel
 
-    init(boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, reload: @escaping () async -> Void) {
+    init(boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, inBetween: Bool, reload: @escaping () async -> Void) {
         self.boulder = boulder
         self.canEdit = canEdit
+        self.inBetween = inBetween
         self.reload = reload
         _model = State(initialValue: BoulderActionsModel(wallId: wallId, boulderId: boulder.id))
     }
@@ -35,7 +38,7 @@ struct BoulderActionsSection: View {
             }
             if let state = model.proposal, !boulder.isDraft {
                 GradeProposalCard(
-                    state: state, currentGrade: boulder.grade, isBusy: model.isBusy,
+                    state: state, currentGrade: boulder.grade, inBetween: inBetween, isBusy: model.isBusy,
                     accept: { Task { await model.accept(service); await reload() } },
                     reject: { Task { await model.reject(service) } },
                     propose: { await model.propose(service, grade: $0) })

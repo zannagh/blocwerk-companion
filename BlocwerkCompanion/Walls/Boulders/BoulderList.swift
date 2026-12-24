@@ -29,7 +29,8 @@ enum BoulderList {
         _ boulder: BouldersDocumentBoulder, mine: MineMarks, filter: BoulderFilter, family: BoulderFamily
     ) -> Bool {
         let members = [boulder.id] + family.variantIds
-        if !BoulderListSearch.matches(boulder, terms: BoulderListSearch.terms(filter.search), variantNames: family.variantNames) {
+        let terms = BoulderListSearch.terms(filter.search)
+        if !BoulderListSearch.matches(boulder, terms: terms, variantNames: family.variantNames, grades: family.grades) {
             return false
         }
         let marks: [(Bool, (UUID) -> Bool)] = [
@@ -41,8 +42,8 @@ enum BoulderList {
         for (isOn, test) in marks where isOn && !members.contains(where: test) {
             return false
         }
-        let min = score(filter.gradeMin)
-        let max = score(filter.gradeMax)
+        let min = BoulderFamilies.lowestOf(filter.gradeMin)
+        let max = BoulderFamilies.highestOf(filter.gradeMax)
         return (min == nil && max == nil) || BoulderFamilies.matchesGradeRange(family, min: min, max: max)
     }
 
@@ -65,10 +66,5 @@ enum BoulderList {
             return (index, boulder, key)
         }
         return keyed.sorted { ($0.2, $0.0) < ($1.2, $1.0) }.map(\.1)
-    }
-
-    private static func score(_ grade: String?) -> Int? {
-        let score = GradeScoring.score(grade)
-        return score == 0 ? nil : score
     }
 }

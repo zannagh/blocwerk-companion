@@ -52,5 +52,6 @@ struct WallSettingsView: View {
         LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
         WallRunnersCard(wallId: model.wallId)
+        PublicWallCard(wallId: model.wallId)
     }
 }

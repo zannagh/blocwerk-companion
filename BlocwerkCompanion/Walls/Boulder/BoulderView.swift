@@ -69,7 +69,9 @@ struct BoulderView: View {
         }
         BoulderNotices(boulder: boulder, holds: holds)
         if gates.showsBoulderActionsSection {
-            BoulderActionsSection(boulder: boulder, wallId: model.wallId, canEdit: canEdit) {
+            BoulderActionsSection(
+                boulder: boulder, wallId: model.wallId, canEdit: canEdit, inBetween: data.wall.inBetweenGrades == true
+            ) {
                 await model.load(from: source)
             }
         }

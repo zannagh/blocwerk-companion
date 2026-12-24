@@ -43,7 +43,7 @@ struct WallBoulderSection: View {
         }
         .task(id: readerId) { model.readerId = readerId }
         ForEach(waitingCreates, id: \.id) { draft in
-            PendingBoulderRow(name: draft.name, grade: draft.grade)
+            PendingBoulderRow(name: draft.name, grade: LapGrades.label(draft.grade, lapGrades: draft.lapGrades))
         }
         if let data = model.data {
             if data.visibleBoulders.isEmpty || data.boulders == nil {

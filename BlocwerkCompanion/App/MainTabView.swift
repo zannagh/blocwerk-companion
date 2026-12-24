@@ -8,6 +8,7 @@ struct MainTabView: View {
     @State private var bar = TabBarState()
     @State private var navigator = WallNavigator()
     @State private var resets = TabResets()
+    @State private var profileNavigator = ProfileNavigator()
     /// A session just ended here, whose attempts "Save to Health" asks for.
     @State private var asksAttempts: HealthEndedSession?
     /// The bar can be folded away to give the page the whole screen, and stays so (as the web remembers it).
@@ -44,6 +45,11 @@ struct MainTabView: View {
         .modifier(GradeScaleReader(instance: SessionServices.service(for: instances)?.cacheIdentity))
         .environment(navigator)
         .environment(resets)
+        .environment(profileNavigator)
+        .environment(\.openPublicSharing) {
+            profileNavigator.showsPublicSharing = true
+            choose(.tab(.profile))
+        }
         .environment(bar)
         // Blocwerk in the top bar and "All walls": back to the wall list, after the question for unsaved changes.
         .environment(\.goToWalls) {

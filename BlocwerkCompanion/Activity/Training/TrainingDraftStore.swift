@@ -13,23 +13,26 @@ struct TrainingDraftStore: @unchecked Sendable {
         return TrainingKind.allCases.compactMap { old($0, instance) } + (stored ?? [])
     }
 
-    func save<Draft: SessionDraft>(_ draft: Draft, instance: String, reader: MarkReader) {
+    /// `savedId`: the session on the instance, when an earlier state of it was saved there.
+    func save<Draft: SessionDraft>(_ draft: Draft, instance: String, reader: MarkReader, savedId: UUID? = nil) {
         guard let payload = try? JSONEncoder().encode(draft) else {
             return
         }
         var stored = StoredTrainingDraft(id: draft.clientRequestId, kind: Draft.kind, payload: payload, savedAt: .now)
         stored.setOwner(reader)
+        stored.revision = draft.revision
+        stored.savedId = savedId ?? self.savedId(draft.clientRequestId, instance: instance)
         write(all(instance: instance).filter { $0.id != stored.id } + [stored], instance: instance)
     }
 
     /// The reader's newest unsaved session.
     func load<Draft: SessionDraft>(_ type: Draft.Type, instance: String, reader: MarkReader) -> Draft? {
-        all(instance: instance).last { $0.kind == Draft.kind && reader.owns($0) }
+        all(instance: instance).last { $0.kind == Draft.kind && $0.isUnsent && reader.owns($0) }
             .flatMap { try? JSONDecoder().decode(Draft.self, from: $0.payload) }
     }
 
     func hasDraft(kind: TrainingKind, instance: String, reader: MarkReader) -> Bool {
-        all(instance: instance).contains { $0.kind == kind && reader.owns($0) }
+        all(instance: instance).contains { $0.kind == kind && $0.isUnsent && reader.owns($0) }
     }
 
     /// The session was saved, or thrown away.

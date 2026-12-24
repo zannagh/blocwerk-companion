@@ -6,7 +6,7 @@ struct ReportComposeStep: View {
     let send: () -> Void
 
     var body: some View {
-        Text("The wall's admins and the operator of this Blocwerk instance see your report. They are not told who sent it.")
+        Text(Self.audience(for: model.target.kind))
             .bwFont(.secondary)
             .foregroundStyle(.bwTextSecondary)
         VStack(spacing: 0) {
@@ -47,5 +47,12 @@ struct ReportComposeStep: View {
         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
         .disabled(!model.canSend)
         .accessibilityLabel(model.isWorking ? "Sending the report" : "Send report")
+    }
+
+    /// A report about a gym goes to the operator alone, who sees who sent it.
+    static func audience(for kind: ReportKind) -> String {
+        kind == .gym
+            ? "The operator of this Blocwerk instance sees your report."
+            : "The wall's admins and the operator of this Blocwerk instance see your report. They are not told who sent it."
     }
 }

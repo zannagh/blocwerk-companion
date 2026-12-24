@@ -8,21 +8,25 @@ struct ProfileView: View {
     @State private var showsSettings = DebugLaunch.opensSettings
     @State private var section = DebugLaunch.profileSection ?? .app
     @Environment(TabResets.self) private var resets
+    @Environment(ProfileNavigator.self) private var navigator
 
     var body: some View {
         NavigationStack {
-            BWPage {
-                BWPageTitle("Profile")
-                if case .signedIn(let account) = auth.state {
-                    ProfileSignedIn(account: account, section: $section, service: service)
-                } else {
-                    SignInCard()
-                }
-                BWCard(title: "App") {
-                    Button { showsSettings = true } label: {
-                        SettingsLinkRow(title: "App settings")
+            ScrollViewReader { proxy in
+                BWPage {
+                    BWPageTitle("Profile")
+                    if case .signedIn(let account) = auth.state {
+                        ProfileSignedIn(account: account, section: $section, service: service)
+                    } else {
+                        SignInCard()
+                    }
+                    BWCard(title: "App") {
+                        Button { showsSettings = true } label: {
+                            SettingsLinkRow(title: "App settings")
+                        }
                     }
                 }
+                .environment(\.revealPublicSharing) { proxy.scrollTo(ProfileNavigator.publicSharingAnchor, anchor: .top) }
             }
             .bwTopBar()
             .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
@@ -35,6 +39,11 @@ struct ProfileView: View {
             }
         }
         .onChange(of: resets.count(.profile)) { showsSettings = false }
+        .onChange(of: navigator.showsPublicSharing, initial: true) { _, wanted in
+            if wanted {
+                showsSettings = false
+            }
+        }
     }
 
     private var service: (any ProfileService)? {

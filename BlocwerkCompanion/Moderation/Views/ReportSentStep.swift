@@ -10,9 +10,11 @@ struct ReportSentStep: View {
 
     var body: some View {
         BWNotice(text: "Thanks. We review every report as soon as possible.", kind: .success)
-        Text(hiddenText)
-            .bwFont(.secondary)
-            .foregroundStyle(.bwTextSecondary)
+        if let hiddenText {
+            Text(hiddenText)
+                .bwFont(.secondary)
+                .foregroundStyle(.bwTextSecondary)
+        }
         if let author = blockable {
             if model.step == .blocked {
                 BWNotice(text: "You blocked \(author.name). \(BlockText.consequence)", kind: .info)
@@ -36,8 +38,10 @@ struct ReportSentStep: View {
             .disabled(model.isWorking)
     }
 
-    private var hiddenText: String {
+    /// Nil for a gym: reporting one changes nothing for the reader.
+    private var hiddenText: String? {
         switch model.target.kind {
+        case .gym: nil
         case .person: "Their profile stays visible. Block them to hide what they post."
         case .boulder: "The boulder stays on the wall until its admins change or remove it."
         default: "This \(model.target.kind.noun) is hidden for you on this iPhone."

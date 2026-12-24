@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// One of the progression charts: a smooth line over the buckets, an optional dashed trend, a y axis of the given
-/// ticks, and a guide with a tooltip while a finger is down. Under two values it says why it is empty.
+/// ticks, and a guide with a tooltip while a finger is down. With too few values it says why it is empty.
 struct ProgressionChartView: View {
     let title: String
     var caption: String?
@@ -13,6 +13,8 @@ struct ProgressionChartView: View {
     let emptyText: String
     /// Called with +1 or -1 when the y axis is dragged down or up (the boulder chart's zoom).
     var onScaleStep: ((Int) -> Void)?
+    /// Fewer values than this show `emptyText`.
+    var minimumValues = 2
 
     @State private var inspected: ChartPoint?
 
@@ -24,7 +26,7 @@ struct ProgressionChartView: View {
                     Text(caption).bwFont(.caption).foregroundStyle(.bwTextSecondary.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
-            if points.compactMap(\.value).count < 2 {
+            if points.compactMap(\.value).count < minimumValues {
                 Text(emptyText)
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)

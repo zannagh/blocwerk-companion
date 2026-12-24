@@ -17,6 +17,11 @@ enum ActivityPaths {
 
     static let avatar = "/api/v1/me/avatar"
 
+    /// The caller's average effort and load; an instance without the route answers 404.
+    static let effortStatistics = "/api/v1/me/effort-statistics"
+    /// Whether ratings from Apple Health count in the effort statistics.
+    static let ratingsCount = "/api/v1/me/health/ratings-count"
+
     static func day(_ day: CalendarDay) -> String {
         "/api/v1/me/days/\(day.text)"
     }
@@ -37,6 +42,11 @@ enum ActivityPaths {
     /// One calendar year's grid, padded to whole Sunday-started weeks.
     static func grid(year: Int) -> String {
         "/api/v1/me/activity-grid/\(year)"
+    }
+
+    /// A session by the key this app made for it, while its sets are being saved.
+    static func training(_ kind: TrainingKind, key: UUID) -> String {
+        "\(kind == .hangboard ? hangboard : pullups)/by-key/\(WallPaths.id(key))"
     }
 
     static func hangboard(_ id: UUID) -> String {

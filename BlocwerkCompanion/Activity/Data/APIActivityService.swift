@@ -66,6 +66,15 @@ struct APIActivityService: ActivityService {
         try await client.send(ActivityPaths.effort(id), method: "PUT", body: body)
     }
 
+    func effortStatistics() async throws -> EffortStatistics? {
+        try await client.getOptional(ActivityPaths.effortStatistics)
+    }
+
+    func countHealthRatings() async throws {
+        let body = try JSONEncoder().encode(HealthOptInRequest(enabled: true))
+        try await client.send(ActivityPaths.ratingsCount, method: "PUT", body: body)
+    }
+
     func endSession() async throws {
         try await client.send(ActivityPaths.endSession, method: "POST")
     }
@@ -80,6 +89,16 @@ struct APIActivityService: ActivityService {
 
     func savePullups(_ request: SavePullupRequest) async throws {
         try await client.postDocument(ActivityPaths.pullups, body: request)
+    }
+
+    func saveTraining(_ kind: TrainingKind, key: UUID, soFar request: TrainingSoFarRequest) async throws -> UUID {
+        let body = try JSONEncoder().encode(request)
+        let data = try await client.send(ActivityPaths.training(kind, key: key), method: "PUT", body: body)
+        return try JSONDecoder().decode(SavedTraining.self, from: data).id
+    }
+
+    func throwAwayTraining(_ kind: TrainingKind, key: UUID) async throws {
+        try await client.send(ActivityPaths.training(kind, key: key), method: "DELETE")
     }
 
     func deleteHangboard(_ id: UUID) async throws {

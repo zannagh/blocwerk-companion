@@ -16,8 +16,10 @@ struct ProfileAppSection: View {
             homeWall
             gradeScale
             NotificationsCard(profile: profile, model: model)
-            if profile.sharesInfoOnPublicWalls != nil {
+            // An instance that says the answer itself has its card on the Account tab.
+            if profile.showsSharingSwitch {
                 PublicSharingCard(profile: profile, model: model)
+                    .revealedForPublicSharing()
             }
             HealthSettingsCard()
             AppearanceCard()

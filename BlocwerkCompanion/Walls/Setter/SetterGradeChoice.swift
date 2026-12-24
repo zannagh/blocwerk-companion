@@ -15,7 +15,7 @@ struct SetterGradeChoice {
     init(opened: String?) {
         self.opened = opened
         grade = opened
-        usesFont = opened.map { GradeScale.fontGrades.contains($0) || !GradeScale.vGrades.contains($0) } ?? true
+        usesFont = opened.flatMap(GradeScale.isFont) ?? true
     }
 
     /// The grade as the scale shows it; one the scale does not know shows as it is. Setting it is a pick: a label that
@@ -29,8 +29,13 @@ struct SetterGradeChoice {
                 grade = nil
                 return
             }
-            grade = [grade, opened].first { label(of: $0) == newValue } ?? newValue
+            grade = Self.grade(reading: newValue, usesFont: usesFont, among: [grade, opened])
         }
+    }
+
+    /// The grade a picked label means: the first of `grades` that reads as it, else the label itself.
+    static func grade(reading label: String, usesFont: Bool, among grades: [String?]) -> String {
+        grades.compactMap { $0 }.first { GradeScale.label($0, usesFont: usesFont) == label } ?? label
     }
 
     private func label(of grade: String?) -> String? {

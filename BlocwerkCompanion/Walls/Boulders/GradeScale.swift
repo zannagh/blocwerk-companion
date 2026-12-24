@@ -13,11 +13,42 @@ enum GradeScale {
     static let fontGrades = unique(grades.map(\.font))
 
     static func toFont(_ grade: String) -> String? {
-        grades.first { $0.v == grade }?.font
+        grades.first { $0.v == grade }?.font ?? InBetweenGrades.toFont(grade)
     }
 
     static func toV(_ grade: String) -> String? {
-        grades.first { $0.font == grade }?.v
+        grades.first { $0.font == grade }?.v ?? InBetweenGrades.toV(grade)
+    }
+
+    /// The hardest Font grade a label stands for, for the upper end of a range: "V2" is 5+ and 6A, so 6A.
+    static func hardestFont(_ grade: String) -> String {
+        grades.last { $0.v == grade }?.font ?? toFont(grade) ?? grade
+    }
+
+    /// Which scale a grade is written in: true for Font, false for the V scale, nil when neither has it. An in-between
+    /// grade belongs to its neighbours' scale.
+    static func isFont(_ grade: String) -> Bool? {
+        if InBetweenGrades.neighbours(grade) != nil {
+            return !grade.hasPrefix("V")
+        }
+        if fontGrades.contains(grade) {
+            return true
+        }
+        return vGrades.contains(grade) ? false : nil
+    }
+
+    /// What a picker offers: the whole grades of a scale, on a wall that allows them with the in-between ones. The
+    /// grades in `keeping` (the one the picker opened with) are offered whatever the wall allows.
+    static func offered(usesFont: Bool, inBetween: Bool, keeping: [String?] = []) -> [String] {
+        var offered = usesFont ? fontGrades : vGrades
+        if inBetween {
+            offered = usesFont ? InBetweenGrades.fontLadder : InBetweenGrades.vLadder
+        }
+        for grade in keeping.compactMap({ $0 }).map({ label($0, usesFont: usesFont) }) where !offered.contains(grade) {
+            let score = GradeScoring.score(grade)
+            offered.insert(grade, at: offered.firstIndex { GradeScoring.score($0) > score } ?? offered.endIndex)
+        }
+        return offered
     }
 
     /// The grade in the scale asked for; one that scale does not know stays as it is.

@@ -34,7 +34,7 @@ struct HTTPMarkWriter: MarkWriter {
     /// attempt routes, any 400/403/404); else retry.
     static func outcome(status: Int, body: Data, isDelete: Bool = false) -> MarkOutcome {
         if (200..<300).contains(status) || (isDelete && status == 404) {
-            return .applied
+            return (try? JSONDecoder().decode(SetterAnswer.self, from: body))?.result.notice.map(MarkOutcome.noted) ?? .applied
         }
         let refusal = try? JSONDecoder().decode(MarkRefusal.self, from: body)
         if status == 403, refusal?.code == TermsRefusal.code {
