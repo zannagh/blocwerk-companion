@@ -20,6 +20,27 @@ struct PanelCropTests {
             == "Keeps 90 % × 100 % of the photo · 2 holds would be removed")
     }
 
+    /// As the instance counts: the red holds and "n holds would be removed" are the ones its question then names.
+    @Test func onlyAHoldWhollyOutsideIsCut() {
+        let rect = PanelCropRect(left: 0.1, top: 0, width: 0.8, height: 0.9)
+        let circle = { (x: Double, y: Double) in EditedHold(x: x, y: y, radius: 0.03) }
+        #expect(!PanelCropCutoff.isCutOff(circle(0.5, 0.5), by: rect))
+        // The centre is outside, an edge reaches in.
+        #expect(!PanelCropCutoff.isCutOff(circle(0.92, 0.5), by: rect))
+        #expect(!PanelCropCutoff.isCutOff(circle(0.5, 0.92), by: rect))
+        #expect(PanelCropCutoff.isCutOff(circle(0.95, 0.5), by: rect))
+        #expect(PanelCropCutoff.isCutOff(circle(0.05, 0.5), by: rect))
+        #expect(PanelCropCutoff.isCutOff(circle(0.5, 0.95), by: rect))
+        // Beside the corner: its box would touch the crop, its shape does not.
+        #expect(PanelCropCutoff.isCutOff(circle(0.928, 0.928), by: rect))
+        // The outline decides, not the radius.
+        var drawn = circle(0.95, 0.5)
+        drawn.shapePoints = [DocumentPoint(dx: -0.06, dy: 0), DocumentPoint(dx: 0.02, dy: -0.02), DocumentPoint(dx: 0.02, dy: 0.02)]
+        #expect(!PanelCropCutoff.isCutOff(drawn, by: rect))
+        drawn.x = 0.97
+        #expect(PanelCropCutoff.isCutOff(drawn, by: rect))
+    }
+
     @Test func aCropThatCutsHoldsAsksFirstThenSendsTheConfirmation() async throws {
         let (session, base) = StubURLProtocol.session { [preview] request in
             switch request.httpMethod {

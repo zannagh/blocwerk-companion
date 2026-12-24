@@ -112,6 +112,9 @@ struct TrainingRefusedTests {
         let training = RefusedTraining(draft: try #require(refused().first), store: store)
         #expect(training.sentence.contains("pull-up session") && training.sentence.contains("(1 set)"))
         #expect(training.sentence.contains("Too long."))
+        // The date as everywhere in the app, also on an iPhone with another region.
+        let saved = try #require(training.draft.session?.firstSetAt ?? training.draft.savedAt)
+        #expect(training.sentence.contains("session of \(ActivityFormat.formatted(saved, "MMM d, HH:mm")) (1 set)"))
 
         service.refuses[key] = .rejected(message: "Still too long.")
         let failure = await training.sendAgain(using: service)

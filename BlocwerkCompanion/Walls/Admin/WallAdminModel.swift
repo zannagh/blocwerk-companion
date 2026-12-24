@@ -30,6 +30,13 @@ final class WallAdminModel {
         await run(service) { settings = try await $0.settings(wallId) }
     }
 
+    /// After something else changed the wall. A failure is about this read only, not about that change.
+    func rereadSettings(_ service: (any WallAdminService)?) async {
+        if await !run(service, { settings = try await $0.settings(wallId) }) {
+            failure = "The wall settings could not be read again. What is shown here may be from before."
+        }
+    }
+
     func change(_ service: (any WallAdminService)?, _ change: WallSettingsChange) async {
         await run(service) { settings = try await $0.change(wallId, change) }
     }

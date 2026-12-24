@@ -10,6 +10,8 @@ final class EarlierPhotosModel {
     /// Nil until read, and where the instance does not offer it.
     private(set) var photos: [EarlierPhoto]?
     private(set) var readFailed = false
+    /// The instance answered that this reader has no such list (any more).
+    private(set) var isNotOffered = false
     /// The photo the question is about.
     private(set) var asked: EarlierPhoto?
     /// The list is read again before the question.
@@ -45,6 +47,7 @@ final class EarlierPhotosModel {
                 return false
             }
             photos = answer
+            isNotOffered = answer == nil
             readFailed = false
             return true
         } catch {

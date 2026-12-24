@@ -22,7 +22,7 @@ enum EarlierPhotoText {
     /// answer was lost or the photo was removed before.
     static func removed(scanOriginalStays: Bool?) -> String {
         let note = "The photo is removed here. A phone or tablet that is offline can keep its copy until it is online again, and "
-            + "the iPhone app until it has an update that knows about removed photos. Backups lose the photo within 7 days, its "
+            + "an iPhone with an older version of the app until the app is updated. Backups lose the photo within 7 days, its "
             + "close-ups and uploads within 6 months. The same person may still be in a scan, a 3D view or a snapshot of that "
             + "day."
         return switch scanOriginalStays {
