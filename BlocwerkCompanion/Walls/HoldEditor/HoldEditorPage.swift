@@ -94,7 +94,7 @@ struct HoldEditorPage: View {
         // An applied re-detect changed the panel's holds: they are read again when the review closes.
         .sheet(item: $redetecting, onDismiss: { Task { await model?.load() } }) { panel in
             if let panelId = panel.id, let client = instances.client {
-                RedetectSheet(wallId: wallId, panelId: panelId, client: client)
+                RedetectSheet(wallId: wallId, panelId: panelId, sha: panel.sha, client: client)
             }
         }
         // However the crop sheet closes, a crop or undo saved in it reopens the panel on its new photo.

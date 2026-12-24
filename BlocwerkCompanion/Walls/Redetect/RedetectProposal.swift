@@ -5,6 +5,8 @@ struct RedetectProposal: Decodable, Equatable, Identifiable, Sendable {
     let key: String
     /// BetterShape, HandShape, Split, Merge, Stack, NewHold, NotFound…
     let kind: String
+    /// The stored hold it is about; nil for a new one.
+    let holdId: UUID?
     let otherHoldIds: [UUID]
     /// The detections it comes from, by index.
     let detections: [Int]
