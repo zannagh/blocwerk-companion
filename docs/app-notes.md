@@ -318,8 +318,8 @@ screen needs is loaded for the visible part; a coarser level fills its gaps. A c
 crop. The tiles sit between the photo and the hold overlay in one frame, so the outlines stay on the holds through a
 pinch. A guest, a wall without a scan view, or no connection leaves the plain photo. Decoded tiles are capped at 96 MB.
 
-The long-press magnifier stands straight above the finger, always; it lies over the page above the photo
-and is cut off only by the screen. For what lies at a
+The long-press magnifier stands straight above the finger, always; it lies over everything on the screen
+(`TopOfWindow`: a card's border, the buttons on the photo, the bars) and is cut off only by the screen's edge. For what lies at a
 photo's edge, two fingers pull the photo away from it at any zoom (one finger while zoomed in), as far as the middle.
 
 The magnifier turns 3D where the panel's camera fits the scan mesh (a face within 5 px): once the finger

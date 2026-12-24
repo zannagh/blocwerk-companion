@@ -92,8 +92,6 @@ struct BoulderView: View {
         BoulderPhotoSection(
             wallId: model.wallId, boulder: boulder, holds: holds, grid: grid, start: model.start,
             needsReview: meta?.needsReview == true, wallGeneration: data.wall.generation)
-            // Over the rows below, so the magnifier may hang past the photo.
-            .zIndex(1)
         View3DLink(wallId: model.wallId, boulderId: boulder.id)
         if gates.showsClimberActions {
             actions(boulder, data: data, mine: mine, pending: pending)

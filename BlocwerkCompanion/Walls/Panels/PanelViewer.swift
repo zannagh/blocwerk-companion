@@ -23,7 +23,6 @@ struct PanelViewer: View {
     /// The wall view draws the holds the last update did not find (an editor's choice).
     var showsKeptHolds = false
 
-    @Environment(AppSettings.self) private var settings
     @Environment(\.wallDataSource) private var source
     @State private var scanView: ScanViewDocument?
     @State private var scanReload = ScanViewReload()
@@ -85,7 +84,9 @@ struct PanelViewer: View {
                     try? await Task.sleep(for: .seconds(10))
                     press = PanelPress(content: press.content)
                     try? await Task.sleep(for: .seconds(2))
-                    press.show(at: again)
+                    if !showsFullScreen {
+                        press.show(at: again)
+                    }
                 }
             }
             .fullScreenCover(isPresented: $showsFullScreen) {
@@ -108,61 +109,55 @@ struct PanelViewer: View {
         WallPhoto(
             wallId: wallId, sha: shown.sha, widths: zoom > 1.5 ? WallPhotoWidths.zoomed : WallPhotoWidths.panel
         ) { image in
-            ZStack {
-                ZoomableArea(
-                    aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil, pulls: true,
-                    onPull: { isPulled = $0; press.pulled() },
-                    onTap: isTappable ? { point, size in tap(at: point, size: size, on: shown) } : nil
-                ) { size in
-                    ZStack {
-                        Image(uiImage: image).resizable()
-                            // The web's focus: brightness(0.4) saturate(0.475) on the photo, the outlines untouched.
-                            .colorMultiply(Color(white: isDimmed ? 0.4 : 1))
-                            .saturation(isDimmed ? 0.475 : 1)
-                        if let scan = scanPanel(for: shown) {
-                            // A changed scan view starts a new layer, so no tile of the old one stays under it.
-                            ScanZoomLayer(wallId: wallId, panel: scan, size: size, onMissingTile: { reloadScanView() })
-                                .id(scan)
-                        }
-                        HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds, showsKept: showsKeptHolds)
-                            .frame(width: size.width, height: size.height)
-                        if showsHeat, let usageCounts {
-                            PanelHeatLayer(
-                                holds: grid.holds(on: shown), counts: usageCounts, max: usageCounts.values.max() ?? 0,
-                                aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts)
-                                .frame(width: size.width, height: size.height)
-                        }
-                        if let pick {
-                            HoldTapLayer(
-                                pick: pick, size: size,
-                                buttons: HoldTapButtons(
-                                    left: step(from: shown, dCol: -1, dRow: 0) != nil,
-                                    right: step(from: shown, dCol: 1, dRow: 0) != nil,
-                                    up: step(from: shown, dCol: 0, dRow: -1) != nil,
-                                    down: step(from: shown, dCol: 0, dRow: 1) != nil,
-                                    showsHeat: showsHeat, isOutdated: shown.isOutdated))
-                        }
+            ZoomableArea(
+                aspect: image.size.width / max(image.size.height, 1), zoom: $zoom, locksPan: press.lens != nil, pulls: true,
+                onPull: { isPulled = $0; press.pulled() },
+                onTap: isTappable ? { point, size in tap(at: point, size: size, on: shown) } : nil
+            ) { size in
+                ZStack {
+                    Image(uiImage: image).resizable()
+                        // The web's focus: brightness(0.4) saturate(0.475) on the photo, the outlines untouched.
+                        .colorMultiply(Color(white: isDimmed ? 0.4 : 1))
+                        .saturation(isDimmed ? 0.475 : 1)
+                    if let scan = scanPanel(for: shown) {
+                        // A changed scan view starts a new layer, so no tile of the old one stays under it.
+                        ScanZoomLayer(wallId: wallId, panel: scan, size: size, onMissingTile: { reloadScanView() })
+                            .id(scan)
                     }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
-                        press.content = $0
-                        photoAspect = $0.width / max($0.height, 1)
-                        if let fraction = DebugLaunch.lensAt, press.lens == nil, roles != nil || isFullScreen || DebugLaunch.lensOnWall {
-                            press.show(at: fraction)
-                        }
+                    HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds, showsKept: showsKeptHolds)
+                        .frame(width: size.width, height: size.height)
+                    if showsHeat, let usageCounts {
+                        PanelHeatLayer(
+                            holds: grid.holds(on: shown), counts: usageCounts, max: usageCounts.values.max() ?? 0,
+                            aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts)
+                            .frame(width: size.width, height: size.height)
+                    }
+                    if let pick {
+                        HoldTapLayer(
+                            pick: pick, size: size,
+                            buttons: HoldTapButtons(
+                                left: step(from: shown, dCol: -1, dRow: 0) != nil,
+                                right: step(from: shown, dCol: 1, dRow: 0) != nil,
+                                up: step(from: shown, dCol: 0, dRow: -1) != nil,
+                                down: step(from: shown, dCol: 0, dRow: 1) != nil,
+                                showsHeat: showsHeat, isOutdated: shown.isOutdated))
                     }
                 }
-                .id(shown)
-                .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
-                if let lens = press.lens {
-                    if let scan = scanPanel(for: shown), scan.camera != nil, let mesh = scanView?.mesh {
-                        ScanLensOverlay(
-                            wallId: wallId, image: image, point: lens, shown: press.content.size, holds: holds(on: shown),
-                            roles: roles, dial: settings.lensMagnification, panel: scan, mesh: mesh)
-                    } else {
-                        PanelLens(
-                            image: image, point: lens, shown: press.content.size, holds: holds(on: shown), roles: roles,
-                            dial: settings.lensMagnification)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
+                    press.content = $0
+                    photoAspect = $0.width / max($0.height, 1)
+                    if let fraction = DebugLaunch.lensAt, press.lens == nil, roles != nil || isFullScreen || DebugLaunch.lensOnWall {
+                        press.show(at: fraction)
                     }
+                }
+            }
+            .id(shown)
+            .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
+            .overlay {
+                if let lens = press.lens {
+                    PanelLensLayer(
+                        wallId: wallId, image: image, point: lens, shown: press.content.size, holds: holds(on: shown),
+                        roles: roles, scan: scanPanel(for: shown), mesh: scanView?.mesh)
                 }
             }
             .coordinateSpace(.named(Self.space))

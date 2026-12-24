@@ -42,8 +42,6 @@ struct WallOverviewPage: View {
                     showsKeptHolds: showsKeptHolds)
             }
             .bwCard(padding: BWSpace.xl)
-            // Over the rows below, so the magnifier may hang past the photo.
-            .zIndex(1)
             WallStatsBar(
                 holds: model.holdCount, boulders: model.boulderCount, members: model.facts.memberCount, open: open)
             WallMeasuredAngleLines(wall: data.wall)
