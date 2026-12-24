@@ -32,6 +32,7 @@ struct WallSettingsView: View {
     private func cards(_ settings: WallSettings) -> some View {
         if model.isAdmin {
             WallReportsCard(wallId: model.wallId)
+            JoinRequestsCard(wallId: model.wallId)
         }
         WallDetailsCard(settings: settings) { name, description in
             Task { await model.change(service, WallSettingsChange(name: name, description: description ?? "")) }

@@ -19,9 +19,12 @@ final class ReportModel {
     private(set) var step = Step.compose
     private(set) var isWorking = false
     private(set) var message: String?
+    /// Called once the instance has the report, for a list that drops the item itself.
+    @ObservationIgnored private let onSent: (() -> Void)?
 
-    init(target: ReportTarget) {
+    init(target: ReportTarget, onSent: (() -> Void)? = nil) {
         self.target = target
+        self.onSent = onSent
     }
 
     var canSend: Bool {
@@ -44,6 +47,7 @@ final class ReportModel {
                 store.noteReported(target.targetId, in: reporter)
             }
             step = .sent
+            onSent?()
         } catch {
             message = ModerationServices.message(for: error, doing: "send the report")
         }

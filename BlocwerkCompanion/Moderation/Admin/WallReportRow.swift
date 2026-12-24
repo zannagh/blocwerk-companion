@@ -30,14 +30,14 @@ struct WallReportRow: View {
             }
         }
         .bwCard(padding: BWSpace.xl)
-        .confirmationDialog(removeQuestion, isPresented: $confirmsRemove, titleVisibility: .visible) {
-            Button(report.removesContent ? "Remove" : "Mark handled", role: .destructive, action: remove)
+        .confirmationDialog(report.removeQuestion, isPresented: $confirmsRemove, titleVisibility: .visible) {
+            Button(report.removeLabel, role: .destructive, action: remove)
         }
     }
 
     private var actions: some View {
         HStack(spacing: BWSpace.m) {
-            Button(report.removesContent ? "Remove" : "Mark handled") { confirmsRemove = true }
+            Button(report.removeLabel) { confirmsRemove = true }
                 .buttonStyle(BWDangerButtonStyle(compact: true))
             Button("Dismiss", action: dismiss)
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
@@ -55,11 +55,5 @@ struct WallReportRow: View {
             return noun
         }
         return report.reportKind == .person ? "\(noun): \(name)" : "\(noun) by \(name)"
-    }
-
-    private var removeQuestion: String {
-        report.removesContent
-            ? "Delete this \(report.reportKind?.noun ?? "item") for everyone?"
-            : "Mark this report handled? Nothing is deleted: change the boulder or remove the member yourself."
     }
 }

@@ -8,13 +8,15 @@ enum ReportKind: String, Sendable {
     case boulder = "Boulder"
     case person = "Person"
     case gym = "Gym"
+    /// A request to join a public wall, reported by one of its admins.
+    case accessRequest = "AccessRequest"
 
     /// A reported comment, clip or photo is hidden from the reader; a boulder stays on the wall, a person until blocked,
-    /// a gym stays listed.
+    /// a gym stays listed. A request to join leaves only the list of the admin who reported it (`JoinRequestsModel.hide`).
     var hidesWhenReported: Bool {
         switch self {
         case .comment, .betaVideo, .galleryImage: true
-        case .boulder, .person, .gym: false
+        case .boulder, .person, .gym, .accessRequest: false
         }
     }
 
@@ -27,6 +29,7 @@ enum ReportKind: String, Sendable {
         case .boulder: "boulder"
         case .person: "person"
         case .gym: "gym"
+        case .accessRequest: "request"
         }
     }
 }

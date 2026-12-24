@@ -3,7 +3,7 @@ import Foundation
 /// The thing a person reports, and whom it is by, for the sheet's "Also block" step.
 struct ReportTarget: Identifiable, Hashable, Sendable {
     let kind: ReportKind
-    /// The comment, video, photo, boulder, person or gym.
+    /// The comment, video, photo, boulder, person, gym or request to join.
     let targetId: UUID
     /// The wall it is on; for a person, a wall the reporter shares with them. A person opened from no wall (nil) can
     /// be blocked but not reported. A gym is on no wall.
