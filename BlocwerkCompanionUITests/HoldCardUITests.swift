@@ -1,8 +1,11 @@
 import XCTest
 
-/// The picked hold's card in the hold editor: "Keep" for a proposed colour. Keeps a picture of each step.
+/// The picked hold's card in the hold editor: "Keep" for a proposed colour, and what it says of a changed hold. Keeps a
+/// picture of each step.
 @MainActor
 final class HoldCardUITests: XCTestCase {
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
     override func setUp() async throws {
         continueAfterFailure = false
     }
@@ -12,7 +15,33 @@ final class HoldCardUITests: XCTestCase {
     }
 
     func testTheLargestText() {
-        keepAndUndo(launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]), "card-largest")
+        keepAndUndo(launch(Self.largestText), "card-largest")
+    }
+
+    func testTheCardSaysThatTheHoldWasChanged() {
+        lookAtChanged(launch(), "card")
+    }
+
+    func testTheCardSaysThatTheHoldWasChangedInTheLargestText() {
+        lookAtChanged(launch(Self.largestText), "card-largest")
+    }
+
+    /// Marked as changed before; "Changed" says it again, with the next save.
+    private func lookAtChanged(_ app: XCUIApplication, _ name: String) {
+        app.buttons["Changes since the last update"].firstMatch.tap()
+        for _ in 0..<3 {
+            app.buttons["Next hold"].tap()
+        }
+        XCTAssertTrue(line("Marked as changed", in: app).waitForExistence(timeout: 5), "the card does not say it")
+        keep("\(name)-marked", of: app)
+        app.buttons["Changed"].firstMatch.tap()
+        XCTAssertTrue(line("Changed on save", in: app).waitForExistence(timeout: 5), "the mark is not told")
+        keep("\(name)-on-save", of: app)
+    }
+
+    /// The card reads its name and its line as one.
+    private func line(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'hand hold' AND label CONTAINS %@", words)).firstMatch
     }
 
     private func keepAndUndo(_ app: XCUIApplication, _ name: String) {

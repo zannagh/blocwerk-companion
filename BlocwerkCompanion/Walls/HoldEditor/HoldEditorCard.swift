@@ -62,11 +62,8 @@ struct HoldEditorCard: View {
         textSize >= .xxLarge
     }
 
-    /// What a named hold is, and how many boulders use the hold.
     private var about: String? {
-        let parts = [hold.name == nil ? nil : HoldEditorText.title(hold), model.uses?.of(hold.id).map(HoldEditorText.uses)]
-        let known = parts.compactMap(\.self)
-        return known.isEmpty ? nil : known.joined(separator: " · ")
+        HoldEditorText.about(hold, uses: model.uses?.of(hold.id), isMarked: model.marked.contains(hold.id))
     }
 
     /// One row; two from the large text sizes on.

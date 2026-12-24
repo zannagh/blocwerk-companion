@@ -57,6 +57,14 @@ enum HoldEditorText {
         return "\(HoldPalette.displayName(color)) \(kind)"
     }
 
+    /// The card's line: what a named hold is, how many boulders use it, and that it was changed on the wall: with the next
+    /// save, or said before.
+    static func about(_ hold: EditedHold, uses count: Int?, isMarked: Bool) -> String? {
+        let changed = isMarked ? "Changed on save" : hold.needsReview ? "Marked as changed" : nil
+        let parts = [hold.name == nil ? nil : title(hold), count.map(uses), changed].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     static func uses(_ count: Int) -> String {
         count == 0 ? "No current boulder uses it" : count == 1 ? "Used by 1 boulder" : "Used by \(count) boulders"
     }
