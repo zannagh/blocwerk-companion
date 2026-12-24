@@ -8,6 +8,9 @@ struct BoulderRatingCard<Mine: View>: View {
     var ascents: Int?
     let mine: Mine
 
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .body) private var scaledStar: CGFloat = 20
+
     init(stats: BouldersDocumentStats, @ViewBuilder mine: () -> Mine) {
         self.init(average: stats.ratingAverage, count: stats.ratingCount, ascents: stats.ascents, mine: mine)
     }
@@ -21,15 +24,18 @@ struct BoulderRatingCard<Mine: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
-            HStack(spacing: BWSpace.m) {
-                if count > 0, let average {
-                    StarRating(value: average, size: 20)
-                    Text(String(format: "%.1f", average)).bwFont(.button).foregroundStyle(.bwTextHeading)
-                    Text("(\(count) rating\(count == 1 ? "" : "s"))")
-                        .bwFont(.small).foregroundStyle(.bwTextSecondary)
-                } else {
-                    Text("No ratings yet").bwFont(.small).foregroundStyle(.bwTextSecondary)
+            if count > 0, let average {
+                averageLayout {
+                    // Five stars of 40 points still fit the narrowest phone.
+                    StarRating(value: average, size: textSize.isAccessibilitySize ? min(scaledStar, 40) : 20)
+                    HStack(spacing: BWSpace.m) {
+                        Text(String(format: "%.1f", average)).bwFont(.button).foregroundStyle(.bwTextHeading)
+                        Text("(\(count) rating\(count == 1 ? "" : "s"))")
+                            .bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    }
                 }
+            } else {
+                Text("No ratings yet").bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             if let ascents {
                 Text("\(ascents) ascent\(ascents == 1 ? "" : "s")")
@@ -41,6 +47,13 @@ struct BoulderRatingCard<Mine: View>: View {
         .padding(BWSpace.xxl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bwBgSurfaceAlt, in: .rect(cornerRadius: BWRadius.lg))
+    }
+
+    /// With large text the numbers stand under the stars, which else leave them no width.
+    private var averageLayout: AnyLayout {
+        textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.s))
+            : AnyLayout(HStackLayout(spacing: BWSpace.m))
     }
 }
 

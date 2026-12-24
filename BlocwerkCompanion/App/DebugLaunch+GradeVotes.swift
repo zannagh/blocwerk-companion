@@ -11,6 +11,16 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwAverage 3.5`: the average stars of the gyms' sample boulder; 4.2 without it.
+    static var averageSample: Double {
+        #if DEBUG
+        let average = UserDefaults.standard.double(forKey: "bwAverage")
+        return average > 0 ? average : 4.2
+        #else
+        4.2
+        #endif
+    }
+
     /// `-bwGradeVotes climber|ask|setter`: the fixtures' instance has grade votes (see `StubGradeVoteService`).
     static var gradeVoteSample: String? {
         #if DEBUG

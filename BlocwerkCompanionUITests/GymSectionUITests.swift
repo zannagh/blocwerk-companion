@@ -72,6 +72,18 @@ final class GymSectionUITests: XCTestCase {
             "votes-largest")
     }
 
+    func testTheAverageStars() {
+        for average in ["3.5", "4.2", "4.9"] {
+            showStars(average, name: "stars-\(average.replacingOccurrences(of: ".", with: ""))")
+        }
+    }
+
+    func testTheAverageStarsWithTheLargestText() {
+        showStars(
+            "4.2", name: "stars-largest",
+            ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
     func testAnArchivedBoulderSaysSo() {
         let app = openSection()
         let archive = app.buttons["Boulders that stood here before"]
@@ -92,6 +104,19 @@ final class GymSectionUITests: XCTestCase {
         section.tap()
         XCTAssertTrue(app.staticTexts["6 boulders"].waitForExistence(timeout: 5))
         return app
+    }
+
+    private func showStars(_ average: String, name: String, _ more: [String] = []) {
+        let app = openSection(["-bwAverage", average] + more)
+        let yellow = row("Yellow", in: app)
+        scroll(to: yellow, in: app, tries: 14)
+        yellow.tap()
+        let stars = app.staticTexts["\(average) of 5 stars"]
+        XCTAssertTrue(stars.waitForExistence(timeout: 5))
+        scroll(to: stars, in: app, tries: 14)
+        app.swipeUp(velocity: .slow)
+        keep(app, name)
+        app.terminate()
     }
 
     private func walkVotes(_ app: XCUIApplication, _ name: String) {

@@ -5,6 +5,8 @@ import SwiftUI
 struct ModerationMenu: View {
     let target: ReportTarget
     var tint: Color = .bwTextSecondary
+    /// In a clip's top left corner, as small as the "×" in the other one.
+    var isOnClip = false
     /// A wall admin's "Delete for everyone"; nil for anyone else.
     var removeForEveryone: (() -> Void)?
 
@@ -21,11 +23,15 @@ struct ModerationMenu: View {
                     Button("Delete for everyone", systemImage: "trash", role: .destructive, action: removeForEveryone)
                 }
             } label: {
-                Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: size, height: size)
-                    .contentShape(.rect)
+                if isOnClip {
+                    ClipButtonFace(systemName: "ellipsis", corner: .topLeading)
+                } else {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(tint)
+                        .frame(width: size, height: size)
+                        .contentShape(.rect)
+                }
             }
             .accessibilityLabel("More for this \(target.kind.noun)")
         }
