@@ -16,6 +16,10 @@ struct HoldAddTests {
         var stopsAfterAdd = false
         var losesUpdates = false
         var isReadOnce = false
+        /// The first add is stored, but its answer does not arrive; another send of it is answered with what was stored.
+        var losesFirstAnswer = false
+        /// Someone else's change to the hold before it is sent again.
+        var colorMeanwhile: String?
     }
 
     private nonisolated static func stored(_ add: PanelHoldAdd, whole: Bool) -> PanelHold {
@@ -24,6 +28,14 @@ struct HoldAddTests {
             hasProposedColor: false, category: add.category, material: add.material, handType: add.handType,
             isOnKickboard: whole && add.isOnKickboard, needsReview: false, isVirtual: false, revision: 0,
             shapeControlPoints: whole ? add.shapeControlPoints : nil, name: whole ? add.name : nil)
+    }
+
+    private nonisolated static func recoloured(_ hold: PanelHold, _ color: String) -> PanelHold {
+        PanelHold(
+            id: hold.id, x: hold.x, y: hold.y, radius: hold.radius, shapePoints: hold.shapePoints, color: color,
+            hasProposedColor: false, category: hold.category, material: hold.material, handType: hold.handType,
+            isOnKickboard: hold.isOnKickboard, needsReview: false, isVirtual: false, revision: 1,
+            shapeControlPoints: hold.shapeControlPoints, name: hold.name)
     }
 
     private func model(_ instance: Instance, sent: Sent) async -> HoldEditorModel {
@@ -38,7 +50,19 @@ struct HoldAddTests {
             save: { _, batch in
                 sent.batches.withLock { $0.append(batch) }
                 if let add = batch.added.first {
-                    kept.withLock { $0 = [Self.stored(add, whole: instance.takesAll)] }
+                    let isFirst = kept.withLock { holds in
+                        guard holds.isEmpty else {
+                            return false
+                        }
+                        holds = [Self.stored(add, whole: instance.takesAll)]
+                        return true
+                    }
+                    if instance.losesFirstAnswer, isFirst {
+                        if let color = instance.colorMeanwhile {
+                            kept.withLock { $0[0] = Self.recoloured($0[0], color) }
+                        }
+                        throw URLError(.networkConnectionLost)
+                    }
                     let ids = [WallPaths.id(add.clientId): Self.saved]
                     return instance.stopsAfterAdd
                         ? .stopped(PanelHoldStopped(message: "Stopped", saved: PanelHoldProgress(savedIds: ids)))
@@ -106,6 +130,50 @@ struct HoldAddTests {
             #expect(model.selected?.name == "Big Lip" && model.selected?.outline.isSmooth == true)
             #expect(model.batch.added.isEmpty && model.batch.updated.first?.name == .some("Big Lip"))
         }
+    }
+
+    /// The add was stored but its answer lost, and the hold is changed before it is sent again: the instance answers with
+    /// what it stored first, and the changes since go out as an update.
+    @Test func aChangeAfterALostAnswerIsNotLost() async throws {
+        for instance in [Instance(takesAll: true, losesFirstAnswer: true), Instance(losesFirstAnswer: true)] {
+            let sent = Sent(), model = await model(instance, sent: sent)
+            await model.save()
+            #expect(model.failure != nil && model.batch.added.count == 1)
+            let id = try #require(model.selectedId)
+            model.change(id) {
+                $0.x = 0.6
+                $0.color = "green"
+                $0.name = "Small Lip"
+                $0.outline = .circle
+            }
+            await model.save()
+            let update = try #require(sent.batches.withLock { $0.last?.updated.first })
+            #expect(update.geometry?.x == 0.6 && update.color == .some("green") && update.name == .some("Small Lip"))
+            #expect(update.outline == .circle && update.category == nil && update.material == nil && update.handType == nil)
+            #expect(sent.batches.withLock { $0.count } == 3 && model.failure == nil)
+        }
+    }
+
+    @Test func aLostAnswerWithoutAChangeNeedsNoUpdate() async {
+        let sent = Sent(), model = await model(Instance(takesAll: true, losesFirstAnswer: true), sent: sent)
+        await model.save()
+        await model.save()
+        #expect(sent.batches.withLock { $0.count } == 2 && !model.hasChanges && model.failure == nil)
+    }
+
+    @Test func afterALostAnswerSomeoneElsesChangeStays() async throws {
+        let sent = Sent()
+        let model = await model(Instance(takesAll: true, losesFirstAnswer: true, colorMeanwhile: "red"), sent: sent)
+        await model.save()
+        let id = try #require(model.selectedId)
+        model.change(id) {
+            $0.color = "green"
+            $0.category = "Foot"
+        }
+        await model.save()
+        let update = try #require(sent.batches.withLock { $0.last?.updated.first })
+        #expect(update.category == "Foot" && update.color == nil && update.expectedRevision == 1)
+        #expect(model.failure == HoldEditorText.changedMeanwhile(stale: 0, clashes: 1))
     }
 }
 
