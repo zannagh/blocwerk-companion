@@ -18,6 +18,7 @@ final class HoldStageView: UIView {
     /// The holds that move along with the picked one, redrawn with it.
     let carriedLayer = CAShapeLayer()
     let pickedName = UIImageView()
+    let pullArrow = HoldPullArrowLayer()
     /// The name `pickedName` was drawn for.
     var drawnName: String?
     private let toolLayer = CALayer()
@@ -57,6 +58,8 @@ final class HoldStageView: UIView {
         darkEdge.fillColor = HighlightLook.dark.cgColor
         pickedPhoto.contentMode = .scaleToFill
         pickedPhoto.layer.mask = pickedMask
+        pickedMask.fillRule = .evenOdd
+        pickedLayer.fillRule = .evenOdd
         addHeat()
         pickedPhoto.addSubview(pickedHeat)
         addSubview(photoView)
@@ -67,6 +70,7 @@ final class HoldStageView: UIView {
         layer.addSublayer(carriedLayer)
         layer.addSublayer(pickedLayer)
         layer.addSublayer(toolLayer)
+        layer.addSublayer(pullArrow)
         addSubview(pickedName)
         layer.addSublayer(pointsLayer)
         isAccessibilityElement = true
@@ -107,7 +111,7 @@ final class HoldStageView: UIView {
         viewport?.obscuredBottom = next.obscuredBottom
         if old.others != next.others || old.marked != next.marked || old.lit != next.lit || old.numbers != next.numbers
             || old.unsaved != next.unsaved
-            || old.showsOutlines != next.showsOutlines || old.showsNames != next.showsNames
+            || old.showsOutlines != next.showsOutlines || old.showsNames != next.showsNames || old.showsPulls != next.showsPulls
             || holdsView.hasStaleNames(for: next) {
             redrawHolds()
         }
@@ -197,6 +201,7 @@ final class HoldStageView: UIView {
         showCarried(viewport)
         showPicked(viewport)
         showPickedName(viewport)
+        showPickedPull(viewport)
         showToolStrokes(viewport)
         showPoints(viewport)
         CATransaction.commit()

@@ -26,7 +26,11 @@ final class HoldEditorSession {
     var copiedHoldId: UUID?
     /// What "Copy look" takes from it.
     var copiedParts: Set<LookPart> = [.colour, .gripType]
-    var layers: HoldLayers
+    var layers: HoldLayers {
+        didSet { layers.keep(in: store) }
+    }
+
+    @ObservationIgnored private let store: UserDefaults
     /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
     var usageRequests = 0
     var showsMore = false
@@ -80,11 +84,15 @@ final class HoldEditorSession {
     private var drag: (hold: CGPoint, finger: CGPoint, carried: [UUID: CGPoint])?
 
     /// `previous` is the session of the photo that was open before: what it showed stays on.
-    init(model: HoldEditorModel, tools: HoldToolsModel?, after previous: HoldEditorSession? = nil) {
+    init(
+        model: HoldEditorModel, tools: HoldToolsModel?, after previous: HoldEditorSession? = nil,
+        store: UserDefaults = HoldLayers.store
+    ) {
+        self.store = store
         self.model = model
         self.tools = tools
         highlight = previous?.highlight.onAnotherPhoto ?? HoldHighlight()
-        layers = previous?.layers ?? HoldLayers()
+        layers = previous?.layers ?? HoldLayers(kept: store)
     }
 
     /// A merge or split is under way: the holds wait until it is done or cancelled.

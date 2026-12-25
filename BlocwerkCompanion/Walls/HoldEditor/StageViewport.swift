@@ -3,7 +3,7 @@ import CoreGraphics
 /// Where the panel photo lies in the editor's stage: how far it is zoomed in (1 shows all of it) and where its top left
 /// corner is. Screen points are the stage's; photo points are 0..1 per axis.
 struct StageViewport: Equatable, Sendable {
-    static let maxZoom: CGFloat = 9
+    static let maxZoom: CGFloat = 12
     /// A picked hold smaller than this on screen makes the photo come closer.
     static let smallHold: CGFloat = 26
 

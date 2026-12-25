@@ -9,6 +9,7 @@ struct HoldStageState: Equatable {
     var marked: [UUID] = []
     var showsOutlines = true
     var showsNames = false
+    var showsPulls = false
     /// The holds a highlight draws, and how; nil without one.
     var lit: [UUID: HighlightLook]?
     var numbers: [UUID: Int] = [:]
@@ -63,12 +64,27 @@ struct HoldStageState: Equatable {
     /// The holds whose names stand on the photo, beside the picked one. Under a highlight only the bright ones: over a dark
     /// spot a name would belong to nothing.
     var named: [EditedHold] {
-        showsNames ? others.filter { lit == nil || lit?[$0.id]?.isFaint == false } : []
+        showsNames ? others.filter(isBright) : []
+    }
+
+    /// The holds with a notch for their pull direction, beside the picked one; under a highlight only the bright ones.
+    var pulled: [EditedHold] {
+        showsPulls ? others.filter { $0.pull != nil && isBright($0) } : []
+    }
+
+    /// The holds that can get a "?" or a dot for their colour: a highlight says its own, and without outlines the photo
+    /// stays clear.
+    var colourMarked: [EditedHold] {
+        showsOutlines && lit == nil ? others : []
+    }
+
+    private func isBright(_ hold: EditedHold) -> Bool {
+        lit == nil || lit?[hold.id]?.isFaint == false
     }
 
     /// Every hold that stays where it is while the picked one is dragged: they share a layer that is redrawn only when one
     /// of them changes.
     var others: [EditedHold] {
-        showsOutlines || showsNames || lit != nil ? holds.filter { $0.id != selectedId && !carried.contains($0.id) } : []
+        showsOutlines || showsNames || showsPulls || lit != nil ? holds.filter { $0.id != selectedId && !carried.contains($0.id) } : []
     }
 }

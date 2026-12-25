@@ -13,6 +13,8 @@ final class HoldLayerView: UIView {
     private var marked: [UUID] = []
     private var showsOutlines = true
     private var named: [EditedHold] = []
+    private var pulled: [EditedHold] = []
+    private var colourMarked: [EditedHold] = []
     private var lit: [UUID: HighlightLook]?
     private var numbers: [UUID: Int] = [:]
     private var unsaved: Set<UUID> = []
@@ -24,6 +26,8 @@ final class HoldLayerView: UIView {
         marked = state.marked
         showsOutlines = state.showsOutlines
         named = state.named
+        pulled = state.pulled
+        colourMarked = state.colourMarked
         lit = state.lit
         numbers = state.numbers
         unsaved = state.unsaved
@@ -53,6 +57,12 @@ final class HoldLayerView: UIView {
         if showsOutlines || lit != nil {
             drawLines(on: photo, in: context, rect: rect)
         }
+        // The last outline may have left its dashes.
+        context.setLineDash(phase: 0, lengths: [])
+        for mark in HoldColourMark.placed(colourMarked, on: photo) where mark.frame.intersects(rect) {
+            mark.draw()
+        }
+        HoldPullNotch.draw(pulled, on: photo, in: context)
         if !named.isEmpty {
             drawNames(on: photo, rect: rect)
         }
@@ -68,7 +78,7 @@ final class HoldLayerView: UIView {
             let stroke = marked.contains(hold.id) ? Color.orange : HoldPalette.stroke(hold.color)
             context.addPath(path.cgPath)
             context.setFillColor(UIColor(HoldPalette.fill(hold.color, alpha: 0.2)).cgColor)
-            context.fillPath()
+            context.fillPath(using: .evenOdd)
             context.addPath(path.cgPath)
             context.setStrokeColor(UIColor(stroke).cgColor)
             context.setLineWidth(1.5)

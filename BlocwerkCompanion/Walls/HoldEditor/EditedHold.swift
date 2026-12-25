@@ -39,7 +39,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         x = hold.x
         y = hold.y
         radius = hold.radius
-        outline = HoldShape(read: hold.shapePoints, control: hold.shapeControlPoints)
+        outline = HoldShape(read: hold.shapePoints, control: hold.shapeControlPoints, holes: hold.shapeHoles)
         name = hold.name
         color = hold.color
         colorStillProposed = hold.hasProposedColor
@@ -108,6 +108,10 @@ struct EditedHold: Equatable, Identifiable, Sendable {
 
     var isFoot: Bool {
         category == "Foot"
+    }
+
+    var isUncoloured: Bool {
+        color?.isEmpty ?? true
     }
 
     /// The update for this hold against its state as read: with a revision, only the changed fields (the rest is kept and
