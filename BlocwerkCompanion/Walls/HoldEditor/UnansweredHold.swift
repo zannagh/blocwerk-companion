@@ -3,14 +3,17 @@ struct UnansweredHold: Equatable, Sendable {
     private var forms: [EditedHold] = []
     private var isMarked = false
     private var isUnmarked = false
+    /// Directions were sent with the mark: the instance writes them once more after it.
+    private var isDirected = false
     private var isDiscarded = false
 
-    mutating func add(_ hold: EditedHold, isMarked: Bool, isUnmarked: Bool = false) {
+    mutating func add(_ hold: EditedHold, isMarked: Bool, isUnmarked: Bool = false, isDirected: Bool = false) {
         if !forms.contains(hold) {
             forms.append(hold)
         }
         self.isMarked = self.isMarked || isMarked
         self.isUnmarked = self.isUnmarked || isUnmarked
+        self.isDirected = self.isDirected || (isMarked && isDirected)
         isDiscarded = false
     }
 
@@ -34,6 +37,10 @@ struct UnansweredHold: Equatable, Sendable {
             for part in HoldPart.all where part.isSame(form, now) || (othersWereThere && part.isSame(read, now) && !part.isSame(form, read)) {
                 part.copy(form, &base)
             }
+        }
+        // Our mark made the instance forget them.
+        for key in HoldDirection.allCases.map(\.key) where isMarked && now[keyPath: key] == nil {
+            base[keyPath: key] = nil
         }
         return base
     }
@@ -71,13 +78,13 @@ struct UnansweredHold: Equatable, Sendable {
     }
 
     /// The instance counts a revision for every save that changes what the editor shows. All our saves were made on the
-    /// revision read, so at most one update of them was stored, and a mark set or taken back counts once. With more than that
-    /// a value that is as it was read may have been put back by somebody else.
+    /// revision read, so at most one update of them was stored, a mark set or taken back counts once, and so do the directions written
+    /// again after a mark. With more than that a value that is as it was read may have been put back by somebody else.
     private func othersWereThere(_ read: EditedHold, _ now: EditedHold) -> Bool {
         guard let before = read.revision, let after = now.revision else {
             return false
         }
         let isMarkStored = read.needsReview ? isUnmarked : isMarked
-        return after > before + (isMarkStored ? 2 : 1)
+        return after > before + (isMarkStored ? 2 : 1) + (isDirected ? 1 : 0)
     }
 }

@@ -7,4 +7,9 @@ extension HoldEditorModel {
     func isShownMarked(_ id: UUID) -> Bool {
         marked.contains(id) || (takesDirections && original[id]?.needsReview == true && !unmarked.contains(id))
     }
+
+    /// Marked here on an instance that forgets the pull and squeeze of a marked hold.
+    func losesDirections(_ id: UUID) -> Bool {
+        takesDirections && marked.contains(id)
+    }
 }
