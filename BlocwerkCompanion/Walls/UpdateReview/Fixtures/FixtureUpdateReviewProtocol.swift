@@ -31,6 +31,10 @@ final class FixtureUpdateReviewProtocol: URLProtocol {
 
     private static let failedRun = #"{"id":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","status":7,"error":"\#(DebugLaunch.updateFailure)"}"#
 
+    /// `-bwUpdateLater YES`: no update for the first five seconds.
+    private static let comesLater = UserDefaults.standard.bool(forKey: "bwUpdateLater")
+    private static let firstAsked = Date.now
+
     /// Applied, with boulders of the sample wall in the archive.
     private static let doneRun = #"{"id":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","status":6,"summary":{"bouldersToArchive":[\#(archived)]}}"#
     private static let archived = [
@@ -50,6 +54,9 @@ final class FixtureUpdateReviewProtocol: URLProtocol {
         }
         if path.hasSuffix("/apply") {
             return (202, #"{"refreshId":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","decisionsVersion":"v-41"}"#)
+        }
+        if path.hasSuffix("/refresh"), comesLater, Date.now.timeIntervalSince(firstAsked) < 5 {
+            return (404, "")
         }
         if DebugLaunch.updateFails {
             let isAway = method == "DELETE" || DebugLaunch.isFailedUpdateAway

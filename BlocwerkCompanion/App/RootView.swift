@@ -102,6 +102,10 @@ struct RootView: View {
             if let link = heldLink ?? DebugLaunch.openLink {
                 heldLink = nil
                 open(link)
+                if DebugLaunch.opensLinkAgain {
+                    try? await Task.sleep(for: .seconds(8))
+                    open(link)
+                }
             }
             // A background upload that ended while the app was away, or was cut short, is settled now.
             if DebugLaunch.uploadSamples.isEmpty, DebugLaunch.scanSample == nil {
