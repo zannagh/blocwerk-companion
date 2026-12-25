@@ -72,8 +72,8 @@ struct WallOverviewPage: View {
                     await model.load(from: dataSource)
                 }
             }
-            if gates.offersLeaving(isMember: isAdmin != nil) {
-                WallEndLink(wallId: model.wallId)
+            if gates.offersLeaving(isMember: model.facts.memberCount != nil || DebugLaunch.usesWallFixtures) {
+                WallEndLink(wallId: model.wallId, isOwner: isOwner)
             }
         }
         .onAppear {
@@ -90,6 +90,11 @@ struct WallOverviewPage: View {
     /// as their owner.
     private var isAdmin: Bool? {
         DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isAdmin
+    }
+
+    /// An instance that does not say it gets "Leave wall"; the page behind it reads the settings and knows.
+    private var isOwner: Bool {
+        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isOwner == true
     }
 
     /// As the instance says it; the captured fixtures are read as their owner.
