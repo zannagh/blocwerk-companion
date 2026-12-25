@@ -50,7 +50,7 @@ struct PublicWallsAPI: Sendable {
         var all: [PublicWall] = []
         var page = 0
         for _ in 0..<Self.maxPages {
-            guard let next = try await read(page: page) else {
+            guard let next = try await self.page(page) else {
                 return all.isEmpty && page == 0 ? nil : all
             }
             all += next.walls
@@ -62,7 +62,8 @@ struct PublicWallsAPI: Sendable {
         return all
     }
 
-    private func read(page: Int) async throws -> PublicWallsPage? {
+    /// One page of the list, the first being 0; nil when the instance has no list.
+    func page(_ page: Int) async throws -> PublicWallsPage? {
         do {
             let path = page == 0 ? Self.path : "\(Self.path)?page=\(page)"
             let data = try await client.send(path, method: "GET")

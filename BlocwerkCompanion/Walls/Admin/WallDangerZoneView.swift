@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The danger zone: a member leaves the wall; its owner (and only the owner, as the instance allows) deletes it,
+/// "Leave wall": a member leaves the wall; its owner (and only the owner, as the instance allows) deletes it,
 /// with the web's typed-name confirmation.
 struct WallDangerZoneView: View {
     @Environment(\.wallAdmin) private var service
@@ -18,12 +18,14 @@ struct WallDangerZoneView: View {
 
     var body: some View {
         BWPage {
-            BWPageTitle("Danger zone")
+            if let title = WallEndText.title(model.settings, readerId: auth.readerId, hasFailed: model.failure != nil) {
+                BWPageTitle(title)
+            }
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }
             if let settings = model.settings {
-                if settings.isOwned(by: readerId) {
+                if settings.isOwned(by: auth.readerId) {
                     deleteCard(settings)
                 } else {
                     leaveCard
@@ -56,7 +58,7 @@ struct WallDangerZoneView: View {
         BWCard(title: "Leave this wall") {
             Text("Take this wall off your list. You lose access until someone invites you again.")
                 .bwFont(.small).foregroundStyle(.bwTextSecondary)
-            Button("Leave Wall") { confirmsLeave = true }
+            Button("Leave wall") { confirmsLeave = true }
                 .buttonStyle(BWDangerButtonStyle(fullWidth: true))
         }
     }
@@ -79,12 +81,5 @@ struct WallDangerZoneView: View {
 
     private var typedName: String {
         typed.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var readerId: UUID? {
-        if case .signedIn(let account?) = auth.state {
-            return account.id
-        }
-        return nil
     }
 }

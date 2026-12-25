@@ -16,6 +16,8 @@ struct WallRouteScreen: View {
             BoulderView(wallId: wallId, boulderId: boulderId)
         case .member(let userId, let wallId):
             MemberProfileView(userId: userId, wallId: wallId)
+        case .chooseHome:
+            ChooseHomePage()
         case .createWall:
             WallCreateView()
         case .gym(let gymId):
@@ -44,8 +46,8 @@ struct WallRouteScreen: View {
             PanelPhotosPage(wallId: wallId)
         case .wallDangerZone(let wallId):
             WallDangerZoneView(wallId: wallId) { showWallList() }
-        case .holdEditor(let wallId):
-            HoldEditorPage(wallId: wallId)
+        case .holdEditor(let wallId, let panelId):
+            HoldEditorPage(wallId: wallId, startPanelId: panelId)
         case .panelLinks(let wallId):
             PanelLinkPage(wallId: wallId)
         case .view3D(let wallId, let boulderId):

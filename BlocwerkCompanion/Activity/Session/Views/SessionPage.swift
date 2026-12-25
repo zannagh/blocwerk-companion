@@ -20,6 +20,7 @@ struct SessionPage: View {
                             .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     }
                 }
+                SessionPlaceButton(session: session)
                 SessionTimeCard(session: session)
                 SessionClosingNotice(closesAt: session.closesAt) { await bar.keep(with: service) }
                 if session.project != .unsupported, let wallId = session.wallId {

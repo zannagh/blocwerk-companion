@@ -120,7 +120,18 @@ final class WallViewModel {
         take(await source.facts(wallId))
     }
 
+    /// Another account reads the wall: what the one before may do here is not theirs.
+    func forgetFacts() {
+        facts = .unknown
+        linkPairs = nil
+        countUsage()
+    }
+
+    /// A read that failed says nothing: the facts read last stay, as the pages for running the wall follow them.
     private func take(_ read: WallFacts) {
+        guard read != .unknown else {
+            return
+        }
         facts = read
         linkPairs = read.linkPairs ?? linkPairs
         countUsage()

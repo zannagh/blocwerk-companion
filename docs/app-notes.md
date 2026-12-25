@@ -6,8 +6,8 @@ Details for people who build, test or release the app, or want to know exactly h
 
 `BlocwerkCompanion/Theme` holds the web app's design tokens (colours for light and dark, type,
 spacing, radii, shadows) and the shared buttons and components. The bottom bar is the web app's phone
-bar: Walls, Activity, Tools and Profile (`AppTab`), with a Home shortcut when a home wall is set and a
-Session tab in place of Walls while a session is live (`TabBarState`). `AppTab+Screen.swift` is the page
+bar: Browse, Activity, Home, Tools and Profile (`AppTab`, `TabBarState`). Home opens the home wall, or asks for
+one while none is set; signed out it is not there. A live session's tab takes its place. `AppTab+Screen.swift` is the page
 registry: every tab is a native view. Wall scan is a tool (Tools > Wall scan, with Saved scans); settings live under Profile.
 The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font License 1.1, with
 their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.
@@ -186,6 +186,10 @@ plus its PKCE verifier (S256) at `POST /api/device-link/token` for a personal AP
 
 ## Wall members
 
+The wall's overview has *Manage this wall* under *Invite* and *Visit*: the settings, panel photos and 3D scans for a wall
+admin, the hold pages for whoever may edit holds. Its last row is *Leave wall*, or *Delete wall* for the owner. A reader who
+is no member sees neither.
+
 A wall admin changes a member's role on the wall's Members page, including *Guest (read-only)*. A hidden account
 (see the server's `docs/hidden-accounts.md`) shows there for admins only, marked *Hidden*; it is left out of the
 count and of the setter picker.
@@ -322,7 +326,7 @@ model, an open update), its words are shown instead. A proposal left waiting is 
 
 ## Panel photos
 
-A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which
+A wall admin prepares a photo update under *Manage this wall > Panel photos* on the wall's overview. After each photo the app asks which
 panel it is, next to the panels' old photos. It preselects the next panel in order, or the one whose old photo is
 clearly the most similar (Vision, on the iPhone); nothing is stored before the tap. Photos and answers stay on the
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's

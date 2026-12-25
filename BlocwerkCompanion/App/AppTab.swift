@@ -2,8 +2,9 @@ import Foundation
 
 /// The bottom bar's items, in the order of the web app's phone bar (`TabBarState.items` says which show).
 enum AppTab: CaseIterable, Hashable {
-    /// Takes the Walls tab's place in the bar while a climbing session is live.
+    /// Takes Home's place in the bar while a climbing session is live.
     case session
+    /// "Browse" in the bar.
     case walls
     case activity
     case tools
@@ -12,7 +13,7 @@ enum AppTab: CaseIterable, Hashable {
     var title: String {
         switch self {
         case .session: "Session"
-        case .walls: "Walls"
+        case .walls: "Browse"
         case .activity: "Activity"
         case .tools: "Tools"
         case .profile: "Profile"

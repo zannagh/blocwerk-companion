@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// What the viewer draws over a wall's photo, for the chip of a tapped hold to keep clear of: the sizes are those of
-/// `PanelControls` and `PanelHeatControls`.
+/// `PanelControls`, `PanelHeatControls` and `PanelEditLink`.
 struct HoldTapButtons: Equatable {
     /// The chevrons that show.
     var left = false
@@ -12,9 +12,12 @@ struct HoldTapButtons: Equatable {
     var showsHeat = false
     /// "Last generation · needs update" at the top left.
     var isOutdated = false
+    /// The pencil to the hold editor at the top right.
+    var offersEdit = false
 
     static let padding = BWSpace.m
     static let chevron: CGFloat = 44
+    static let pencil: CGFloat = 44
     private static let tool: CGFloat = 38
     private static let legend = CGSize(width: 162, height: 32)
 
@@ -41,6 +44,9 @@ struct HoldTapButtons: Equatable {
         }
         if isOutdated {
             frames.append(CGRect(x: area.minX, y: area.minY, width: min(notice.width, area.width), height: notice.height))
+        }
+        if offersEdit {
+            frames.append(square(area.maxX - Self.pencil, area.minY, Self.pencil))
         }
         if showsHeat {
             let top = area.maxY - legend.height
