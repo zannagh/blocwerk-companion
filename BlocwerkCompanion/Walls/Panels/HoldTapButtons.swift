@@ -21,6 +21,17 @@ struct HoldTapButtons: Equatable {
     private static let tool: CGFloat = 38
     private static let legend = CGSize(width: 162, height: 32)
 
+    /// How far the pencil stands from the trailing edge: on a photo too flat for both, beside the right chevron.
+    static func pencilInset(height: CGFloat, right: Bool) -> CGFloat {
+        let isFlat = height / 2 - chevron / 2 < padding + pencil
+        return right && isFlat ? chevron + padding : 0
+    }
+
+    /// The room the outdated notice leaves for the pencil.
+    static func noticeRoom(height: CGFloat, right: Bool, offersEdit: Bool) -> CGFloat {
+        offersEdit ? pencil + padding + pencilInset(height: height, right: right) : 0
+    }
+
     /// `notice` is the size of the outdated notice.
     func frames(in visible: CGRect, notice: CGSize) -> [CGRect] {
         let area = visible.insetBy(dx: Self.padding, dy: Self.padding)
@@ -43,10 +54,12 @@ struct HoldTapButtons: Equatable {
             frames.append(square(area.midX - chevron / 2, area.maxY - chevron, chevron))
         }
         if isOutdated {
-            frames.append(CGRect(x: area.minX, y: area.minY, width: min(notice.width, area.width), height: notice.height))
+            let room = area.width - Self.noticeRoom(height: visible.height, right: right, offersEdit: offersEdit)
+            frames.append(CGRect(x: area.minX, y: area.minY, width: min(notice.width, room), height: notice.height))
         }
         if offersEdit {
-            frames.append(square(area.maxX - Self.pencil, area.minY, Self.pencil))
+            let inset = Self.pencilInset(height: visible.height, right: right)
+            frames.append(square(area.maxX - inset - Self.pencil, area.minY, Self.pencil))
         }
         if showsHeat {
             let top = area.maxY - legend.height

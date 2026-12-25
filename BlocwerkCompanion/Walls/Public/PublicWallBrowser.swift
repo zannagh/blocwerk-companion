@@ -12,12 +12,7 @@ struct PublicWallBrowser: View {
         NavigationStack {
             WallView(wallId: source.wallId)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    VStack(spacing: 0) {
-                        RequestAccessBar(wallId: source.wallId)
-                        ReportProblemRow()
-                            .padding(.horizontal, BWSpace.xl)
-                            .background(.bwBgSurface)
-                    }
+                    PublicWallFooter(wallId: source.wallId)
                 }
                 .navigationDestination(for: WallRoute.self) { route in
                     if Self.allows(route, on: source.wallId) {
@@ -38,7 +33,7 @@ struct PublicWallBrowser: View {
     }
 
     /// Keep links to member profiles, editors and administration out of the visitor stack.
-    static func allows(_ route: WallRoute, on wallId: UUID) -> Bool {
+    nonisolated static func allows(_ route: WallRoute, on wallId: UUID) -> Bool {
         switch route {
         case .wall(let id), .wallPage(let id, _), .boulder(let id, _), .view3D(let id, _), .holdInventory(let id):
             id == wallId

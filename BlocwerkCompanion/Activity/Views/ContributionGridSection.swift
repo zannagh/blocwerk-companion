@@ -4,8 +4,13 @@ import SwiftUI
 struct ContributionGridSection: View {
     let model: ActivityViewModel
 
-    private let cell: CGFloat = 11
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// From one week's squares to the next.
+    static let step: CGFloat = 14
+
     private let gap: CGFloat = 3
+    private var cell: CGFloat { Self.step - gap }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxs) {
@@ -48,10 +53,11 @@ struct ContributionGridSection: View {
         }
     }
 
+    /// As high as the text is.
     private func monthLabels(_ grid: ContributionGrid) -> some View {
-        let step = cell + gap
+        let step = Self.step
         return ZStack(alignment: .topLeading) {
-            ForEach(grid.monthLabels, id: \.self) { label in
+            ForEach(grid.monthLabels(at: textSize), id: \.self) { label in
                 Text(label.name)
                     .bwFont(.caption)
                     .foregroundStyle(.bwTextSecondary)
@@ -59,7 +65,8 @@ struct ContributionGridSection: View {
                     .offset(x: CGFloat(label.column) * step)
             }
         }
-        .frame(width: CGFloat(grid.columns.count) * step, height: 18, alignment: .topLeading)
+        .frame(width: CGFloat(grid.columns.count) * step, alignment: .topLeading)
+        .frame(minHeight: 18, alignment: .top)
         .accessibilityHidden(true)
     }
 }
