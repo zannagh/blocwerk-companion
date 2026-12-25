@@ -22,6 +22,11 @@ struct QueuedRefusal: Codable, Hashable, Identifiable, Sendable {
     /// The kind of a refused comment, which the boulder's comments show where it was written.
     static let commentKind = "Comment"
 
+    /// The reader's scale is not known here: both, as "6B (V4-)".
+    private static func bothScales(_ grade: String) -> String {
+        "\(GradeScale.label(grade, usesFont: true)) (\(GradeScale.label(grade, usesFont: false)))"
+    }
+
     static func kind(of action: MarkAction) -> String {
         switch action {
         case .logAttempt: "Ascent"
@@ -33,6 +38,7 @@ struct QueuedRefusal: Codable, Hashable, Identifiable, Sendable {
         case .deleteComment: "Removing a comment"
         case .createBoulder: "New boulder"
         case .reviseBoulder: "Boulder change"
+        case .logGrade(let grade, let type, _, _, _, _): "\(bothScales(grade)) · \(type.rawValue)"
         }
     }
 }

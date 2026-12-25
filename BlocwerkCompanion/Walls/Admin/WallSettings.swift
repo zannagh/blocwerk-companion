@@ -19,6 +19,8 @@ struct WallSettings: Codable, Hashable, Sendable {
     var allowKioskKeyboardShortcuts: Bool
     /// The reader is the admin who turned update mode on; absent from an older server.
     var underMaintenanceByMe: Bool?
+    /// The server's own runner never works for this wall; absent from an older server and for a reader who is no admin.
+    var deploymentRunnerOptOut: Bool?
 
     /// Only the owner may delete the wall; everyone else may leave it.
     func isOwned(by reader: UUID?) -> Bool {

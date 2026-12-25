@@ -5,6 +5,9 @@ import SwiftUI
 /// are created on the web only: the runner key it shows once would outlive this device's key.
 struct WallRunnersCard: View {
     let wallId: UUID
+    /// Whether the server's own runner stays away from this wall; nil: this server has no such setting.
+    let neverUsesServersOwn: Bool?
+    let setNeverUsesServersOwn: (Bool) -> Void
 
     @Environment(\.wallAdmin) private var service
     @Environment(\.openURL) private var openURL
@@ -12,15 +15,18 @@ struct WallRunnersCard: View {
     @State private var model: WallRunnersModel
     @State private var isOpen = DebugLaunch.opensRunners
 
-    init(wallId: UUID) {
+    init(wallId: UUID, neverUsesServersOwn: Bool?, setNeverUsesServersOwn: @escaping (Bool) -> Void) {
         self.wallId = wallId
+        self.neverUsesServersOwn = neverUsesServersOwn
+        self.setNeverUsesServersOwn = setNeverUsesServersOwn
         _model = State(initialValue: WallRunnersModel(wallId: wallId))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             DisclosureGroup(isExpanded: $isOpen) {
-                content.padding(.top, BWSpace.l)
+                // The tint below is the arrow's: a switch would be grey when it is on. A little room, or its edge is cut off.
+                content.tint(.bwAccent).padding(.top, BWSpace.l).padding(.trailing, 2)
             } label: {
                 Text("3D runners (photo-real view)")
                     .bwFont(.sectionTitle)
@@ -48,6 +54,11 @@ struct WallRunnersCard: View {
                 RunnerJobsList(jobs: card.jobs)
                 runners(card)
                 Text(Self.sharedHint).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                if let neverUsesServersOwn {
+                    WallToggleRow(
+                        title: "Never use this server's own runner for this wall", hint: Self.serversOwnHint,
+                        isOn: neverUsesServersOwn, set: setNeverUsesServersOwn)
+                }
                 footer(card)
             } else if model.failure == nil {
                 BWLoadingText()
@@ -96,4 +107,9 @@ struct WallRunnersCard: View {
         + "photo-real view only once you tick Let this runner train this wall on it, and only while none of this wall's "
         + "own runners is online. This wall's capture photos (metadata removed) then go to that machine, which someone "
         + "else owns."
+
+    static let serversOwnHint = "A server can have a runner of its own, set up by its operator. When the other runners are "
+        + "busy or cannot, it trains this wall's 3D jobs (photo-real views and scans) and finds holds and their shapes in "
+        + "this wall's photos. The photos and scans then go to that machine, which the server's operator runs. When you turn "
+        + "this on, a job it is running now goes back to the queue."
 }

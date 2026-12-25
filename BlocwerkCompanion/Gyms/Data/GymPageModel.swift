@@ -28,8 +28,10 @@ final class GymPageModel {
     let gymId: UUID
     private let service: any GymService
     private let log: any ActivityService
+    private let queue: MarkQueue?
 
-    init(gymId: UUID, service: any GymService, log: any ActivityService) {
+    init(gymId: UUID, service: any GymService, log: any ActivityService, queue: MarkQueue? = nil) {
+        self.queue = queue
         self.gymId = gymId
         self.service = service
         self.log = log
@@ -41,6 +43,23 @@ final class GymPageModel {
 
     var hasMoreClimbs: Bool {
         shownClimbs.count < (climbs?.count ?? 0)
+    }
+
+    /// The climbs of this gym kept on this iPhone, or sent and not read back yet.
+    var queuedClimbs: [QueuedGradeClimb] {
+        let listed = Set((climbs ?? []).compactMap(\.clientRequestId))
+        return queue?.gradeClimbs(in: gymId).filter { !listed.contains($0.requestId) } ?? []
+    }
+
+    /// Takes a waiting climb out of the queue. The instance may have it all the same, if a try's answer was lost: after
+    /// `readClimbs(quietly: true)` it then stands in the list, with its own delete.
+    @discardableResult
+    func takeBack(_ climb: QueuedGradeClimb) -> Bool {
+        let isGone = queue?.cancel(climb.id) == true
+        if !isGone {
+            climbsError = "That climb is being sent or has been sent already. Delete it once it is in the list."
+        }
+        return isGone
     }
 
     func load() async {
@@ -59,12 +78,15 @@ final class GymPageModel {
         _ = await (climbs, walls, sections)
     }
 
-    func readClimbs() async {
+    /// `quietly` says nothing of a read that failed, as it does without a connection.
+    func readClimbs(quietly: Bool = false) async {
+        let started = Date.now
         do {
             climbs = try await service.climbs(in: gymId)
             climbsError = nil
+            queue?.listedGradeClimbs(in: gymId, readStartedAt: started)
         } catch {
-            if !Task.isCancelled {
+            if !Task.isCancelled, !quietly {
                 climbsError = ActivityError.message(for: error, doing: "load your climbs here")
             }
         }
@@ -77,6 +99,10 @@ final class GymPageModel {
         }
         isDeleting = true
         defer { isDeleting = false }
+        // Its answer may have been lost: sent again after the delete, it would be logged anew.
+        if let kept = queuedMark(of: climb) {
+            queue?.cancel(kept)
+        }
         do {
             do {
                 try await log.deleteClimb(climb.id, gymId: gymId)
@@ -87,6 +113,10 @@ final class GymPageModel {
         } catch {
             climbsError = "The climb was not deleted. Please try again."
         }
+    }
+
+    private func queuedMark(of climb: GymClimb) -> UUID? {
+        climb.clientRequestId.flatMap { key in queue?.gradeClimbs(in: gymId).first { $0.requestId == key }?.id }
     }
 
     /// An instance older than the sections shows the gym without them.

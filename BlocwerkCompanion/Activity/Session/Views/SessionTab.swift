@@ -8,7 +8,7 @@ struct SessionTab: View {
 
     var body: some View {
         Group {
-            if let session = bar.session, let source {
+            if let session = bar.session, let source = MarkQueues.activeSource(instances: instances, auth: auth) {
                 let queue = MarkQueues.queue(for: source, reader: auth.markReader)
                 SessionPage(session: session, service: SessionServices.service(for: instances))
                     .environment(queue)
@@ -18,15 +18,5 @@ struct SessionTab: View {
             }
         }
         .bwTopBar()
-    }
-
-    private var source: (any WallDataSource)? {
-        if DebugLaunch.tabSamples != nil {
-            return FixtureWallDataSource()
-        }
-        guard auth.state.isSignedIn, let client = instances.client else {
-            return nil
-        }
-        return HTTPWallDataSource(client: client)
     }
 }

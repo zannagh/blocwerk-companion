@@ -14,9 +14,10 @@ struct GradeLogCard: View {
 
     @Environment(TabBarState.self) private var bar
     @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(service: any ActivityService, gymId: UUID?, reveal: @escaping () -> Void) {
-        self.init(model: GradeLogModel(service: service, gymId: gymId), reveal: reveal)
+    init(service: any ActivityService, gymId: UUID?, queue: MarkQueue? = nil, reveal: @escaping () -> Void) {
+        self.init(model: GradeLogModel(service: service, gymId: gymId, queue: queue), reveal: reveal)
     }
 
     init(model: GradeLogModel, canLog: Bool = true, reveal: @escaping () -> Void) {
@@ -56,6 +57,7 @@ struct GradeLogCard: View {
         }
         .onChange(of: model.error) { _, error in announce(error) }
         .onChange(of: model.last) { announce(model.lastLogged) }
+        .onChange(of: model.kept) { announce(model.kept == nil ? nil : model.said) }
     }
 
     private var head: some View {
@@ -86,15 +88,22 @@ struct GradeLogCard: View {
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
-        if let logged = model.lastLogged {
-            HStack(spacing: BWSpace.m) {
-                Text(logged)
+        if let said = model.said {
+            // With the largest text the sentence needs the whole width.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.m))
+                : AnyLayout(HStackLayout(spacing: BWSpace.m))
+            layout {
+                Text(said)
                     .bwFont(.secondary)
                     .foregroundStyle(.bwText)
-                Spacer(minLength: 0)
-                Button("Undo") { Task { await model.undo() } }
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    .accessibilityLabel("Undo \(logged)")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if model.canUndo {
+                    Button("Undo") { Task { await model.undo() } }
+                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                        .accessibilityLabel(model.undoLabel)
+                }
             }
         }
     }
