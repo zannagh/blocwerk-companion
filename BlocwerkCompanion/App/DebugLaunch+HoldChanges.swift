@@ -20,18 +20,19 @@ extension DebugLaunch {
     }
 
     /// 70 holds in rows over the whole photo, up to its edges; half of them changed, of every kind. Every tenth is
-    /// large, and some are so small that they get no sign. The new ones have a proposed colour, every third has a name.
-    /// Some have no colour, some a grip type.
+    /// large, and some are so small that they get no sign. The new ones and every fifth have a proposed colour, every third has
+    /// a name, one of them a long one. Some have no colour, some a grip type.
     static var changedHolds: [PanelHold] {
         (0..<70).map { index in
             let radius = index % 10 == 3 ? 0.05 : index % 7 == 5 ? 0.006 : 0.018
+            let color: String? = index % 6 == 4 && index % 8 != 0 ? nil : ["blue", "red", "yellow", "green"][index % 4]
+            let name = index % 3 == 0 ? ["Big jug", "Crimp", "Sloper", "Pinch"][index / 3 % 4] : nil
             return PanelHold(
                 id: UUID(uuidString: String(format: "7a000000-0000-4000-8000-%012d", index)) ?? UUID(),
                 x: 0.04 + Double(index % 10) * 0.1, y: 0.02 + Double(index / 10) * 0.16, radius: radius, shapePoints: nil,
-                color: index % 6 == 4 && index % 8 != 0 ? nil : ["blue", "red", "yellow", "green"][index % 4],
-                hasProposedColor: index % 8 == 0, category: "Hand", material: nil,
+                color: color, hasProposedColor: color != nil && (index % 8 == 0 || index % 5 == 1), category: "Hand", material: nil,
                 handType: index % 3 == 1 ? "Crimp" : nil, isOnKickboard: false, needsReview: index % 8 == 5, isVirtual: false, change: change(at: index),
-                name: index % 3 == 0 ? ["Big jug", "Crimp", "Sloper", "Pinch"][index / 3 % 4] : nil)
+                name: index == 8 ? "The long yellow jug under the left end of the roof" : name)
         }
     }
 

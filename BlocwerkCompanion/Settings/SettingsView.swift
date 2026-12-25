@@ -8,11 +8,11 @@ struct SettingsView: View {
             BWCard(title: "Account") {
                 SignInSection()
             }
+            OfflineStorageCard()
             SafetyCard()
             AppearanceCard()
             FaceIDCard()
             AboutSection()
-            OfflineStorageCard()
             DeveloperSection()
         }
         .bwTopBar()

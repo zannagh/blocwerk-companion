@@ -31,6 +31,13 @@ final class FixtureUpdateReviewProtocol: URLProtocol {
 
     private static let failedRun = #"{"id":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","status":7,"error":"\#(DebugLaunch.updateFailure)"}"#
 
+    /// Applied, with boulders of the sample wall in the archive.
+    private static let doneRun = #"{"id":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","status":6,"summary":{"bouldersToArchive":[\#(archived)]}}"#
+    private static let archived = [
+        ("7ec12dff-470d-4173-a9fd-e5addb1db58c", "Crimp City"), ("745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e", "The long way round the corner"),
+        ("7ec12dff-470d-4173-a9fd-e5addb1db58d", "Sunrise"), ("7ec12dff-470d-4173-a9fd-e5addb1db58e", "Warm-up"),
+    ].map { #"{"id":"\#($0.0)","name":"\#($0.1)"}"# }.joined(separator: ",")
+
     static func answer(path: String, method: String) -> (Int, String) {
         if path.hasSuffix("/review") {
             return (200, UpdateReviewFixture.json)
@@ -50,7 +57,7 @@ final class FixtureUpdateReviewProtocol: URLProtocol {
             return isAway ? (method == "DELETE" ? 204 : 404, "") : (200, failedRun)
         }
         if path.hasSuffix("/refresh") || path.hasSuffix(WallPaths.id(UpdateReviewFixture.runId)) {
-            return (200, run)
+            return (200, DebugLaunch.updateIsDone ? doneRun : run)
         }
         return (404, "")
     }

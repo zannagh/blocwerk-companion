@@ -22,4 +22,11 @@ enum UpdateRunCopy {
             ? "Nothing is live yet. Check what the update found, then apply it."
             : "The new photos are being matched with the wall. This takes a few minutes."
     }
+
+    static func archivedTitle(_ count: Int) -> String {
+        count == 1 ? "1 boulder went to the archive" : "\(count) boulders went to the archive"
+    }
+
+    static let archivedHint = "A hold of theirs is gone with the last update. Review each one and pick another hold to bring it back, "
+        + "or leave it in the archive."
 }
