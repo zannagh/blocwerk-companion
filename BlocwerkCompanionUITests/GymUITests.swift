@@ -242,16 +242,35 @@ final class GymUITests: XCTestCase {
         for _ in 0..<14 where !fold.isHittable {
             app.swipeUp(velocity: .slow)
         }
+        waitUntilStill(fold)
         fold.tap()
         XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
     }
 
     private func tapGrade(_ grade: String, in app: XCUIApplication) {
         let button = app.buttons[grade]
+        // A grade scrolled under the top bar counts as hittable too, but the tap lands on the bar.
+        let top = app.frame.height * 0.15
+        for _ in 0..<5 where button.frame.minY < top {
+            app.swipeDown(velocity: .slow)
+        }
         for _ in 0..<5 where !button.isHittable {
             app.swipeUp(velocity: .slow)
         }
+        waitUntilStill(button)
         button.tap()
+    }
+
+    /// A tap on a page that still scrolls only stops it.
+    private func waitUntilStill(_ element: XCUIElement) {
+        var last = element.frame
+        for _ in 0..<20 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            if element.frame == last {
+                return
+            }
+            last = element.frame
+        }
     }
 
     /// On a small iPhone the buttons are below the grades' last rows: a climber scrolls to them first.
