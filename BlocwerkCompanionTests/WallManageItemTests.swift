@@ -23,10 +23,17 @@ struct WallManageItemTests {
         #expect(WallManageItem.rows(isAdmin: nil, mayEditHolds: false, hasPreparedPhotos: true) == [.panelPhotos])
     }
 
+    @Test func onlyAnAdminGetsTheWallBorder() {
+        #expect(WallManageItem.rows(isAdmin: true, mayEditHolds: false, hasPreparedPhotos: false).contains(.border))
+        for isAdmin in [false, nil] {
+            #expect(!WallManageItem.rows(isAdmin: isAdmin, mayEditHolds: true, hasPreparedPhotos: true).contains(.border))
+        }
+    }
+
     @Test func everyRowLeadsToItsOwnPageOfTheWall() {
         let wall = UUID()
         let routes = WallManageItem.allCases.map { $0.route(wall) }
-        #expect(routes == [.wallSettings(wall), .panelPhotos(wall), .wallScan(wall), .holdEditor(wall), .panelLinks(wall)])
+        #expect(routes == [.wallSettings(wall), .panelPhotos(wall), .wallScan(wall), .holdEditor(wall), .panelLinks(wall), .wallBorder(wall)])
     }
 
     /// The wall list says who owns the wall, also the saved one without a connection. A read that fails later changes
