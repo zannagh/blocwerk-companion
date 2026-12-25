@@ -46,15 +46,7 @@ struct HoldEditorOptionsRow: View {
         case .select:
             hint("Tap a hold. Drag it to move it.")
         case .add:
-            Picker("Kind of the new hold", selection: $session.addsFoot) {
-                Text("Hand").tag(false)
-                Text("Foot").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 130)
-            Slider(value: $session.addRadius, in: 0.004...0.08)
-                .frame(width: 140)
-                .accessibilityLabel("Size of the new hold")
+            HoldAddOptions(look: $session.newHold)
         case .remove:
             hint("Tap a hold to remove it.")
         case .shape:
@@ -62,14 +54,7 @@ struct HoldEditorOptionsRow: View {
         case .colour:
             HoldSwatches(selected: session.paint) { session.paint = HoldPaint(color: $0) }
         case .copy:
-            if let source = session.lookSource {
-                hint("Copying \(HoldEditorText.name(source)). Tap holds.")
-                Button("Again") { session.copiedHoldId = nil }
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    .accessibilityLabel("Pick another hold to copy from")
-            } else {
-                hint("Tap the hold to copy from.")
-            }
+            HoldCopyOptions(session: session)
         case .mark:
             hint("Tap holds that changed.")
         }
@@ -100,6 +85,6 @@ struct HoldEditorOptionsRow: View {
     }
 
     private func hint(_ text: String) -> some View {
-        Text(text).bwFont(.small).foregroundStyle(.bwTextSecondary)
+        HoldOptionsHint(text: text)
     }
 }

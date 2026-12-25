@@ -162,10 +162,11 @@ final class HoldEditorModel {
     }
 
     /// A new circle at the spot, selected.
-    func add(x: Double, y: Double, radius: Double = 0.02, category: String = "Hand") {
+    func add(x: Double, y: Double, look: NewHoldLook = NewHoldLook()) {
         // As the instance will say it once it is saved; without a change on the photo there may have been no update at all.
         let change = original.values.contains { $0.change != nil } ? PanelHoldChange(kind: .new, text: PanelHoldChange.newText) : nil
-        let hold = EditedHold(x: min(max(x, 0), 1), y: min(max(y, 0), 1), radius: radius, category: category, change: change)
+        var hold = EditedHold(x: min(max(x, 0), 1), y: min(max(y, 0), 1), change: change)
+        look.put(on: &hold)
         record {
             holds.append(hold)
         }
@@ -448,7 +449,7 @@ final class HoldEditorModel {
     }
 
     private func take(_ loaded: [PanelHold]) {
-        let edited = loaded.filter { !$0.isVirtual }.map(EditedHold.init)
+        let edited = loaded.map(EditedHold.init)
         original = Dictionary(uniqueKeysWithValues: edited.map { ($0.id, $0) })
         holds = edited
         settle()
@@ -530,7 +531,7 @@ final class HoldEditorModel {
             }
         }
         var server: [UUID: EditedHold] = [:]
-        for hold in (fresh ?? []).filter({ !$0.isVirtual }) + (stopped.current ?? []) {
+        for hold in (fresh ?? []) + (stopped.current ?? []) {
             server[hold.id] = EditedHold(hold)
         }
         let written = Set(progress.updated + Array(progress.savedIds.values))
@@ -576,7 +577,7 @@ final class HoldEditorModel {
         }
         if let fresh {
             let known = Set(merged.map(\.id)).union(deleted)
-            merged += fresh.filter { !$0.isVirtual && !known.contains($0.id) }.map(EditedHold.init)
+            merged += fresh.filter { !known.contains($0.id) }.map(EditedHold.init)
             original = original.filter { server[$0.key] != nil }
             deleted.removeAll { server[$0] == nil }
             marked.removeAll { server[$0] == nil }

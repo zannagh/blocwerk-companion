@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What "More" shows of the picked hold: name, hand or foot, grip type, colour, material, size (a circle only), the
-/// kickboard and what it sits on.
+/// kickboard, what it sits on and the boulders that use it.
 struct HoldEditorFields: View {
     /// The instance's names, as it sends and takes them.
     static let gripTypes = ["Jug", "Crimp", "Sloper", "Pinch", "Pocket"]
@@ -37,13 +37,14 @@ struct HoldEditorFields: View {
             }
             Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
             HoldBaseRow(hold: hold, session: session)
+            HoldBouldersRow(boulders: hold.boulders(in: model.uses))
         }
     }
 
     private var size: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             Text("Size").bwFont(.secondary).foregroundStyle(.bwText)
-            Slider(value: binding(\.radius), in: 0.004...0.08) { isPulling in
+            Slider(value: binding(\.radius), in: EditedHold.sizes) { isPulling in
                 if isPulling {
                     model.beginStep()
                 } else {

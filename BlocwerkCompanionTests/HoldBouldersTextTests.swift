@@ -36,6 +36,15 @@ struct HoldBouldersTextTests {
         #expect(HoldEditorText.review(nil) == "Which boulders use it is not known here.")
     }
 
+    @Test func theCardListsTheBouldersByName() {
+        #expect(HoldEditorText.boulderList(nil) == nil && HoldEditorText.boulderList([]) == nil)
+        #expect(HoldEditorText.boulderList(boulders(1)) == "B1")
+        #expect(HoldEditorText.boulderList(boulders(1, historic: true)) == "B1 (historic)")
+        let ten = (1...10).map { "B\($0)" }.joined(separator: "\n")
+        #expect(HoldEditorText.boulderList(boulders(10)) == ten)
+        #expect(HoldEditorText.boulderList(boulders(11)) == ten + "\nand 1 more")
+    }
+
     @Test func theMarkToolSaysItOfTheHoldMarkedLast() async {
         let ids = HoldBaseInstance.ids
         let model = await HoldBaseInstance().model()

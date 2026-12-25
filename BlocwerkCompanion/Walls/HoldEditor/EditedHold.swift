@@ -3,6 +3,9 @@ import Foundation
 /// A hold as the editor holds it while it is changed: a saved one (its id) or one added here (its id is the clientId
 /// the save sends, so a resend adds it once).
 struct EditedHold: Equatable, Identifiable, Sendable {
+    /// The sizes the sliders offer, in photo widths. A hold read with another keeps it until a slider is moved.
+    static let sizes = 0.003...0.08
+
     var id: UUID
     var isNew: Bool
     var x: Double
@@ -25,6 +28,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     private(set) var pull: DocumentPoint?
     private(set) var productId: UUID?
     private(set) var squeeze: DocumentPoint?
+    /// Not to be seen in the photo (set on the web); never sent.
+    private(set) var isVirtual = false
     /// What the last wall update did to it, as read.
     private(set) var change: PanelHoldChange?
 
@@ -48,6 +53,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         pull = hold.pull
         productId = hold.productId
         squeeze = hold.squeeze
+        isVirtual = hold.isVirtual
         change = hold.change
     }
 

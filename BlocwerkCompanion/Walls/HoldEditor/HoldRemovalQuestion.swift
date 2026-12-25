@@ -12,7 +12,7 @@ struct HoldRemovalQuestion: ViewModifier {
             Button("Remove", role: .destructive) { session.confirmRemoval(hold.id) }
             Button("Cancel", role: .cancel) { session.cancelRemoval() }
         } message: { hold in
-            Text(HoldEditorText.removalMessage(hold.boulders(in: session.model.uses)))
+            Text(HoldEditorText.removalMessage(hold.copyBoulders(in: session.model.uses)))
         }
     }
 

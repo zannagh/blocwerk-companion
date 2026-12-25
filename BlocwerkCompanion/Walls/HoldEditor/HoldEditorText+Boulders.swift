@@ -4,6 +4,8 @@ import Foundation
 extension HoldEditorText {
     /// Above this many boulders only their number is said, as on the web.
     private static let namedBoulders = 5
+    /// Above this many the card's list ends in their number.
+    private static let listedBoulders = 10
 
     static func removalTitle(_ hold: EditedHold) -> String {
         "Remove \(quoted(hold))?"
@@ -34,6 +36,18 @@ extension HoldEditorText {
     static func markNotice(_ hold: EditedHold, boulders: [HoldUse]?) -> String {
         let name = quoted(hold)
         return "\(name.prefix(1).uppercased())\(name.dropFirst()): \(review(boulders))"
+    }
+
+    /// One boulder a line, the first ten of many; nil when there is none to name.
+    static func boulderList(_ boulders: [HoldUse]?) -> String? {
+        guard let boulders, !boulders.isEmpty else {
+            return nil
+        }
+        var lines = boulders.prefix(listedBoulders).map { $0.isHistoric ? "\($0.name) (historic)" : $0.name }
+        if boulders.count > listedBoulders {
+            lines.append("and \(boulders.count - listedBoulders) more")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private static let boulderNamesUnknown = "Which boulders use it is not known here."

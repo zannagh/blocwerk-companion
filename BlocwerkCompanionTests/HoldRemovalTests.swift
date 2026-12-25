@@ -41,6 +41,20 @@ struct HoldRemovalTests {
         #expect(!session.model.hasChanges)
     }
 
+    /// The boulders of a linked copy count, and a mark reaches them, but a removal here touches only this copy's.
+    @Test func onlyThisCopysBouldersAreAskedAbout() async throws {
+        let session = await session(), model = session.model
+        let twins = [HoldUse(name: "Across", isHistoric: false)]
+        model.know(HoldUses(uses: [ids[0]: twins], copyUses: [:], known: Set(ids)))
+        let hold = try #require(model.holds.first)
+        #expect(hold.uses(in: model.uses) == 1)
+        #expect(HoldEditorText.review(hold.boulders(in: model.uses)) == "1 boulder (Across) is flagged for review when you save.")
+        #expect(hold.copyBoulders(in: model.uses) == [])
+        session.choose(.remove)
+        session.tap(ids[0], at: .zero)
+        #expect(session.removal == nil && !has(session, ids[0]))
+    }
+
     @Test func confirmRemovesOnceAndUndoBringsItBack() async {
         let session = await session(), model = session.model
         session.choose(.remove)
