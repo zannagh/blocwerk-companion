@@ -36,6 +36,30 @@ final class PanelStartOverUITests: XCTestCase {
         keep("sent", of: app)
     }
 
+    func testAFailedStartOverStaysOneWhenSentAgain() {
+        let app = launch("list", ["-bwPanelFailsFirst", "YES"])
+        XCTAssertTrue(app.staticTexts["Prepare the update"].waitForExistence(timeout: 60))
+        let line = app.staticTexts["The wall was fully reset?"].firstMatch
+        let start = app.buttons["Send and start over"]
+        scroll(app, to: line)
+        line.tap()
+        scroll(app, to: start)
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText("Wide\n")
+        scroll(app, to: start)
+        start.tap()
+        let failure = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The instance could not be reached'")).firstMatch
+        XCTAssertTrue(failure.waitForExistence(timeout: 10), "the failure is not said")
+        scroll(app, to: start)
+        keep("failed", of: app)
+        XCTAssertEqual(field.value as? String, "Wide")
+        XCTAssertTrue(start.isEnabled, "it cannot be repeated")
+        start.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Sent '")).firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5), "it stays open after it was sent")
+    }
+
     private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         for _ in 0..<12 {
             RunLoop.current.run(until: Date().addingTimeInterval(0.6))
@@ -62,12 +86,12 @@ final class PanelStartOverUITests: XCTestCase {
         add(picture)
     }
 
-    private func launch(_ sample: String) -> XCUIApplication {
+    private func launch(_ sample: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-activeInstance", "https://blocwerk.invalid", "-bwInitialTab", "walls", "-bwAuthStub", "signedIn", "-bwWallFixtures", "YES",
             "-bwOpenWall", "5c97d764-de30-4729-876a-057113711c6a", "-bwOpenAdmin", "panels", "-bwPanelSample", sample,
-        ]
+        ] + more
         app.launch()
         return app
     }

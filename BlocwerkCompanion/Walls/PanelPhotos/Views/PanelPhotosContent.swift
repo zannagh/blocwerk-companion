@@ -82,7 +82,9 @@ struct PanelPhotosContent: View {
         }
         PanelSendCard(model: model, plan: plan, send: { send() }, deleteAll: { model.deleteAll(reader: auth.panelPhotoOwner) })
         if !model.draft.answers.isEmpty, !plan.livePlaces.isEmpty, let wallName = model.wall?.name {
-            PanelStartOverCard(wallName: wallName, plan: plan, canSend: model.canSend(plan)) { send(startingOver: true) }
+            PanelStartOverCard(
+                wallName: wallName, plan: plan, canSend: model.canSend(plan), sentAt: model.draft.sentAt,
+                failure: model.failure) { send(startingOver: true) }
         }
     }
 
