@@ -50,9 +50,10 @@ extension CaptureRecorder {
     /// next frame stops the recording instead of the pause or the finish finding it later, and a
     /// finish beside a pause that still waits for other pieces knows the package is incomplete.
     func close(_ video: any VideoEncoding) {
+        let limit = closingLimit
         closingPieces.append(Task {
             do {
-                try await video.finish()
+                try await video.finish(within: limit)
             } catch {
                 closingError = closingError ?? error
                 failure = failure ?? error.localizedDescription
@@ -62,8 +63,10 @@ extension CaptureRecorder {
     }
 
     /// Closes the open piece and waits for the earlier ones, all of them before it throws: no
-    /// file is hashed while it is still being written. A segment of one frame lasts one
-    /// frame interval, so its start comes before its end.
+    /// file is hashed while it is still being written. The pieces stay listed until they are
+    /// closed: a finish during a pause that is still closing waits for the same ones.
+    ///
+    /// A segment of one frame lasts one frame interval, so its start comes before its end.
     func closeSegment() async throws {
         refusals = nil
         if let output = segment {
@@ -74,7 +77,6 @@ extension CaptureRecorder {
             close(output.video)
         }
         let pieces = closingPieces
-        closingPieces = []
         var problem: (any Error)?
         for piece in pieces {
             do {
@@ -83,6 +85,7 @@ extension CaptureRecorder {
                 problem = problem ?? error
             }
         }
+        closingPieces.removeAll { pieces.contains($0) }
         if let problem {
             failure = failure ?? problem.localizedDescription
             throw problem
@@ -97,6 +100,16 @@ extension CaptureRecorder {
     /// Encodes a copy of the manifest off the actor (it lists every frame), then writes it.
     func saveManifest() async throws {
         let data = try await Self.encode(manifest)
+        try package.write(data, to: CaptureManifest.fileName)
+    }
+
+    /// For a pause: a finish beside it writes the last manifest itself, and the pause's copy, made before the file list
+    /// was there, must not replace it. Nothing may wait between the check and the write.
+    func saveManifestUnlessClosed() async throws {
+        let data = try await Self.encode(manifest)
+        guard !isClosed else {
+            return
+        }
         try package.write(data, to: CaptureManifest.fileName)
     }
 

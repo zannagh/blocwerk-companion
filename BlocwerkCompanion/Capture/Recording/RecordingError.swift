@@ -6,6 +6,7 @@ enum RecordingError: LocalizedError {
     case outOfTimeToClose
     case paused
     case videoStalled
+    case closingStalled
 
     var errorDescription: String? {
         switch self {
@@ -15,6 +16,8 @@ enum RecordingError: LocalizedError {
         case .paused: "The recording is paused."
         case .videoStalled:
             "The iPhone has not saved any video for \(Int(CaptureRecorder.stallLimit)) seconds."
+        case .closingStalled:
+            "The iPhone did not finish saving the video within \(CaptureRecorder.closingLimit) seconds."
         }
     }
 }

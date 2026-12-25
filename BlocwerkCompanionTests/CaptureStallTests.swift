@@ -127,11 +127,101 @@ struct CaptureStallTests {
         await gate.requested()
         try #require(await waits { await recorder.closingError != nil })
 
-        _ = try? await recorder.finish()
+        let finishing = Task { try? await recorder.finish() }
+        gate.release()
+        _ = await finishing.value
+        await pausing.value
 
         #expect(try manifest(in: recorder.directory).isComplete == false)
+    }
+
+    /// The pause already waits for the piece, and it has not failed yet when Finish is tapped.
+    @Test func aFinishBesideAWaitingPauseWaitsForTheSamePiece() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        let video = StubVideo {
+            await gate.wait()
+            throw RecordingError.videoFailed("The disk is full.")
+        }
+        let recorder = makeRecorder(in: root, video)
+        try await record(recorder, at: 0)
+        let pausing = Task { try? await recorder.pause() }
+        await gate.requested()
+        let finished = Recorder<Bool>()
+        let finishing = Task {
+            defer { _ = finished.add(true) }
+            _ = try await recorder.finish()
+        }
+        try #require(await waits { await recorder.isClosed })
+        // Room for a finish that does not wait to come back.
+        for _ in 0..<200 {
+            _ = await recorder.stats
+            await Task.yield()
+        }
+
+        #expect(finished.all.isEmpty)
         gate.release()
+        await #expect(throws: RecordingError.self) {
+            try await finishing.value
+        }
         await pausing.value
+        #expect(try manifest(in: recorder.directory).isComplete == false)
+        #expect(await recorder.closingPieces.isEmpty)
+    }
+
+    @Test func aFinishBesideAWaitingPauseLeavesACompletePackage() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        let recorder = makeRecorder(in: root, StubVideo { await gate.wait() })
+        try await record(recorder, at: 0)
+        let pausing = Task { try await recorder.pause() }
+        await gate.requested()
+        let finishing = Task { try await recorder.finish() }
+        try #require(await waits { await recorder.isClosed })
+
+        gate.release()
+        _ = try await finishing.value
+        try await pausing.value
+
+        #expect(try manifest(in: recorder.directory).isComplete)
+        let journal = recorder.directory.appending(path: FrameJournal.fileName)
+        #expect(!FileManager.default.fileExists(atPath: journal.path))
+    }
+
+    /// The pause encodes its copy off the actor; when it is ready, the finish may have written the last one.
+    @Test func aPausesManifestDoesNotReplaceTheFinishedOne() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let recorder = makeRecorder(in: root, StubVideo())
+        try await record(recorder, at: 0)
+        _ = try await recorder.finish()
+        let last = recorder.directory.appending(path: CaptureManifest.fileName)
+        try Data("last".utf8).write(to: last)
+
+        try await recorder.saveManifestUnlessClosed()
+
+        #expect(try Data(contentsOf: last) == Data("last".utf8))
+    }
+
+    @Test func anEncoderThatNeverClosesDoesNotHoldTheFinish() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        defer { gate.release() }
+        let recorder = CaptureRecorder(
+            root: root, manifest: Fixtures.manifest(), closingLimit: 0,
+            makeVideo: StubVideo.factory { _ in StubVideo { await gate.wait() } })
+        try await record(recorder, at: 0)
+
+        let error = await #expect(throws: RecordingError.self) {
+            try await recorder.finish()
+        }
+
+        #expect(error?.localizedDescription == "The iPhone did not finish saving the video within 30 seconds.")
+        let manifest = try manifest(in: recorder.directory)
+        #expect(!manifest.isComplete && manifest.frames.count == 1)
     }
 
     @Test func refusedFramesStopTheRecordingAfterFiveSeconds() async throws {

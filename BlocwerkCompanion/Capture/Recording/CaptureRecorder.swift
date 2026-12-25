@@ -8,6 +8,8 @@ import Foundation
 actor CaptureRecorder: FrameRecording {
     static let videoName = videoName(segment: 0, piece: 0)
     static let meshName = "mesh/arkit.ply"
+    /// Seconds a video piece may take to close. It is written while recording, so little is left to do.
+    static let closingLimit = 30
 
     static func videoName(segment: Int, piece: Int) -> String {
         "video/seg\(segment)-" + String(format: "%03d", piece) + ".mov"
@@ -19,6 +21,8 @@ actor CaptureRecorder: FrameRecording {
     let framesPerSecond: Int
     /// Opens the encoder of one video piece: file, width, height.
     let makeVideo: @Sendable (URL, Int, Int) throws -> any VideoEncoding
+    /// Seconds each piece gets to close; tests shorten it.
+    let closingLimit: Int
     /// The session time of the recording's start. The package counts from it.
     let origin: TimeInterval
 
@@ -26,7 +30,7 @@ actor CaptureRecorder: FrameRecording {
     var manifest: CaptureManifest
     var segment: SegmentOutput?
     var journal: FrameJournal?
-    /// Pieces whose video is still being closed.
+    /// Pieces whose video is still being closed. Each stays here until somebody has waited for it.
     var closingPieces: [Task<Void, any Error>] = []
     /// The first piece that could not be closed, noted as soon as it happened.
     var closingError: (any Error)?
@@ -44,6 +48,7 @@ actor CaptureRecorder: FrameRecording {
     init(
         root: URL, manifest: CaptureManifest, firstSegment: SegmentPlan = SegmentPlan(),
         framesPerSecond: Int = 30, pieceDuration: TimeInterval = 60, origin: TimeInterval = 0,
+        closingLimit: Int = CaptureRecorder.closingLimit,
         makeVideo: @escaping @Sendable (URL, Int, Int) throws -> any VideoEncoding = {
             try VideoWriter(url: $0, width: $1, height: $2)
         }
@@ -54,6 +59,7 @@ actor CaptureRecorder: FrameRecording {
         self.framesPerSecond = framesPerSecond
         self.pieceDuration = pieceDuration
         self.origin = origin
+        self.closingLimit = closingLimit
         self.makeVideo = makeVideo
         plan = firstSegment
         OpenPackages.shared.open(directory)
@@ -131,7 +137,7 @@ actor CaptureRecorder: FrameRecording {
         plan = nil
         try await closeSegment()
         if failure == nil, !manifest.segments.isEmpty {
-            try await saveManifest()
+            try await saveManifestUnlessClosed()
         }
     }
 
