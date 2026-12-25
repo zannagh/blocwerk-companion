@@ -26,7 +26,7 @@ final class HoldCardUITests: XCTestCase {
         lookAtChanged(launch(Self.largestText), "card-largest")
     }
 
-    /// Marked as changed before; "Changed" takes the mark back, with the next save.
+    /// Marked as changed before; "Changed" says it again, with the next save.
     private func lookAtChanged(_ app: XCUIApplication, _ name: String) {
         showChanges(in: app)
         for _ in 0..<3 {
@@ -35,9 +35,7 @@ final class HoldCardUITests: XCTestCase {
         XCTAssertTrue(line("Marked as changed", in: app).waitForExistence(timeout: 5), "the card does not say it")
         keep("\(name)-marked", of: app)
         app.buttons["Changed"].firstMatch.tap()
-        let back = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The mark is taken back")).firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "taking the mark back is not told")
-        XCTAssertFalse(line("Marked as changed", in: app).exists, "the card still says that it is marked")
+        XCTAssertTrue(line("Changed on save", in: app).waitForExistence(timeout: 5), "the mark is not told")
         keep("\(name)-on-save", of: app)
     }
 

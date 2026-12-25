@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 @testable import Blocwerk
 
-/// A panel of one or two holds for the tests of pull directions and taken-back marks, and what a save sends of them.
+/// A panel of one or two holds for the tests of pull directions and marks, and what a save sends of them.
 @MainActor
 struct HoldDirectionPanel {
     nonisolated static let first = UUID(uuidString: "7A000000-0000-4000-8000-000000000001")!

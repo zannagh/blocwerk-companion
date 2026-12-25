@@ -24,7 +24,6 @@ struct HoldEditorStep: Equatable {
         let changes = after.holds.compactMap { now in old[now.id].flatMap { $0 == now ? nil : (was: $0, now: now) } }
         let moved = changes.filter { $0.was.x != $0.now.x || $0.was.y != $0.now.y }
         let marks = Set(before.marked).symmetricDifference(after.marked)
-            .union(Set(before.unmarked).symmetricDifference(after.unmarked))
         if !moved.isEmpty {
             // Of a pile the lowest one that moved is the one the finger took.
             let ids = Set(moved.map(\.now.id))
@@ -32,8 +31,7 @@ struct HoldEditorStep: Equatable {
             self.init("moving \(moved.count > 1 ? "\(moved.count) holds" : Self.name(lead.was))", lead.was, lead.now)
         } else if marks.count == 1, let id = marks.first {
             // Before the hold's fields: a mark also takes its directions off.
-            let isMarking = after.marked.contains(id) || before.unmarked.contains(id)
-            self.init(isMarking ? "marking a hold as changed" : "taking back a mark", old[id], new[id])
+            self.init(after.marked.contains(id) ? "marking a hold as changed" : "taking back a mark", old[id], new[id])
         } else if let change = changes.first {
             let words = changes.count > 1 ? "an edit" : Self.changing(change.was, change.now)
             self.init(words, change.was, change.now)

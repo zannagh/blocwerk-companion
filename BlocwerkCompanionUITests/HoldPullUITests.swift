@@ -1,12 +1,9 @@
 import XCTest
 
-/// The hold editor gives a hold its pull direction and clears it, and takes back a "Changed" mark. Keeps a picture of each
-/// step.
+/// The hold editor gives a hold its pull direction and clears it. Keeps a picture of each step.
 @MainActor
 final class HoldPullUITests: XCTestCase {
     private let plain = CGVector(dx: 0.622, dy: 0.364)
-    /// Hold 45 of the sample wall, which was read as changed.
-    private let changed = CGVector(dx: 0.622, dy: 0.584)
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -38,23 +35,6 @@ final class HoldPullUITests: XCTestCase {
         clear.tap()
         XCTAssertTrue(set.waitForExistence(timeout: 5), "it is not cleared")
         keep("pull-cleared", of: app)
-    }
-
-    func testAChangedMarkIsTakenBack() {
-        let app = launch()
-        pick(changed, in: app)
-        let button = app.buttons["Changed"].firstMatch
-        XCTAssertTrue(button.isSelected, "the mark that was read does not show")
-        keep("mark-read", of: app)
-        button.tap()
-        let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The mark is taken back")).firstMatch
-        XCTAssertTrue(line.waitForExistence(timeout: 5), "the card does not say it")
-        XCTAssertFalse(button.isSelected, "the button stays pressed")
-        XCTAssertTrue(app.buttons["Save 1 change"].exists, "it is no change")
-        keep("mark-taken-back", of: app)
-        button.tap()
-        XCTAssertTrue(line.waitForNonExistence(timeout: 5), "another press does not keep the mark")
-        XCTAssertTrue(button.isSelected, "the mark does not show again")
     }
 
     /// The layer "Pull directions", so that the pictures have the arrow.

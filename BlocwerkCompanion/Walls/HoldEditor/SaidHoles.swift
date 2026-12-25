@@ -1,7 +1,7 @@
 import Foundation
 
 /// A hold's pockets, and whether the answer had their key at all: an instance before blocwerk 1.17.0 leaves it out, and
-/// such an instance takes no pull direction, squeeze axis or taken-back mark.
+/// such an instance takes no pull direction and no squeeze axis.
 @propertyWrapper
 struct SaidHoles: Decodable, Equatable, Sendable {
     var wrappedValue: [[DocumentPoint]]?
