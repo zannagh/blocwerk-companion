@@ -25,7 +25,8 @@ struct WallRunnersCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             DisclosureGroup(isExpanded: $isOpen) {
-                content.padding(.top, BWSpace.l)
+                // The tint below is the arrow's: a switch would be grey when it is on. A little room, or its edge is cut off.
+                content.tint(.bwAccent).padding(.top, BWSpace.l).padding(.trailing, 2)
             } label: {
                 Text("3D runners (photo-real view)")
                     .bwFont(.sectionTitle)
