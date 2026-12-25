@@ -137,7 +137,7 @@ struct BetaVideosSection: View {
             }
         } label: {
             HStack(spacing: BWSpace.m) {
-                Text("Beta Videos").bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
+                Text("Beta Videos").bwFont(.sectionTitle).foregroundStyle(.bwTextHeading).multilineTextAlignment(.leading)
                 if !videos.isEmpty {
                     Text("\(videos.count)")
                         .bwFont(.chip)

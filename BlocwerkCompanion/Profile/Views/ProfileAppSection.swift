@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The App tab: the home wall, the grading system, notifications, and this iPhone's theme and zoom lens.
+/// The App tab: the home wall, the grading system, notifications, and this iPhone's saved walls,
+/// theme and zoom lens.
 struct ProfileAppSection: View {
     let profile: MeProfile
     let model: ProfileViewModel
@@ -22,6 +23,7 @@ struct ProfileAppSection: View {
                     .revealedForPublicSharing()
             }
             HealthSettingsCard()
+            OfflineStorageCard()
             AppearanceCard()
             LensCard()
         }

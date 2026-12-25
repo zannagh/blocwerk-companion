@@ -4,6 +4,8 @@ import SwiftUI
 struct GymListSection: View {
     @Bindable var model: GymListModel
     let service: (any GymService)?
+    /// The account the gyms are read for.
+    let owner: String?
 
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -19,12 +21,15 @@ struct GymListSection: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
         }
+        if !model.ownShown.isEmpty {
+            group(title: "Your gyms", gyms: model.ownShown)
+        }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
-            Button("Try again") { Task { await model.load(from: service) } }
+            Button("Try again") { Task { await model.load(from: service, owner: owner) } }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
-        if let gyms = model.gyms {
+        if let gyms = model.listed {
             list(gyms)
         } else if model.error == nil {
             BWLoadingText()
@@ -38,21 +43,33 @@ struct GymListSection: View {
 
     @ViewBuilder
     private func list(_ gyms: [Gym]) -> some View {
-        if gyms.isEmpty {
+        if gyms.isEmpty && model.ownShown.isEmpty {
             BWEmptyState(message: model.isSearching ? "No gym matches. You can suggest it." : "No gyms yet. Suggest the first one!")
         }
-        VStack(spacing: BWSpace.m) {
-            ForEach(gyms) { gym in
-                NavigationLink(value: WallRoute.gym(gym.id)) {
-                    PlaceRow(symbol: "building.2", name: gym.name, detail: gym.address)
-                }
-                .buttonStyle(.plain)
-            }
-        }
+        let followsOwn = !model.ownShown.isEmpty && (!gyms.isEmpty || model.nextPage != nil)
+        group(title: followsOwn ? "Other gyms" : nil, gyms: gyms)
         if model.nextPage != nil {
             Button(model.isReadingMore ? "Loading..." : "Show more") { Task { await model.more(from: service) } }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 .disabled(model.isReadingMore)
         }
+    }
+
+    private func group(title: String?, gyms: [Gym]) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.m) {
+            if let title {
+                Text(title)
+                    .bwFont(.sectionTitle)
+                    .foregroundStyle(.bwTextHeading)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            ForEach(gyms) { gym in
+                NavigationLink(value: WallRoute.gym(gym.id)) {
+                    PlaceRow(symbol: "building.2", name: gym.name, detail: gym.isHidden ? "\(gym.address) · hidden" : gym.address)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

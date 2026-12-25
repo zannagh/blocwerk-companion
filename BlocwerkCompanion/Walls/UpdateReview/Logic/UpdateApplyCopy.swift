@@ -46,11 +46,13 @@ enum UpdateApplyCopy {
 
     /// After Apply: done, and what was left for the look-over.
     static func done(_ run: UpdateRunState) -> String {
+        let archived = run.bouldersToArchive.isEmpty
+            ? "" : " \(UpdateRunCopy.archivedTitle(run.bouldersToArchive.count)); the wall's overview has the list."
         guard let lookOver = run.lookOver, lookOver.openFindings > 0 else {
-            return "Done. The new photos and holds are live."
+            return "Done. The new photos and holds are live.\(archived)"
         }
         let findings = lookOver.openFindings == 1 ? "1 finding is" : "\(lookOver.openFindings) findings are"
-        return "Done. The new photos and holds are live. \(findings) left for the wall look-over."
+        return "Done. The new photos and holds are live. \(findings) left for the wall look-over.\(archived)"
     }
 
     static func failed(_ run: UpdateRunState) -> String {

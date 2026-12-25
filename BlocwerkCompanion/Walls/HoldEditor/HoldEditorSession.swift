@@ -28,6 +28,8 @@ final class HoldEditorSession {
     /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
     var usageRequests = 0
     var showsMore = false
+    /// The hold the walk went on to by itself, and when. Not observed: nothing on the card changes with it.
+    @ObservationIgnored var arrival: (id: UUID, time: TimeInterval)?
     var highlight: HoldHighlight
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0

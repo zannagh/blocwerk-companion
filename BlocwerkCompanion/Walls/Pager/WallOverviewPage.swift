@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The wall carousel's middle page: the photos with the hold overlay, the counts, Invite and Visit, and the
-/// editor's link reminder.
+/// The wall carousel's middle page: the photos with the hold overlay, the counts, Invite and Visit, the
+/// pages for running the wall, the editor's link reminder, and leaving the wall.
 struct WallOverviewPage: View {
     let model: WallViewModel
     let data: WallData
@@ -22,7 +22,9 @@ struct WallOverviewPage: View {
                 OfflineNotice(savedAt: savedAt)
             }
             if !(dataSource is PublicWallDataSource) {
-                WallUpdateBanner(wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
+                WallUpdateBanner(
+                    wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures,
+                    boulders: data.visibleBoulders)
                 ScanFirstWallBanner(wallId: model.wallId)
             }
             // Wall admins only, as the route is; the card shows nothing while no job is queued or running.
@@ -50,6 +52,9 @@ struct WallOverviewPage: View {
             } else {
                 SignInPrompt(action: "invite climbers")
             }
+            if gates.showsManageCard {
+                WallManageCard(wallId: model.wallId, isAdmin: isAdmin, mayEditHolds: mayEditHolds)
+            }
             if mayEditHolds, let kept = model.keptHoldCount, kept > 0 {
                 Toggle("Show holds the last update did not find (\(kept))", isOn: $showsKeptHolds)
                     .toggleStyle(.switch)
@@ -69,6 +74,9 @@ struct WallOverviewPage: View {
                     await model.load(from: dataSource)
                 }
             }
+            if gates.offersLeaving(isMember: model.facts.memberCount != nil || DebugLaunch.usesWallFixtures) {
+                WallEndLink(wallId: model.wallId, isOwner: isOwner)
+            }
         }
         .onAppear {
             if hasAppeared {
@@ -78,6 +86,17 @@ struct WallOverviewPage: View {
         }
         // Wall admins only, as on the web; the hint stays hidden where the instance has no suggestions for the app.
         .task(id: model.facts.isAdmin) { await loadSuggestions() }
+    }
+
+    /// The reader's own wall list says it, so it is nil for somebody who is no member. The captured fixtures are read
+    /// as their owner.
+    private var isAdmin: Bool? {
+        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isAdmin
+    }
+
+    /// An instance that does not say it gets "Leave wall"; the page behind it reads the settings and knows.
+    private var isOwner: Bool {
+        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isOwner == true
     }
 
     /// As the instance says it; the captured fixtures are read as their owner.

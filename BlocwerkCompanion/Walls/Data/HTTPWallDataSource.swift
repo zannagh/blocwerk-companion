@@ -75,7 +75,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         }
         let wall = walls.first { $0.id == id }
         var facts = WallFacts(
-            memberCount: wall?.memberCount, isAdmin: wall?.role.map { $0 == "Admin" }, mayEditHolds: wall?.mayEditHolds)
+            memberCount: wall?.memberCount, isAdmin: wall?.role.map { $0 == "Admin" }, isOwner: wall?.isOwner, mayEditHolds: wall?.mayEditHolds)
         facts.isGuest = wall?.role == "Guest"
         // Every member reads the pairs; an older server answers a plain member 403, and then they stay unknown.
         if let links = try? await client.getDocument("/api/v1/walls/\(WallPaths.id(id))/hold-links", as: HoldLinksResponse.self) {

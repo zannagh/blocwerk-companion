@@ -10,6 +10,8 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
     var check3DPending = false
     var fullRevision = false
     var lookOver: UpdateRunLookOver?
+    /// The published boulders it puts in the archive, because a hold of theirs is gone.
+    var bouldersToArchive: [UpdateArchivedBoulder] = []
 
     static let readyToStart = 2
     static let running = 3
@@ -29,7 +31,11 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, status, error, summaryUpdating, check3DPending, fullRevision, lookOver
+        case id, status, error, summaryUpdating, check3DPending, fullRevision, lookOver, summary
+    }
+
+    private enum SummaryKeys: String, CodingKey {
+        case bouldersToArchive
     }
 
     init(id: UUID, status: Int) {
@@ -46,5 +52,8 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
         check3DPending = try c.decodeIfPresent(Bool.self, forKey: .check3DPending) ?? false
         fullRevision = try c.decodeIfPresent(Bool.self, forKey: .fullRevision) ?? false
         lookOver = try c.decodeIfPresent(UpdateRunLookOver.self, forKey: .lookOver)
+        // Absent or null: no summary yet, or an older server's.
+        let summary = try? c.nestedContainer(keyedBy: SummaryKeys.self, forKey: .summary)
+        bouldersToArchive = try summary?.decodeIfPresent([UpdateArchivedBoulder].self, forKey: .bouldersToArchive) ?? []
     }
 }
