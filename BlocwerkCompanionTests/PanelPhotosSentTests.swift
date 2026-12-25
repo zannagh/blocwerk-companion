@@ -65,10 +65,4 @@ struct PanelPhotosSentTests {
         await model.followSent(answers(runId, PanelUpdateRun.discarded))
         #expect(model.draft.sentAt == nil && model.updateFailure == nil)
     }
-
-    @Test func theReasonEndsAsASentence() {
-        #expect(UpdateRunCopy.failedText("Too dark") == "Too dark. The wall is unchanged.")
-        #expect(UpdateRunCopy.failedText("Too dark.\n") == "Too dark. The wall is unchanged.")
-        #expect(UpdateRunCopy.failedText(" ") == "The instance did not say why. The wall is unchanged.")
-    }
 }

@@ -59,9 +59,7 @@ struct WallUpdateBanner: View {
         defer { isPuttingAway = false }
         failure = nil
         do {
-            try await client.discardUpdate(wallId, runId: failed.id)
-        } catch APIError.status(404) {
-            // Put away on another device, or a new update has begun: the read below shows it.
+            try await client.putAwayFailedUpdate(wallId, runId: failed.id)
         } catch {
             failure = "It could not be put away. Try again."
             return

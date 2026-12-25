@@ -56,7 +56,7 @@ enum UpdateApplyCopy {
     }
 
     static func failed(_ run: UpdateRunState) -> String {
-        "The update failed: \(run.error ?? "the server did not say why"). Nothing changed on the wall."
+        "\(UpdateRunCopy.failedTitle). \(UpdateRunCopy.failedText(run.error))"
     }
 }
 
