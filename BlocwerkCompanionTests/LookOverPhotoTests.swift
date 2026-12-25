@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import Synchronization
 import Testing
+import UIKit
 @testable import Blocwerk
 
 /// "It is this hold" and "It is here": what is sent, what a lost answer came to, the way through the missing holds and
@@ -71,6 +72,58 @@ struct LookOverPhotoTests {
         #expect(done.failure == nil && done.lastId != nil)
         let gone = try await lost(here, after: #""status":1,"answer":2,"answeredBy":"Sam""#)
         #expect(gone.failure == "This was answered meanwhile: Hold removed · Sam.")
+    }
+
+    /// Asks for the photo's size are answered as `sizes` says, one after the other; nil is a failure.
+    private func photoModel(sizes: [CGSize?]) async throws -> (model: LookOverPhotoModel, client: APIClient, asked: () -> Int) {
+        let asks = Mutex(0)
+        let holds = #"[{"id":"\#(Self.id)","x":0.2,"y":0.2,"radius":0.04,"kept":true},{"id":"\#(Self.target)","x":0.5,"y":0.5,"radius":0.04}]"#
+        let (session, base) = StubURLProtocol.session { request in
+            let path = request.url?.path() ?? ""
+            if path.hasSuffix("panel-size") {
+                let at = asks.withLock { count in
+                    count += 1
+                    return count - 1
+                }
+                guard at < sizes.count, let size = sizes[at] else {
+                    return (500, Data())
+                }
+                return (200, Data(#"{"width":\#(size.width),"height":\#(size.height)}"#.utf8))
+            }
+            if path.hasSuffix("holds") {
+                return (200, Data(holds.utf8))
+            }
+            return (200, Self.read(#""status":0,"holdKept":true,"canReassign":true,"panelId":"\#(Self.id)""#))
+        }
+        let deck = LookOverDeckModel(wallId: UUID())
+        let client = APIClient(baseURL: base, session: session)
+        await deck.load(client)
+        let model = LookOverPhotoModel(deck: deck, start: try #require(deck.current), scope: .all)
+        return (model, client, { asks.withLock { $0 } })
+    }
+
+    /// 2 pixels outside the circle of 48 on a photo of 900 by 1200.
+    private let hairBeside = CGPoint(x: 0.5 + 50.0 / 900, y: 0.5)
+
+    @Test func aSizeThatDoesNotComeLeavesTheKnownOne() async throws {
+        let (model, client, _) = try await photoModel(sizes: [CGSize(width: 900, height: 1200), nil])
+        let panel = try #require(model.current?.panelId)
+        await model.read(panel, client: client) { _ in UIImage() }
+        await model.deck.load(client)
+        await model.read(panel, client: client) { _ in UIImage() }
+        model.tap(hairBeside)
+        #expect(model.place?.holdId == UUID(uuidString: Self.target))
+    }
+
+    @Test func aSizeThatNeverCameIsAskedForAgain() async throws {
+        let (model, client, asked) = try await photoModel(sizes: [nil, CGSize(width: 900, height: 1200)])
+        let panel = try #require(model.current?.panelId)
+        await model.read(panel, client: client) { _ in UIImage() }
+        await model.read(panel, client: client) { _ in UIImage() }
+        model.tap(hairBeside)
+        #expect(model.place?.holdId == UUID(uuidString: Self.target))
+        await model.read(panel, client: client) { _ in UIImage() }
+        #expect(asked() == 2)
     }
 
     @Test func onlyAMissingHoldOnAPhotoCanBePointedAt() {

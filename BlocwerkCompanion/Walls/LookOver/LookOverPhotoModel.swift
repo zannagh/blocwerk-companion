@@ -87,7 +87,8 @@ final class LookOverPhotoModel {
         return walk.current == nil && deck.failure == nil
     }
 
-    /// The panel's holds, size and photo; the holds anew after each reading of the findings, the photo once.
+    /// The panel's holds, size and photo; the holds anew after each reading of the findings, the photo once. A size that
+    /// does not come leaves the known one, and is asked for again: without it a tap beside a hold is taken for bare wall.
     func read(_ panelId: UUID, client: APIClient?, photo: (UUID) async -> UIImage?) async {
         let reading = deck.readings
         guard let client, readAt[panelId] != reading else {
@@ -95,7 +96,11 @@ final class LookOverPhotoModel {
         }
         do {
             let read = try await client.lookOverHolds(deck.wallId, panelId: panelId)
-            sizes[panelId] = try? await client.lookOverPanelSize(deck.wallId, panelId: panelId)
+            let size = try? await client.lookOverPanelSize(deck.wallId, panelId: panelId)
+            guard !Task.isCancelled else {
+                return
+            }
+            sizes[panelId] = size ?? sizes[panelId]
             holds[panelId] = read
         } catch APIError.status(404) {
             panels[panelId] = .unsupported
@@ -106,15 +111,16 @@ final class LookOverPhotoModel {
             }
             return
         }
+        let done = sizes[panelId] == nil ? nil : reading
         if case .shown = panels[panelId] {
-            readAt[panelId] = reading
+            readAt[panelId] = done
             return
         }
         panels[panelId] = .loading
         let image = await photo(panelId)
         if !Task.isCancelled {
             panels[panelId] = image.map { .shown($0) } ?? .noPhoto
-            readAt[panelId] = reading
+            readAt[panelId] = done
         }
     }
 

@@ -53,11 +53,13 @@ struct LookOverPhotoArea: View {
             obscuredBottom: obscuredBottom)
     }
 
-    /// Gone once the photo is moved or tapped; a tap goes through it.
+    /// Gone once the photo is moved or tapped; a tap goes through it. Where the hold is not among the photo's holds, a tap
+    /// does nothing, so that stays.
     @ViewBuilder
     private var hint: some View {
-        if model.showsHint, model.old(finding) != nil {
-            Text(LookOverCardCopy.tapHint(canReassign: finding.details.canReassign))
+        let isPlaced = model.old(finding) != nil
+        if model.showsHint || !isPlaced {
+            Text(isPlaced ? LookOverCardCopy.tapHint(canReassign: finding.details.canReassign) : LookOverCardCopy.notOnPhoto)
                 .bwFont(.small).foregroundStyle(.white)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .padding(BWSpace.m)

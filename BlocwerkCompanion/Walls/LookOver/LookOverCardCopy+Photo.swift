@@ -4,6 +4,7 @@ import Foundation
 extension LookOverCardCopy {
     static let photoMissing = "The photo of this panel could not be loaded."
     static let noHoldsRoute = "This instance does not show the holds of a photo to the app yet."
+    static let notOnPhoto = "This hold is not on this photo any more, so it cannot be pointed at. Answer it below, or skip it."
     static let allPointedAt = "No hold is left to point at."
     /// `LookOverFailure.unknown` for a page with nothing to pull down: its button reads again.
     static let unknownHere = "It is not known whether the answer arrived. Read the findings again before going on."
