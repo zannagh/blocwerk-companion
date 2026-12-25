@@ -46,13 +46,13 @@ struct WallStandingTests {
     @Test func theAnswerIsReadWhole() throws {
         let read = try decoded("""
             {"photo":{"text":"p","busy":true,"alert":false,"canRetry":true},"scan":{"scanId":"\(scanId)","step":"Received",
-            "text":"s","busy":false,"alert":true,"canStart":true,"start":"Retry","checkModel":true,"openUpdate":true,
-            "reviewWaits":true}}
+            "text":"s","busy":false,"alert":true,"canStart":true,"start":"Retry","scanAgain":true,
+            "checkModel":true,"openUpdate":true,"reviewWaits":true}}
             """)
         #expect(read.photo == PhotoStanding(text: "p", busy: true, canRetry: true))
         #expect(read.scan == ScanStanding(
-            scanId: scanId, step: "Received", text: "s", alert: true, canStart: true, start: "Retry", checkModel: true,
-            openUpdate: true, reviewWaits: true))
+            scanId: scanId, step: "Received", text: "s", alert: true, canStart: true, start: "Retry", scanAgain: true,
+            checkModel: true, openUpdate: true, reviewWaits: true))
     }
 
     @Test func nullsAnUnknownStepAndMissingFieldsDoNotBreakTheRead() throws {
@@ -61,41 +61,52 @@ struct WallStandingTests {
         let read = try decoded(#"{"photo":{"text":"p"},"scan":{"text":"s","step":"SomethingNew","start":null}}"#)
         #expect(read.photo == PhotoStanding(text: "p"))
         #expect(read.scan == ScanStanding(step: "SomethingNew", text: "s"))
-        #expect(read.shown(isAdmin: true, showsFailedUpdate: true) == read)
+        #expect(read.shown(beside: everyCard) == read)
     }
 
-    @Test func noScanLineIsSaidTwice() {
-        // The scan, an admin, the banner shows a failed update, whether the line shows.
-        let cases: [(ScanStanding, Bool, Bool, Bool)] = [
-            (scan("ReviewWaits", reviewWaits: true), true, false, false),
-            (scan("UpdateFailed", openUpdate: true), true, true, false),
-            (scan("UpdateFailed", openUpdate: true), true, false, true),
-            (scan("Failed"), true, true, true),
-            (scan("Queued"), true, false, false),
-            (scan("Processing"), true, false, false),
-            (scan("Importing"), true, false, true),
-            (scan("Queued"), false, false, true),
-            (scan("Processing"), false, false, true),
-            (scan("Importing"), false, false, true),
-            (scan("ReviewWaits"), false, false, true),
+    private var everyCard: WallCardsShown {
+        WallCardsShown(photoProgress: true, scanProgress: true, updateWorks: true, updateWaits: true, updateFailed: true)
+    }
+
+    @Test func aScanLineIsLeftOutOnlyWhileItsCardSaysIt() {
+        // The scan, and the one card that says the same; nil for none.
+        let cases: [(ScanStanding, WritableKeyPath<WallCardsShown, Bool>?)] = [
+            (scan("Queued"), \.scanProgress), (scan("Processing"), \.scanProgress), (scan("Importing"), \.updateWorks),
+            (scan("ReviewWaits", reviewWaits: true), \.updateWaits), (scan("UpdateFailed", openUpdate: true), \.updateFailed),
+            (scan("Received"), nil), (scan("ModelWaits"), nil), (scan("Failed"), nil), (scan("ReviewWaits"), nil),
         ]
-        for (scan, isAdmin, failed, shows) in cases {
-            let shown = WallPageStanding(scan: scan).shown(isAdmin: isAdmin, showsFailedUpdate: failed)
-            #expect((shown.scan != nil) == shows, "\(scan.step ?? "") admin \(isAdmin) failed \(failed)")
+        for (scan, card) in cases {
+            let standing = WallPageStanding(scan: scan)
+            #expect(standing.shown(beside: WallCardsShown()).scan == scan, "\(scan.step ?? "") beside no card")
+            #expect((standing.shown(beside: everyCard).scan == nil) == (card != nil), "\(scan.step ?? "") beside all")
+            if let card {
+                var others = everyCard
+                others[keyPath: card] = false
+                #expect(standing.shown(beside: others).scan == scan, "\(scan.step ?? "") beside the others")
+            }
         }
     }
 
-    @Test func noPhotoLineIsSaidTwice() {
-        // Busy, may retry, an admin, whether the line shows.
+    @Test func aPhotoLineIsLeftOutOnlyWhileTheProgressCardShowsPhotos() {
+        // Busy, may retry, the card shows photos, whether the line shows.
         let cases: [(Bool, Bool, Bool, Bool)] = [
-            (true, false, true, false), (true, true, true, true), (false, false, true, true), (false, true, true, true),
-            (true, false, false, true), (true, true, false, true), (false, false, false, true), (false, true, false, true),
+            (true, false, true, false), (true, false, false, true), (true, true, true, true), (false, true, true, true),
+            (false, false, true, true),
         ]
-        for (busy, canRetry, isAdmin, shows) in cases {
+        for (busy, canRetry, card, shows) in cases {
             let standing = WallPageStanding(photo: PhotoStanding(text: "photo", busy: busy, canRetry: canRetry))
-            let shown = standing.shown(isAdmin: isAdmin, showsFailedUpdate: false)
-            #expect((shown.photo != nil) == shows, "busy \(busy) retry \(canRetry) admin \(isAdmin)")
+            let shown = standing.shown(beside: WallCardsShown(photoProgress: card))
+            #expect((shown.photo != nil) == shows, "busy \(busy) retry \(canRetry) card \(card)")
         }
+    }
+
+    /// The first photo's search on the server itself is a job the progress card has no row for.
+    @Test func theServersOwnHoldSearchHidesNothing() {
+        var cards = WallCardsShown()
+        cards.tell(OnboardingProgress(JobProgressSnapshot(jobs: [JobProgressItem(id: "1", kind: "holdSearch", state: "running")])))
+        #expect(cards == WallCardsShown())
+        cards.tell(OnboardingProgress(JobProgressSnapshot(jobs: [JobProgressItem(id: "1", kind: "gpuScan", state: "running")])))
+        #expect(cards == WallCardsShown(scanProgress: true))
     }
 
     @Test func itReadsAgainOnlyWhileThereIsALine() async {
@@ -119,6 +130,12 @@ struct WallStandingTests {
             #expect(StubURLProtocol.recorded(for: base).count == 2)
             #expect(reloads.value == 0)
         }
+    }
+
+    @Test func aFailedFirstReadIsTriedAgain() async {
+        let (model, base, _) = model([(StubURLProtocol.offline, ""), searching, nothing])
+        await model.follow()
+        #expect(StubURLProtocol.recorded(for: base).count == 3)
     }
 
     @Test func aFailedReadKeepsWhatIsShown() async {

@@ -9,18 +9,30 @@ struct WallPageStanding: Decodable, Equatable, Sendable {
         photo == nil && scan == nil
     }
 
-    /// The lines the wall page does not already say elsewhere: an admin's progress card and the update banner.
-    func shown(isAdmin: Bool, showsFailedUpdate: Bool) -> WallPageStanding {
+    /// The lines the wall page's other cards do not say already.
+    func shown(beside cards: WallCardsShown) -> WallPageStanding {
         var shown = self
-        if let scan, scan.reviewWaits
-            || (scan.openUpdate && showsFailedUpdate)
-            || (isAdmin && (scan.step == "Queued" || scan.step == "Processing")) {
+        if let scan, isSaid(scan, by: cards) {
             shown.scan = nil
         }
-        if let photo, isAdmin, photo.busy, !photo.canRetry {
+        if let photo, photo.busy, !photo.canRetry, cards.photoProgress {
             shown.photo = nil
         }
         return shown
+    }
+
+    private func isSaid(_ scan: ScanStanding, by cards: WallCardsShown) -> Bool {
+        if scan.reviewWaits {
+            return cards.updateWaits
+        }
+        if scan.openUpdate {
+            return cards.updateFailed
+        }
+        switch scan.step {
+        case "Queued", "Processing": return cards.scanProgress
+        case "Importing": return cards.updateWorks
+        default: return false
+        }
     }
 
     /// Whether the wall has something new since `before`: a line went away, or the found holds now wait for their check.

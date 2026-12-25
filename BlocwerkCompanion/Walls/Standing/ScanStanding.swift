@@ -10,22 +10,24 @@ struct ScanStanding: Decodable, Equatable, Sendable {
     let canStart: Bool
     /// The start button's word.
     let start: String?
+    /// Another try cannot help: only another scan can. Never together with `canStart`; false from an older server.
+    let scanAgain: Bool
     let checkModel: Bool
     let openUpdate: Bool
     let reviewWaits: Bool
 
     init(
         scanId: UUID? = nil, step: String? = nil, text: String, busy: Bool = false, alert: Bool = false,
-        canStart: Bool = false, start: String? = nil, checkModel: Bool = false, openUpdate: Bool = false,
-        reviewWaits: Bool = false
+        canStart: Bool = false, start: String? = nil, scanAgain: Bool = false, checkModel: Bool = false,
+        openUpdate: Bool = false, reviewWaits: Bool = false
     ) {
         (self.scanId, self.step, self.text, self.busy, self.alert) = (scanId, step, text, busy, alert)
-        (self.canStart, self.start, self.checkModel) = (canStart, start, checkModel)
+        (self.canStart, self.start, self.scanAgain, self.checkModel) = (canStart, start, scanAgain, checkModel)
         (self.openUpdate, self.reviewWaits) = (openUpdate, reviewWaits)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case scanId, step, text, busy, alert, canStart, start, checkModel, openUpdate, reviewWaits
+        case scanId, step, text, busy, alert, canStart, start, scanAgain, checkModel, openUpdate, reviewWaits
     }
 
     /// Only the sentence has to be there.
@@ -39,6 +41,7 @@ struct ScanStanding: Decodable, Equatable, Sendable {
         text = try values.decode(String.self, forKey: .text)
         (busy, alert, canStart) = (try flag(.busy), try flag(.alert), try flag(.canStart))
         start = try values.decodeIfPresent(String.self, forKey: .start)
+        scanAgain = try flag(.scanAgain)
         (checkModel, openUpdate, reviewWaits) = (try flag(.checkModel), try flag(.openUpdate), try flag(.reviewWaits))
     }
 }

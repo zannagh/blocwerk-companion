@@ -29,16 +29,20 @@ actor FixtureWallStandingService: WallStandingService {
             "UpdateFailed", "A new 3D scan of this wall is processed, but the wall could not be updated from it.",
             alert: true, openUpdate: true),
         "scanFailed": sample(
-            "Failed", "The 3D scan of this wall could not be used yet: The video is too short.",
+            "Failed", "The 3D scan of this wall could not be used yet: the 3D runner shut down. Retry processes the scan again.",
             alert: true, canStart: true, start: "Retry"),
+        "scanAgain": sample(
+            "Failed", "The 3D scan of this wall could not be used yet: too little of the wall could be followed in the scan's "
+                + "video. Scan the wall once more, slowly and with all of it in view.",
+            alert: true, scanAgain: true),
     ]
 
     private static func sample(
         _ step: String, _ text: String, busy: Bool = false, alert: Bool = false, canStart: Bool = false,
-        start: String? = nil, checkModel: Bool = false, openUpdate: Bool = false
+        start: String? = nil, scanAgain: Bool = false, checkModel: Bool = false, openUpdate: Bool = false
     ) -> WallPageStanding {
         WallPageStanding(scan: ScanStanding(
             scanId: UUID(), step: step, text: text, busy: busy, alert: alert, canStart: canStart, start: start,
-            checkModel: checkModel, openUpdate: openUpdate))
+            scanAgain: scanAgain, checkModel: checkModel, openUpdate: openUpdate))
     }
 }

@@ -8,8 +8,8 @@ struct WallUpdateBanner: View {
     let boulders: [BouldersDocumentBoulder]
     /// A higher number reads the run again.
     var news = 0
-    /// Told whether the failed update's card shows.
-    var showsFailure: (Bool) -> Void = { _ in }
+    /// Told which run it shows, nil for none.
+    var tells: (UpdateRunState?) -> Void = { _ in }
 
     @Environment(InstanceStore.self) private var instances
     @State private var run: UpdateRunState?
@@ -44,7 +44,7 @@ struct WallUpdateBanner: View {
         .sheet(item: $reviews, onDismiss: { Task { await load() } }, content: { run in
             UpdateReviewPage(wallId: wallId, runId: run.id)
         })
-        .onChange(of: run?.hasFailed == true, initial: true) { _, failed in showsFailure(failed) }
+        .onChange(of: run, initial: true) { _, run in tells(run) }
         .task(id: [isAdmin ? 1 : 0, news]) { await follow() }
     }
 

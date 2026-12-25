@@ -3,9 +3,8 @@ import SwiftUI
 /// On a wall's page, for its members: where the first photo's hold search and the newest 3D scan stand, with the ways on.
 struct WallStandingCard: View {
     let wallId: UUID
-    /// An admin whose progress card shows the running jobs.
-    let isAdmin: Bool
-    let showsFailedUpdate: Bool
+    /// What the page's other cards say already.
+    let cards: WallCardsShown
     /// The wall has something new.
     let reload: @MainActor () async -> Void
 
@@ -22,7 +21,7 @@ struct WallStandingCard: View {
     }
 
     private var lines: WallPageStanding {
-        current?.standing?.shown(isAdmin: isAdmin, showsFailedUpdate: showsFailedUpdate) ?? WallPageStanding()
+        current?.standing?.shown(beside: cards) ?? WallPageStanding()
     }
 
     var body: some View {
@@ -74,6 +73,10 @@ struct WallStandingCard: View {
             Button(start) { sheet = .process(scanId: scanId) }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
+        if scan.scanAgain {
+            Button("Scan again") { sheet = .scanAgain }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        }
         if scan.checkModel, let scanId = scan.scanId {
             Button("Check the 3D model") { sheet = .checkModel(scanId: scanId) }
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
@@ -89,6 +92,11 @@ struct WallStandingCard: View {
         switch sheet {
         case .process(let scanId):
             ScanProcessSheet(wallId: wallId, scanId: scanId) { self.sheet = nil }
+        case .scanAgain:
+            NavigationStack {
+                WallScanView()
+                    .toolbarVisibility(.hidden, for: .navigationBar)
+            }
         case .checkModel(let scanId):
             BWPage {
                 BWCard(title: "The wall's 3D model") {

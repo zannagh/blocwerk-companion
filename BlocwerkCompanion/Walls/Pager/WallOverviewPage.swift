@@ -13,7 +13,8 @@ struct WallOverviewPage: View {
     @Environment(\.wallGates) private var gates
     @State private var suggestions: HoldLinkSuggestionsModel?
     @State private var showsKeptHolds = false
-    @State private var showsFailedUpdate = false
+    /// What the cards above and below the standing lines say already.
+    @State private var cards = WallCardsShown()
     /// Counts what the standing lines saw happen, so the update banner looks again.
     @State private var wallNews = 0
     /// The page was shown before: coming back (from the link tool, say) reads the link facts again.
@@ -90,17 +91,15 @@ struct WallOverviewPage: View {
         VStack(alignment: .leading, spacing: 0) {
             WallUpdateBanner(
                 wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures,
-                boulders: data.visibleBoulders, news: wallNews) { showsFailedUpdate = $0 }
+                boulders: data.visibleBoulders, news: wallNews) { cards.tell($0) }
             ScanFirstWallBanner(wallId: model.wallId)
-            WallStandingCard(
-                wallId: model.wallId, isAdmin: model.facts.isAdmin == true && !DebugLaunch.usesWallFixtures,
-                showsFailedUpdate: showsFailedUpdate) {
-                    wallNews += 1
-                    await model.load(from: dataSource)
-                }
+            WallStandingCard(wallId: model.wallId, cards: cards) {
+                wallNews += 1
+                await model.load(from: dataSource)
+            }
             // Wall admins only, as the route is; the card shows nothing while no job is queued or running.
             if model.facts.isAdmin == true, !DebugLaunch.usesWallFixtures {
-                WallProgressCard(wallId: model.wallId)
+                WallProgressCard(wallId: model.wallId) { cards.tell($0) }
             }
         }
     }

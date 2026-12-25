@@ -48,11 +48,11 @@ final class WallStandingModel {
         }
     }
 
-    /// Reads, and goes on reading while there is a line; ends with the task (the page leaving).
+    /// Reads, and goes on reading while there is a line or no read has worked yet; ends with the task (the page leaving).
     func follow() async {
         failure = nil
         await refresh()
-        while standing?.isEmpty == false {
+        while !isOver, standing?.isEmpty != true {
             do {
                 try await pause(Self.every)
             } catch {

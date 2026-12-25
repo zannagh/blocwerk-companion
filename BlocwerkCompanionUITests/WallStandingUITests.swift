@@ -22,6 +22,23 @@ final class WallStandingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Process this scan"].waitForExistence(timeout: 10), "the sheet did not open")
     }
 
+    func testAScanThatNoRetryCuresLeadsToTheScanner() {
+        let app = launch("scanAgain")
+        let again = app.buttons["Scan again"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 60))
+        XCTAssertFalse(app.buttons["Retry"].exists)
+        keep(app, "scan-again-line")
+        again.tap()
+        XCTAssertTrue(app.staticTexts["Record a scan"].waitForExistence(timeout: 10), "the scan tool did not open")
+        keep(app, "scan-again-tool")
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        (picture.name, picture.lifetime) = (name, .keepAlways)
+        add(picture)
+    }
+
     private func launch(_ standing: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
