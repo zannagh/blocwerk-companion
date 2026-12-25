@@ -29,12 +29,13 @@ extension HoldEditorSession {
     }
 
     /// To be asked after every change; true when the walk went on. Only with Select in the hand: another tool, or a merge
-    /// that can still be undone, keeps what it has.
+    /// that can still be undone, keeps what it has. A hold somebody else removed was not answered: the walk stays, so that
+    /// the notice about it can be read.
     func goOn(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
         guard highlight.key == .suggested, !isEditUnderWay, highlight.settle(model.holds, walk: walkHolds) else {
             return false
         }
-        guard tool == .select, tools?.showsPanel != true, !walkHolds.isEmpty else {
+        guard tool == .select, tools?.showsPanel != true, !model.selectionGone, !walkHolds.isEmpty else {
             return false
         }
         walk(1)

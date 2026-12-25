@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 @testable import Blocwerk
 
 /// Holds in one row from left to right, the first four with a proposed colour, so the walk takes them as numbered.
@@ -15,9 +16,15 @@ enum HoldSuggestedSupport {
             isVirtual: false, change: kind.map { PanelHoldChange(kind: $0, text: "\($0)") })
     }
 
-    static func session(_ holds: [PanelHold], save: Save? = nil) async -> HoldEditorSession {
+    /// `readAgain`: what the instance has from the second read on, when that is something else.
+    static func session(_ holds: [PanelHold], readAgain: [PanelHold]? = nil, save: Save? = nil) async -> HoldEditorSession {
+        let reads = Mutex(0)
+        let load: @Sendable (UUID) async throws -> [PanelHold] = { _ in
+            let isFirst = reads.withLock { $0 += 1; return $0 == 1 }
+            return isFirst ? holds : readAgain ?? holds
+        }
         let saved: Save = { _, _ in .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [])) }
-        let model = HoldEditorModel(panelId: UUID(), source: PanelHoldSource(load: { _ in holds }, save: save ?? saved))
+        let model = HoldEditorModel(panelId: UUID(), source: PanelHoldSource(load: load, save: save ?? saved))
         await model.load()
         return HoldEditorSession(model: model, tools: nil)
     }

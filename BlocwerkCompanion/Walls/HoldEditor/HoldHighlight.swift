@@ -13,8 +13,8 @@ struct HoldHighlight: Equatable, Sendable {
     private(set) var current: UUID?
     /// Its place in the walk. Kept when the hold is settled, so that the walk goes on from there.
     private var place: Int?
-    /// The holds of this walk that were answered: the way back still leads to them.
-    private(set) var answered: Set<UUID> = []
+    /// The holds of this walk that were answered, the last one at the end: the way back still leads to them.
+    private(set) var answered: [UUID] = []
     /// The last step was one back.
     private(set) var wentBack = false
 
@@ -83,7 +83,7 @@ struct HoldHighlight: Equatable, Sendable {
             target = next
         } else {
             guard !walk.isEmpty else {
-                return nil
+                return way < 0 ? stepBack(to: past) : nil
             }
             // The hold was settled and is gone from the walk: the one after it has its place now.
             let next = if let place { way > 0 ? place : place - 1 } else { way > 0 ? 0 : -1 }
@@ -95,6 +95,17 @@ struct HoldHighlight: Equatable, Sendable {
         return current
     }
 
+    /// Nothing is bright any more and the walk's hold was removed: back to the last answered one that is still there.
+    private mutating func stepBack(to past: [EditedHold]) -> UUID? {
+        guard let last = answered.last(where: { id in past.contains { $0.id == id } }) else {
+            return nil
+        }
+        place = 0
+        current = last
+        wentBack = true
+        return last
+    }
+
     /// Takes in what became of the proposed colours, among all the panel's holds; true when the walk's hold has just been
     /// answered: kept, given another colour, or removed. Each answer is told once; a hold that is open again can be answered anew.
     mutating func settle(_ holds: [EditedHold], walk: [EditedHold]) -> Bool {
@@ -102,7 +113,7 @@ struct HoldHighlight: Equatable, Sendable {
             return false
         }
         let open = Set(holds.filter(\.colorStillProposed).map(\.id))
-        answered.subtract(open)
+        answered.removeAll(where: open.contains)
         guard let current else {
             return false
         }
@@ -113,7 +124,7 @@ struct HoldHighlight: Equatable, Sendable {
         guard !open.contains(current), !answered.contains(current) else {
             return false
         }
-        answered.insert(current)
+        answered.append(current)
         wentBack = false
         return true
     }

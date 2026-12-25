@@ -6,11 +6,13 @@ import UIKit
 final class HoldStageView: UIView {
     let session: HoldEditorSession
     private let photoView = UIImageView()
+    let heatView = UIImageView()
     private let holdsView = HoldLayerView()
     /// Under a highlight, the dark beyond the holds' layer while that is only moved along with a finger.
     private let darkEdge = CAShapeLayer()
     /// Under a highlight, the photo inside the picked hold: it stays bright while the hold is dragged.
     private let pickedPhoto = UIImageView()
+    let pickedHeat = UIImageView()
     private let pickedMask = CAShapeLayer()
     private let pickedLayer = CAShapeLayer()
     let pickedName = UIImageView()
@@ -51,7 +53,10 @@ final class HoldStageView: UIView {
         darkEdge.fillColor = HighlightLook.dark.cgColor
         pickedPhoto.contentMode = .scaleToFill
         pickedPhoto.layer.mask = pickedMask
+        addHeat()
+        pickedPhoto.addSubview(pickedHeat)
         addSubview(photoView)
+        addSubview(heatView)
         layer.addSublayer(darkEdge)
         addSubview(holdsView)
         addSubview(pickedPhoto)
@@ -88,6 +93,7 @@ final class HoldStageView: UIView {
         accessibilityLabel = next.label
         let old = state
         state = next
+        showHeat(next)
         guard viewport != nil else {
             setNeedsLayout()
             return
@@ -172,6 +178,7 @@ final class HoldStageView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         photoView.frame = viewport.frame
+        followHeat(viewport)
         holdsView.transform = holdsView.drawn.map { viewport.transform(from: $0) } ?? .identity
         showDarkEdge(viewport)
         showPicked(viewport)
