@@ -8,6 +8,9 @@ extension EnvironmentValues {
     /// Opens the gyms on the Walls tab. Nil where there are no tabs.
     @Entry var openGyms: (() -> Void)?
 
+    /// Opens a gym's page on the Walls tab. Nil where there are no tabs.
+    @Entry var openGym: ((UUID) -> Void)?
+
     /// Opens the session page, from anywhere: Activity's "Go to session" and the end of "Start session". Nil where there
     /// are no tabs.
     @Entry var openSession: (() -> Void)?

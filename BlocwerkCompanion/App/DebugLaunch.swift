@@ -18,7 +18,7 @@ enum DebugLaunch {
     static var tab: AppTab? {
         #if DEBUG
         let wanted = UserDefaults.standard.string(forKey: "bwInitialTab")
-        return AppTab.allCases.first { $0.title.lowercased() == wanted }
+        return AppTab.allCases.first { "\($0)" == wanted }
         #else
         nil
         #endif

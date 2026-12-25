@@ -13,7 +13,7 @@ struct ProfileAppSection: View {
                         title: "Administration", hint: "The installation-wide dashboard", path: "/administration")
                 }
             }
-            homeWall
+            HomeWallCard(profile: profile, model: model)
             gradeScale
             NotificationsCard(profile: profile, model: model)
             // An instance that says the answer itself has its card on the Account tab.
@@ -24,26 +24,6 @@ struct ProfileAppSection: View {
             HealthSettingsCard()
             AppearanceCard()
             LensCard()
-        }
-    }
-
-    private var homeWall: some View {
-        BWCard(title: "Home wall") {
-            Picker("Home wall", selection: Binding(
-                get: { profile.homeWallId },
-                set: { id in Task { await model.setHomeWall(id) } })
-            ) {
-                Text("None").tag(UUID?.none)
-                ForEach(model.walls, id: \.id) { wall in
-                    Text(wall.name).tag(UUID?.some(wall.id))
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(.bwTextHeading)
-            Text("Adds a Home shortcut to the bottom bar that jumps to this wall.")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
-            FieldError(text: model.errors[.homeWall])
         }
     }
 

@@ -42,7 +42,7 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
     func walls() async throws -> [MeWall] {
         [
             MeWall(id: Self.wallId, name: "Home Wall", memberCount: 4, hasPhoto: false, photoSha: nil),
-            MeWall(id: UUID(), name: "Gym Boulder Room", memberCount: 12, hasPhoto: false, photoSha: nil),
+            MeWall(id: DebugLaunch.sampleWallId, name: "Gym Boulder Room", memberCount: 12, hasPhoto: false, photoSha: nil),
         ]
     }
 

@@ -26,7 +26,7 @@ struct SessionStateTests {
         await bar.finish(with: SessionStubService(finish: finish(session, effort: .unrated)))
         #expect(bar.session == nil)
         #expect(bar.finished?.session.id == session.id)
-        #expect(bar.items.first == .tab(.walls))
+        #expect(bar.items(signedIn: true).first == .tab(.walls))
     }
 
     @Test func noRatingWithoutTheFieldsOrAHistoryEntry() async {

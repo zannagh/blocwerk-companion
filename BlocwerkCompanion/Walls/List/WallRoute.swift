@@ -3,11 +3,13 @@ import Foundation
 /// A page pushed on the Walls tab.
 enum WallRoute: Hashable {
     case wall(UUID)
-    /// A wall opened on one of its pages (the bottom bar's Session item opens the boulder list).
+    /// A wall opened on one of its pages.
     case wallPage(wallId: UUID, page: WallPage)
     case boulder(wallId: UUID, boulderId: UUID)
     /// A person's profile; with the wall it was opened from, which their report names.
     case member(UUID, wallId: UUID? = nil)
+    /// "Choose your home wall", where Home leads while there is none to open.
+    case chooseHome
     /// "+ New Wall".
     case createWall
     /// A public gym.
@@ -53,6 +55,8 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
         case .member(let userId, _):
             "/profile/\(WallPaths.id(userId))"
+        case .chooseHome:
+            "/home/choose"
         case .createWall:
             "/walls/create"
         case .gym(let gymId):
@@ -91,7 +95,7 @@ enum WallRoute: Hashable {
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):
             id
-        case .member, .createWall, .gym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
+        case .member, .chooseHome, .createWall, .gym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
             nil
         }
     }
