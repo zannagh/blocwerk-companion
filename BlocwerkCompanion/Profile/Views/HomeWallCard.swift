@@ -16,6 +16,9 @@ struct HomeWallCard: View {
                 ForEach(model.walls, id: \.id) { wall in
                     Text(wall.name).tag(UUID?.some(wall.id))
                 }
+                if let unreadWall {
+                    Text(model.wallsFailed ? "Not loaded" : "Loading…").tag(UUID?.some(unreadWall))
+                }
                 if let otherWall {
                     Text(publicName ?? "Another wall").tag(UUID?.some(otherWall))
                 }
@@ -26,13 +29,24 @@ struct HomeWallCard: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             FieldError(text: model.errors[.homeWall])
+            if !model.wallsRead, model.wallsFailed {
+                FieldError(text: "The walls could not be loaded. Check your connection and try again.")
+            }
         }
         .task(id: otherWall) { await readName() }
     }
 
-    /// A home wall that is none of the reader's own.
+    /// A home wall that is none of the reader's own; known only once their walls are read.
     private var otherWall: UUID? {
-        profile.homeWallId.flatMap { id in model.walls.contains { $0.id == id } ? nil : id }
+        guard model.wallsRead else {
+            return nil
+        }
+        return profile.homeWallId.flatMap { id in model.walls.contains { $0.id == id } ? nil : id }
+    }
+
+    /// The home wall while the reader's walls are not read, so the picker is not empty.
+    private var unreadWall: UUID? {
+        model.wallsRead ? nil : profile.homeWallId
     }
 
     private func readName() async {
@@ -49,7 +63,8 @@ struct HomeWallCard: View {
             let era = bar.resets
             await model.setHomeWall(wallId)
             if bar.resets == era, let stored = model.profile {
-                bar.homeSaved(stored.homeWallId)
+                let own = model.wallsRead ? model.walls : nil
+                bar.homeSaved(stored.homeWallId, standing: .choice(stored.homeWallId, own: own))
             }
         }
     }

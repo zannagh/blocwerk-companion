@@ -45,6 +45,7 @@ struct PanelViewer: View {
     @AppStorage(BoulderFocusButton.key) private var focuses = false
     /// The shown photo's width over its height, for the holds' directions in words.
     @State private var photoAspect = 1.0
+    @State private var height: CGFloat = 0
 
     private static let space = "panelViewer"
 
@@ -53,7 +54,10 @@ struct PanelViewer: View {
             ZStack {
                 photo(of: shown)
                 PanelControls(
-                    panel: shown, isWallView: roles == nil, showsAllHolds: $showsAllHolds,
+                    panel: shown, isWallView: roles == nil,
+                    noticeRoom: HoldTapButtons.noticeRoom(
+                        height: height, right: hasRight(shown), offersEdit: mayEdit(shown)),
+                    showsAllHolds: $showsAllHolds,
                     step: { dCol, dRow in step(from: shown, dCol: dCol, dRow: dRow) },
                     go: { next in panel = next; zoom = 1 })
                 if roles != nil || (allowsFullScreen && !isFullScreen) {
@@ -62,20 +66,23 @@ struct PanelViewer: View {
                             BoulderFocusButton(isOn: $focuses)
                         }
                         if allowsFullScreen && !isFullScreen {
-                            fullScreenButton
+                            PanelFullScreenButton { showsFullScreen = true }
                         }
                     }
                     .padding(BWSpace.m)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
-                if offersEdit {
-                    PanelEditLink(wallId: wallId, panelId: shown.id)
+                if mayEdit(shown), let panelId = shown.id {
+                    PanelEditLink(
+                        wallId: wallId, panelId: panelId,
+                        inset: HoldTapButtons.pencilInset(height: height, right: hasRight(shown)))
                 }
                 if let usageCounts {
                     PanelHeatControls(isOn: $showsHeat, showsCounts: $showsHeatCounts, max: usageCounts.values.max() ?? 0)
                 }
             }
             .frame(minHeight: 120)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .preference(key: PanelLensShownKey.self, value: press.lens != nil || isPulled)
             .task {
                 if let col = DebugLaunch.panelColumn, panel == nil {
@@ -142,10 +149,10 @@ struct PanelViewer: View {
                             pick: pick, size: size,
                             buttons: HoldTapButtons(
                                 left: step(from: shown, dCol: -1, dRow: 0) != nil,
-                                right: step(from: shown, dCol: 1, dRow: 0) != nil,
+                                right: hasRight(shown),
                                 up: step(from: shown, dCol: 0, dRow: -1) != nil,
                                 down: step(from: shown, dCol: 0, dRow: 1) != nil,
-                                showsHeat: showsHeat, isOutdated: shown.isOutdated, offersEdit: offersEdit))
+                                showsHeat: showsHeat, isOutdated: shown.isOutdated, offersEdit: mayEdit(shown)))
                     }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
@@ -229,17 +236,6 @@ struct PanelViewer: View {
             up: { press = press.ended(at: .now) })
     }
 
-    private var fullScreenButton: some View {
-        Button("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") { showsFullScreen = true }
-            .labelStyle(.iconOnly)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.bwTextHeading)
-            .frame(width: 38, height: 38)
-            .background(.bwBgSurface, in: .circle)
-            .overlay { Circle().strokeBorder(.bwBorder) }
-            .bwShadow(.md)
-    }
-
     private var isDimmed: Bool {
         focuses && roles != nil
     }
@@ -281,6 +277,15 @@ struct PanelViewer: View {
             return grid.holds(on: shown)
         }
         return grid.boulderHolds(on: shown, holdIds: Set(roles.keys))
+    }
+
+    private func hasRight(_ shown: WallPanel) -> Bool {
+        step(from: shown, dCol: 1, dRow: 0) != nil
+    }
+
+    /// Not on a wall that is only read; one with a photo but no panel has nothing to open in the editor.
+    private func mayEdit(_ shown: WallPanel) -> Bool {
+        offersEdit && shown.id != nil && source?.isReadOnly != true
     }
 
     private func step(from shown: WallPanel, dCol: Int, dRow: Int) -> WallPanel? {

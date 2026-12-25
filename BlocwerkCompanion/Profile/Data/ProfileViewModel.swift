@@ -8,6 +8,9 @@ import Observation
 final class ProfileViewModel {
     private(set) var state = ActivityLoadState<MeProfile>.loading
     private(set) var walls: [MeWall] = []
+    /// Whether `walls` is what the instance said, or its read failed.
+    private(set) var wallsRead = false
+    private(set) var wallsFailed = false
     private(set) var isSavingName = false
     private(set) var isSavingAvatar = false
     private(set) var isChangingApple = false
@@ -45,11 +48,21 @@ final class ProfileViewModel {
             stored = loaded
             GradeScalePreference.remember(loaded.gradeScale, instance: service.cacheIdentity)
             state = .loaded(loaded)
-            walls = (try? await service.walls()) ?? []
+            await loadWalls()
         } catch is CancellationError {
             return
         } catch {
             state = .failed(Self.message(for: error))
+        }
+    }
+
+    private func loadWalls() async {
+        do {
+            walls = try await service.walls()
+            wallsRead = true
+            wallsFailed = false
+        } catch {
+            wallsFailed = !Task.isCancelled
         }
     }
 

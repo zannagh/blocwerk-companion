@@ -48,15 +48,15 @@ struct DemoSwitchTests {
         ]
         for route in routes {
             let read = WallsTabRules.routeSource(route, base: account, demo: demo, demoWallId: Self.demoWallId)
-            #expect(read.isReadOnly, "\(route)")
-            #expect(read.cacheIdentity == demo.cacheIdentity)
+            #expect(read?.isReadOnly == true, "\(route)")
+            #expect(read?.cacheIdentity == demo.cacheIdentity)
         }
         let own = WallsTabRules.routeSource(.wall(UUID()), base: account, demo: demo, demoWallId: Self.demoWallId)
-        #expect(!own.isReadOnly)
+        #expect(own?.isReadOnly == false)
         let profile = WallsTabRules.routeSource(.member(UUID()), base: account, demo: demo, demoWallId: Self.demoWallId)
-        #expect(!profile.isReadOnly)
+        #expect(profile?.isReadOnly == false)
         let noDemo = WallsTabRules.routeSource(.wall(Self.demoWallId), base: account, demo: nil, demoWallId: nil)
-        #expect(!noDemo.isReadOnly)
+        #expect(noDemo?.isReadOnly == false)
     }
 
     @Test func signedOutWithoutADemoTheTabSaysWhy() {
