@@ -1,0 +1,11 @@
+import SwiftUI
+
+/// The map's own colours, as the website's `gym-map.css`.
+extension ShapeStyle where Self == Color {
+    static var bwMapGround: Color { BWDynamicColor(light: 0xE8E5DD, dark: 0x0A0A13).color }
+    static var bwMapFloor: Color { BWDynamicColor(light: 0xFBFAF7, dark: 0x1C1C2B).color }
+    static var bwMapFresh: Color { BWDynamicColor(light: 0xF3B3BE, dark: 0x7A2A3D).color }
+    static var bwMapMonth: Color { BWDynamicColor(light: 0xF8DADE, dark: 0x472638).color }
+    static var bwMapOlder: Color { BWDynamicColor(light: 0xE9E6DE, dark: 0x2B2B3E).color }
+    static var bwMapLine: Color { BWDynamicColor(light: 0x8A8678, dark: 0x74748E).color }
+}

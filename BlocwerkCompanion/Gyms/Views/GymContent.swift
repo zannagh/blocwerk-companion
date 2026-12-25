@@ -5,7 +5,10 @@ import SwiftUI
 struct GymContent: View {
     private let log: any ActivityService
     private let queue: MarkQueue?
+    private let gyms: any GymService
     @State private var model: GymPageModel
+    /// The published map, where the gym has one.
+    @State private var map: GymMapModel
     @State private var addition: SectionAddModel
     @State private var pad: GradeLogModel
     @State private var session: GymSessionModel
@@ -21,11 +24,13 @@ struct GymContent: View {
 
     @Environment(TabBarState.self) private var bar
     @Environment(WallNavigator.self) private var navigator
-    @Environment(\.openSession) private var openSession
+    @Environment(\.prefersFontGrades) private var prefersFont
 
     init(gymId: UUID, gyms: any GymService, log: any ActivityService, queue: MarkQueue? = nil) {
         self.log = log
         self.queue = queue
+        self.gyms = gyms
+        _map = State(initialValue: GymMapModel(gymId: gymId, service: gyms))
         _model = State(initialValue: GymPageModel(gymId: gymId, service: gyms, log: log, queue: queue))
         _addition = State(initialValue: SectionAddModel(gymId: gymId, service: gyms))
         _pad = State(initialValue: GradeLogModel(service: log, gymId: gymId, queue: queue))
@@ -34,13 +39,24 @@ struct GymContent: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            BWPage { page { proxy.scrollTo(GradeLogCard.answer) } }
+            let reveal = { proxy.scrollTo(GradeLogCard.answer) }
+            // One view whichever page shows, so what hangs on it is not set up twice.
+            ZStack {
+                if map.isShown, map.hasRead, model.hasReadSections, let gym = model.gym {
+                    mapPage(of: gym, reveal: reveal)
+                } else {
+                    BWPage { page(reveal: reveal) }
+                }
+            }
         }
         .bwTopBar()
-        .refreshable { await model.load() }
-        .task { await model.load() }
+        .refreshable { await load() }
+        .task { await load() }
         // Opened again by a link while it is in front.
-        .onChange(of: navigator.openings) { Task { await model.load() } }
+        .onChange(of: navigator.openings) { Task { await load() } }
+        // A section added or closed shows on the map too.
+        .onChange(of: model.sections) { map.sections = model.sections }
+        .onChange(of: prefersFont, initial: true) { map.usesFont = prefersFont }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await model.readClimbs() }
         }
@@ -84,46 +100,29 @@ struct GymContent: View {
         pad.choice.grade != nil && !isOpenHere
     }
 
+    /// The map is read beside the page: neither waits for the other's reads.
+    private func load() async {
+        async let shown: Void = map.load()
+        await model.load()
+        await shown
+    }
+
     @ViewBuilder
     private func page(reveal: @escaping () -> Void) -> some View {
         if let gym = model.gym {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
-                SessionBackLink(place: .gym(gym.id))
-                BWPageTitle(title: gym.name) {
-                    if gym.offersReport {
-                        ModerationMenu(target: ReportTarget(kind: .gym, targetId: gym.id, wallId: nil))
-                    }
-                }
-                Text(gym.address).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
+                GymPageHead(gym: gym)
             }
-            if let error = model.error {
-                BWNotice(text: error, kind: .danger)
-            }
-            if gym.isHidden {
-                BWNotice(text: "This gym is hidden: only the people who run it see it, and nothing can be logged in it.")
-            } else if isOpenHere {
-                sessionHere
-            }
-            GymTeamRow(gym: gym)
-            if model.hasReadSections {
+            rest(of: gym, reveal: reveal) {
+                mapNotice
                 GymSectionsList(model: model)
-                if gym.myRole != nil, !gym.isHidden {
-                    GymSectionAdd(gym: model, model: addition)
-                }
-                if !gym.isHidden {
-                    logging(in: gym, reveal: reveal)
-                }
-                GymClimbsCard(model: model)
-                GymWallsSection(model: model, gym: gym)
-            } else {
-                BWLoadingText()
             }
         } else if model.isMissing {
             BWPageTitle("Gym")
             BWEmptyState(message: "Gym not found.")
         } else if let error = model.error {
             BWEmptyState(title: "The gym is not available", message: error) {
-                Button("Try again") { Task { await model.load() } }
+                Button("Try again") { Task { await load() } }
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
             }
         } else {
@@ -131,43 +130,31 @@ struct GymContent: View {
         }
     }
 
-    private var sessionHere: some View {
-        HStack(spacing: BWSpace.m) {
-            Text("You're in a session here.").bwFont(.secondary).foregroundStyle(.bwText)
-            Spacer(minLength: 0)
-            if let openSession {
-                Button("Go to session", action: openSession)
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+    private func mapPage(of gym: Gym, reveal: @escaping () -> Void) -> some View {
+        GymMapPage(model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden) {
+            GymPageHead(gym: gym)
+        } rest: {
+            mapNotice
+            if let error = model.sectionsError {
+                BWNotice(text: error, kind: .danger)
             }
-        }
-    }
-
-    /// Open where the gym has no sections; under them it is for what stands in none.
-    @ViewBuilder
-    private func logging(in gym: Gym, reveal: @escaping () -> Void) -> some View {
-        if model.sections.isEmpty {
-            gradePad(in: gym, reveal: reveal)
-        } else {
-            DisclosureGroup(isExpanded: $showsPad) {
-                VStack(alignment: .leading, spacing: BWSpace.xl) { gradePad(in: gym, reveal: reveal) }
-                    .padding(.top, BWSpace.m)
-            } label: {
-                Text("Not in a section? Log by grade")
-                    .bwFont(.button)
-                    .foregroundStyle(.bwTextHeading)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            }
-            .tint(.bwTextSecondary)
+            rest(of: gym, reveal: reveal) { EmptyView() }
         }
     }
 
     @ViewBuilder
-    private func gradePad(in gym: Gym, reveal: @escaping () -> Void) -> some View {
-        if gym.syncedFromTopLogger == true {
-            BWNotice(text: "You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.")
+    private var mapNotice: some View {
+        if map.failed {
+            BWNotice(text: "The map could not be loaded.", kind: .danger)
         }
-        GradeLogCard(model: pad, canLog: isOpenHere, reveal: reveal)
+    }
+
+    private func rest<Sections: View>(
+        of gym: Gym, reveal: @escaping () -> Void, @ViewBuilder sections: () -> Sections
+    ) -> some View {
+        GymPageRest(
+            gym: gym, model: model, addition: addition, pad: pad, isOpenHere: isOpenHere,
+            isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad, reveal: reveal, sections: sections)
     }
 
     private func sessionSheetClosed() {
