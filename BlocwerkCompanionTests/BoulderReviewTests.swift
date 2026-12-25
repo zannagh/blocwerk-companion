@@ -20,6 +20,7 @@ struct BoulderReviewTests {
         #expect(state(moved: 0) == .marked(mayConfirm: true))
         #expect(state(moved: nil) == .marked(mayConfirm: false))
         #expect(state(canEdit: false, moved: nil) == .marked(mayConfirm: false))
+        #expect(state(canEdit: true, moved: 1)?.mayConfirm == false)
         #expect(state(moved: 2)?.mayConfirm == false)
     }
 
