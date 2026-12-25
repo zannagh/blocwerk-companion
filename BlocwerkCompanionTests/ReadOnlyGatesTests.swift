@@ -24,6 +24,8 @@ struct ReadOnlyGatesTests {
         #expect(!gates.offersJoinCard)
         #expect(!gates.showsLookOverBanner)
         #expect(!gates.showsInviteRow)
+        #expect(!gates.showsManageCard)
+        #expect(!gates.offersLeaving(isMember: true))
         #expect(!gates.showsMembersPage)
         #expect(!gates.showsActivityPage)
         #expect(!gates.showsTemperature)
@@ -46,7 +48,8 @@ struct ReadOnlyGatesTests {
     @Test func aClimberKeepsEveryControlTheInstanceOffers() {
         let gates = WallGates(isReadOnly: false)
         #expect(gates.offersNewWall && gates.offersJoinCard)
-        #expect(gates.showsLookOverBanner && gates.showsInviteRow)
+        #expect(gates.showsLookOverBanner && gates.showsInviteRow && gates.showsManageCard)
+        #expect(gates.offersLeaving(isMember: true) && !gates.offersLeaving(isMember: false))
         #expect(gates.showsMembersPage && gates.showsActivityPage && gates.showsTemperature)
         #expect(gates.linksProfiles && gates.showsClimberActions && gates.showsBoulderActionsSection && gates.showsBoulderActivity)
         #expect(gates.isAdmin(true) && !gates.isAdmin(false))

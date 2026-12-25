@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The wall carousel's middle page: the photos with the hold overlay, the counts, Invite and Visit, and the
-/// editor's link reminder.
+/// The wall carousel's middle page: the photos with the hold overlay, the counts, Invite and Visit, the
+/// pages for running the wall, the editor's link reminder, and leaving the wall.
 struct WallOverviewPage: View {
     let model: WallViewModel
     let data: WallData
@@ -50,6 +50,9 @@ struct WallOverviewPage: View {
             } else {
                 SignInPrompt(action: "invite climbers")
             }
+            if gates.showsManageCard {
+                WallManageCard(wallId: model.wallId, isAdmin: isAdmin, mayEditHolds: mayEditHolds)
+            }
             if mayEditHolds, let kept = model.keptHoldCount, kept > 0 {
                 Toggle("Show holds the last update did not find (\(kept))", isOn: $showsKeptHolds)
                     .toggleStyle(.switch)
@@ -69,6 +72,9 @@ struct WallOverviewPage: View {
                     await model.load(from: dataSource)
                 }
             }
+            if gates.offersLeaving(isMember: isAdmin != nil) {
+                WallEndLink(wallId: model.wallId)
+            }
         }
         .onAppear {
             if hasAppeared {
@@ -78,6 +84,12 @@ struct WallOverviewPage: View {
         }
         // Wall admins only, as on the web; the hint stays hidden where the instance has no suggestions for the app.
         .task(id: model.facts.isAdmin) { await loadSuggestions() }
+    }
+
+    /// The reader's own wall list says it, so it is nil for somebody who is no member. The captured fixtures are read
+    /// as their owner.
+    private var isAdmin: Bool? {
+        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isAdmin
     }
 
     /// As the instance says it; the captured fixtures are read as their owner.
