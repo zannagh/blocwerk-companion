@@ -3,8 +3,7 @@ import SwiftUI
 /// A wall's photos one at a time, as the web app's panel viewer: the photo with the hold overlay, the outdated chip,
 /// a chevron to each neighbouring panel and, on the wall view, "Show all holds". On a boulder it draws the boulder's
 /// holds alone, steps only to the panels carrying them (also by a swipe), offers the focus dim and opens full
-/// screen. A long press shows the magnifier; on the wall view a tap on a hold outlines it and says how many boulders
-/// use it.
+/// screen. A long press shows the magnifier; on the wall view a tap outlines a hold and says how many boulders use it.
 struct PanelViewer: View {
     let wallId: UUID
     let grid: WallPanelGrid
@@ -39,8 +38,7 @@ struct PanelViewer: View {
     /// The tapped hold of the wall view.
     @State private var pick: HoldTapPick?
     @State private var showsFullScreen = false
-    @State private var showsHeat = DebugLaunch.showsHeat
-    @State private var showsHeatCounts = DebugLaunch.showsHeat
+    @State private var heat = PanelHeat(isOn: DebugLaunch.showsHeat, showsCounts: DebugLaunch.showsHeat)
     @State private var opensFullScreen = DebugLaunch.opensFullScreen
     @AppStorage(BoulderFocusButton.key) private var focuses = false
     /// The shown photo's width over its height, for the holds' directions in words.
@@ -78,7 +76,7 @@ struct PanelViewer: View {
                         inset: HoldTapButtons.pencilInset(height: height, right: hasRight(shown)))
                 }
                 if let usageCounts {
-                    PanelHeatControls(isOn: $showsHeat, showsCounts: $showsHeatCounts, max: usageCounts.values.max() ?? 0)
+                    PanelHeatControls(heat: $heat, max: usageCounts.values.max() ?? 0)
                 }
             }
             .frame(minHeight: 120)
@@ -136,12 +134,14 @@ struct PanelViewer: View {
                         ScanZoomLayer(wallId: wallId, panel: scan, size: size, onMissingTile: { reloadScanView() })
                             .id(scan)
                     }
-                    HoldOverlay(holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds, showsKept: showsKeptHolds)
-                        .frame(width: size.width, height: size.height)
-                    if showsHeat, let usageCounts {
+                    HoldOverlay(
+                        holds: holds(on: shown), roles: roles, drawsEveryHold: showsAllHolds, showsKept: showsKeptHolds,
+                        fills: !heat.coloursHolds)
+                        .frame(width: size.width, height: size.height).zIndex(heat.coloursHolds ? 1 : 0) // Over the dark, under the cloud.
+                    if heat.isOn, let usageCounts {
                         PanelHeatLayer(
                             holds: grid.holds(on: shown), counts: usageCounts, max: usageCounts.values.max() ?? 0,
-                            aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts, size: size)
+                            aspect: image.size.width / max(image.size.height, 1), heat: $heat, size: size)
                     }
                     if let pick {
                         HoldTapLayer(
@@ -151,7 +151,8 @@ struct PanelViewer: View {
                                 right: hasRight(shown),
                                 up: step(from: shown, dCol: 0, dRow: -1) != nil,
                                 down: step(from: shown, dCol: 0, dRow: 1) != nil,
-                                showsHeat: showsHeat, isOutdated: shown.isOutdated, offersEdit: mayEdit(shown)))
+                                showsHeat: heat.isOn, legend: heat.coloursLegend, isOutdated: shown.isOutdated, offersEdit: mayEdit(shown)))
+                            .zIndex(2)
                     }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
@@ -179,7 +180,7 @@ struct PanelViewer: View {
         // A live reload keeps the pick, with what is known now.
         .onChange(of: grid) { pickAgain(on: shown) }
         .onChange(of: usageCounts) { pickAgain(on: shown) }
-        .onChange(of: knowsUsage) { pickAgain(on: shown) }
+        .onChange(of: knowsUsage, initial: true) { heat.isKnown = knowsUsage; pickAgain(on: shown) }
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
         .accessibilityValue(pick?.words ?? pullWords(on: shown))
     }
