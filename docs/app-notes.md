@@ -330,6 +330,9 @@ clearly the most similar (Vision, on the iPhone); nothing is stored before the t
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
 repository), which waits for a confirm on the website. New panels can only be shared as files so far.
 
+For a day after Apply the wall's overview lists the boulders the update put in the archive, each with *Review now* (the
+run's `summary.bouldersToArchive`, less those no longer in the archive). Debug: `-bwUpdateDone YES` with `-bwWallFixtures YES`.
+
 ## Scan zoom
 
 Where a wall has a scan view (`/api/walls/{w}/scan-view`), zooming into a panel photo past 1.5× fades in tiles of the
