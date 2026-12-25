@@ -283,9 +283,9 @@ struct PanelViewer: View {
         step(from: shown, dCol: 1, dRow: 0) != nil
     }
 
-    /// A wall with a photo but no panel has nothing to open in the editor.
+    /// Not on a wall that is only read; one with a photo but no panel has nothing to open in the editor.
     private func mayEdit(_ shown: WallPanel) -> Bool {
-        offersEdit && shown.id != nil
+        offersEdit && shown.id != nil && source?.isReadOnly != true
     }
 
     private func step(from shown: WallPanel, dCol: Int, dRow: Int) -> WallPanel? {

@@ -83,6 +83,107 @@ final class HomeBarUITests: XCTestCase {
         keep(app, "choose-largest-walls")
     }
 
+    func testAPublicHomeWallOpensReadOnly() {
+        openPublicHome("public-home-light")
+    }
+
+    func testAPublicHomeWallInTheDark() {
+        XCUIDevice.shared.appearance = .dark
+        openPublicHome("public-home-dark")
+    }
+
+    /// The sheet over Browse: its button comes with the instance's answer, which was never asked for once.
+    func testAPublicWallFromBrowseOffersRequestAccess() {
+        let app = launch("none,public")
+        let wall = app.buttons["Cellar Board"].firstMatch
+        XCTAssertTrue(wall.waitForExistence(timeout: 20))
+        for _ in 0..<6 where !wall.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        wall.tap()
+        XCTAssertTrue(app.buttons["Done"].firstMatch.waitForExistence(timeout: 10), "the sheet did not open")
+        XCTAssertTrue(app.buttons["Request access"].waitForExistence(timeout: 10), "no way to ask for access")
+        XCTAssertFalse(app.buttons["Edit holds"].exists, "a visitor cannot edit")
+        keep(app, "browse-public-wall")
+    }
+
+    /// The same page as a member's has "New boulder"; a visitor's has not.
+    func testOnlyAMemberGetsNewBoulder() {
+        for (samples, isMember) in [("home", true), ("home,public", false)] {
+            let app = launch(samples, ["-bwWallPage", "boulders"])
+            let home = app.buttons["Home"].firstMatch
+            XCTAssertTrue(home.waitForExistence(timeout: 20))
+            home.tap()
+            XCTAssertTrue(app.staticTexts["Boulders"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertEqual(app.buttons["New boulder"].waitForExistence(timeout: 5), isMember, samples)
+            XCTAssertEqual(app.buttons["Request access"].exists, !isMember, samples)
+            app.terminate()
+        }
+    }
+
+    func testTheChooserWithPublicWalls() {
+        openPublicChooser("choose-public-light", [])
+    }
+
+    func testTheChooserWithPublicWallsAndTheLargestText() {
+        openPublicChooser(
+            "choose-public-largest",
+            ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    func testTheSessionInAGymLeadsToTheGym() {
+        let app = launch("session,gym,gyms")
+        let session = app.buttons["Session, active"].firstMatch
+        XCTAssertTrue(session.waitForExistence(timeout: 20))
+        session.tap()
+        let go = app.buttons["Go to gym"]
+        XCTAssertTrue(go.waitForExistence(timeout: 10))
+        keep(app, "session-gym")
+        go.tap()
+        XCTAssertTrue(go.waitForNonExistence(timeout: 10))
+        let wall = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Spray wall'"))
+        XCTAssertTrue(wall.firstMatch.waitForExistence(timeout: 10), "the gym's page is not shown")
+        keep(app, "gym-page")
+    }
+
+    private func openPublicHome(_ picture: String) {
+        let app = launch("home,public")
+        let home = app.buttons["Home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20))
+        home.tap()
+        let request = app.buttons["Request access"]
+        XCTAssertTrue(request.waitForExistence(timeout: 10), "not the visitor's page")
+        XCTAssertTrue(app.staticTexts["Wide"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Sign in to invite climbers"].exists, "the reader is signed in")
+        XCTAssertFalse(app.buttons["Edit holds"].exists, "a visitor cannot edit")
+        XCTAssertTrue(home.isSelected)
+        keep(app, picture)
+        app.buttons["Browse"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["My Walls"].waitForExistence(timeout: 10))
+        XCTAssertFalse(request.exists)
+        home.tap()
+        XCTAssertTrue(request.waitForExistence(timeout: 10), "Home did not open the wall again")
+        XCTAssertTrue(home.isSelected)
+    }
+
+    private func openPublicChooser(_ picture: String, _ more: [String]) {
+        let app = launch("none,public", more)
+        let home = app.buttons["Home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20))
+        home.tap()
+        XCTAssertTrue(app.staticTexts["Choose your home wall"].waitForExistence(timeout: 10))
+        let next = app.buttons["More public walls"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        // All of the button above the bar, not only enough of it to be tapped.
+        let bar = app.buttons["Hide navigation bar"]
+        for _ in 0..<6 where !next.isHittable || next.frame.maxY > bar.frame.minY {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(next.isHittable)
+        XCTAssertTrue(app.buttons["Barn Wall"].exists)
+        keep(app, picture)
+    }
+
     func testTheProfileCard() {
         let app = launch("none", ["-bwInitialTab", "profile", "-bwProfileSection", "app"])
         XCTAssertTrue(app.staticTexts["Home in the bar below opens it with one tap."].waitForExistence(timeout: 20))

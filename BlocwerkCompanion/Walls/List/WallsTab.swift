@@ -14,6 +14,8 @@ struct WallsTab: View {
     /// The wall of the last public sheet, to forget its cache once the sheet has closed (the item is nil by then).
     @State private var closedPublicWall: UUID?
     @State private var live = WallLiveCenter()
+    @State private var visits = VisitedWalls()
+    @Environment(TabBarState.self) private var bar
     @Environment(JoinWallModel.self) private var joinWall
     @Environment(WallNavigator.self) private var navigator
     @Environment(TabResets.self) private var resets
@@ -31,7 +33,9 @@ struct WallsTab: View {
             closedPublicWall = $0.id
         }
         .sheet(item: $publicWall, onDismiss: forgetPublicWall) { wall in
-            if PublicWallsAPI.offersSection(on: instances.active) {
+            if let sample = DebugLaunch.sampleVisitorSource(wall.id) {
+                PublicWallBrowser(source: sample)
+            } else if PublicWallsAPI.offersSection(on: instances.active) {
                 PublicWallBrowser(source: PublicWallDataSource(wallId: wall.id))
             }
         }
@@ -67,6 +71,7 @@ struct WallsTab: View {
         .onChange(of: navigator.pages) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
         .onChange(of: path) { _, routes in
+            visits.keep(routes, sheet: publicWall?.id)
             WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
         }
         .onAppear { openRequestedWall() }
@@ -74,8 +79,10 @@ struct WallsTab: View {
 
     private func forgetPublicWall() {
         if let id = closedPublicWall {
-            PublicWallDataSource(wallId: id).clearCache()
             closedPublicWall = nil
+            if !visits.isOpen(id) {
+                PublicWallDataSource(wallId: id).clearCache()
+            }
         }
     }
 
@@ -85,18 +92,10 @@ struct WallsTab: View {
                 .bwTopBar()
                 .systemSwipeBack()
                 .toolbarVisibility(.hidden, for: .navigationBar)
-                .navigationDestination(for: WallRoute.self) { route in
-                    WallRouteScreen(route: route)
-                        .toolbarVisibility(.hidden, for: .navigationBar)
-                        .systemSwipeBack()
-                        // With the back arrows gone, VoiceOver's escape (two-finger scrub) goes back.
-                        .accessibilityElement(children: .contain)
-                        .accessibilityAction(.escape) { path.removeLast() }
-                        .modifier(WallSourceEnvironment(source: routeSource(route, base: source), readerId: reader))
-                }
+                .navigationDestination(for: WallRoute.self) { page($0, base: source) }
         }
         .modifier(WallSourceEnvironment(source: source, readerId: reader))
-        .environment(\.openWall) { path = [.wall($0)] }
+        .environment(\.openWall) { show([.wall($0)]) }
         .environment(\.showWallList) {
             path = []
             live.bumpList()
@@ -106,7 +105,7 @@ struct WallsTab: View {
             live.bumpList()
         }
         .joinInvites(joinWall, canJoin: WallsTabRules.offersInvites(source)) { wallId in
-            WallsLeaveGuard.run { path = [.wall(wallId)] }
+            WallsLeaveGuard.run { show([.wall(wallId)]) }
         }
         .environment(live)
         .environment(markQueue(for: source))
@@ -120,9 +119,37 @@ struct WallsTab: View {
         WallsTabRules.loadsDemo(isSignedIn: auth.state.isSignedIn, keyRead: auth.keyReadFor == instances.active)
     }
 
-    /// The demo wall offered below an empty list reads through the demo's own source.
-    private func routeSource(_ route: WallRoute, base: any WallDataSource) -> any WallDataSource {
-        WallsTabRules.routeSource(route, base: base, demo: demoWall.wallSource, demoWallId: demoWall.demo?.wallId)
+    /// A pushed page, read through its own source: the demo's, a visitor's or the tab's.
+    @ViewBuilder
+    private func page(_ route: WallRoute, base: any WallDataSource) -> some View {
+        let wallId = route.namedWallId
+        let visit = visits.visit(of: wallId, marked: bar.visitedWallId)
+        if let read = WallsTabRules.routeSource(
+            route, base: base, demo: demoWall.wallSource, demoWallId: demoWall.demo?.wallId,
+            visited: visit?.source, visitedWallId: visit == nil ? nil : wallId) {
+            WallRouteScreen(route: route)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if visit != nil, route.isWallPage, let wallId {
+                        PublicWallFooter(wallId: wallId)
+                    }
+                }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .systemSwipeBack()
+                // With the back arrows gone, VoiceOver's escape (two-finger scrub) goes back.
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(.escape) { path.removeLast() }
+                .modifier(WallSourceEnvironment(source: read, readerId: visit == nil ? reader : nil))
+                .environment(visit?.live ?? live)
+                .environment(visit?.queue ?? markQueue(for: base))
+        }
+    }
+
+    /// Replaces the stack. A wall the reader has become a member of opens as a member's again.
+    private func show(_ routes: [WallRoute]) {
+        if let wallId = bar.homeWallId, bar.visitedWallId != wallId {
+            visits.end(wallId, sheet: publicWall?.id)
+        }
+        path = routes
     }
 
     /// The signed-in account, whose writes the queue sends.
@@ -167,7 +194,7 @@ struct WallsTab: View {
             navigator.request = nil
             navigator.pages = nil
             // The tab is being shown for this request: ask once it is on screen.
-            Task { @MainActor in WallsLeaveGuard.run { path = routes } }
+            Task { @MainActor in WallsLeaveGuard.run { show(routes) } }
         }
     }
 

@@ -45,8 +45,10 @@ struct AccessRequestBody: Encodable, Equatable, Sendable {
 enum AccessRequestFailure: Error, Equatable {
     /// 400 or 429, with the server's sentence.
     case refused(String)
-    /// 404: the server has public walls switched off, or the wall is not public (now). 403: a kiosk-paired device.
+    /// 404: the server has public walls switched off, or the wall is not public (now).
     case unavailable
+    /// 403: a device paired to a kiosk, which takes no part in Request Access.
+    case notFromThisDevice
     case failed
 }
 
@@ -54,6 +56,12 @@ enum AccessRequestFailure: Error, Equatable {
 /// the instance the reader is signed in to.
 struct AccessRequestAPI: Sendable {
     let client: APIClient
+
+    /// For the home wall; `nil` where there is nobody to ask: no key, or an instance without public walls.
+    @MainActor
+    static func home(on instances: InstanceStore) -> AccessRequestAPI? {
+        PublicWallsAPI.offersSection(on: instances.active) ? instances.client.map { AccessRequestAPI(client: $0) } : nil
+    }
 
     private struct Answer: Decodable {
         let phase: String
@@ -82,8 +90,9 @@ struct AccessRequestAPI: Sendable {
         case 401:
             await client.onUnauthorized()
             throw APIError.unauthorized
-        case 403, 404:
-            // 403: a device paired to a kiosk, which takes no part in Request Access.
+        case 403:
+            throw AccessRequestFailure.notFromThisDevice
+        case 404:
             throw AccessRequestFailure.unavailable
         case 400, 429:
             throw AccessRequestFailure.refused(RefusalMessage.read(from: data) ?? "The server did not take the request.")

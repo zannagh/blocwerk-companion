@@ -8,7 +8,9 @@ struct RequestAccessBar: View {
     @Environment(AuthStore.self) private var auth
 
     var body: some View {
-        Content(wallId: wallId, client: auth.state.isSignedIn ? instances.client : nil)
+        Content(
+            wallId: wallId,
+            client: DebugLaunch.sampleAccessClient ?? (auth.state.isSignedIn ? instances.client : nil))
             .id(auth.state.isSignedIn)
     }
 
@@ -21,11 +23,19 @@ struct RequestAccessBar: View {
         }
 
         var body: some View {
-            row
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(BWSpace.xl)
-                .background(.bwBgSurface)
+            // In a stack of its own: before the first answer the row is empty, and a task on nothing never starts.
+            VStack(spacing: 0) {
+                row
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(BWSpace.xl)
+                    .background(.bwBgSurface)
+            }
                 .task { await model.refresh() }
+                .onChange(of: model.load) {
+                    if model.load == .loaded(.alreadyMember) {
+                        NotificationCenter.default.post(name: .wallJoined, object: model.wallId)
+                    }
+                }
                 .sheet(isPresented: $asking) { RequestAccessSheet(model: model) }
         }
 

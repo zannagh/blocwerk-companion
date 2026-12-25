@@ -114,6 +114,11 @@ struct MainTabView: View {
                 selection = .walls
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .wallJoined)) { note in
+            if let wallId = note.object as? UUID {
+                bar.joined(wallId)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await refresh() }
         }

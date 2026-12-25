@@ -11,6 +11,8 @@ final class TabBarState {
     var isHidden = false
     /// The home wall as last read or saved: `nil` while it was not read, an inner `nil` for "none".
     private(set) var home: UUID??
+    /// The reader is known to only visit the home wall: a public one they are no member of.
+    private(set) var visitsHome = false
     var session: ClimbingSession? {
         didSet { store?.save(session) }
     }
@@ -38,6 +40,10 @@ final class TabBarState {
         home ?? nil
     }
 
+    var visitedWallId: UUID? {
+        visitsHome ? homeWallId : nil
+    }
+
     /// Browse, Activity, Home (Session while one is live; the wall is then on the session page), Tools, Profile. A
     /// reader who is signed out has no Home.
     func items(signedIn: Bool) -> [BarItem] {
@@ -50,7 +56,8 @@ final class TabBarState {
     func refresh(instances: InstanceStore, signedIn: Bool, accountId: UUID? = nil) async {
         if let samples = DebugLaunch.tabSamples {
             // Without the word, what was chosen in this run stays.
-            home = .some(samples.contains("home") ? DebugLaunch.sampleWallId : homeWallId)
+            let isHome = samples.contains("home")
+            take(isHome ? DebugLaunch.sampleWallId : homeWallId, isHome && samples.contains("public") ? .visitor : .unknown)
             session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
             finished = finished ?? (samples.contains("ended") ? DebugLaunch.sampleFinish : nil)
             return
@@ -62,18 +69,19 @@ final class TabBarState {
         restore(from: SessionStore(partition: WallCaches.partition(for: client.baseURL), accountId: accountId))
         let seen = changes
         let profiles = APIProfileService(client: client)
-        async let profile = try? await profiles.profile()
+        let access = AccessRequestAPI.home(on: instances)
+        async let read = try? await Self.readHome(from: profiles, access: access)
         async let live = Self.liveSession(from: APIActivityService(client: client))
         // What could not be read keeps its last value.
-        let home = await profile
+        let home = await read
         let answer = await live
         guard seen == changes else {
             return
         }
-        apply(home: home.map(\.homeWallId), session: answer)
-        if let home {
-            GradeScalePreference.remember(home.gradeScale, instance: profiles.cacheIdentity)
-            await takeZone(of: home) { try await profiles.update($0) }
+        apply(home: home.map(\.profile.homeWallId), standing: home?.standing ?? .unknown, session: answer)
+        if let profile = home?.profile {
+            GradeScalePreference.remember(profile.gradeScale, instance: profiles.cacheIdentity)
+            await takeZone(of: profile) { try await profiles.update($0) }
         }
     }
 
@@ -88,9 +96,9 @@ final class TabBarState {
     }
 
     /// Takes what a read answered: `nil` for a read that failed (kept), an inner `nil` for "none".
-    func apply(home: UUID??, session: ClimbingSession??) {
+    func apply(home: UUID??, standing: WallStanding = .unknown, session: ClimbingSession??) {
         if let home {
-            self.home = home
+            take(home, standing)
         }
         if let session {
             self.session = session
@@ -117,9 +125,25 @@ final class TabBarState {
     }
 
     /// Takes the home wall as a save left it, over any read still under way.
-    func homeSaved(_ wallId: UUID?) {
+    func homeSaved(_ wallId: UUID?, standing: WallStanding = .unknown) {
         changes += 1
-        home = .some(wallId)
+        take(wallId, standing)
+    }
+
+    /// The reader became a member of this wall: the visitor's mark goes at once.
+    func joined(_ wallId: UUID) {
+        if wallId == homeWallId {
+            changes += 1
+            visitsHome = false
+        }
+    }
+
+    /// A home wall that is gone counts as none, so Home asks for another.
+    private func take(_ wallId: UUID?, _ standing: WallStanding) {
+        let known = visitsHome && home == .some(wallId)
+        let next = standing == .gone ? nil : wallId
+        visitsHome = next != nil && standing.isVisit(keeping: known)
+        home = .some(next)
     }
 
     /// Something a read brings was changed: reads begun before do not count.
@@ -133,6 +157,7 @@ final class TabBarState {
         resets += 1
         store = nil
         home = nil
+        visitsHome = false
         session = nil
         finished = nil
         endError = nil
