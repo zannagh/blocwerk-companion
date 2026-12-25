@@ -1,4 +1,6 @@
+import SwiftUI
 import Testing
+import UIKit
 @testable import Blocwerk
 
 struct ContributionGridTests {
@@ -27,6 +29,26 @@ struct ContributionGridTests {
         #expect(labels.first == MonthLabel(month: 1, column: 1))
         #expect(labels.first?.name == "Jan")
         #expect(labels.map(\.column) == labels.map(\.column).sorted())
+    }
+
+    @Test(arguments: DynamicTypeSize.allCases)
+    func noMonthNameRunsIntoTheNext(_ size: DynamicTypeSize) {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let font = BWFontFactory.font(for: .caption, traits: traits)
+        for year in 2024...2030 {
+            let labels = ContributionGrid(year: year, days: []).monthLabels(at: size)
+            for (label, next) in zip(labels, labels.dropFirst()) {
+                let width = (label.name as NSString).size(withAttributes: [.font: font]).width
+                let room = CGFloat(next.column - label.column) * ContributionGridSection.step
+                #expect(width < room, "\(label.name) \(year) is \(width) wide and has \(room)")
+            }
+        }
+    }
+
+    @Test func everyMonthIsNamedAtTheUsualSizes() {
+        let grid = ContributionGrid(year: 2026, days: [])
+        #expect(grid.monthLabels(at: .large) == grid.monthLabels)
+        #expect(grid.monthLabels(at: .accessibility5).map(\.month) == [1, 3, 5, 7, 9, 11])
     }
 
     @Test func yearsWithActivityNewestFirst() {

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// One year of the activity grid as the web draws it: Sunday-first week columns, padded back to the Sunday on or
 /// before 1 January and on to the Saturday on or after 31 December, so it is a whole number of weeks.
@@ -55,5 +56,11 @@ struct ContributionGrid: Equatable, Sendable {
             runStart = week
         }
         return labels
+    }
+
+    /// The names that fit: the squares keep their size, so large names have room for every second month only.
+    func monthLabels(at textSize: DynamicTypeSize) -> [MonthLabel] {
+        let every = textSize >= .accessibility2 ? 2 : 1
+        return monthLabels.enumerated().filter { $0.offset.isMultiple(of: every) }.map(\.element)
     }
 }
