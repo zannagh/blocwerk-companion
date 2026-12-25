@@ -8,6 +8,7 @@ struct UpdateReasonTests {
         "Something went wrong. Please try again.",
         "The photo of the panel above right (3:4) could not be read, e.g. because it is damaged!",
         "Bob's wall: 2 of 3 photos are missing.",
+        "The wall's 3D model changed since processing started; process the scan again.",
     ])
     func aSentenceStaysAsItIs(text: String) {
         #expect(UpdateReason.plain(text) == text)

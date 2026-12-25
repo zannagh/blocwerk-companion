@@ -89,7 +89,7 @@ struct PanelPhotosContent: View {
         if !model.draft.answers.isEmpty, !plan.livePlaces.isEmpty, let wallName = model.wall?.name {
             PanelStartOverCard(
                 wallName: wallName, plan: plan, canSend: model.canSend(plan), sentAt: model.draft.sentAt,
-                failure: model.failure) { send(startingOver: true) }
+                hasFailed: model.updateFailure?.startedOver ?? false, failure: model.failure) { send(startingOver: true) }
         }
     }
 

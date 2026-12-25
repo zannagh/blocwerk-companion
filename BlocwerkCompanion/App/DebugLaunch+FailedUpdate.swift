@@ -13,6 +13,9 @@ extension DebugLaunch {
 
     static let updateFailure = "The photo of the right panel is too blurred to find its holds."
 
+    /// Whether the sample update that failed was to start the wall over.
+    nonisolated(unsafe) static var failedStartOver = false
+
     #if DEBUG
     /// Whether the sample's failed update was put away.
     nonisolated(unsafe) static var isFailedUpdateAway = false

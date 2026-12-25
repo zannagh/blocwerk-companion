@@ -12,7 +12,7 @@ extension PanelPhotosModel {
                 guard run.id == runId, !run.isWaiting else {
                     return
                 }
-                end = run.status == PanelUpdateRun.failed ? .failed(run.error) : run.status == PanelUpdateRun.discarded ? .gone : nil
+                end = run.status == PanelUpdateRun.failed ? .failed(PanelUpdateFailure(reason: run.error, startedOver: run.fullRevision ?? false)) : run.status == PanelUpdateRun.discarded ? .gone : nil
             } catch PanelUpdateError.otherUpdate {
                 // Discarded, or a newer one took its place.
                 end = .gone
@@ -40,13 +40,13 @@ extension PanelPhotosModel {
         guard (try? keep(changed)) != nil else {
             return
         }
-        if case .failed(let error) = end {
-            updateFailure = "\(UpdateRunCopy.failedTitle). \(UpdateRunCopy.failedText(error)) Your photos are still here: change them or send them again."
+        if case .failed(let failure) = end {
+            updateFailure = failure
         }
     }
 
     private enum SentEnd {
-        case failed(String?)
+        case failed(PanelUpdateFailure)
         case gone
     }
 }

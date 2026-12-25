@@ -42,6 +42,32 @@ final class UpdateFailedUITests: XCTestCase {
         keepBoth("photos", of: app)
     }
 
+    func testAFailedStartOverIsSentAgainAsOne() {
+        let app = launch(["-bwOpenAdmin", "panels", "-bwPanelSample", "list"])
+        XCTAssertTrue(app.staticTexts["Prepare the update"].waitForExistence(timeout: 60))
+        let line = app.staticTexts["The wall was fully reset?"].firstMatch
+        let start = app.buttons["Send and start over"].firstMatch
+        scroll(app, to: line)
+        line.tap()
+        scroll(app, to: start)
+        app.textFields.firstMatch.tap()
+        app.textFields.firstMatch.typeText("Wide\n")
+        scroll(app, to: start)
+        start.tap()
+        let failed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Send above sends a usual update.'")).firstMatch
+        XCTAssertTrue(failed.waitForExistence(timeout: 20), "the way back to the start over is not said")
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "the start over is closed")
+        XCTAssertFalse(start.isEnabled, "it can be sent without the wall's name")
+        keepBoth("start-over", of: app)
+    }
+
+    private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+        for _ in 0..<12 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 100) {
+            app.swipeUp(velocity: .slow)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        }
+    }
+
     private func keepBoth(_ name: String, of app: XCUIApplication) {
         for (suffix, look) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
             XCUIDevice.shared.appearance = look

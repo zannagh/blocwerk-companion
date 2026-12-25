@@ -14,7 +14,7 @@ enum UpdateReason {
     }
 
     private static func isTechnical(_ text: String) -> Bool {
-        text.count > 300 || text.contains(where: \.isNewline) || text.contains { "{}<>=;\\".contains($0) }
+        text.count > 300 || text.contains(where: \.isNewline) || text.contains { "{}<>=\\".contains($0) }
             || signs.contains { text.range(of: $0, options: .regularExpression) != nil }
     }
 

@@ -18,7 +18,7 @@ final class PanelPhotosModel {
     private(set) var access = PanelPhotoAccess.mine
     var failure: String?
     /// Why the update these photos were sent for did not work.
-    var updateFailure: String?
+    var updateFailure: PanelUpdateFailure?
     /// The photo the question is about.
     private(set) var asked: String?
     /// The question has been on screen long enough that a tap is meant for it.

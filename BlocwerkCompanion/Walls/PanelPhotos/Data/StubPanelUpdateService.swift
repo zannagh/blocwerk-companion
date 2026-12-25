@@ -25,7 +25,8 @@ actor StubPanelUpdateService: PanelUpdateService {
         // The sample page asks a new stub, which has not seen the photos it was sent.
         if DebugLaunch.updateFails, current.status == PanelUpdateRun.uploading {
             return PanelUpdateRun(
-                id: runId, status: PanelUpdateRun.failed, photos: [], videos: [], picks: [], error: DebugLaunch.updateFailure)
+                id: runId, status: PanelUpdateRun.failed, photos: [], videos: [], picks: [], error: DebugLaunch.updateFailure,
+                fullRevision: DebugLaunch.failedStartOver)
         }
         return current
     }
@@ -55,5 +56,8 @@ actor StubPanelUpdateService: PanelUpdateService {
         current.status = 3
         current.picks = request.choices
         current.fullRevision = request.fullRevision
+        if DebugLaunch.updateFails {
+            DebugLaunch.failedStartOver = request.fullRevision ?? false
+        }
     }
 }
