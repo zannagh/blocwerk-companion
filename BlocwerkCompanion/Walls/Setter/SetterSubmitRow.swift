@@ -25,6 +25,11 @@ struct SetterSubmitRow: View {
                         .disabled(!model.canPublish)
                 }
             }
+            if let missing = model.missing {
+                Text(missing)
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+            }
             if !model.isRevise {
                 Text("A draft is visible to the wall's members and any setter can edit it, but it can't be attempted or flashed until you publish it.")
                     .bwFont(.small)

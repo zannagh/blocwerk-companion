@@ -19,16 +19,19 @@ struct StubSetterReadService: SetterReadService {
 
     /// The fixtures carry no people: answered as an instance without the route, so the meta filters stay hidden;
     /// with `-bwMetaSample YES` the first boulder needs review, the second is the reader's, with a beta video, and the
-    /// fourth may not be edited by the reader.
+    /// fourth may not be edited by the reader; `-bwMovedHolds 0` says how many holds of the first one moved.
     func meta(_ wallId: UUID) async throws -> [BoulderMeta] {
         guard DebugLaunch.metaSample else {
             throw APIError.status(404)
         }
         let boulders = try await source.wall(wallId).visibleBoulders
+        let signedOff = await StubSignedOffBoulders.shared.ids
         return boulders.enumerated().map { index, boulder in
             BoulderMeta(
                 boulderId: boulder.id, createdByUserId: index == 1 ? DebugLaunch.metaSampleReader : nil, setterIds: [],
-                hasBetaVideo: index == 1, needsReview: index == 0, canEdit: index != 3)
+                hasBetaVideo: index == 1, needsReview: index == 0 && !signedOff.contains(boulder.id), canEdit: index != 3,
+                movedHolds: index == 0 ? DebugLaunch.movedHolds : nil,
+                canArchive: index == 0 && (DebugLaunch.movedHolds ?? 0) > 0)
         }
     }
 }
