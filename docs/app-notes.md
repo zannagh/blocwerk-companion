@@ -333,6 +333,9 @@ repository), which waits for a confirm on the website. New panels can only be sh
 *The wall was fully reset* under *Send* starts the wall over (`fullRevision`): it needs a new photo of every panel and the
 wall's name typed, and applying it archives every boulder.
 
+When an update fails on the instance, the overview tells the wall's admins why and that the wall is unchanged, with *Try
+again* (the panel photos) and *Put away* (discards it), and the panel photos no longer say that they were sent.
+
 For a day after Apply the wall's overview lists the boulders the update put in the archive, each with *Review now* (the
 run's `summary.bouldersToArchive`, less those no longer in the archive). Debug: `-bwUpdateDone YES` with `-bwWallFixtures YES`.
 

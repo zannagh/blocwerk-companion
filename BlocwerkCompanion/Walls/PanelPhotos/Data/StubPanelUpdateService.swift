@@ -22,7 +22,13 @@ actor StubPanelUpdateService: PanelUpdateService {
     }
 
     func run(_ wallId: UUID, runId: UUID) async throws -> PanelUpdateRun {
-        current
+        // The sample page asks a new stub, which has not seen the photos it was sent.
+        if DebugLaunch.updateFails, current.status == PanelUpdateRun.uploading {
+            return PanelUpdateRun(
+                id: runId, status: PanelUpdateRun.failed, photos: [], videos: [], picks: [], error: DebugLaunch.updateFailure,
+                fullRevision: DebugLaunch.failedStartOver)
+        }
+        return current
     }
 
     func upload(runId: UUID, name: String, jpeg: Data) async throws -> PanelFileAnswer {
@@ -50,5 +56,8 @@ actor StubPanelUpdateService: PanelUpdateService {
         current.status = 3
         current.picks = request.choices
         current.fullRevision = request.fullRevision
+        if DebugLaunch.updateFails {
+            DebugLaunch.failedStartOver = request.fullRevision ?? false
+        }
     }
 }

@@ -29,6 +29,8 @@ final class FixtureUpdateReviewProtocol: URLProtocol {
 
     private static let run = #"{"id":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","status":4,"summaryUpdating":false,"check3DPending":false}"#
 
+    private static let failedRun = #"{"id":"0b7a3c1e-2d4f-4a6b-8c9d-0e1f2a3b4c5d","status":7,"error":"\#(DebugLaunch.updateFailure)"}"#
+
     /// `-bwUpdateLater YES`: no update for the first five seconds.
     private static let comesLater = UserDefaults.standard.bool(forKey: "bwUpdateLater")
     private static let firstAsked = Date.now
@@ -55,6 +57,11 @@ final class FixtureUpdateReviewProtocol: URLProtocol {
         }
         if path.hasSuffix("/refresh"), comesLater, Date.now.timeIntervalSince(firstAsked) < 5 {
             return (404, "")
+        }
+        if DebugLaunch.updateFails {
+            let isAway = method == "DELETE" || DebugLaunch.isFailedUpdateAway
+            DebugLaunch.isFailedUpdateAway = isAway
+            return isAway ? (method == "DELETE" ? 204 : 404, "") : (200, failedRun)
         }
         if path.hasSuffix("/refresh") || path.hasSuffix(WallPaths.id(UpdateReviewFixture.runId)) {
             return (200, DebugLaunch.updateIsDone ? doneRun : run)

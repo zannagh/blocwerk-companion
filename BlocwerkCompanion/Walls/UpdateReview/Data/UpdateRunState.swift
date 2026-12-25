@@ -12,6 +12,8 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
     var lookOver: UpdateRunLookOver?
     /// The published boulders it puts in the archive, because a hold of theirs is gone.
     var bouldersToArchive: [UpdateArchivedBoulder] = []
+    /// How many boulders starting the wall over puts in the archive: all of them, which the instance only names.
+    var archivedByStartOver = 0
 
     static let readyToStart = 2
     static let running = 3
@@ -30,12 +32,17 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
         status == 1 || status == Self.running || status == Self.applying
     }
 
+    /// It stopped before anything went live: a failed Apply waits for its review again.
+    var hasFailed: Bool {
+        status == Self.failed
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, status, error, summaryUpdating, check3DPending, fullRevision, lookOver, summary
     }
 
     private enum SummaryKeys: String, CodingKey {
-        case bouldersToArchive
+        case bouldersToArchive, fullRevision
     }
 
     init(id: UUID, status: Int) {
@@ -55,5 +62,6 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
         // Absent or null: no summary yet, or an older server's.
         let summary = try? c.nestedContainer(keyedBy: SummaryKeys.self, forKey: .summary)
         bouldersToArchive = try summary?.decodeIfPresent([UpdateArchivedBoulder].self, forKey: .bouldersToArchive) ?? []
+        archivedByStartOver = try summary?.decodeIfPresent(RefreshFullRevision.self, forKey: .fullRevision)?.bouldersArchived.count ?? 0
     }
 }

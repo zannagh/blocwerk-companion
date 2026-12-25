@@ -17,6 +17,8 @@ final class PanelPhotosModel {
     /// Photos that are not (known to be) the reader's are neither shown nor overwritten.
     private(set) var access = PanelPhotoAccess.mine
     var failure: String?
+    /// Why the update these photos were sent for did not work.
+    var updateFailure: PanelUpdateFailure?
     /// The photo the question is about.
     private(set) var asked: String?
     /// The question has been on screen long enough that a tap is meant for it.
@@ -114,6 +116,7 @@ final class PanelPhotosModel {
         store?.discard()
         draft = PanelPhotoDraft(wallId: wallId, owner: reader)
         access = .mine
+        updateFailure = nil
         stopAsking()
     }
 
@@ -271,6 +274,7 @@ final class PanelPhotosModel {
             if !whileSending {
                 // The reader went on: an older error no longer applies.
                 failure = nil
+                updateFailure = nil
             }
             return true
         } catch {

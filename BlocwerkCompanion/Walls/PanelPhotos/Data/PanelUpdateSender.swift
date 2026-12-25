@@ -34,7 +34,7 @@ struct PanelUpdateSender: Sendable {
             try await service.start(draft.wallId, runId: run.id, PanelStartRequest(choices: choices, fullRevision: startingOver))
         } else if run.status >= PanelUpdateRun.failed || Set(choices) != Set(run.picks) {
             // Started before, but not with these answers.
-            throw run.error.map(PanelUpdateError.refused) ?? PanelUpdateError.alreadyUsed
+            throw run.error.map { PanelUpdateError.refused(UpdateReason.plain($0)) } ?? PanelUpdateError.alreadyUsed
         } else if run.fullRevision ?? false != startingOver {
             throw PanelUpdateError.startedOtherwise
         }

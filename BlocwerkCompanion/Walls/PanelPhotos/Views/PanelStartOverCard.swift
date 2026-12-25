@@ -2,12 +2,14 @@ import SwiftUI
 
 /// "The wall was fully reset": rare and destructive, so a closed line under the usual way to send. It needs a new photo
 /// of every panel and the wall's name, as on the web. It stays open with the name until the photos were sent, so that the
-/// same button repeats the same thing: "Send" above would send a usual update.
+/// same button repeats the same thing: "Send" above would send a usual update. It opens again when the instance failed at it.
 struct PanelStartOverCard: View {
     let wallName: String
     let plan: PanelPhotoPlan
     let canSend: Bool
     let sentAt: Date?
+    /// The last start over was sent and failed on the instance.
+    let hasFailed: Bool
     let failure: String?
     let startOver: () -> Void
 
@@ -42,6 +44,11 @@ struct PanelStartOverCard: View {
             if sentAt != nil {
                 typed = ""
                 isOpen = false
+            }
+        }
+        .onChange(of: hasFailed, initial: true) {
+            if hasFailed {
+                isOpen = true
             }
         }
     }
