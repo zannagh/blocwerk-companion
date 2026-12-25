@@ -29,6 +29,8 @@ struct HoldStageState: Equatable {
     var pickedPoint: Int?
     /// The picked hold is brought into sight and close enough to work on.
     var followsSelection = false
+    /// The "Name" tool: the keyboard takes room from the stage, and the picked hold has to stay in sight above it.
+    var isNaming = false
     var wholePhotoRequests = 0
     /// The last undo or redo: with a new one the photo goes to its spot.
     var step: HoldStepNotice?

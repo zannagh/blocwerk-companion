@@ -10,6 +10,8 @@ struct HoldEditorTopBar: View {
     var crop: (() -> Void)?
     /// Opens the re-detect review; nil where it cannot run (switched off on the instance, the fixtures).
     var redetect: (() -> Void)?
+    /// Opens "Link holds across panels"; nil on a wall with one photo.
+    var link: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -57,6 +59,10 @@ struct HoldEditorTopBar: View {
             if let redetect {
                 Button("Re-detect", systemImage: "wand.and.stars", action: redetect)
                     .disabled(model.hasChanges || session.isToolBusy)
+            }
+            if let link {
+                Button(PanelLinkText.title, systemImage: "link", action: link)
+                    .disabled(!session.mayLeaveForLinks)
             }
             if let tools = session.tools, tools.last != nil {
                 Button(HoldToolsText.undoLabel, systemImage: "arrow.uturn.backward") {

@@ -137,6 +137,7 @@ final class HoldEditorSession {
         cancelRemoval()
         endMove()
         cancelBasePick()
+        model.endTyping()
         tools?.putAway()
         tool = next
         copiedHoldId = nil
@@ -175,8 +176,10 @@ final class HoldEditorSession {
             return
         }
         switch tool {
-        case .select, .shape:
+        case .select, .name, .shape:
             if holdId != model.selectedId {
+                // Back on a hold after another one, what is typed is a step of undo of its own.
+                model.endTyping()
                 showsMore = false
                 pickedPoint = nil
             }

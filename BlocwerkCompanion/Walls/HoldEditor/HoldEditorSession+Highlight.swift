@@ -116,13 +116,14 @@ extension HoldEditorSession {
         return ("\(index + 1) of \(bright.count)", line)
     }
 
-    /// The next bright hold (1) or the one before (-1) is picked, so its card offers what can be done about it.
+    /// The next bright hold (1) or the one before (-1) is picked, so its card offers what can be done about it; under
+    /// "Name" its name can be typed, and that tool stays.
     func walk(_ way: Int) {
         guard let id = highlight.step(way, in: walkHolds, answered: answeredHolds) else {
             return
         }
         // Also with Select already on: it ends a drag another finger still holds, or that would move the next hold.
-        choose(.select)
+        choose(tool == .name ? .name : .select)
         model.selectedId = id
         arrival = nil
     }

@@ -1,7 +1,7 @@
 import UIKit
 
 /// One finger: the tool's drag if it starts on the picked hold, else it moves the photo. Two fingers always move and
-/// zoom, and take back a drag that had begun.
+/// zoom, and take back a drag that had begun. A finger that rests first brings the magnifier.
 extension HoldStageView: UIGestureRecognizerDelegate {
     func addGestures() {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(panned))
@@ -12,6 +12,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
             addGestureRecognizer(gesture)
         }
         addPointPress()
+        addLoupePress()
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     }
 
@@ -29,6 +30,9 @@ extension HoldStageView: UIGestureRecognizerDelegate {
                 return false
             }
             return pointPress.numberOfTouches == 0 && takesOutline(at: touch.location(in: self))
+        }
+        if gestureRecognizer.name == Self.loupeName {
+            return loupeReceives(gestureRecognizer, at: touch.location(in: self))
         }
         if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.numberOfTouches == 0 {
             touchStart = touch.location(in: self)
@@ -84,8 +88,8 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     private func move(to point: CGPoint, by delta: CGPoint) {
-        // The finger is on the outline: the photo stays.
-        guard !session.isReshaping, let viewport else {
+        // The finger is on the outline, or moves the magnifier's cross: the photo stays.
+        guard !session.isReshaping, !lens.isResting, let viewport else {
             return
         }
         if isDragging {
@@ -98,6 +102,7 @@ extension HoldStageView: UIGestureRecognizerDelegate {
     }
 
     private func takeBackDrag() {
+        endLoupe()
         if session.isReshaping {
             session.cancelReshaping()
             endPress()

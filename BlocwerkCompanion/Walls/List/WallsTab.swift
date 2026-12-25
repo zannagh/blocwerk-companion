@@ -109,6 +109,7 @@ struct WallsTab: View {
             path = []
             live.bumpList()
         }
+        .environment(\.pushWallRoute) { path.append($0) }
         .environment(\.showWallRoutes) { routes in
             path = routes
             live.bumpList()

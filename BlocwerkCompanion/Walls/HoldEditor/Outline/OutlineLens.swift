@@ -1,7 +1,8 @@
 import UIKit
 
 /// The magnifier while a finger works on the outline: it comes with a resting or slow finger (`PrecisionLens`), stands
-/// straight above it and lies over everything in the window, so only the screen's edge cuts it.
+/// straight above it and lies over everything in the window, so only the screen's edge cuts it. On the bare photo it is
+/// there from `rested` to `ended`, however fast the finger goes.
 @MainActor
 final class OutlineLens {
     let view = OutlineLensView()
@@ -10,8 +11,16 @@ final class OutlineLens {
     /// Told when the rule shows or hides it without a movement: a resting finger sends none.
     private var changed: () -> Void = {}
 
+    /// A finger rested on the bare photo and has not lifted yet.
+    private(set) var isResting = false
+
     var isShown: Bool {
-        rule.isShown
+        isResting || rule.isShown
+    }
+
+    func rested() {
+        ended()
+        isResting = true
     }
 
     func began(at finger: CGPoint, changed: @escaping () -> Void) {
@@ -32,6 +41,7 @@ final class OutlineLens {
         clock = nil
         changed = {}
         rule.ended()
+        isResting = false
         fade(in: false)
     }
 

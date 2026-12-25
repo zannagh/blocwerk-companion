@@ -1,15 +1,17 @@
-/// The editor's tools. The bar shows five; "Remove" is a relative of "Add", "Copy look" of "Colour", and each takes the
-/// other's place while it is picked.
+/// The editor's tools. The bar shows five; "Name" is a relative of "Select", "Remove" of "Add", "Copy look" of "Colour",
+/// and each takes the other's place while it is picked.
 enum HoldEditorTool: CaseIterable, Sendable {
-    case select, add, remove, shape, colour, copy, mark
+    case select, name, add, remove, shape, colour, copy, mark
 
     static func bar(active: HoldEditorTool) -> [HoldEditorTool] {
-        [.select, active == .remove ? .remove : .add, .shape, active == .copy ? .copy : .colour, .mark]
+        let pick: HoldEditorTool = active == .name ? .name : .select
+        return [pick, active == .remove ? .remove : .add, .shape, active == .copy ? .copy : .colour, .mark]
     }
 
     var title: String {
         switch self {
         case .select: "Select"
+        case .name: "Name"
         case .add: "Add"
         case .remove: "Remove"
         case .shape: "Shape"
@@ -22,6 +24,7 @@ enum HoldEditorTool: CaseIterable, Sendable {
     var symbol: String {
         switch self {
         case .select: "cursorarrow"
+        case .name: "character.cursor.ibeam"
         case .add: "plus.circle"
         case .remove: "minus.circle"
         case .shape: "hexagon"
@@ -39,14 +42,15 @@ enum HoldEditorTool: CaseIterable, Sendable {
     /// The tools that share a place in the bar with this one, itself included; Shape's are not tools of the bar.
     var relatives: [HoldEditorTool] {
         switch self {
+        case .select, .name: [.select, .name]
         case .add, .remove: [.add, .remove]
         case .colour, .copy: [.colour, .copy]
-        case .select, .shape, .mark: []
+        case .shape, .mark: []
         }
     }
 
     /// Whether a picked hold stays picked under this tool.
     var keepsSelection: Bool {
-        self == .select || self == .shape
+        self == .select || self == .name || self == .shape
     }
 }

@@ -18,6 +18,9 @@ struct HoldEditorPage: View {
     /// Where "Discard & leave" goes: back (nil), or what the top bar's Blocwerk asked for.
     @State private var leaving: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.pushWallRoute) private var push
+    /// "Link holds across panels" was opened from here.
+    @State private var isLinking = false
     @Environment(TabBarState.self) private var bar: TabBarState?
     @State private var cropping: WallPanel?
     /// A crop or its undo was saved while the crop sheet was open: the panel reopens when it closes.
@@ -66,6 +69,9 @@ struct HoldEditorPage: View {
         .onAppear {
             bar?.isHidden = true
             armGuard(model?.hasChanges ?? false)
+            if isLinking {
+                forgetLinks()
+            }
         }
         // Off screen (another tab, a pushed page) the swipe back is not this page's; the question for clearing the stack
         // stays until the editor leaves the Walls stack (WallsTab ends it then).
@@ -152,7 +158,17 @@ struct HoldEditorPage: View {
                 }
             },
             crop: isAdmin && isLive ? { cropping = panel } : nil,
-            redetect: isLive && offersRedetect == true ? { redetecting = panel } : nil)
+            redetect: isLive && offersRedetect == true ? { redetecting = panel } : nil,
+            link: HoldEditorSession.offersLinks(photos: panels.count)
+                ? { isLinking = true; push(.panelLinks(wallId)) } : nil)
+    }
+
+    /// Back from the links: which holds are one may have changed, so the links and the boulders are read again.
+    private func forgetLinks() {
+        isLinking = false
+        linkPairs = nil
+        model?.know(nil)
+        session?.usageRequests += 1
     }
 
     @ViewBuilder

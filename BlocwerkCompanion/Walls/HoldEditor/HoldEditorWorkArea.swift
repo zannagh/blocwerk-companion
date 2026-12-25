@@ -94,14 +94,14 @@ struct HoldEditorWorkArea: View {
         let shown = session.shownHolds
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, carried: session.carried, marked: model.marked,
-            showsOutlines: session.layers.outlines, showsNames: session.layers.names,
+            showsOutlines: session.layers.outlines, showsNames: session.showsNames,
             showsPulls: session.layers.pulls, lit: session.lit, numbers: session.numbers,
             heat: heat,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,
             toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
-            followsSelection: session.tool.keepsSelection,
+            followsSelection: session.tool.keepsSelection, isNaming: session.tool == .name,
             wholePhotoRequests: session.wholePhotoRequests, step: session.lastStep,
             obscuredTop: session.isHighlighting ? highlightHeight : 0,
             obscuredBottom: covered,
