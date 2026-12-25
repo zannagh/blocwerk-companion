@@ -23,7 +23,13 @@ final class WallCatalogUITests: XCTestCase {
         let new = app.textFields["New style name"]
         XCTAssertTrue(new.waitForExistence(timeout: 10))
         new.tap()
-        new.typeText("Slab")
+        new.typeText("Roof")
+        app.buttons["Add style"].tap()
+        let refusal = app.staticTexts["There is already a style called Roof."]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 10))
+        let seen = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in refusal.isHittable && new.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [seen], timeout: 5), .completed, "the keyboard hides the refusal or its field")
+        new.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "Slab")
         app.buttons["Add style"].tap()
         let hide = app.buttons["Hide Slab"]
         XCTAssertTrue(hide.waitForExistence(timeout: 10))

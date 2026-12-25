@@ -9,23 +9,39 @@ struct WallCatalogPage: View {
     @State private var newName = ""
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                // The keyboard may be up: the sentence and its field are brought to where they can be read.
+                .onChange(of: model.revision) {
+                    Task {
+                        withAnimation { proxy.scrollTo(Self.failureId, anchor: .center) }
+                    }
+                }
+        }
+    }
+
+    private static let failureId = "failure"
+
+    private var page: some View {
         BWPage {
             BWBackTitle(title: model.kind.title)
             Text(model.kind.explanation)
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
-            if let failure = model.failure {
-                BWNotice(text: failure, kind: .danger)
-            }
             VStack(spacing: BWSpace.l) {
                 ForEach(model.own) { entry in
                     WallCatalogRow(entry: entry) { change in
                         run { await model.change(entry.flag, change, with: service) }
                     }
                     .id("\(entry.flag)-\(model.revision)")
+                    if model.failedFlag == entry.flag {
+                        failure
+                    }
                 }
                 if model.catalog?.canAdd ?? 0 > 0 {
                     addForm
+                } else if model.failedFlag == nil {
+                    failure
                 }
             }
             .disabled(model.isBusy)
@@ -39,6 +55,15 @@ struct WallCatalogPage: View {
         }
     }
 
+    /// What went wrong, right under what it is about.
+    @ViewBuilder
+    private var failure: some View {
+        if let failure = model.failure {
+            BWNotice(text: failure, kind: .danger)
+                .id(Self.failureId)
+        }
+    }
+
     private var addForm: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             BWInputField(title: model.kind.placeholder, text: $newName)
@@ -49,6 +74,9 @@ struct WallCatalogPage: View {
                     }
                 }
                 .onSubmit(add)
+            if model.failedFlag == nil {
+                failure
+            }
             Button(model.kind.addTitle, action: add)
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)

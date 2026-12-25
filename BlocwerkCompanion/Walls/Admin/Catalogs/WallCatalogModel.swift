@@ -11,6 +11,8 @@ final class WallCatalogModel {
     /// Nil until read, and where the instance does not offer it.
     private(set) var catalog: WallCatalog?
     private(set) var failure: String?
+    /// Whose change failed; nil for a new one.
+    private(set) var failedFlag: Int?
     private(set) var isBusy = false
     /// Counts failed changes: the name fields are made anew, so a refused name does not stay in its box.
     private(set) var revision = 0
@@ -72,7 +74,7 @@ final class WallCatalogModel {
         if !isBusy {
             sending = (flag, change.name)
         }
-        return await send(service, keepsFailure: waits) {
+        return await send(service, flag: flag, keepsFailure: waits) {
             try await $0.change(kind, wallId: wallId, flag: flag, change)
         } isDone: { read in
             read.entries.contains {
@@ -97,8 +99,8 @@ final class WallCatalogModel {
 
     /// `keepsFailure`: what the call before had to say stays unless this one fails too.
     private func send(
-        _ service: (any WallCatalogService)?, keepsFailure: Bool = false, _ call: (any WallCatalogService) async throws -> WallCatalog,
-        isDone: (WallCatalog) -> Bool
+        _ service: (any WallCatalogService)?, flag: Int? = nil, keepsFailure: Bool = false,
+        _ call: (any WallCatalogService) async throws -> WallCatalog, isDone: (WallCatalog) -> Bool
     ) async -> Bool {
         guard let service, !isBusy else {
             return false
@@ -123,6 +125,7 @@ final class WallCatalogModel {
             } else {
                 failure = "No answer arrived, so this may or may not be saved."
             }
+            failedFlag = flag
             revision += 1
             return false
         }
