@@ -175,6 +175,39 @@ final class GymUITests: XCTestCase {
         keep(app, "gym-asks-largest")
     }
 
+    /// A hidden gym is in no list and no search: its team reaches it here.
+    func testTheTeamsOwnGymsStandFirstAndTheHiddenOneOpens() {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let looks: [(String, XCUIDevice.Appearance, [String])] = [
+            ("gym-own-largest", .light, largest), ("gym-own-dark", .dark, []), ("gym-own-light", .light, []),
+        ]
+        defer { XCUIDevice.shared.appearance = .light }
+        for (name, look, more) in looks {
+            XCUIDevice.shared.appearance = look
+            let app = launch("gyms", ["-bwSectionRole", "team"] + more)
+            openGyms(in: app)
+            XCTAssertTrue(app.staticTexts["Your gyms"].exists)
+            let hidden = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " · hidden")).firstMatch
+            XCTAssertTrue(hidden.waitForExistence(timeout: 5))
+            keep(app, name)
+            let others = app.staticTexts["Other gyms"]
+            for _ in 0..<8 where !others.isHittable {
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(others.isHittable)
+            if !more.isEmpty {
+                keep(app, "\(name)-others")
+                app.terminate()
+                continue
+            }
+            hidden.tap()
+            let notice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "This gym is hidden")).firstMatch
+            XCTAssertTrue(notice.waitForExistence(timeout: 5), "the hidden gym did not open")
+            keep(app, "\(name)-opened")
+            app.terminate()
+        }
+    }
+
     private func launch(_ samples: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

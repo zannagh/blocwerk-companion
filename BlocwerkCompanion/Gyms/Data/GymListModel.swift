@@ -1,13 +1,16 @@
 import Foundation
 import Observation
 
-/// The gyms of the instance, by name, or those that match what is typed.
+/// The gyms of the instance, by name, or those that match what is typed. While nothing is searched, the reader's own
+/// stand apart.
 @MainActor
 @Observable
 final class GymListModel {
     var name = ""
     var town = ""
     private(set) var gyms: [Gym]?
+    /// The gyms whose team the reader is on, hidden ones too: no list and no search has a hidden gym.
+    private(set) var own: [Gym] = []
     private(set) var nextPage: Int?
     private(set) var error: String?
     private(set) var isReadingMore = false
@@ -30,6 +33,17 @@ final class GymListModel {
         !isSearching && !typedTown.isEmpty
     }
 
+    /// The own gyms that stand above the list: none while searching.
+    var ownShown: [Gym] {
+        isSearching ? [] : own
+    }
+
+    /// The list without what stands above it; every match while searching. Nil until it was read.
+    var listed: [Gym]? {
+        let above = Set(ownShown.map(\.id))
+        return gyms?.filter { !above.contains($0.id) }
+    }
+
     /// Reads what is typed now: the matches, or the first page. The caller cancels it when something else is typed.
     func load(from service: (any GymService)?) async {
         guard let service else {
@@ -49,17 +63,35 @@ final class GymListModel {
                 try Task.checkCancellation()
                 (gyms, nextPage) = (found, nil)
             } else {
-                let first = try await service.gyms(page: 0)
-                try Task.checkCancellation()
-                (gyms, nextPage) = (first?.gyms, first?.nextPage)
-                isOffered = first != nil
-                defaults.set(isOffered, forKey: Self.key(service))
+                try await loadFirstPage(from: service)
             }
             error = nil
         } catch {
             if !Task.isCancelled {
                 self.error = ActivityError.message(for: error, doing: "load the gyms")
             }
+        }
+    }
+
+    /// The first page and the own gyms, read at the same time. The own ones also stay when the page cannot be read.
+    private func loadFirstPage(from service: any GymService) async throws {
+        async let page = service.gyms(page: 0)
+        let mine = await readOwn(from: service)
+        try Task.checkCancellation()
+        own = mine ?? own
+        let first = try await page
+        try Task.checkCancellation()
+        (gyms, nextPage) = (first?.gyms, first?.nextPage)
+        isOffered = first != nil
+        defaults.set(isOffered, forKey: Self.key(service))
+    }
+
+    /// None from an instance without the route. Nil when the read failed, which says nothing: the list does not need it.
+    private func readOwn(from service: any GymService) async -> [Gym]? {
+        do {
+            return try await service.mine() ?? []
+        } catch {
+            return nil
         }
     }
 
@@ -94,6 +126,7 @@ final class GymListModel {
 
     private func forget() {
         (identity, gyms, nextPage, error, isOffered) = (nil, nil, nil, nil, false)
+        own = []
     }
 
     private static func key(_ service: any GymService) -> String {

@@ -69,6 +69,79 @@ struct GymListTests {
         #expect(items == [URLQueryItem(name: "name", value: "Block & B"), URLQueryItem(name: "town", value: "Köln")])
     }
 
+    /// Arena and Cube on the list; `mine` answers for the own gyms, a match is Cube.
+    private func ownService(_ mine: @escaping @Sendable () -> (Int, String)) -> APIGymService {
+        service { url in
+            if url.path().hasSuffix("/gyms/mine") {
+                return mine()
+            }
+            if url.path().hasSuffix("/search") {
+                return (200, "[\(Self.gym(3, "Cube"))]")
+            }
+            return (200, #"{"gyms":[\#(Self.gym(1, "Arena")),\#(Self.gym(3, "Cube"))],"nextPage":null}"#)
+        }.0
+    }
+
+    private nonisolated static var cubeAndAHiddenOne: (Int, String) {
+        let hidden = gym(4, "Depot").replacingOccurrences(of: #""isHidden":false"#, with: #""isHidden":true"#)
+        return (200, #"{"gyms":[\#(gym(3, "Cube")),\#(hidden)]}"#)
+    }
+
+    @Test func ownGymsStandApartAndAreNotListedTwice() async {
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: ownService { Self.cubeAndAHiddenOne })
+        #expect(model.ownShown.map(\.name) == ["Cube", "Depot"] && model.ownShown.last?.isHidden == true)
+        #expect(model.listed?.map(\.name) == ["Arena"])
+    }
+
+    @Test func withoutTheRouteTheListIsAsItWas() async {
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: ownService { (404, "") })
+        #expect(model.ownShown.isEmpty && model.error == nil)
+        #expect(model.listed?.map(\.name) == ["Arena", "Cube"])
+    }
+
+    @Test func failedOwnGymsNeverFailTheList() async {
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: ownService { (500, "") })
+        #expect(model.ownShown.isEmpty && model.error == nil && model.isOffered)
+        #expect(model.listed?.map(\.name) == ["Arena", "Cube"])
+    }
+
+    @Test func aFailedReadKeepsTheOwnGymsThatWereThere() async {
+        let isDown = Mutex(false)
+        let service = ownService { isDown.withLock { $0 } ? (500, "") : Self.cubeAndAHiddenOne }
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: service)
+        isDown.withLock { $0 = true }
+        await model.load(from: service)
+        #expect(model.ownShown.map(\.name) == ["Cube", "Depot"])
+    }
+
+    @Test func ownGymsStayWhenTheListCannotBeRead() async {
+        let (service, _) = service { url in url.path().hasSuffix("/gyms/mine") ? Self.cubeAndAHiddenOne : (503, "") }
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: service)
+        #expect(model.ownShown.count == 2 && model.listed == nil && model.error != nil)
+    }
+
+    @Test func aSearchShowsEveryMatchAndNoOwnGymsApart() async {
+        let service = ownService { Self.cubeAndAHiddenOne }
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: service)
+        model.name = "cu"
+        await model.load(from: service)
+        #expect(model.ownShown.isEmpty)
+        #expect(model.listed?.map(\.name) == ["Cube"])
+    }
+
+    @Test func signingOutForgetsTheOwnGyms() async {
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: ownService { Self.cubeAndAHiddenOne })
+        await model.load(from: nil)
+        #expect(model.own.isEmpty)
+    }
+
     @Test func aWallOpensAsTheReaderMay() {
         let wall = UUID()
         #expect(GymWallWay(to: wall, own: [wall], role: nil, readsPublicWalls: true) == .member)
