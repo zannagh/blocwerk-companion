@@ -35,7 +35,7 @@ struct HoldStageDragTests {
             stage.show(photo, state)
             stage.frame.size.height = height
             stage.layoutIfNeeded()
-            try await Task.sleep(for: .milliseconds(600))
+            await stage.flight?.value
             let y = try #require(stage.viewport?.screen(CGPoint(x: 0.5, y: 0.5)).y)
             #expect(abs(y - (height - card) / 2) < 1, "\(height) \(card)")
         }

@@ -35,7 +35,7 @@ struct PanelSendCard: View {
             }
             Button(model.draft.sentAt == nil ? "Send \(photoText)" : "Send again", systemImage: "arrow.up.circle") { asksToSend = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(!plan.blockers.isEmpty || model.savedAt != nil || model.addsRunning > 0)
+                .disabled(!model.canSend(plan))
             Text("Nothing changes on the wall yet. You review and apply the update from the wall's overview.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)

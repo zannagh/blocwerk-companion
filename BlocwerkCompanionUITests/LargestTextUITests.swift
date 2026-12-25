@@ -44,6 +44,25 @@ final class LargestTextUITests: XCTestCase {
         XCTAssertEqual(first, second, accuracy: 6, "the two lines do not begin at the same edge")
     }
 
+    func testTheRestOfTheBoulderPageHasRoomForItsWords() {
+        let app = openBoulder(largest)
+        let kickboard = app.staticTexts["All kickboard holds are on"].firstMatch
+        let hands = app.staticTexts["Hands follow feet"].firstMatch
+        scroll(app, to: hands)
+        keep(app, "chips-largest")
+        XCTAssertLessThanOrEqual(kickboard.frame.maxY, hands.frame.minY)
+        let project = app.buttons["Project"].firstMatch
+        let favourite = app.buttons["Favorite"].firstMatch
+        scroll(app, to: favourite)
+        keep(app, "marks-largest")
+        XCTAssertLessThanOrEqual(project.frame.maxY, favourite.frame.minY)
+        let words = app.staticTexts["Your rating"].firstMatch
+        let star = app.buttons["1 star"].firstMatch
+        scroll(app, to: star)
+        keep(app, "rating-largest")
+        XCTAssertLessThanOrEqual(words.frame.maxY, star.frame.minY)
+    }
+
     /// For the pictures: the names are hidden from VoiceOver, `ContributionGridTests` measures them.
     func testTheCalendar() {
         for (name, size) in [("usual", []), ("largest", largest)] {

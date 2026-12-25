@@ -25,7 +25,7 @@ final class HoldStageView: UIView {
     var finger = CGPoint.zero
     private(set) var state = HoldStageState()
     var viewport: StageViewport?
-    private var flight: Task<Void, Never>?
+    private(set) var flight: Task<Void, Never>?
     private var flightTarget: StageViewport?
     /// A card went or shrank: the photo comes down once the stage has its new size.
     private var isUncovered = false
