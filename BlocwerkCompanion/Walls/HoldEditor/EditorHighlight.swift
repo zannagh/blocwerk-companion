@@ -12,6 +12,8 @@ struct EditorHighlight: Equatable, Sendable {
     var legend: String?
     /// What the walk says while the holds of the chips are not known yet; nil once they are.
     var pending: String?
+    /// What the walk says of a hold that was answered. With it, the walk goes on by itself once a hold is.
+    var answered: String?
 
     /// The holds that are bright when it is chosen.
     var count: Int {

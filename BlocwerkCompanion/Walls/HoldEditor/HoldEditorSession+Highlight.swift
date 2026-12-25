@@ -17,10 +17,12 @@ extension HoldEditorSession {
         case .changes: .changes(model.holds)
         case .usage: .usage(countedHolds, uses: model.uses, isUnread: model.isUsesUnread)
         case .missing: .missing(countedHolds)
+        case .suggested: .suggested(countedHolds)
         }
     }
 
-    /// A hold the last update did not find counts for "Usage" and "Missing details" only while such holds are shown.
+    /// A hold the last update did not find counts for "Usage", "Missing details" and
+    /// "Suggested colours" only while such holds are shown.
     private var countedHolds: [EditedHold] {
         model.holds.filter { layers.notFound || $0.change?.kind != .notFound }
     }
@@ -102,6 +104,10 @@ extension HoldEditorSession {
         }
         let bright = highlight.lit(model.holds, by: highlighted)
         guard let index = bright.firstIndex(where: { $0.id == highlight.current }) else {
+            if let answered = highlighted?.answered, answeredHolds.contains(where: { $0.id == highlight.current }),
+               !bright.isEmpty || highlight.wentBack {
+                return ("Answered", answered)
+            }
             let word = highlighted.map { highlight.alone(in: $0)?.word ?? $0.word } ?? ""
             return HoldEditorText.beforeWalk(bright.count, word: word)
         }
@@ -112,11 +118,12 @@ extension HoldEditorSession {
 
     /// The next bright hold (1) or the one before (-1) is picked, so its card offers what can be done about it.
     func walk(_ way: Int) {
-        guard let id = highlight.step(way, in: walkHolds) else {
+        guard let id = highlight.step(way, in: walkHolds, answered: answeredHolds) else {
             return
         }
         // Also with Select already on: it ends a drag another finger still holds, or that would move the next hold.
         choose(.select)
         model.selectedId = id
+        arrival = nil
     }
 }

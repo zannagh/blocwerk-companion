@@ -41,7 +41,7 @@ enum HighlightSign: Sendable {
         path.move(to: CGPoint(x: 12, y: 3))
         path.addCurve(to: CGPoint(x: 18, y: 14), control1: CGPoint(x: 16, y: 8), control2: CGPoint(x: 18, y: 11))
         path.addArc(center: CGPoint(x: 12, y: 14), radius: 6, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-        path.addCurve(to: CGPoint(x: 12, y: 3), control1: CGPoint(x: 6, y: 11), control2: CGPoint(x: 8, y: 9))
+        path.addCurve(to: CGPoint(x: 12, y: 3), control1: CGPoint(x: 6, y: 11), control2: CGPoint(x: 8, y: 8))
     }
 
     private static let fingersPath = Path { path in

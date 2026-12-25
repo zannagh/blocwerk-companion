@@ -39,6 +39,15 @@ struct HoldEditorWorkArea: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        // Every way of answering a hold shows here; one given during a drag or a save waits for its end.
+        .onChange(of: session.proposedHolds) { goOn() }
+        .onChange(of: session.isEditUnderWay) { goOn() }
+    }
+
+    private func goOn() {
+        if session.goOn() {
+            HoldHighlightBar.announce(session)
+        }
     }
 
     /// Under a highlight a tall card must not push the floating buttons over the walk.
@@ -100,6 +109,9 @@ struct HoldEditorWorkArea: View {
                         .onGeometryChange(for: CGFloat.self, of: \.size.height) { cardHeight = $0 }
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                // Under "Suggested colours" each hold's card rests at its bottom end: the colour and the actions are seen.
+                .defaultScrollAnchor(session.isSuggesting && !session.showsMore ? .bottom : nil)
+                .id(session.isSuggesting ? carded?.id : nil)
                 .frame(height: height)
                 .background(.bwBgSurface)
                 .clipShape(.rect(topLeadingRadius: BWRadius.card, topTrailingRadius: BWRadius.card))
