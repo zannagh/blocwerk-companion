@@ -16,9 +16,11 @@ struct HoldAddOptions: View {
             .accessibilityLabel("Size of the new hold")
         colour
         material
-        Toggle("Kickboard", isOn: $look.isOnKickboard)
+        Toggle("Kickboard", systemImage: look.isOnKickboard ? "checkmark.square.fill" : "square", isOn: $look.isOnKickboard)
             .toggleStyle(.button)
+            .buttonStyle(.plain)
             .bwFont(.compactButton)
+            .foregroundStyle(.bwTextHeading)
             .frame(minHeight: 44)
             .accessibilityLabel("New hold on the kickboard")
             .accessibilityValue(look.isOnKickboard ? "On" : "Off")

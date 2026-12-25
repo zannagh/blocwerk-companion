@@ -29,6 +29,13 @@ final class HoldOptionsUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.42)).tap()
         XCTAssertTrue(app.buttons["Save 1 change"].waitForExistence(timeout: 5), "no hold was added")
         keep("add-placed", of: app)
+        let kickboard = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'New hold on the kickboard'")).firstMatch
+        reach(kickboard, in: app)
+        kickboard.tap()
+        XCTAssertEqual(kickboard.value as? String, "On")
+        // The tick fades in.
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep("add-kickboard", of: app)
     }
 
     func testWhatIsCopiedCanBeChosen() {
