@@ -57,7 +57,9 @@ struct APIClient: Sendable {
     ) async throws -> (Data, HTTPURLResponse) {
         var request = URLRequest(url: Self.url(for: path, on: baseURL))
         request.httpMethod = method
-        request.timeoutInterval = timeout ?? request.timeoutInterval
+        if let timeout {
+            request.timeoutInterval = timeout
+        }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         for (field, value) in headers {
             request.setValue(value, forHTTPHeaderField: field)

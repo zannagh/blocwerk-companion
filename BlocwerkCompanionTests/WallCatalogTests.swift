@@ -63,8 +63,8 @@ struct WallCatalogTests {
         #expect(StubURLProtocol.recorded(for: base).count == 2)
     }
 
-    @Test(arguments: [(["Roof", "Slab"], true), (["Roof"], false)])
-    func aLostAddIsLookedUp(names: [String], isThere: Bool) async {
+    @Test(arguments: [("slab", ["Roof", "Slab"], true), ("slab", ["Roof"], false), ("roof", ["Roof"], false)])
+    func aLostAddIsLookedUp(added: String, names: [String], isSaved: Bool) async {
         let reads = Mutex(0)
         let (client, base) = client { request in
             guard request.httpMethod == "GET" else {
@@ -75,8 +75,8 @@ struct WallCatalogTests {
         let service = HTTPWallCatalogService(client: client)
         let model = WallCatalogModel(wallId: wall, kind: .styles)
         await model.load(from: service)
-        #expect(await model.add("slab", with: service) == isThere)
-        #expect(model.failure == (isThere ? nil : "The styles could not be changed. Try again."))
+        #expect(await model.add(added, with: service) == isSaved)
+        #expect(model.failure == (isSaved ? nil : "The styles could not be changed. Try again."))
         #expect(model.own.map(\.name) == names)
         #expect(writes(base).count == 1)
     }
@@ -114,6 +114,42 @@ struct WallCatalogTests {
         #expect(answers.filter { $0 }.count == 1)
         #expect(writes(base).count == 1)
         #expect(model.catalog?.canAdd == 0)
+    }
+
+    @Test func aNameWaitsForTheRunningCallAndNothingElseDoes() async throws {
+        let (client, base) = client { request in
+            switch request.httpMethod {
+            case "POST":
+                Thread.sleep(forTimeInterval: 0.3)
+                return (400, Data("{\"message\":\"There is already a style called Power.\"}".utf8))
+            case "PUT":
+                return (200, Self.list(["Arete"]))
+            default:
+                return (200, Self.list(["Roof"]))
+            }
+        }
+        let service = HTTPWallCatalogService(client: client)
+        let model = WallCatalogModel(wallId: wall, kind: .styles)
+        await model.load(from: service)
+        let adding = Task { await model.add("Power", with: service) }
+        while !model.isBusy {
+            await Task.yield()
+        }
+        #expect(await !model.change(65536, WallCatalogChange(hidden: true), with: service))
+        #expect(await !model.add("Comp", with: service))
+        #expect(await model.change(65536, WallCatalogChange(name: "Arete"), with: service))
+        #expect(await !adding.value)
+        #expect(writes(base).map(\.httpMethod) == ["POST", "PUT"])
+        #expect(try body(writes(base)[1]) == ["name": "Arete"])
+        #expect(model.failure == "There is already a style called Power.")
+        // The field left while Hide takes its name along: not sent a second time.
+        let hiding = Task { await model.change(65536, WallCatalogChange(name: "Arete", hidden: false), with: service) }
+        while !model.isBusy {
+            await Task.yield()
+        }
+        #expect(await !model.change(65536, WallCatalogChange(name: "Arete"), with: service))
+        _ = await hiding.value
+        #expect(writes(base).count == 3)
     }
 
     @Test(arguments: [

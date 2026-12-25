@@ -33,5 +33,12 @@ final class WallCatalogUITests: XCTestCase {
         name.tap()
         name.typeText(XCUIKeyboardKey.delete.rawValue + "te\n")
         XCTAssertTrue(app.textFields["Name of Slate"].waitForExistence(timeout: 10), "Return did not save the name")
+        let slate = app.textFields["Name of Slate"]
+        slate.tap()
+        slate.typeText("s")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.textFields["Name of Slates"].waitForExistence(timeout: 10), "Back did not save the name")
     }
 }
