@@ -14,6 +14,7 @@ final class HoldLayerView: UIView {
     private var showsOutlines = true
     private var named: [EditedHold] = []
     private var lit: [UUID: HighlightLook]?
+    private var numbers: [UUID: Int] = [:]
     private var unsaved: Set<UUID> = []
     private(set) var drawn: StageViewport?
 
@@ -24,10 +25,17 @@ final class HoldLayerView: UIView {
         showsOutlines = state.showsOutlines
         named = state.named
         lit = state.lit
+        numbers = state.numbers
         unsaved = state.unsaved
         drawn = viewport
         transform = .identity
         setNeedsDisplay()
+    }
+
+    /// The names here made room for the picked hold as it was: once it rests elsewhere or has another name, they have to
+    /// again. Not while it is still edited, which would redraw on every frame.
+    func hasStaleNames(for state: HoldStageState) -> Bool {
+        state.showsNames && !state.isEditingPicked && picked != state.picked
     }
 
     override func draw(_ rect: CGRect) {
@@ -37,7 +45,9 @@ final class HoldLayerView: UIView {
         let inset = CGPoint(x: (bounds.width - drawn.view.width) / 2, y: (bounds.height - drawn.view.height) / 2)
         let photo = drawn.frame.offsetBy(dx: inset.x, dy: inset.y)
         if let lit {
-            let marks = holds.compactMap { hold in lit[hold.id].map { HoldHighlightMark(look: $0, path: Self.path(hold, on: photo)) } }
+            let marks = holds.compactMap { hold in
+                lit[hold.id].map { HoldHighlightMark(look: $0, path: Self.path(hold, on: photo), number: numbers[hold.id]) }
+            }
             HoldHighlightDrawing.draw(marks, photo: photo, in: context, rect: rect)
         }
         if showsOutlines || lit != nil {
@@ -50,7 +60,7 @@ final class HoldLayerView: UIView {
 
     private func drawLines(on photo: CGRect, in context: CGContext, rect: CGRect) {
         // Under a highlight the holds' own lines step back, but for the reader's unsaved ones.
-        for hold in holds where lit == nil || marked.contains(hold.id) || (unsaved.contains(hold.id) && lit?[hold.id] == nil) {
+        for hold in holds where lit == nil || marked.contains(hold.id) || (unsaved.contains(hold.id) && lit?[hold.id]?.isFaint != false) {
             let path = Self.path(hold, on: photo)
             guard path.boundingRect.intersects(rect) else {
                 continue

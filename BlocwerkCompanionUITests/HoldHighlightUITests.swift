@@ -1,6 +1,7 @@
 import XCTest
 
-/// The hold editor after a wall update (`-bwHoldChanges`): the highlight of what changed, one kind alone, and the walk.
+/// The hold editor after a wall update (`-bwHoldChanges`): the highlights of what changed and of usage, one kind alone, and
+/// the walk.
 /// Keeps a picture of each step.
 @MainActor
 final class HoldHighlightUITests: XCTestCase {
@@ -81,6 +82,66 @@ final class HoldHighlightUITests: XCTestCase {
         lookAtTheSheet(launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]), "layers-largest")
     }
 
+    func testUsageNeverAloneAndAStepOfItsWalk() {
+        XCUIDevice.shared.appearance = .light
+        let app = launch()
+        button(in: app).tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Usage,")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the sheet did not show")
+        keep("usage-sheet", of: app)
+        row.tap()
+        lookAtUsage(app, "usage")
+        let never = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Never used, ")).firstMatch
+        never.tap()
+        XCTAssertTrue(never.isSelected)
+        app.buttons["Whole photo"].tap()
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
+        keep("usage-never", of: app)
+        app.buttons["Next hold"].tap()
+        XCTAssertTrue(walkLine("No boulder uses it", in: app).waitForExistence(timeout: 5), "the walk does not say it")
+        XCTAssertTrue(cardLine("No boulder uses it", in: app).exists, "the card does not say what the walk says")
+        keep("usage-never-walk", of: app)
+    }
+
+    func testUsageInTheDark() {
+        XCUIDevice.shared.appearance = .dark
+        let app = launch()
+        show("Usage", in: app)
+        lookAtUsage(app, "usage-dark")
+    }
+
+    func testUsageInTheLargestText() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        show("Usage", in: app)
+        lookAtUsage(app, "usage-largest")
+    }
+
+    /// The highlight as it opens, and a step of its walk: the card's line says what the walk's says.
+    private func lookAtUsage(_ app: XCUIApplication, _ name: String) {
+        XCTAssertTrue(app.staticTexts["Boulders per hold, and the number of holds"].waitForExistence(timeout: 5))
+        keep("\(name)-on", of: app)
+        app.buttons["Next hold"].tap()
+        XCTAssertTrue(app.buttons["Let go of this hold"].waitForExistence(timeout: 5), "the walk picked no hold")
+        // The photo flies to the hold.
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
+        keep("\(name)-walk", of: app)
+        let walk = walkLine("Used by ", in: app)
+        XCTAssertTrue(walk.waitForExistence(timeout: 5), "the walk says no number")
+        let used = walk.label.range(of: #"Used by \d+ boulders?"#, options: .regularExpression).map { String(walk.label[$0]) }
+        XCTAssertTrue(cardLine(used ?? "no number", in: app).exists, "the card does not say what the walk says")
+        app.buttons["Let go of this hold"].tap()
+    }
+
+    /// The two lines between the arrows, read as one.
+    private func walkLine(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' of ' AND label CONTAINS %@", words)).firstMatch
+    }
+
+    /// The card reads its name and its line as one.
+    private func cardLine(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'hand hold' AND label CONTAINS %@", words)).firstMatch
+    }
+
     /// Opens the sheet, switches the names on by a tap on the word, and looks at the photo with and without the highlight.
     private func lookAtTheSheet(_ app: XCUIApplication, _ name: String) {
         button(in: app).tap()
@@ -88,7 +149,10 @@ final class HoldHighlightUITests: XCTestCase {
         XCTAssertTrue(names.waitForExistence(timeout: 5), "the sheet did not show")
         keep("\(name)-sheet", of: app)
         if !names.isHittable {
-            app.swipeUp()
+            // In the largest text the switches are far below.
+            for _ in 0..<5 where !(names.exists && names.isHittable) {
+                app.swipeUp()
+            }
             keep("\(name)-sheet-lower", of: app)
         }
         XCTAssertEqual(names.value as? String, "0")
@@ -109,8 +173,12 @@ final class HoldHighlightUITests: XCTestCase {
     }
 
     private func showChanges(in app: XCUIApplication) {
+        show("Changes", in: app)
+    }
+
+    private func show(_ highlight: String, in app: XCUIApplication) {
         button(in: app).tap()
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Changes,")).firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(highlight),")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the sheet did not show")
         row.tap()
         XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")

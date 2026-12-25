@@ -23,7 +23,6 @@ struct HoldLayersButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(session.isHighlighting ? Color.bwAccent : .bwTextSecondary)
-        .disabled(session.isToolBusy)
         .accessibilityLabel("Layers and highlights")
         .accessibilityValue(count == 0 ? "" : count == 1 ? "1 changed hold" : "\(count) changed holds")
         .accessibilityAddTraits(session.isHighlighting ? .isSelected : [])

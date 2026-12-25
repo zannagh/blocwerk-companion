@@ -66,8 +66,38 @@ struct HoldLayersTests {
         #expect(state.named.map(\.id) == [Self.ids[0], Self.ids[1]])
         state.lit = [Self.ids[0]: HighlightLook(color: .white, dash: [], sign: .plus)]
         #expect(state.named.map(\.id) == [Self.ids[0]])
+        // A thin line in the dark is not bright.
+        state.lit?[Self.ids[1]] = HighlightLook(color: .white, dash: [2, 3], sign: nil, isFaint: true)
+        #expect(state.named.map(\.id) == [Self.ids[0]])
         state.showsNames = false
         #expect(state.named.isEmpty)
+    }
+
+    @Test func theOthersNamesMakeRoomOnceTheMovedOrRenamedHoldRests() async {
+        let session = await session([hold(0, nil), hold(1, nil)])
+        let model = session.model
+        session.layers.names = true
+        model.selectedId = Self.ids[0]
+        let view = HoldLayerView()
+        func state() -> HoldStageState {
+            HoldStageState(
+                holds: model.holds, selectedId: model.selectedId, showsNames: true, isEditingPicked: model.isEditingSelected)
+        }
+        let viewport = StageViewport(photo: CGSize(width: 1000, height: 1000), view: CGSize(width: 400, height: 400))
+        view.show(state(), viewport: viewport)
+        #expect(!view.hasStaleNames(for: state()))
+
+        #expect(session.beginDrag(at: CGPoint(x: 0.2, y: 0.5), onPicked: true))
+        session.drag(to: CGPoint(x: 0.4, y: 0.5))
+        #expect(!view.hasStaleNames(for: state()), "redrawn while the finger is down")
+        session.endDrag()
+        #expect(view.hasStaleNames(for: state()))
+        view.show(state(), viewport: viewport)
+
+        model.rename(Self.ids[0], to: "Jug")
+        #expect(!view.hasStaleNames(for: state()), "redrawn while the name is typed")
+        model.endTyping()
+        #expect(view.hasStaleNames(for: state()))
     }
 
     @Test func aNameThatWouldOverlapALargerHoldsNameIsLeftOut() {

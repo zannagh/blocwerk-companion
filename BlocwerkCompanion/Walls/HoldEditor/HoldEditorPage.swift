@@ -27,6 +27,8 @@ struct HoldEditorPage: View {
     @State private var linkPairs: [[UUID]]?
     /// The boulders may use other holds than `data` says: another photo's holds were cut, joined or detected again.
     @State private var isUsesOld = false
+    /// The first read of the wall and its links is over.
+    @State private var hasFacts = false
     /// Wall admins crop panel photos, as on the web.
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
@@ -91,6 +93,10 @@ struct HoldEditorPage: View {
             isAdmin = facts?.isAdmin ?? false
             linkPairs = facts?.linkPairs ?? linkPairs
             model?.know(uses)
+            hasFacts = facts != nil
+        }
+        .task(id: usesQuestion) {
+            await readUsesAgain()
         }
         // Asked until the instance answers, at most once for each photo opened.
         .task(id: model?.panelId) {
@@ -233,8 +239,35 @@ struct HoldEditorPage: View {
         Task { await next.load() }
     }
 
+    /// Changes whenever the count may have to be read: another photo, boulders that may have changed, "Usage" chosen again.
+    private var usesQuestion: [Int] {
+        [session.map { ObjectIdentifier($0).hashValue } ?? 0, model?.usesAge ?? 0, session?.usageRequests ?? 0, hasFacts ? 1 : 0]
+    }
+
+    /// Where the count is old or could not be made, the wall and its links are read again. A copy saved on the phone is old too.
+    private func readUsesAgain() async {
+        guard let model, let dataSource, hasFacts, model.uses == nil else {
+            return
+        }
+        let age = model.usesAge
+        let loaded = try? await dataSource.wall(wallId)
+        let links = await dataSource.facts(wallId).linkPairs
+        guard !Task.isCancelled else {
+            return
+        }
+        if let loaded, loaded.savedAt == nil, age == model.usesAge {
+            (data, linkPairs, isUsesOld) = (loaded, links, false)
+            model.knowAgain(uses, age: age)
+        } else {
+            model.knowAgain(nil, age: age)
+        }
+    }
+
     private var uses: HoldUses? {
-        isUsesOld ? nil : data.flatMap { HoldUses($0, linkPairs: linkPairs, photos: panels.count) }
+        if DebugLaunch.usesWallFixtures, DebugLaunch.hasHoldChanges {
+            return isUsesOld ? nil : DebugLaunch.changedUses
+        }
+        return isUsesOld ? nil : data.flatMap { HoldUses($0, linkPairs: linkPairs, photos: panels.count) }
     }
 
     private var holdSource: PanelHoldSource? {

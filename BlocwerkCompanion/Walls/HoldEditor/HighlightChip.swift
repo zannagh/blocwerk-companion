@@ -10,6 +10,10 @@ struct HighlightChip: Equatable, Sendable {
     let look: HighlightLook
     /// Its holds, each with the walk's line about it.
     let lines: [UUID: String]
+    /// Its holds stay dark until the chip is pressed.
+    var startsOff = false
+    /// The number written on a hold where it fits.
+    var numbers: [UUID: Int] = [:]
 
     var count: Int {
         lines.count

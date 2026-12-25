@@ -153,7 +153,7 @@ struct HoldEditorSessionTests {
         #expect(model.uses == nil)
         model.know(HoldUses(counts: [id: 2], known: [id, other]))
         #expect(model.uses?.of(id).map(HoldEditorText.uses) == "Used by 2 boulders")
-        #expect(model.uses?.of(other).map(HoldEditorText.uses) == "No current boulder uses it")
+        #expect(model.uses?.of(other).map(HoldEditorText.uses) == "No boulder uses it")
         #expect(model.uses?.of(UUID()) == nil)
         await session.toolMadeChange()
         #expect(model.uses == nil && model.isUsesOld)

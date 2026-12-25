@@ -18,6 +18,12 @@ struct HoldHighlightBar: View {
                 }
                 .padding(.horizontal, BWSpace.m)
             }
+            if let highlight = session.highlighted, highlight.pending == nil, let legend = highlight.legend {
+                Text(legend).bwFont(.small).foregroundStyle(.white).multilineTextAlignment(.center)
+                    .padding(.horizontal, BWSpace.m).padding(.vertical, BWSpace.xxs)
+                    .background(Self.plate, in: .rect(cornerRadius: BWRadius.card))
+                    .padding(.horizontal, BWSpace.m)
+            }
             walk.padding(.horizontal, BWSpace.m)
         }
         .padding(.top, BWSpace.m)
@@ -45,7 +51,11 @@ struct HoldHighlightBar: View {
             HStack(spacing: BWSpace.s) {
                 HighlightSignView(look: chip.look)
                 Text(chip.name).bwFont(.secondary).fontWeight(.semibold)
-                Text("\(count)").bwFont(.secondary).fontWeight(.bold).monospacedDigit()
+                // Apart from the chip's name, which can be a number too.
+                Text("\(count)").bwFont(.secondary).fontWeight(.medium).monospacedDigit()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(isOnly ? Color.black.opacity(0.12) : .white.opacity(0.2), in: .capsule)
             }
             .lineLimit(1)
             .foregroundStyle(isOnly ? Color.black : .white)
@@ -55,7 +65,7 @@ struct HoldHighlightBar: View {
             .overlay { Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 1.5) }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(chip.name), \(count == 1 ? "1 hold" : "\(count) holds")")
+        .accessibilityLabel("\(chip.word.prefix(1).uppercased() + chip.word.dropFirst()), \(count == 1 ? "1 hold" : "\(count) holds")")
         .accessibilityHint(isOnly ? "Shows all \(highlight.name.lowercased()) again" : "Shows only these")
         .accessibilityAddTraits(isOnly ? .isSelected : [])
     }
@@ -91,7 +101,7 @@ struct HoldHighlightBar: View {
                 .contentShape(.rect)
         }
         .buttonStyle(HoldEditorIconStyle())
-        .disabled(session.highlighted?.isEmpty ?? true)
+        .disabled(session.walkHolds.isEmpty)
         .accessibilityLabel(title)
     }
 }

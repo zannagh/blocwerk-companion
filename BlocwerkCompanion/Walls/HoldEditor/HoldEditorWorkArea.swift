@@ -3,6 +3,9 @@ import SwiftUI
 /// Between the top bar and the options: the photo, with what is to be said at the top and the floating buttons, the
 /// merge or split under way and the picked hold's card at the bottom.
 struct HoldEditorWorkArea: View {
+    /// The floating buttons and the room around them.
+    private static let floatingHeight: CGFloat = 2 * 48 + 2 * BWSpace.m
+
     let wallId: UUID
     let sha: String?
     let session: HoldEditorSession
@@ -28,7 +31,7 @@ struct HoldEditorWorkArea: View {
     var body: some View {
         WallPhoto(wallId: wallId, sha: sha, widths: WallPhotoWidths.zoomed + WallPhotoWidths.card) { photo in
             GeometryReader { geo in
-                let covered = tools != nil || carded != nil ? min(cardHeight, geo.size.height * 0.75) : 0
+                let covered = tools != nil || carded != nil ? min(cardHeight, cardRoom(in: geo.size.height)) : 0
                 HoldStage(session: session, photo: photo, state: state(covered: covered))
                     .overlay(alignment: .top) { top }
                     .overlay(alignment: .bottom) { dock(photo, height: covered) }
@@ -38,11 +41,22 @@ struct HoldEditorWorkArea: View {
         .clipped()
     }
 
+    /// Under a highlight a tall card must not push the floating buttons over the walk.
+    private func cardRoom(in height: CGFloat) -> CGFloat {
+        let most = height * 0.75
+        guard session.isHighlighting else {
+            return most
+        }
+        return min(most, max(height - highlightHeight - Self.floatingHeight, height * 0.35))
+    }
+
     private func state(covered: CGFloat) -> HoldStageState {
         let shown = session.shownHolds
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.layers.outlines,
-            showsNames: session.layers.names, lit: session.lit, unsaved: session.lit == nil ? [] : session.unsaved,
+            showsNames: session.layers.names, lit: session.lit, numbers: session.numbers,
+            isEditingPicked: model.isEditingSelected,
+            unsaved: session.lit == nil ? [] : session.unsaved,
             toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
             followsSelection: session.tool.keepsSelection,

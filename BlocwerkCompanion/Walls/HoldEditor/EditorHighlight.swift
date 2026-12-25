@@ -8,12 +8,18 @@ struct EditorHighlight: Equatable, Sendable {
     /// What its holds are, after their number.
     let word: String
     let chips: [HighlightChip]
+    /// A line under the chips where their words need one.
+    var legend: String?
+    /// What the walk says while the holds of the chips are not known yet; nil once they are.
+    var pending: String?
 
+    /// The holds that are bright when it is chosen.
     var count: Int {
-        chips.reduce(0) { $0 + $1.count }
+        chips.reduce(0) { $0 + ($1.startsOff ? 0 : $1.count) }
     }
 
+    /// Whether it is known that there is nothing to choose.
     var isEmpty: Bool {
-        count == 0
+        pending == nil && chips.allSatisfy { $0.count == 0 }
     }
 }
