@@ -27,19 +27,6 @@ struct CaptureFailureTests {
         return count
     }
 
-    /// Asks every few milliseconds until it is so. The writer works on its own time, which a busy machine stretches: the
-    /// limit is only there to end a test whose writer never gets there.
-    private func waits(until isSo: () async throws -> Bool) async throws -> Bool {
-        let limit = ContinuousClock.now + .seconds(60)
-        while ContinuousClock.now < limit {
-            if try await isSo() {
-                return true
-            }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        return false
-    }
-
     /// A repeated presentation time is something the asset writer cannot take: it fails.
     @Test func aFailedWriterLeavesAnIncompletePackageWithTheError() async throws {
         let root = Fixtures.temporaryDirectory()

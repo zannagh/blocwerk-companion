@@ -46,26 +46,44 @@ extension CaptureRecorder {
         return stats
     }
 
-    /// Closes the open piece and waits for the earlier ones. A segment of one frame lasts one
+    /// Closes a piece on the side, so that recording goes on. A failure is noted at once: the
+    /// next frame stops the recording instead of the pause or the finish finding it later.
+    func close(_ video: any VideoEncoding) {
+        closingPieces.append(Task {
+            do {
+                try await video.finish()
+            } catch {
+                closingError = closingError ?? error
+                throw error
+            }
+        })
+    }
+
+    /// Closes the open piece and waits for the earlier ones, all of them before it throws: no
+    /// file is hashed while it is still being written. A segment of one frame lasts one
     /// frame interval, so its start comes before its end.
     func closeSegment() async throws {
+        refusals = nil
         if let output = segment {
             segment = nil
             if manifest.segments[output.index].endTime <= manifest.segments[output.index].startTime {
                 manifest.segments[output.index].endTime += 1 / Double(framesPerSecond)
             }
-            let video = output.video
-            closingPieces.append(Task { try await video.finish() })
+            close(output.video)
         }
         let pieces = closingPieces
         closingPieces = []
+        var problem: (any Error)?
         for piece in pieces {
             do {
                 try await piece.value
             } catch {
-                failure = failure ?? error.localizedDescription
-                throw error
+                problem = problem ?? error
             }
+        }
+        if let problem {
+            failure = failure ?? problem.localizedDescription
+            throw problem
         }
     }
 
