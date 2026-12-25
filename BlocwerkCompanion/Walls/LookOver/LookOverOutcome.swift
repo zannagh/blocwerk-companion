@@ -5,6 +5,7 @@ import Foundation
 struct LookOverOutcome: Equatable {
     var isDone = false
     var failure: String?
+    var notice: String?
 
     init(_ write: LookOverWrite, error: any Error, read: LookOverFindings) {
         // A refusal is the instance's word that it did not do it; without one it may have.
@@ -28,6 +29,13 @@ struct LookOverOutcome: Equatable {
         case .finish:
             if isLost, !read.state.pending {
                 conclude()
+            }
+        case .group(let action):
+            if isLost {
+                let asked = Set(action.request.findingIds)
+                let open = read.findings.count { asked.contains($0.id) && $0.isOpen }
+                failure = nil
+                notice = "\(asked.count - open) of \(asked.count) are answered now."
             }
         }
     }

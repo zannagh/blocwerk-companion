@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// "Look over the wall": the findings the last updates left, one at a time, answered here; Undo of the last answer where
-/// the instance takes it back; and Finish, asked first.
+/// "Look over the wall": the findings the last updates left, one by one or as a list, answered here; and Finish, asked
+/// first.
 struct LookOverDeckPage: View {
     let wallId: UUID
 
     @Environment(InstanceStore.self) private var instances
     @Environment(\.dismiss) private var dismiss
     @State private var model: LookOverDeckModel
+    @State private var showsList = DebugLaunch.opensLookOverList
     @State private var asksFinish = false
 
     init(wallId: UUID) {
@@ -19,6 +20,16 @@ struct LookOverDeckPage: View {
         NavigationStack {
             BWPage {
                 BWPageTitle("Look over the wall")
+                if !model.isFinished {
+                    Picker("View", selection: $showsList) {
+                        Text("One by one").tag(false)
+                        Text("List").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                if let notice = model.notice {
+                    BWNotice(text: notice, kind: .info)
+                }
                 if let failure = model.failure {
                     BWNotice(text: failure, kind: .danger)
                 }
@@ -48,7 +59,11 @@ struct LookOverDeckPage: View {
 
     @ViewBuilder
     private func content(_ deck: LookOverDeck) -> some View {
-        oneByOne(deck)
+        if showsList {
+            LookOverListView(model: model, client: client, webURL: webURL)
+        } else {
+            oneByOne(deck)
+        }
         if model.openCount == 0 {
             Button(LookOverCardCopy.finishLabel(open: 0)) { asksFinish = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
