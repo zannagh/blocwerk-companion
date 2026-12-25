@@ -69,6 +69,41 @@ struct HoldEditorStepNoticeTests {
         }
     }
 
+    /// The hold that was picked during the undo is picked again: the old words do not come back.
+    @Test func pickingTheHoldAgainDoesNotBringTheWordsBack() async {
+        let session = await session(), model = session.model
+        for other in [HoldBaseInstance.ids[1], nil] {
+            model.selectedId = id
+            model.change(id) { $0.x += 0.01 }
+            session.undo()
+            #expect(session.stepNotice != nil)
+            model.selectedId = other
+            #expect(session.stepNotice == nil)
+            model.selectedId = id
+            #expect(session.stepNotice == nil)
+        }
+    }
+
+    /// A save, a discard and a new load end the history; the edits after it do not count up to the old words again.
+    @Test func editsAfterTheHistoryEndedDoNotBringTheWordsBack() async {
+        let session = await session(), model = session.model
+        let ends: [() async -> Void] = [{ await session.save() }, { model.discard() }, { await model.load() }]
+        for end in ends {
+            // Nothing is picked throughout, so that only the count of steps can tell.
+            model.change(id) { $0.x += 0.01 }
+            model.change(id) { $0.x += 0.01 }
+            session.undo()
+            #expect(session.stepNotice != nil)
+            await end()
+            #expect(session.stepNotice == nil && !model.history.canUndo)
+            for _ in 0..<12 {
+                model.change(id) { $0.x += 0.01 }
+                #expect(session.stepNotice == nil)
+            }
+            model.discard()
+        }
+    }
+
     @Test func theSameWordsTwiceAreNewsTwice_AndNothingToUndoSaysNothing() async {
         let session = await session()
         session.undo()
@@ -92,7 +127,7 @@ struct HoldEditorStepNoticeTests {
             stage.layoutIfNeeded()
         }
         func state(_ step: Int, x: Double, covered: CGFloat = 0) -> HoldStageState {
-            let notice = HoldStepNotice(id: step, text: "", spot: CGPoint(x: x, y: 0.5), steps: 0, pickedId: nil)
+            let notice = HoldStepNotice(id: step, text: "", spot: CGPoint(x: x, y: 0.5), steps: 0, picks: 0)
             return HoldStageState(step: notice, obscuredBottom: covered)
         }
         show(HoldStageState())

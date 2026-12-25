@@ -6,7 +6,8 @@ struct HoldEditorHistory: Sendable {
     private var past: [HoldEditorSnapshot] = []
     private var future: [HoldEditorSnapshot] = []
     private var start: HoldEditorSnapshot?
-    /// Counted up with every step that is begun, undone or redone; one that is taken back counts too.
+    /// Counted up with every step that is begun, undone or redone; one that is taken back counts too, and so does an
+    /// end of the history: a number never comes twice.
     private(set) var steps = 0
     /// The hold whose name is being typed: its last step takes in the next letters too, until anything else happens.
     var typing: UUID?
@@ -21,6 +22,13 @@ struct HoldEditorHistory: Sendable {
 
     var canRedo: Bool {
         !future.isEmpty
+    }
+
+    /// Nothing can be undone from here on, as after a save.
+    mutating func clear() {
+        let next = steps + 1
+        self = HoldEditorHistory()
+        steps = next
     }
 
     mutating func begin(_ current: HoldEditorSnapshot) {

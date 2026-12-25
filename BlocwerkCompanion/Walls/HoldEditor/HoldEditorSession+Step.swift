@@ -9,7 +9,7 @@ extension HoldEditorSession {
     var stepNotice: HoldStepNotice? {
         lastStep.flatMap { step in
             let isUnchanged = !model.history.isOpen && step.steps == model.history.steps
-            let isCurrent = !step.isOver && isUnchanged && step.pickedId == model.selectedId
+            let isCurrent = !step.isOver && isUnchanged && step.picks == model.picks
             return isCurrent ? step : nil
         }
     }
@@ -31,7 +31,7 @@ extension HoldEditorSession {
         let spot = isRedo ? step.placeAfter ?? step.placeBefore : step.placeBefore ?? step.placeAfter
         lastStep = HoldStepNotice(
             id: (lastStep?.id ?? 0) + 1, text: "\(isRedo ? "Redone" : "Undone"): \(step.words)", spot: spot,
-            steps: model.history.steps, pickedId: model.selectedId)
+            steps: model.history.steps, picks: model.picks)
     }
 
     func endStepNotice() {

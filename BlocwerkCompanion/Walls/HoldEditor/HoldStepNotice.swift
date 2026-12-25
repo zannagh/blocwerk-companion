@@ -8,9 +8,9 @@ struct HoldStepNotice: Equatable, Sendable {
     let text: String
     /// The spot of the photo (0..1 per axis) the step was at.
     let spot: CGPoint?
-    /// The history and the picked hold as the step left them: with another edit or pick the words are old.
+    /// The model's counts of steps and picks as the step left them: with another edit or pick the words are old for good.
     let steps: Int
-    let pickedId: UUID?
+    let picks: Int
     /// Something else was done, or its time is over.
     var isOver = false
 }
