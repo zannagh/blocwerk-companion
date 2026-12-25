@@ -20,6 +20,15 @@ enum GradeLogError {
         }
     }
 
+    /// The instance said no to this climb or to who sends it. Such a climb is not kept: it would be refused again.
+    static func isRefusal(_ error: any Error) -> Bool {
+        switch error {
+        case APIError.rejected, APIError.unauthorized: true
+        case APIError.status(let status): [400, 403, 404].contains(status)
+        default: false
+        }
+    }
+
     /// Whether the instance may have what was sent: this try's answer was lost, broken or a server error, or an earlier
     /// try's was. Only a refusal of the climb or session itself settles that: one the instance had would have been its
     /// answer.

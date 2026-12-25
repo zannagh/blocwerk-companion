@@ -6,6 +6,11 @@ import Synchronization
 final class StubURLProtocol: URLProtocol {
     typealias Handler = @Sendable (URLRequest) -> (Int, Data)
 
+    /// As a status: the request never gets an answer.
+    static let noAnswer = 0
+    /// As a status: the instance cannot be reached.
+    static let offline = -1
+
     private static let handlers = Mutex<[String: Handler]>([:])
     private static let requests = Mutex<[String: [URLRequest]]>([:])
     private static let headers = Mutex<[String: [String: String]]>([:])
@@ -41,6 +46,13 @@ final class StubURLProtocol: URLProtocol {
         Self.requests.withLock { $0[host, default: []].append(recorded) }
         let handler = Self.handlers.withLock { $0[host] }
         let (status, data) = handler?(recorded) ?? (404, Data())
+        guard status != Self.noAnswer else {
+            return
+        }
+        guard status != Self.offline else {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         let fields = Self.headers.withLock { $0[host] }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: fields)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

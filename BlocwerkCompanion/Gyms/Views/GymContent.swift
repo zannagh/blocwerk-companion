@@ -4,6 +4,7 @@ import SwiftUI
 /// under them. Every climb belongs to a session: a grade tapped while none is open here asks for one first.
 struct GymContent: View {
     private let log: any ActivityService
+    private let queue: MarkQueue?
     @State private var model: GymPageModel
     @State private var addition: SectionAddModel
     @State private var pad: GradeLogModel
@@ -21,11 +22,12 @@ struct GymContent: View {
     @Environment(TabBarState.self) private var bar
     @Environment(\.openSession) private var openSession
 
-    init(gymId: UUID, gyms: any GymService, log: any ActivityService) {
+    init(gymId: UUID, gyms: any GymService, log: any ActivityService, queue: MarkQueue? = nil) {
         self.log = log
-        _model = State(initialValue: GymPageModel(gymId: gymId, service: gyms, log: log))
+        self.queue = queue
+        _model = State(initialValue: GymPageModel(gymId: gymId, service: gyms, log: log, queue: queue))
         _addition = State(initialValue: SectionAddModel(gymId: gymId, service: gyms))
-        _pad = State(initialValue: GradeLogModel(service: log, gymId: gymId))
+        _pad = State(initialValue: GradeLogModel(service: log, gymId: gymId, queue: queue))
         _session = State(initialValue: GymSessionModel(gymId: gymId, service: log))
     }
 
@@ -63,7 +65,7 @@ struct GymContent: View {
             }
         }
         .sheet(isPresented: $showsPast, onDismiss: pastSheetClosed) {
-            PastSessionSheet(service: log, gymId: model.gymId, place: model.gym?.name, pick: pastPick) { closed in
+            PastSessionSheet(service: log, gymId: model.gymId, place: model.gym?.name, pick: pastPick, queue: queue) { closed in
                 past = closed
                 showsPast = false
             }

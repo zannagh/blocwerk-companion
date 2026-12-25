@@ -175,6 +175,39 @@ final class GymUITests: XCTestCase {
         keep(app, "gym-asks-largest")
     }
 
+    func testAClimbWithoutSignalWaitsOnTheGymsPage() {
+        let app = launch("gyms,session,gym,failing")
+        let waiting = keepAClimb(in: app)
+        keep(app, "gym-waiting")
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep(app, "gym-waiting-dark")
+        waiting.tap()
+        XCTAssertTrue(waiting.waitForNonExistence(timeout: 5))
+    }
+
+    func testAWaitingClimbWithTheLargestText() {
+        let app = launch("gyms,session,gym,failing", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        _ = keepAClimb(in: app)
+        keep(app, "gym-waiting-largest")
+    }
+
+    /// Logs a climb the instance does not get, and scrolls to it in "Your climbs here"; its delete.
+    private func keepAClimb(in app: XCUIApplication) -> XCUIElement {
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        tapSend(in: app)
+        let said = app.staticTexts["Kept on this iPhone: 6B · Send. It is sent when there is a connection."]
+        XCTAssertTrue(said.waitForExistence(timeout: 5))
+        let waiting = app.buttons["Delete the waiting 6B climb"]
+        for _ in 0..<12 where !waiting.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(waiting.isHittable)
+        return waiting
+    }
+
     private func launch(_ samples: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -209,16 +242,35 @@ final class GymUITests: XCTestCase {
         for _ in 0..<14 where !fold.isHittable {
             app.swipeUp(velocity: .slow)
         }
+        waitUntilStill(fold)
         fold.tap()
         XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
     }
 
     private func tapGrade(_ grade: String, in app: XCUIApplication) {
         let button = app.buttons[grade]
+        // A grade above the shown part counts as hittable too, but a tap that has to scroll first can miss it.
+        let top = app.frame.height * 0.15
+        for _ in 0..<5 where button.frame.minY < top {
+            app.swipeDown(velocity: .slow)
+        }
         for _ in 0..<5 where !button.isHittable {
             app.swipeUp(velocity: .slow)
         }
+        waitUntilStill(button)
         button.tap()
+    }
+
+    /// A tap on a page that still scrolls only stops it.
+    private func waitUntilStill(_ element: XCUIElement) {
+        var last = element.frame
+        for _ in 0..<20 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            if element.frame == last {
+                return
+            }
+            last = element.frame
+        }
     }
 
     /// On a small iPhone the buttons are below the grades' last rows: a climber scrolls to them first.

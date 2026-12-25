@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The reader's own climbs in the gym, newest first, each with a way to delete it.
+/// The reader's own climbs in the gym, newest first, each with a way to delete it. Those on their way stand on top.
 struct GymClimbsCard: View {
     let model: GymPageModel
 
     /// Asked about before it is deleted.
     @State private var doomed: GymClimb?
+    @State private var taps = DeleteTaps()
 
     @Environment(\.prefersFontGrades) private var prefersFont
 
@@ -18,9 +19,10 @@ struct GymClimbsCard: View {
             if let error = model.climbsError {
                 BWNotice(text: error, kind: .danger)
             }
-            if let climbs = model.climbs, climbs.isEmpty {
+            if let climbs = model.climbs, climbs.isEmpty, model.queuedClimbs.isEmpty {
                 Text("Nothing logged yet.").bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
+            ForEach(model.queuedClimbs) { climb in QueuedClimbRow(climb: climb) { taps.take { model.takeBack(climb) } } }
             ForEach(model.shownClimbs) { climb in row(climb) }
             if model.hasMoreClimbs {
                 Button("Show more") { model.showsAll = true }
@@ -29,6 +31,7 @@ struct GymClimbsCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xxl)
+        .onChange(of: model.queuedClimbs.map(\.id)) { taps.listMoved() }
         .confirmationDialog(
             "Delete this climb?", isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }),
             titleVisibility: .visible, presenting: doomed

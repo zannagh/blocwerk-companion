@@ -7,6 +7,7 @@ struct SessionPage: View {
 
     @Environment(TabBarState.self) private var bar
     @Environment(\.goToWalls) private var goToWalls
+    @Environment(MarkQueue.self) private var queue: MarkQueue?
     @State private var toast: String?
     @State private var confirmsEnd = false
 
@@ -25,7 +26,7 @@ struct SessionPage: View {
                     SessionProjectCard(session: session, wallId: wallId, toast: $toast) { await bar.setProject(nil, with: service) }
                 }
                 if session.wallId == nil, let service {
-                    GradeLogCard(service: service, gymId: session.gymId) { proxy.scrollTo(GradeLogCard.answer) }
+                    GradeLogCard(service: service, gymId: session.gymId, queue: queue) { proxy.scrollTo(GradeLogCard.answer) }
                         .id(session.id)
                 }
                 if let notice = bar.sessionNotice {

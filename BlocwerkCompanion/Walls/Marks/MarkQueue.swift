@@ -224,9 +224,12 @@ final class MarkQueue {
         }
         remove(mark)
         onApplied(mark)
-        if case .logAttempt = mark.action {
+        switch mark.action {
+        case .logAttempt, .logGrade:
             // The day's first go starts a session; a later one moves its closing time.
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+        default:
+            break
         }
     }
 

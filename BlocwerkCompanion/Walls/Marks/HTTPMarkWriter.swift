@@ -24,7 +24,8 @@ struct HTTPMarkWriter: MarkWriter {
                 await client.onUnauthorized()
                 return .signedOut
             }
-            return Self.outcome(status: http.statusCode, body: data, isDelete: mark.action.isDelete)
+            let climb = if case .logGrade = mark.action { true } else { false }
+            return Self.outcome(status: http.statusCode, body: data, isDelete: mark.action.isDelete, isGradeClimb: climb)
         } catch {
             return .retry
         }
@@ -32,7 +33,7 @@ struct HTTPMarkWriter: MarkWriter {
 
     /// 2xx applied, and a delete's 404 too (it is gone already); a refusal permanent when it says so (or, for the
     /// attempt routes, any 400/403/404); else retry.
-    static func outcome(status: Int, body: Data, isDelete: Bool = false) -> MarkOutcome {
+    static func outcome(status: Int, body: Data, isDelete: Bool = false, isGradeClimb: Bool = false) -> MarkOutcome {
         if (200..<300).contains(status) || (isDelete && status == 404) {
             return (try? JSONDecoder().decode(SetterAnswer.self, from: body))?.result.notice.map(MarkOutcome.noted) ?? .applied
         }
@@ -44,7 +45,7 @@ struct HTTPMarkWriter: MarkWriter {
         guard permanent else {
             return .retry
         }
-        return .permanent(refusal?.message ?? Self.message(for: status))
+        return .permanent(refusal?.message ?? (isGradeClimb ? Self.gradeMessage(for: status) : Self.message(for: status)))
     }
 
     private static func message(for status: Int) -> String {
@@ -52,6 +53,14 @@ struct HTTPMarkWriter: MarkWriter {
         case 403: "You can't do this on this boulder."
         case 404: "This boulder is not there any more."
         default: "The instance refused this change."
+        }
+    }
+
+    private static func gradeMessage(for status: Int) -> String {
+        switch status {
+        case 403: "You can't log this climb here."
+        case 404: "The gym or session of this climb is not there any more."
+        default: "The instance refused this climb."
         }
     }
 }

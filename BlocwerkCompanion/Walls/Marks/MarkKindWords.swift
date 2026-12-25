@@ -27,6 +27,7 @@ struct MarkKindWords: Equatable {
         case .deleteComment: ("deleted comment", "deleted comments")
         case .createBoulder: ("new boulder", "new boulders")
         case .reviseBoulder: ("boulder change", "boulder changes")
+        case .logGrade: ("climb by grade", "climbs by grade")
         }
     }
 }

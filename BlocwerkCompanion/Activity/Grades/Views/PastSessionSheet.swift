@@ -9,12 +9,12 @@ struct PastSessionSheet: View {
     @State private var model: PastSessionModel
 
     init(
-        service: any ActivityService, gymId: UUID? = nil, place: String? = nil, pick: String? = nil,
+        service: any ActivityService, gymId: UUID? = nil, place: String? = nil, pick: String? = nil, queue: MarkQueue? = nil,
         close: @escaping (PastSessionModel) -> Void
     ) {
         self.close = close
         self.place = place
-        _model = State(initialValue: PastSessionModel(service: service, gymId: gymId, pick: pick))
+        _model = State(initialValue: PastSessionModel(service: service, gymId: gymId, pick: pick, queue: queue))
     }
 
     var body: some View {
