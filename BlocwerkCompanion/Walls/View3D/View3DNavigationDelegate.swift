@@ -5,10 +5,31 @@ import WebKit
 final class View3DNavigationDelegate: NSObject, WKNavigationDelegate {
     var policy: View3DNavigationPolicy
     var onFailure: (String) -> Void
+    private var address: NSKeyValueObservation?
 
     init(policy: View3DNavigationPolicy, onFailure: @escaping (String) -> Void) {
         self.policy = policy
         self.onFailure = onFailure
+    }
+
+    /// The site changes pages by script, and no navigation is asked about then: only the web view's address tells. One
+    /// that leaves the viewer ends the view.
+    func watchAddress(of view: WKWebView) {
+        address = view.observe(\.url, options: [.new]) { [weak self] view, _ in
+            MainActor.assumeIsolated {
+                self?.check(view)
+            }
+        }
+    }
+
+    private func check(_ view: WKWebView) {
+        // Blank before the first page.
+        guard let url = view.url, url.scheme != "about", !policy.allows(url) else {
+            return
+        }
+        address = nil
+        view.stopLoading()
+        onFailure("The page left the 3D view, so it was closed. Try again to open it anew.")
     }
 
     func webView(

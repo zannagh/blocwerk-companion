@@ -22,7 +22,7 @@ final class FixturePublicProtocol: URLProtocol {
     override func startLoading() {
         let path = request.url?.path() ?? ""
         let isDocument = path.hasPrefix("/api/walls/")
-        let data = isDocument ? Self.fixture(path) : Data(json(for: path).utf8)
+        let data = Self.people(path) ?? (isDocument ? Self.fixture(path) : Data(json(for: path).utf8))
         let response = HTTPURLResponse(
             url: request.url!, statusCode: data == nil ? 404 : 200, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -36,6 +36,27 @@ final class FixturePublicProtocol: URLProtocol {
         return FixtureWallDataSource.fileName(for: sample)
             .flatMap { DebugLaunch.fixtureBundle.url(forResource: $0, withExtension: nil) }
             .flatMap { try? Data(contentsOf: $0) }
+    }
+
+    /// What a visitor sees of the people; `-bwTabSamples …,older` is an instance without that answer.
+    private static func people(_ path: String) -> Data? {
+        guard path.hasSuffix("/visitor"), DebugLaunch.tabSamples?.contains("older") != true else {
+            return nil
+        }
+        let activity = """
+            [{"type":"AttemptLogged","on":"2026-12-24","name":"Brisk Heron","madeUp":true,"tick":"Send","boulder":"Corner Problem",
+            "grade":"6B"},{"type":"BoulderCreated","on":"2026-12-03","name":"Jo Berger","madeUp":false,"boulder":"Low Traverse"}]
+            """
+        let boulder = """
+            {"comments":[{"name":"Brisk Heron","madeUp":true,"text":"The left foot is the key, someone showed me.",
+            "on":"2026-12-24"},{"name":"Jo Berger","madeUp":false,"text":"Better with a heel.","on":"2026-12-24"}],
+            "activity":\(activity)}
+            """
+        let wall = """
+            {"activity":\(activity),"members":["Jo Berger"],"view3D":"Ok","leaderboard":[
+            {"name":"Jo Berger","madeUp":false,"hardestSend":"7A","score":1240},{"name":"Brisk Heron","madeUp":true,"score":310}]}
+            """
+        return Data((path.contains("/boulders/") ? boulder : wall).utf8)
     }
 
     private func json(for path: String) -> String {

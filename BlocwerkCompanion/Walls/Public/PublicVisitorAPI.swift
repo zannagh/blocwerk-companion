@@ -36,6 +36,20 @@ struct PublicVisitorAPI: Sendable {
         self.now = now
     }
 
+    /// The wall's people as this one answer names them; nil also from an instance older than the route.
+    func wall() async -> VisitorWall? {
+        await answer("\(Self.wall(wallId))/visitor")
+    }
+
+    /// What people wrote and did on a boulder; nil also from an instance older than the route.
+    func people(on boulder: UUID) async -> VisitorBoulder? {
+        await answer("\(Self.wall(wallId))/boulders/\(WallPaths.id(boulder))/visitor")
+    }
+
+    private func answer<Answer: Decodable>(_ path: String) async -> Answer? {
+        await get(path).flatMap { try? DocumentDecoder.decode(Answer.self, from: $0) }
+    }
+
     func comments(on boulder: UUID) async -> [VisitorComment]? {
         await list("comments", on: boulder)
     }

@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The comments and the clips of a public boulder, read through one visit that is made when the boulder is opened. A
-/// section whose read gets no answer (not public now, public walls off, too busy) is not shown at all. There is nothing
-/// to write, report or follow here.
+/// The comments, clips and activity of a public boulder. Comments and activity come in one answer, so a made-up name is
+/// the same in both; an instance without it gives the comments of a visit, mostly without their text. The clips are read
+/// through that visit, which is made when the boulder is opened. A section whose read gets no answer (not public now,
+/// public walls off, too busy) is not shown at all. There is nothing to write, report or follow here.
 struct PublicVisitorSections: View {
     let boulderId: UUID
     @State private var visitor: PublicVisitorAPI
     /// Nil while loading and when the read got no answer: either way the section is not shown.
     @State private var comments: [VisitorComment]?
     @State private var clips: [VisitorClip]?
+    @State private var people: VisitorBoulder?
 
     init(boulderId: UUID, source: PublicWallDataSource) {
         self.boulderId = boulderId
@@ -20,8 +22,19 @@ struct PublicVisitorSections: View {
             if let clips {
                 PublicClipsSection(clips: clips, boulderId: boulderId, visitor: visitor)
             }
-            if let comments {
-                commentsSection(comments)
+            if let people {
+                commentsSection(isEmpty: people.comments.isEmpty, note: VisitorNote.madeUpNames) {
+                    ForEach(Array(people.comments.enumerated()), id: \.offset) { _, remark in
+                        VisitorRemarkRow(remark: remark)
+                    }
+                }
+                VisitorActivityCard(rows: people.activity, onWall: false)
+            } else if let comments {
+                commentsSection(isEmpty: comments.isEmpty) {
+                    ForEach(Array(comments.enumerated()), id: \.offset) { _, comment in
+                        VisitorCommentRow(comment: comment, visitor: visitor, boulderId: boulderId)
+                    }
+                }
             }
             ReportProblemRow()
         }
@@ -32,9 +45,11 @@ struct PublicVisitorSections: View {
     }
 
     private func load() async {
-        async let loadedComments = visitor.comments(on: boulderId)
+        async let loadedPeople = visitor.people(on: boulderId)
         async let loadedClips = visitor.clips(on: boulderId)
-        comments = await loadedComments
+        let found = await loadedPeople
+        comments = found == nil ? await visitor.comments(on: boulderId) : nil
+        people = found
         clips = await loadedClips
     }
 
@@ -50,21 +65,24 @@ struct PublicVisitorSections: View {
         }
     }
 
-    private func commentsSection(_ comments: [VisitorComment]) -> some View {
+    private func commentsSection(
+        isEmpty: Bool, note: String? = nil, @ViewBuilder rows: () -> some View
+    ) -> some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             Text("Comments")
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
-            if comments.isEmpty {
-                Text("No comments yet.")
+            if isEmpty {
+                Text(note == nil ? "No comments yet." : "No comments to show yet.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
                     .padding(BWSpace.m)
             } else {
-                ForEach(Array(comments.enumerated()), id: \.offset) { _, comment in
-                    VisitorCommentRow(comment: comment, visitor: visitor, boulderId: boulderId)
-                }
+                rows()
+            }
+            if let note {
+                Text(note).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

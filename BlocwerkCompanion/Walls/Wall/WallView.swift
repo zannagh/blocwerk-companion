@@ -12,6 +12,8 @@ struct WallView: View {
     @State private var settings: WallSettings?
     @State private var model: WallViewModel
     @State private var page = DebugLaunch.wallPage ?? .overview
+    /// The people of a public wall as its visitor sees them, for two pages.
+    @State private var visited = VisitorWallModel()
     /// This page's hold on the swipe back's step (the boulder browser's levels).
     @State private var backStepOwner = UUID()
 
@@ -95,16 +97,26 @@ struct WallView: View {
             WallDetailsPage(wallId: model.wallId, // The captured fixtures are read as their dev owner, an admin of every wall (debug builds only).
             isAdmin: gates.isAdmin(model.facts.isAdmin == true || DebugLaunch.usesWallFixtures))
         case .members where !gates.showsMembersPage:
-            ReadOnlyWallPage(
-                page: .members, message: "The wall's climbers are listed here for its members.", action: "join a wall")
+            lookingOnly(ReadOnlyWallPage(
+                page: .members, message: "The wall's climbers are listed here for its members.", action: "join a wall"))
         case .members:
             WallMembersPage(wallId: model.wallId)
         case .activity where !gates.showsActivityPage:
-            ReadOnlyWallPage(
+            lookingOnly(ReadOnlyWallPage(
                 page: .activity, message: "Ticks, comments and new boulders show here for the wall's climbers.",
-                action: "see your walls' activity")
+                action: "see your walls' activity"))
         case .activity:
             WallActivityPage(wallId: model.wallId, cursor: model.data?.cursor)
+        }
+    }
+
+    /// A public wall shows its visitors something of its people; the demo and a shared wall do not.
+    @ViewBuilder
+    private func lookingOnly(_ signIn: ReadOnlyWallPage) -> some View {
+        if let source = source as? PublicWallDataSource {
+            VisitorWallPage(page: signIn.page, source: source, model: visited) { signIn }
+        } else {
+            signIn
         }
     }
 }

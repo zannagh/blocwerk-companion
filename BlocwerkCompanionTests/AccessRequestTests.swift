@@ -93,7 +93,7 @@ struct AccessRequestTests {
         #expect(text.hasPrefix("Off: visitors of a public wall who are not members see what you set and climbed"))
         for claim in [
             "comments you write after you have closed our notice on the website", "a made-up name that changes with every visit",
-            "Your picture and your videos are not shown", "in this app not the text of your comments",
+            "Your picture and your videos are not shown.",
             "your scores on it stay visible under the made-up name",
             "On: they see your name", "your comments (also old ones, and those you wrote before the wall was public)",
             "Members of your walls see you as before either way.",
@@ -102,6 +102,6 @@ struct AccessRequestTests {
         ] {
             #expect(text.contains(claim), "\(claim)")
         }
-        #expect(!text.contains("blurred"))
+        #expect(!text.contains("blurred") && !text.contains("in this app"))
     }
 }
