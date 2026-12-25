@@ -44,6 +44,7 @@ final class JoinWallModel {
             let joined = try await service.join(token: token)
             text = ""
             notice = nil
+            NotificationCenter.default.post(name: .wallJoined, object: joined.wallId)
             return joined
         } catch is CancellationError {
             return nil

@@ -86,6 +86,22 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/inventory"
         }
     }
+    /// The wall the route names: a person's profile also carries the wall it was opened from.
+    var namedWallId: UUID? {
+        if case .member(_, let from) = self {
+            return from
+        }
+        return wallId
+    }
+
+    /// The wall's own page, as against a page pushed from it.
+    var isWallPage: Bool {
+        switch self {
+        case .wall, .wallPage: true
+        default: false
+        }
+    }
+
     /// The wall the page belongs to; nil for pages of no wall (a profile, "+ New Wall", a gym).
     var wallId: UUID? {
         switch self {

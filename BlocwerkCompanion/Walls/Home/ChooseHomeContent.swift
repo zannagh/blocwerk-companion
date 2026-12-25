@@ -6,8 +6,8 @@ struct ChooseHomeContent: View {
     @Environment(\.openWall) private var openWall
     @Environment(\.goToWalls) private var goToWalls
 
-    init(service: any ProfileService, publicWalls: PublicWallsAPI?) {
-        _model = State(initialValue: ChooseHomeModel(service: service, publicWalls: publicWalls))
+    init(service: any ProfileService, publicWalls: PublicWallsAPI?, access: AccessRequestAPI?) {
+        _model = State(initialValue: ChooseHomeModel(service: service, publicWalls: publicWalls, access: access))
     }
 
     var body: some View {
