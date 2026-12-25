@@ -142,6 +142,18 @@ struct GymListTests {
         #expect(model.own.isEmpty)
     }
 
+    /// Signed in as somebody else, with no read in between: the first account's gyms are gone, also when the read fails.
+    @Test func anotherAccountNeverSeesTheOwnGymsOfTheOneBefore() async {
+        let isDown = Mutex(false)
+        let service = ownService { isDown.withLock { $0 } ? (500, "") : Self.cubeAndAHiddenOne }
+        let model = GymListModel(defaults: defaults)
+        await model.load(from: service, owner: "a")
+        #expect(model.own.count == 2)
+        isDown.withLock { $0 = true }
+        await model.load(from: service, owner: "b")
+        #expect(model.own.isEmpty && model.listed?.map(\.name) == ["Arena", "Cube"])
+    }
+
     @Test func aWallOpensAsTheReaderMay() {
         let wall = UUID()
         #expect(GymWallWay(to: wall, own: [wall], role: nil, readsPublicWalls: true) == .member)

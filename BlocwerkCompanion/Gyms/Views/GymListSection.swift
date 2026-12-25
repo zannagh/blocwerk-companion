@@ -4,6 +4,8 @@ import SwiftUI
 struct GymListSection: View {
     @Bindable var model: GymListModel
     let service: (any GymService)?
+    /// The account the gyms are read for.
+    let owner: String?
 
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -24,7 +26,7 @@ struct GymListSection: View {
         }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
-            Button("Try again") { Task { await model.load(from: service) } }
+            Button("Try again") { Task { await model.load(from: service, owner: owner) } }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
         if let gyms = model.listed {

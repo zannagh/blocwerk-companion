@@ -17,6 +17,7 @@ final class GymListModel {
     /// Whether the instance has gyms. Remembered, so the switch to them does not come late with every start.
     private(set) var isOffered = false
 
+    /// The instance and the account what is shown was read for.
     @ObservationIgnored private var identity: String?
     private let defaults: UserDefaults
 
@@ -45,14 +46,16 @@ final class GymListModel {
     }
 
     /// Reads what is typed now: the matches, or the first page. The caller cancels it when something else is typed.
-    func load(from service: (any GymService)?) async {
+    /// Another `owner` (account) starts anew: the own gyms, hidden ones by name, are nobody else's to see.
+    func load(from service: (any GymService)?, owner: String? = nil) async {
         guard let service else {
             forget()
             return
         }
-        if identity != service.cacheIdentity {
+        let reader = "\(service.cacheIdentity) \(owner ?? "")"
+        if identity != reader {
             forget()
-            identity = service.cacheIdentity
+            identity = reader
             isOffered = Self.isRemembered(service, in: defaults)
         }
         do {
@@ -73,13 +76,26 @@ final class GymListModel {
         }
     }
 
-    /// The first page and the own gyms, read at the same time. The own ones also stay when the page cannot be read.
+    /// The first page and the own gyms, read at the same time. Slow own ones do not hold the page back, and they also
+    /// come when the page cannot be read.
     private func loadFirstPage(from service: any GymService) async throws {
-        async let page = service.gyms(page: 0)
-        let mine = await readOwn(from: service)
+        async let mine = readOwn(from: service)
+        var failure: (any Error)?
+        do {
+            try await showFirstPage(from: service)
+        } catch {
+            failure = error
+        }
+        let found = await mine
         try Task.checkCancellation()
-        own = mine ?? own
-        let first = try await page
+        own = found ?? own
+        if let failure {
+            throw failure
+        }
+    }
+
+    private func showFirstPage(from service: any GymService) async throws {
+        let first = try await service.gyms(page: 0)
         try Task.checkCancellation()
         (gyms, nextPage) = (first?.gyms, first?.nextPage)
         isOffered = first != nil
@@ -105,11 +121,12 @@ final class GymListModel {
         guard let service, let page = nextPage, !isReadingMore else {
             return
         }
+        let reader = identity
         isReadingMore = true
         defer { isReadingMore = false }
         do {
             let next = try await service.gyms(page: page)
-            guard nextPage == page, identity == service.cacheIdentity else {
+            guard nextPage == page, identity == reader else {
                 return
             }
             let known = Set((gyms ?? []).map(\.id))
