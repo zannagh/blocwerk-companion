@@ -81,4 +81,16 @@ struct GymLinkTests {
         #expect(model.receive(url, active: origin, known: [origin], signedIn: true))
         #expect(model.pages == [.gym(gym)])
     }
+
+    @Test func onlyWhoRunsAGymIsShownItsReportsAndSettings() {
+        var place = Gym(id: gym, name: "Boulder Gym", address: "Munich")
+        #expect(place.teamRole == nil)
+        place.myRole = "Moderator"
+        #expect(place.teamRole == "moderator")
+        place.myRole = "Admin"
+        place.isHidden = true
+        #expect(place.teamRole == "admin")
+        place.isOwner = true
+        #expect(place.teamRole == "maintainer")
+    }
 }

@@ -27,13 +27,27 @@ final class GymLinkUITests: XCTestCase {
         keep(app, "gym-link-gone")
     }
 
+    /// A new report's notification leads to the gym's page: who runs the gym finds the reports there.
+    func testWhoRunsTheGymFindsItsReports() {
+        let team = launch(Self.gym, ["-bwSectionRole", "team"])
+        XCTAssertTrue(team.staticTexts["You are its moderator"].waitForExistence(timeout: 20))
+        XCTAssertTrue(team.buttons["Reports"].isHittable)
+        XCTAssertTrue(team.buttons["Settings"].isHittable)
+        keep(team, "gym-link-team")
+        team.terminate()
+
+        let climber = launch(Self.gym)
+        XCTAssertTrue(climber.staticTexts["Boulder Gym"].waitForExistence(timeout: 20))
+        XCTAssertFalse(climber.buttons["Reports"].exists)
+    }
+
     /// Starts on Activity: the link brings the Walls tab up itself.
-    private func launch(_ link: String) -> XCUIApplication {
+    private func launch(_ link: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "activity",
             "-bwWallFixtures", "YES", "-bwTabSamples", "gyms", "-bwOpenLink", link,
-        ]
+        ] + more
         app.launch()
         return app
     }

@@ -101,6 +101,7 @@ struct GymContent: View {
             } else if isOpenHere {
                 sessionHere
             }
+            GymTeamRow(gym: gym)
             if model.hasReadSections {
                 GymSectionsList(model: model)
                 if gym.myRole != nil, !gym.isHidden {
