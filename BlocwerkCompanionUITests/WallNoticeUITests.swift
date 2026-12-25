@@ -27,6 +27,14 @@ final class WallNoticeUITests: XCTestCase {
         keep(app, "notice-update-sheet")
     }
 
+    /// Nothing waits at first; the second notification comes while the page is open.
+    func testASecondNotificationReadsThePageAgain() {
+        let app = launch("\(Self.wall)/update", ["-bwUpdateLater", "YES", "-bwOpenLinkAgain", "YES"])
+        XCTAssertTrue(app.staticTexts["No update of this wall is waiting for its review."].waitForExistence(timeout: 20))
+        keep(app, "notice-update-none")
+        XCTAssertTrue(app.buttons["Same hold"].waitForExistence(timeout: 20), "the page kept its old answer")
+    }
+
     func testTheReportsOpenOverTheirWall() {
         let app = launch("\(Self.wall)/reports")
         XCTAssertTrue(app.staticTexts["Reports"].waitForExistence(timeout: 20), "the reports did not open")
@@ -37,12 +45,12 @@ final class WallNoticeUITests: XCTestCase {
     }
 
     /// Starts on Activity: the link brings the Walls tab up itself.
-    private func launch(_ link: String) -> XCUIApplication {
+    private func launch(_ link: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "activity",
             "-bwWallFixtures", "YES", "-bwOpenLink", link,
-        ]
+        ] + more
         app.launch()
         return app
     }

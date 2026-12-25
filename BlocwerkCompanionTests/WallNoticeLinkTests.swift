@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Blocwerk
 
@@ -74,6 +75,31 @@ struct WallNoticeLinkTests {
         server.down.withLock { $0 = false }
         await unread.load(wall, from: APIClient(baseURL: base, session: session))
         #expect(unread.shown != nil && unread.failure == nil)
+    }
+
+    @Test func theNextUpdateTakesThePlaceOfTheOneThatEnded() async {
+        let runs = ["6b1b0c2e-1111-4a6f-9c11-00000000ab01", "6b1b0c2e-1111-4a6f-9c11-00000000ab02"]
+        let asked = Mutex(0)
+        let (session, base) = StubURLProtocol.session { _ in
+            let turn = asked.withLock { $0 += 1; return $0 }
+            return (200, Data(#"{"id":"\#(runs[turn - 1])","status":\#(turn == 1 ? 6 : 4)}"#.utf8))
+        }
+        let client = APIClient(baseURL: base, session: session)
+        let model = WallUpdateModel()
+        await model.load(wall, from: client)
+        #expect(model.shown?.id == UUID(uuidString: runs[0]))
+        await model.load(wall, from: client)
+        #expect(model.shown?.id == UUID(uuidString: runs[1]) && model.shown?.waitsForReview == true)
+    }
+
+    @Test func aVisitorOfTheWallGetsTheWallInstead() {
+        let boulder = WallRoute.boulder(wallId: wall, boulderId: UUID())
+        for page in [WallRoute.wallUpdate(wall), .wallReports(wall)] {
+            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWallId: wall) == [.wall(wall)])
+            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWallId: nil) == [.wall(wall), page])
+            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWallId: UUID()) == [.wall(wall), page])
+        }
+        #expect(WallsTabRules.reachable([.wall(wall), boulder], visitedWallId: wall) == [.wall(wall), boulder])
     }
 
     private func loaded(status: Int) async -> WallUpdateModel {

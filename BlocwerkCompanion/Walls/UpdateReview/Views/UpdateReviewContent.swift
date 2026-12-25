@@ -7,16 +7,19 @@ struct UpdateReviewContent: View {
     let runId: UUID
     /// A pushed page has the way back beside its title; the sheet has its Close.
     let isPushed: Bool
+    /// Reads again when it changes, as a pull does: answers not saved yet stay.
+    let openings: Int
 
     @Environment(InstanceStore.self) private var instances
     @State private var model: UpdateReviewModel
     @State private var apply: UpdateApplyModel
     @State private var asksAll = false
 
-    init(wallId: UUID, runId: UUID, isPushed: Bool = false) {
+    init(wallId: UUID, runId: UUID, isPushed: Bool = false, openings: Int = 0) {
         self.wallId = wallId
         self.runId = runId
         self.isPushed = isPushed
+        self.openings = openings
         _model = State(initialValue: UpdateReviewModel(wallId: wallId, runId: runId))
         _apply = State(initialValue: UpdateApplyModel(wallId: wallId, runId: runId))
     }
@@ -50,10 +53,8 @@ struct UpdateReviewContent: View {
                 BWLoadingText()
             }
         }
-        .refreshable {
-            await reload()
-            apply.askToFollow()
-        }
+        .refreshable { await readAgain() }
+        .onChange(of: openings) { Task { await readAgain() } }
         .task {
             // Answers ask this task to read the run again; it ends, and stops following, when the page goes away.
             model.onAnswered = { apply.askToFollow() }
@@ -93,6 +94,11 @@ struct UpdateReviewContent: View {
                 .disabled(model.isAccepting)
         }
         ReviewOpenLine(counts: board.counts)
+    }
+
+    private func readAgain() async {
+        await reload()
+        apply.askToFollow()
     }
 
     private func reload() async {

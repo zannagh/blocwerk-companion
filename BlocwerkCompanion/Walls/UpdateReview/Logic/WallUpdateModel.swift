@@ -9,8 +9,8 @@ final class WallUpdateModel {
     private(set) var isRead = false
     private(set) var failure: String?
 
-    /// The run with something to show here: its review, its work, or how it ended. Kept once found, so a later read
-    /// does not take a review away.
+    /// The run with something to show here: its review, its work, or how it ended. A later read that
+    /// fails leaves it.
     var shown: UpdateRunState? {
         guard let run, run.waitsForReview || run.isWorking || run.status == UpdateRunState.done || run.status == UpdateRunState.failed else {
             return nil

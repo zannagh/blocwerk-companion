@@ -6,13 +6,15 @@ struct WallUpdatePage: View {
     let wallId: UUID
 
     @Environment(InstanceStore.self) private var instances
+    @Environment(WallNavigator.self) private var navigator
     @Environment(\.openURL) private var openURL
     @State private var model = WallUpdateModel()
 
     var body: some View {
         Group {
             if let run = model.shown {
-                UpdateReviewContent(wallId: wallId, runId: run.id, isPushed: true)
+                UpdateReviewContent(wallId: wallId, runId: run.id, isPushed: true, openings: navigator.openings)
+                    .id(run.id)
             } else {
                 BWPage {
                     BWBackTitle(title: "Review the update")
@@ -32,6 +34,8 @@ struct WallUpdatePage: View {
             }
         }
         .bwTopBar()
+        // Another notification while the page is open: a new run, or news of this one.
+        .onChange(of: navigator.openings) { Task { await model.load(wallId, from: client) } }
     }
 
     /// The steps before the review are on the web only.

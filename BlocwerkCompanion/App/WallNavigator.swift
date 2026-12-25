@@ -8,8 +8,14 @@ final class WallNavigator {
     var request: WallRequest?
     /// Pages to show that are not just a wall: a gym, "Choose your home wall", or what a notification is about.
     var pages: [WallRoute]?
+    /// Counts what was opened: a page asked for while it is already in front reads again.
+    private(set) var openings = 0
     /// The list is to show the gyms.
     var wantsGyms = false
+
+    func opened() {
+        openings += 1
+    }
 
     func open(_ wallId: UUID, page: WallPage? = nil, boulderId: UUID? = nil) {
         request = WallRequest(wallId: wallId, page: page, boulderId: boulderId)
