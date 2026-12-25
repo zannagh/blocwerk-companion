@@ -6,8 +6,8 @@ struct PanelUpdateFailure: Equatable, Sendable {
 
     var text: String {
         let next = startedOver
-            ? "Your photos are still here. To start over again, change them if needed and send them below, under \u{201C}The wall "
-                + "was fully reset?\u{201D}. Send above sends a usual update."
+            ? "Your photos are still here. To start over again, use \u{201C}The wall was fully reset?\u{201D} at the end of this "
+                + "page: the Send button here sends a usual update."
             : "Your photos are still here: change them or send them again."
         return "\(UpdateRunCopy.failedTitle). \(UpdateRunCopy.failedText(reason)) \(next)"
     }

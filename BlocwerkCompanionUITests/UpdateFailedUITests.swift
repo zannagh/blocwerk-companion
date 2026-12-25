@@ -54,7 +54,7 @@ final class UpdateFailedUITests: XCTestCase {
         app.textFields.firstMatch.typeText("Wide\n")
         scroll(app, to: start)
         start.tap()
-        let failed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Send above sends a usual update.'")).firstMatch
+        let failed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'the Send button here sends a usual update.'")).firstMatch
         XCTAssertTrue(failed.waitForExistence(timeout: 20), "the way back to the start over is not said")
         XCTAssertTrue(start.waitForExistence(timeout: 5), "the start over is closed")
         XCTAssertFalse(start.isEnabled, "it can be sent without the wall's name")
