@@ -11,24 +11,60 @@ struct TabBarTests {
         ClimbingSession(id: UUID(), wallId: wall, startedAt: .now, endedAt: nil, wallName: "Wall")
     }
 
-    @Test func theBarHasTheFourTabsAndNothingElseByDefault() {
+    private let signedIn: [BarItem] = [.tab(.walls), .tab(.activity), .home, .tab(.tools), .tab(.profile)]
+    private let inSession: [BarItem] = [.tab(.walls), .tab(.activity), .tab(.session), .tab(.tools), .tab(.profile)]
+
+    @Test func homeIsAlwaysThereWithOrWithoutAHomeWall() {
         let bar = TabBarState()
-        #expect(bar.items == [.tab(.walls), .tab(.activity), .tab(.tools), .tab(.profile)])
+        #expect(bar.items(signedIn: true) == signedIn)
+        bar.apply(home: home, session: nil)
+        #expect(bar.items(signedIn: true) == signedIn)
+        #expect(bar.items(signedIn: true).map(\.title) == ["Browse", "Activity", "Home", "Tools", "Profile"])
+        bar.apply(home: UUID?.none as UUID??, session: nil)
+        #expect(bar.items(signedIn: true) == signedIn)
     }
 
-    @Test func sessionTakesTheFirstTabsPlace() {
-        let bar = TabBarState()
-        bar.apply(home: home, session: session(on: live))
-        #expect(bar.items == [.tab(.session), .home(wallId: home), .tab(.activity), .tab(.tools), .tab(.profile)])
-        #expect(bar.items.map(\.title) == ["Session", "Home", "Activity", "Tools", "Profile"])
-        #expect(bar.session?.wallId == live)
+    @Test func sessionTakesHomesPlaceWithOrWithoutAHomeWall() {
+        for wall in [home, nil] {
+            let bar = TabBarState()
+            bar.apply(home: .some(wall), session: session(on: live))
+            #expect(bar.items(signedIn: true) == inSession)
+            #expect(bar.session?.wallId == live)
+        }
     }
 
-    @Test func aSessionThatEndsAndAHomeWallThatIsClearedLeaveTheBar() {
+    @Test func signedOutThereIsNoHome() {
+        #expect(TabBarState().items(signedIn: false) == [.tab(.walls), .tab(.activity), .tab(.tools), .tab(.profile)])
+    }
+
+    @Test func aHomeWallNotReadIsNotNone() {
+        let bar = TabBarState()
+        #expect(bar.home == nil)
+        bar.apply(home: UUID?.none as UUID??, session: nil)
+        #expect(bar.home == .some(nil))
+        bar.homeSaved(home)
+        #expect(bar.homeWallId == home)
+        bar.reset()
+        #expect(bar.home == nil)
+    }
+
+    @Test func aSessionThatEndsGivesHomeItsPlaceBack() {
         let bar = TabBarState()
         bar.apply(home: home, session: session(on: live))
-        bar.apply(home: UUID?.none as UUID??, session: ClimbingSession?.none as ClimbingSession??)
-        #expect(bar.items == [.tab(.walls), .tab(.activity), .tab(.tools), .tab(.profile)])
+        bar.apply(home: nil, session: ClimbingSession?.none as ClimbingSession??)
+        #expect(bar.items(signedIn: true) == signedIn)
+    }
+
+    @Test func exactlyOneItemIsHighlightedInEveryState() {
+        for items in [signedIn, inSession, TabBarState().items(signedIn: false)] {
+            for tab in AppTab.allCases where tab != .session || items.contains(.tab(.session)) {
+                for openedByHome in [false, true] {
+                    let lit = items.filter { $0.isSelected(tab: tab, openedByHome: openedByHome, in: items) }
+                    let isHome = tab == .walls && openedByHome && items.contains(.home)
+                    #expect(lit == [isHome ? .home : .tab(tab)])
+                }
+            }
+        }
     }
 
     @Test func aReadThatFailedKeepsWhatWasShown() {
@@ -55,14 +91,14 @@ struct TabBarTests {
         let bar = TabBarState()
         bar.apply(home: home, session: session(on: live))
         bar.reset()
-        #expect(bar.items.count == 4)
+        #expect(bar.home == nil && bar.session == nil)
     }
 
     @Test func onlyTheSessionItemIsLive() {
         #expect(BarItem.tab(.session).isLive)
-        #expect(!BarItem.home(wallId: home).isLive)
+        #expect(!BarItem.home.isLive)
         #expect(!BarItem.tab(.walls).isLive)
-        #expect(Set([BarItem.tab(.walls), .home(wallId: home), .tab(.session)].map(\.id)).count == 3)
+        #expect(Set([BarItem.tab(.walls), .home, .tab(.session)].map(\.id)).count == 3)
     }
 
     @Test func aWallRequestOpensTheOverviewOrAPage() {

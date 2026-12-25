@@ -1,11 +1,13 @@
 import Foundation
 import Observation
 
-/// The way into the Walls tab: Home and the session page ask for a wall, "Start session" for the gyms.
+/// The way into the Walls tab: Home and the session page ask for a wall or a page, "Start session" for the gyms.
 @MainActor
 @Observable
 final class WallNavigator {
     var request: WallRequest?
+    /// Pages to show that are not a wall: a gym, or "Choose your home wall".
+    var pages: [WallRoute]?
     /// The list is to show the gyms.
     var wantsGyms = false
 

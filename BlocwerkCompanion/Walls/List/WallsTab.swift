@@ -62,8 +62,9 @@ struct WallsTab: View {
                 await demoWall.load(instance: active)
             }
         }
-        // The bottom bar's Home item and the session page open a wall here.
+        // The bottom bar's Home item and the session page open a wall or a page here.
         .onChange(of: navigator.request) { openRequestedWall() }
+        .onChange(of: navigator.pages) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
         .onChange(of: path) { _, routes in
             WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
@@ -159,13 +160,14 @@ struct WallsTab: View {
             demoInstance: demoWall.instance, demo: demoWall.wallSource)
     }
 
-    /// Opens the wall the bottom bar asked for (also when this tab was created by that very tap).
+    /// Opens the wall or page the bottom bar asked for (also when this tab was created by that very tap).
     /// A page with unsaved changes asks first (a wall link, Home or the session page replacing the stack).
     private func openRequestedWall() {
-        if let request = navigator.request {
+        if let routes = navigator.request?.routes ?? navigator.pages {
             navigator.request = nil
+            navigator.pages = nil
             // The tab is being shown for this request: ask once it is on screen.
-            Task { @MainActor in WallsLeaveGuard.run { path = request.routes } }
+            Task { @MainActor in WallsLeaveGuard.run { path = routes } }
         }
     }
 

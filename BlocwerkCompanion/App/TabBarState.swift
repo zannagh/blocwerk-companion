@@ -1,15 +1,16 @@
 import Foundation
 import Observation
 
-/// What the bottom bar shows beyond its plain tabs: Home while an account has a home wall, and Session, in the first
-/// tab's place, while it has a live session. Read from the instance (profile and active session), kept when it cannot
+/// What the bottom bar shows beyond its plain tabs: Home while signed in, with the home wall it opens, and Session, in
+/// Home's place, while there is a live session. Read from the instance (profile and active session), kept when it cannot
 /// be reached; the session also across a restart (`SessionStore`).
 @MainActor
 @Observable
 final class TabBarState {
     /// A page that fills the screen hides the bar while it shows.
     var isHidden = false
-    private(set) var homeWallId: UUID?
+    /// The home wall as last read or saved: `nil` while it was not read, an inner `nil` for "none".
+    private(set) var home: UUID??
     var session: ClimbingSession? {
         didSet { store?.save(session) }
     }
@@ -33,20 +34,23 @@ final class TabBarState {
     /// Counts the switches to another instance or account: an answer for the one before is dropped.
     @ObservationIgnored private(set) var resets = 0
 
-    /// Walls (Session while one is live; Walls is then behind the brand and on the session page), Home (when set),
-    /// Activity, Tools, Profile.
-    var items: [BarItem] {
-        var items: [BarItem] = [.tab(session == nil ? .walls : .session)]
-        if let homeWallId {
-            items.append(.home(wallId: homeWallId))
-        }
-        return items + [.tab(.activity), .tab(.tools), .tab(.profile)]
+    var homeWallId: UUID? {
+        home ?? nil
+    }
+
+    /// Browse, Activity, Home (Session while one is live; the wall is then on the session page), Tools, Profile. A
+    /// reader who is signed out has no Home.
+    func items(signedIn: Bool) -> [BarItem] {
+        let hasHome = signedIn || DebugLaunch.tabSamples?.contains("home") == true
+        let middle: BarItem? = session != nil ? .tab(.session) : hasHome ? .home : nil
+        return [.tab(.walls), .tab(.activity)] + [middle].compactMap { $0 } + [.tab(.tools), .tab(.profile)]
     }
 
     /// Asks the active instance; signed out, there is nothing to show.
     func refresh(instances: InstanceStore, signedIn: Bool, accountId: UUID? = nil) async {
         if let samples = DebugLaunch.tabSamples {
-            homeWallId = samples.contains("home") ? DebugLaunch.sampleWallId : nil
+            // Without the word, what was chosen in this run stays.
+            home = .some(samples.contains("home") ? DebugLaunch.sampleWallId : homeWallId)
             session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
             finished = finished ?? (samples.contains("ended") ? DebugLaunch.sampleFinish : nil)
             return
@@ -86,7 +90,7 @@ final class TabBarState {
     /// Takes what a read answered: `nil` for a read that failed (kept), an inner `nil` for "none".
     func apply(home: UUID??, session: ClimbingSession??) {
         if let home {
-            homeWallId = home
+            self.home = home
         }
         if let session {
             self.session = session
@@ -112,6 +116,12 @@ final class TabBarState {
         self.session = session
     }
 
+    /// Takes the home wall as a save left it, over any read still under way.
+    func homeSaved(_ wallId: UUID?) {
+        changes += 1
+        home = .some(wallId)
+    }
+
     /// Something a read brings was changed: reads begun before do not count.
     func dropReads() {
         changes += 1
@@ -122,7 +132,7 @@ final class TabBarState {
         changes += 1
         resets += 1
         store = nil
-        homeWallId = nil
+        home = nil
         session = nil
         finished = nil
         endError = nil
