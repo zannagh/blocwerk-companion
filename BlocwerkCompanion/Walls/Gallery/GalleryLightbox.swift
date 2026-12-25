@@ -63,7 +63,7 @@ struct GalleryLightbox: View {
             Text("It is removed from the wall's gallery for everyone.")
         }
         .modifier(EarlierPhotoRemovalSheet(model: earlier, opened: askedImage, onRemoved: onRemoved))
-        .onChange(of: index) { stopAsking() }
+        .onChange(of: current?.id) { stopAsking() }
         .onDisappear(perform: stopAsking)
     }
 
@@ -91,7 +91,7 @@ struct GalleryLightbox: View {
             if let earlier, let current, let photo = earlier.removable(current) {
                 Button("Remove photo", systemImage: "trash") { asking = Task { await ask(photo, of: current, earlier) } }
                     .buttonStyle(BWIconButtonStyle(color: .white))
-                    .disabled(earlier.isAsking)
+                    .disabled(earlier.isAsking || earlier.isRemoving)
             }
             Button("Close", systemImage: "xmark") { dismiss() }
                 .buttonStyle(BWIconButtonStyle(color: .white))
@@ -108,10 +108,7 @@ struct GalleryLightbox: View {
         guard !Task.isCancelled else {
             return
         }
-        // The gallery was read again under it: the question would be about a photo that is not open.
-        if current?.id != image.id {
-            earlier.dismiss()
-        } else if earlier.asked == nil {
+        if earlier.asked == nil {
             let failure = earlier.readFailed
                 ? "The photo could not be checked, so it was not removed. Try again." : "This photo can no longer be removed."
             askFailure = failure
@@ -119,7 +116,7 @@ struct GalleryLightbox: View {
         }
     }
 
-    /// Closed or swiped on before the question came: it must not turn up over another photo.
+    /// Closed, swiped on, or the gallery was read again under it: the question must not turn up over another photo.
     private func stopAsking() {
         asking?.cancel()
         asking = nil
