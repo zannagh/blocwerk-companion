@@ -70,6 +70,13 @@ struct WallsTab: View {
         .onChange(of: navigator.request) { openRequestedWall() }
         .onChange(of: navigator.pages) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
+        // Known only after a link had opened its pages.
+        .onChange(of: bar.visitedWallId) { _, visited in
+            let reachable = WallsTabRules.reachable(path, visitedWallId: visited)
+            if reachable != path {
+                path = reachable
+            }
+        }
         .onChange(of: path) { _, routes in
             visits.keep(routes, sheet: publicWall?.id)
             WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
@@ -153,7 +160,7 @@ struct WallsTab: View {
         if let wallId = bar.homeWallId, bar.visitedWallId != wallId {
             visits.end(wallId, sheet: publicWall?.id)
         }
-        path = routes
+        path = WallsTabRules.reachable(routes, visitedWallId: bar.visitedWallId)
     }
 
     /// The signed-in account, whose writes the queue sends.
@@ -198,7 +205,12 @@ struct WallsTab: View {
             navigator.request = nil
             navigator.pages = nil
             // The tab is being shown for this request: ask once it is on screen.
-            Task { @MainActor in WallsLeaveGuard.run { show(routes) } }
+            Task { @MainActor in
+                WallsLeaveGuard.run {
+                    navigator.opened()
+                    show(routes)
+                }
+            }
         }
     }
 

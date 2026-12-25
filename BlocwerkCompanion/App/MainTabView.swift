@@ -98,6 +98,14 @@ struct MainTabView: View {
                 navigator.request = request
             }
         }
+        // The same for a page that is not the wall's own or a boulder's.
+        .onChange(of: appLinks.pages, initial: true) { _, pages in
+            if let pages {
+                appLinks.pages = nil
+                showWalls()
+                navigator.pages = pages
+            }
+        }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {
