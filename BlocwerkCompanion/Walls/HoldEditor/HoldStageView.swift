@@ -30,11 +30,13 @@ final class HoldStageView: UIView {
     private(set) var state = HoldStageState()
     var viewport: StageViewport?
     private(set) var flight: Task<Void, Never>?
-    private var flightTarget: StageViewport?
+    private(set) var flightTarget: StageViewport?
     /// A card went or shrank: the photo comes down once the stage has its new size.
     private var isUncovered = false
     /// The picked hold has to come into sight, above a card into the middle of what is left of the stage, once the stage has its new size: a card or the keyboard changes that too.
     private var wantsSight = false
+    /// The spot of an undone or redone step, which has to come into sight likewise.
+    private var soughtSpot: CGPoint?
     /// A finger is moving or zooming the photo: the holds wait to be redrawn.
     var isMoving = false
     /// The tool's own drag is under way.
@@ -110,6 +112,10 @@ final class HoldStageView: UIView {
             redrawHolds()
         }
         follow()
+        if next.step?.id != old.step?.id, let spot = next.step?.spot {
+            soughtSpot = spot
+            setNeedsLayout()
+        }
         if next.wholePhotoRequests != old.wholePhotoRequests, let shown = viewport {
             var whole = StageViewport(photo: shown.photo, view: shown.view)
             whole.obscuredTop = shown.obscuredTop
@@ -144,6 +150,10 @@ final class HoldStageView: UIView {
         if wantsSight {
             wantsSight = false
             bringPickedIntoSight()
+        }
+        if let spot = soughtSpot {
+            soughtSpot = nil
+            bringIntoSight(spot)
         }
     }
 
@@ -229,20 +239,6 @@ final class HoldStageView: UIView {
             self?.flightTarget = nil
             self?.redrawHolds()
             self?.follow()
-        }
-    }
-
-    private func bringPickedIntoSight() {
-        // On the way somewhere already: from where that ends, not from a spot in between.
-        guard !isDragging, var from = flightTarget ?? viewport, let hold = state.picked else {
-            return
-        }
-        from.obscuredTop = state.obscuredTop
-        from.obscuredBottom = state.obscuredBottom
-        let box = HoldOutline.box(hold)
-        let target = from.flying(to: box, small: state.smallHold)
-        if state.obscuredBottom > 0 ? target != from : from.needsFlight(to: box, small: state.smallHold) {
-            fly(to: target)
         }
     }
 

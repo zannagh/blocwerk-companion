@@ -100,12 +100,28 @@ struct HoldToolsPanel: View {
                         }))
                     .bwFont(.secondary)
                 }
+                if preview.panelLinks > 0 {
+                    links(preview)
+                }
                 HStack {
                     Button("Cancel") { tools.cancel() }.buttonStyle(BWSecondaryButtonStyle())
                     Button("Cut") { Task { if await tools.split() { await changed() } } }
                         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 }
             }
+        }
+    }
+
+    /// Until one is picked it shows what the server would do, which follows the ticks.
+    private func links(_ preview: HoldSplitPreview) -> some View {
+        VStack(alignment: .leading, spacing: BWSpace.s) {
+            Text(HoldToolsText.linkQuestion(preview.panelLinks)).bwFont(.small).foregroundStyle(.bwText)
+            Picker("The part that is linked", selection: Binding(
+                get: { tools.linksToSmaller ?? tools.serverLinksToSmaller(preview) }, set: { tools.linksToSmaller = $0 })) {
+                Text("Larger part").tag(false)
+                Text("Smaller part").tag(true)
+            }
+            .pickerStyle(.segmented)
         }
     }
 }

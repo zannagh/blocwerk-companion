@@ -7,6 +7,8 @@ import UIKit
 extension HoldStageView {
     /// How far from a point a finger still means it.
     static let pointReach: CGFloat = 26
+    /// The eraser's is shorter: beside a point its tap still paints.
+    static let eraserReach: CGFloat = 14
     /// A finger that moved less than this without the magnifier only picks the point.
     static let pointSlop: CGFloat = 8
     /// A finger paints once it moved this far, or when it lifts: until then a second one may come.
@@ -22,13 +24,14 @@ extension HoldStageView {
 
     /// The points that show, those of the drag under way while there is one.
     var handles: [Int] {
-        guard state.showsPoints, state.outlineTool == .points, let viewport, let hold = state.picked else {
+        let hasPoints = state.outlineTool == .points || state.outlineTool == .eraser
+        guard state.showsPoints, hasPoints, let viewport, let hold = state.picked else {
             return []
         }
         return session.outlineDrag?.handles ?? OutlinePoints(hold).handles(on: viewport.size, picked: state.pickedPoint)
     }
 
-    func handle(at point: CGPoint) -> Int? {
+    func handle(at point: CGPoint, within reach: CGFloat = pointReach) -> Int? {
         guard let viewport, let hold = state.picked else {
             return nil
         }
@@ -37,7 +40,7 @@ extension HoldStageView {
             let spot = viewport.screen(points.spot(index))
             return (index: index, distance: hypot(spot.x - point.x, spot.y - point.y))
         }
-        return near.min { $0.distance < $1.distance }.flatMap { $0.distance <= Self.pointReach ? $0.index : nil }
+        return near.min { $0.distance < $1.distance }.flatMap { $0.distance <= reach ? $0.index : nil }
     }
 
     /// Whether a finger here works on the outline.
@@ -55,7 +58,10 @@ extension HoldStageView {
             movePress(to: point)
         case .ended:
             session.endPoint()
-            session.endBrush(at: point)
+            if !erasePoint() {
+                session.endBrush(at: point)
+            }
+            session.endTilt()
             endPress()
         default:
             session.cancelReshaping()
@@ -67,17 +73,25 @@ extension HoldStageView {
         guard let viewport else {
             return
         }
-        if state.outlineTool != .points {
+        switch state.outlineTool {
+        case .points:
+            if let index = handle(at: point) {
+                session.beginPoint(index, handles: handles, at: viewport.normalized(point))
+            }
+        case .brush, .eraser:
             session.beginBrush(at: point, in: viewport)
-        } else if let index = handle(at: point) {
-            session.beginPoint(index, handles: handles, at: viewport.normalized(point))
+        case .tilt:
+            session.beginTilt(at: viewport.normalized(point))
         }
         guard session.isReshaping else {
             return
         }
         pressStart = point
         finger = point
-        lens.began(at: point) { [weak self] in self?.showLens() }
+        // A tilt has no spot to aim at.
+        if session.outlineTilt == nil {
+            lens.began(at: point) { [weak self] in self?.showLens() }
+        }
         follow()
     }
 
@@ -93,9 +107,22 @@ extension HoldStageView {
             session.dragPoint(to: viewport.normalized(point))
         } else if let stroke = session.outlineStroke, stroke.hasPainted || way >= Self.brushSlop {
             session.paint(to: point)
+        } else if let tilt = session.outlineTilt, tilt.hasMoved || way >= Self.brushSlop {
+            session.tilt(to: viewport.normalized(point))
         }
         showBrush()
         showLens()
+    }
+
+    /// A tap of the eraser on a point that shows removes it; false when the finger painted or was beside every point.
+    private func erasePoint() -> Bool {
+        guard state.outlineTool == .eraser, session.outlineStroke?.hasPainted == false, let start = pressStart,
+              let index = handle(at: start, within: Self.eraserReach)
+        else {
+            return false
+        }
+        session.erasePoint(index, handles: handles)
+        return true
     }
 
     func endPress() {
@@ -133,6 +160,7 @@ extension HoldStageView {
             HoldOutline.path(hold, in: viewport.size).offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath,
             dots: shown.filter { $0 != picked }.map { viewport.screen(points.spot($0)) },
             picked: picked.map { viewport.screen(points.spot($0)) },
+            radius: state.outlineTool == .eraser ? OutlinePointsLayer.aimDot : OutlinePointsLayer.dot,
             accent: UIColor(Color.bwAccent).resolvedColor(with: traitCollection).cgColor)
         showBrush()
         showLens()

@@ -184,7 +184,7 @@ struct OutlineStrokeTests {
     }
 }
 
-private final class StubPress: UILongPressGestureRecognizer {
+final class StubPress: UILongPressGestureRecognizer {
     var spot = CGPoint.zero
     var phase = UIGestureRecognizer.State.possible
 

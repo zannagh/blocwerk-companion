@@ -47,6 +47,7 @@ extension HoldEditorSession {
     /// A merge or split begins here, so that no question is left open over it.
     func beginJoinOrCut(_ start: (HoldToolsModel) -> Void) {
         cancelRemoval()
+        endStepNotice()
         tools.map(start)
     }
 }

@@ -71,12 +71,13 @@ struct HoldEditorOptionsRow: View {
                 ForEach(OutlineTool.allCases, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
-            .frame(width: 200)
-            if session.outlineTool != .points {
+            // Four of them beside "more" on a phone 320 points wide; what follows is scrolled to.
+            .frame(width: 236)
+            if session.outlineTool == .brush || session.outlineTool == .eraser {
                 Slider(value: $session.brushRadius, in: HoldEditorSession.brushRadii) { session.isSizingBrush = $0 }
                     .frame(width: 100)
                     .accessibilityLabel(session.outlineTool == .brush ? "Size of the brush" : "Size of the eraser")
-            } else if session.pickedPoint != nil {
+            } else if session.outlineTool == .points, session.pickedPoint != nil {
                 Button("Point", systemImage: "trash") { session.removePoint() }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .accessibilityLabel("Remove point")

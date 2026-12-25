@@ -9,7 +9,7 @@ extension HoldEditorSession {
 
     /// A finger is on the outline, with any of its tools.
     var isReshaping: Bool {
-        outlineDrag != nil || outlineStroke != nil
+        outlineDrag != nil || outlineStroke != nil || outlineTilt != nil
     }
 
     /// The stroke under way. It is over once its hold is let go or has got another outline than the stroke's.
@@ -21,7 +21,7 @@ extension HoldEditorSession {
     }
 
     func beginBrush(at finger: CGPoint, in viewport: StageViewport) {
-        guard isShaping, outlineTool != .points, let hold = model.selected else {
+        guard isShaping, outlineTool == .brush || outlineTool == .eraser, let hold = model.selected else {
             return
         }
         model.notice = nil
@@ -67,11 +67,13 @@ extension HoldEditorSession {
     func endReshaping() {
         endPoint()
         endBrush()
+        endTilt()
     }
 
     /// A second finger came, or the gesture was taken away: the outline is what it was.
     func cancelReshaping() {
         cancelPoint()
+        cancelTilt()
         if heldStroke?.hasPainted == true {
             model.cancelStep()
         }

@@ -4,6 +4,8 @@ import UIKit
 /// every point a finger can take, or the brush under the finger.
 final class OutlinePointsLayer: CALayer {
     static let dot: CGFloat = 9
+    /// Under the eraser the points are only there to be aimed at.
+    static let aimDot: CGFloat = 4.5
     static let pickedDot: CGFloat = 12
 
     private let casing = CAShapeLayer()
@@ -40,13 +42,13 @@ final class OutlinePointsLayer: CALayer {
         fatalError("not used")
     }
 
-    func show(_ outline: CGPath, dots spots: [CGPoint], picked spot: CGPoint?, accent: CGColor) {
+    func show(_ outline: CGPath, dots spots: [CGPoint], picked spot: CGPoint?, radius: CGFloat, accent: CGColor) {
         isHidden = false
         casing.path = outline
         line.path = outline
         casing.strokeColor = UIColor.white.cgColor
         line.strokeColor = accent
-        dots.path = Self.circles(at: spots, radius: Self.dot)
+        dots.path = Self.circles(at: spots, radius: radius)
         dots.fillColor = UIColor.white.cgColor
         dots.strokeColor = accent
         picked.path = Self.circles(at: spot.map { [$0] } ?? [], radius: Self.pickedDot)

@@ -21,6 +21,8 @@ final class HoldToolsModel {
     private(set) var step = Step.idle
     /// The boulders picked to go to the smaller part of a split.
     var toSmaller: Set<UUID> = []
+    /// Which part of a split the reader said keeps the links to the neighbouring photo; nil until they did.
+    var linksToSmaller: Bool?
     /// The last merge or split, which Undo takes back.
     private(set) var last: HoldToolResult?
     private(set) var message: String?
@@ -75,6 +77,7 @@ final class HoldToolsModel {
     func startSplit(_ holdId: UUID) {
         message = nil
         toSmaller = []
+        linksToSmaller = nil
         step = .drawing(holdId, [])
     }
 
@@ -104,16 +107,25 @@ final class HoldToolsModel {
                 self.message = refusal
                 self.step = .drawing(holdId, [])
             } else {
+                self.linksToSmaller = nil
                 self.step = .split(holdId, cut, preview)
             }
         }
+    }
+
+    /// What the server does with the links unless told: they go with the part most of the hold's boulders are on.
+    func serverLinksToSmaller(_ preview: HoldSplitPreview) -> Bool {
+        let ticked = preview.boulders.count { toSmaller.contains($0.id) }
+        return ticked > preview.boulders.count - ticked
     }
 
     func split() async -> Bool {
         guard case .split(let holdId, let stroke, let preview) = step, preview.refusal == nil else {
             return false
         }
-        let request = HoldSplitRequest(stroke: stroke, bouldersOnSmallerPart: Array(toSmaller))
+        let request = HoldSplitRequest(
+            stroke: stroke, bouldersOnSmallerPart: Array(toSmaller),
+            panelLinksToSmaller: preview.panelLinks > 0 ? linksToSmaller : nil)
         return await run {
             self.last = try await self.client.split(self.wallId, holdId: holdId, request)
             self.message = HoldToolsText.split(self.last!)
@@ -135,6 +147,7 @@ final class HoldToolsModel {
     func cancel() {
         step = .idle
         toSmaller = []
+        linksToSmaller = nil
     }
 
     @discardableResult

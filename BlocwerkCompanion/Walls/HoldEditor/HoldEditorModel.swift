@@ -604,7 +604,7 @@ final class HoldEditorModel {
         return (!stale.isEmpty || !lost.isEmpty || losesBase) && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
     }
 
-    private var snapshot: HoldEditorSnapshot {
+    var snapshot: HoldEditorSnapshot {
         HoldEditorSnapshot(holds: holds, deleted: deleted, marked: marked)
     }
 

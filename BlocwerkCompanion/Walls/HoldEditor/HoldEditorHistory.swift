@@ -6,6 +6,8 @@ struct HoldEditorHistory: Sendable {
     private var past: [HoldEditorSnapshot] = []
     private var future: [HoldEditorSnapshot] = []
     private var start: HoldEditorSnapshot?
+    /// Counted up with every step that is begun, undone or redone; one that is taken back counts too.
+    private(set) var steps = 0
     /// The hold whose name is being typed: its last step takes in the next letters too, until anything else happens.
     var typing: UUID?
 
@@ -22,6 +24,7 @@ struct HoldEditorHistory: Sendable {
     }
 
     mutating func begin(_ current: HoldEditorSnapshot) {
+        steps += start == nil ? 1 : 0
         start = start ?? current
         typing = nil
     }
@@ -47,6 +50,7 @@ struct HoldEditorHistory: Sendable {
             return nil
         }
         future.append(current)
+        steps += 1
         return back
     }
 
@@ -56,6 +60,7 @@ struct HoldEditorHistory: Sendable {
             return nil
         }
         past.append(current)
+        steps += 1
         return next
     }
 }

@@ -29,6 +29,8 @@ struct HoldStageState: Equatable {
     /// The picked hold is brought into sight and close enough to work on.
     var followsSelection = false
     var wholePhotoRequests = 0
+    /// The last undo or redo: with a new one the photo goes to its spot.
+    var step: HoldStepNotice?
     var obscuredTop: CGFloat = 0
     var obscuredBottom: CGFloat = 0
     var label = ""
