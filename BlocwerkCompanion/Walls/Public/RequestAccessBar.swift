@@ -25,7 +25,9 @@ struct RequestAccessBar: View {
         var body: some View {
             // In a stack of its own: before the first answer the row is empty, and a task on nothing never starts.
             VStack(spacing: 0) {
+                // The row alone: the sheet keeps the reader's size.
                 row
+                    .dynamicTypeSize(...PublicWallFooter.largestText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(BWSpace.xl)
                     .background(.bwBgSurface)

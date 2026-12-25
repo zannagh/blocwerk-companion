@@ -8,7 +8,9 @@ enum View3DServices {
 
     static func service(for source: any WallDataSource) -> any View3DService {
         shelf.service(for: source) {
-            if let http = source.instanceSource {
+            if let visited = source as? PublicWallDataSource {
+                PublicView3DService(visitor: visited.makeVisitor())
+            } else if let http = source.instanceSource {
                 HTTPView3DService(client: http.client)
             } else {
                 StubView3DService()

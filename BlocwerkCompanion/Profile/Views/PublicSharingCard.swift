@@ -11,10 +11,10 @@ struct PublicSharingCard: View {
 
     private static let off =
         "Off: visitors of a public wall who are not members see what you set and climbed, and can read the comments you "
-        + "write after you have closed our notice on the website that a wall of yours is public, but under a made-up name "
-        + "that changes with every visit. Links and names are taken out of your comments where we recognise them. Your "
-        + "picture and your videos are not shown, and in this app not the text of your comments either. Where a wall "
-        + "shows its leaderboard, your scores on it stay visible under the made-up name."
+        + "write after you have closed our notice, on the website or in this app, that a wall of yours is public, but under "
+        + "a made-up name that changes with every visit. Links and names are taken out of your comments where we recognise them. Your "
+        + "picture and your videos are not shown. Where a wall shows its leaderboard, your scores on it stay visible under "
+        + "the made-up name."
 
     private static let on =
         "On: they see your name, your profile picture, the videos you uploaded, your comments (also old ones, and those "

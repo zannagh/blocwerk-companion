@@ -18,6 +18,7 @@ struct View3DWebView: UIViewRepresentable {
         configuration.allowsInlineMediaPlayback = true
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
+        context.coordinator.watchAddress(of: view)
         view.allowsLinkPreview = false
         view.isOpaque = false
         view.backgroundColor = .clear

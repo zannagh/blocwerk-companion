@@ -276,6 +276,13 @@ The Walls tab reads the same data as the web app's offline client: content-addre
   source; with a wall of one's own, no demo, and its files are removed. It comes back after leaving the last wall or
   signing out. `-bwDemoStub YES` answers the demo from the fixtures (the UI tests), `-bwNoWalls YES` empties the
   fixture list.
+- `PublicWallDataSource` reads one public wall for a visitor, without any credential, and keeps nothing of it once it is
+  closed. Its Activity and Members pages show what the website shows a visitor, from one answer of
+  `GET /api/walls/{w}/visitor` (`VisitorWallModel`): the made-up names belong to one answer, so the two pages never read it
+  apart. A boulder's comments and activity come from `.../boulders/{b}/visitor`, its clips from a visit. An older instance
+  answers 404: the pages then point to the sign-in and the comments are the visit's. *View in 3D* loads the site's own page
+  (`/walls/{w}/3d?frame=app`) without a session. The web view stays on that page, also when the site changes pages by script
+  (`View3DNavigationDelegate`). Debug: `-bwTabSamples home,public`, with `older` for such an instance.
 
 Who logged a boulder is asked how it felt (`GradeVoteCard`, `.../boulders/{b}/grade-vote`): one question per graded number
 of laps. While others disagree with the set grade, its label has a dashed bubble with what an ascent counts as now ("6C?"),
