@@ -19,6 +19,20 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwModerator YES`: the fixtures are read by a moderator, who edits holds but is no admin.
+    static var isModerator: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwModerator")
+        #else
+        false
+        #endif
+    }
+
+    /// The reader's role on the sample walls.
+    static var adminSampleRole: WallRole {
+        maintenanceSample || isPlainMember ? .member : isModerator ? .moderator : .admin
+    }
+
     /// 70 holds in rows over the whole photo, up to its edges; half of them changed, of every kind. Every tenth is
     /// large, and some are so small that they get no sign. The new ones and every fifth have a proposed colour, every third has
     /// a name, one of them a long one. Some have no colour, some a grip type.

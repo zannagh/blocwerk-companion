@@ -10,8 +10,8 @@ struct WallManageItemTests {
         #expect(WallManageItem.rows(isAdmin: true, mayEditHolds: true, hasPreparedPhotos: false) == WallManageItem.allCases)
     }
 
-    @Test func aModeratorGetsTheHoldPagesOnly() {
-        #expect(WallManageItem.rows(isAdmin: false, mayEditHolds: true, hasPreparedPhotos: true) == [.editHolds, .linkHolds])
+    @Test func aModeratorGetsTheHoldPagesAndTheSettings() {
+        #expect(WallManageItem.rows(isAdmin: false, mayEditHolds: true, hasPreparedPhotos: true) == [.settings, .editHolds, .linkHolds])
     }
 
     @Test func aPlainMemberRunsNothing() {

@@ -91,12 +91,12 @@ struct WallOverviewPage: View {
     /// The reader's own wall list says it, so it is nil for somebody who is no member. The captured fixtures are read
     /// as their owner.
     private var isAdmin: Bool? {
-        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isAdmin
+        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember && !DebugLaunch.isModerator : model.facts.isAdmin
     }
 
     /// An instance that does not say it gets "Leave wall"; the page behind it reads the settings and knows.
     private var isOwner: Bool {
-        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember : model.facts.isOwner == true
+        DebugLaunch.usesWallFixtures ? !DebugLaunch.isPlainMember && !DebugLaunch.isModerator : model.facts.isOwner == true
     }
 
     /// As the instance says it; the captured fixtures are read as their owner.
