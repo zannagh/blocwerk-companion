@@ -6,10 +6,11 @@ struct WallActionsRow: View {
     let wallId: UUID
 
     @Environment(InstanceStore.self) private var instances
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var actions = WallLinkActions()
 
     var body: some View {
-        HStack(spacing: BWSpace.xl) {
+        layout {
             button(.invite, "Invite", symbol: "square.and.arrow.up", hint: "Shares the wall's invite link")
             button(.visit, "Visit", symbol: "eye", hint: "Shares a one-time visitor link")
         }
@@ -27,6 +28,11 @@ struct WallActionsRow: View {
             .presentationDetents([.medium, .large])
         }
         .bwToast(Bindable(actions).notice)
+    }
+
+    /// The largest text needs a line for each.
+    private var layout: AnyLayout {
+        textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: BWSpace.xl)) : AnyLayout(HStackLayout(spacing: BWSpace.xl))
     }
 
     private var service: (any WallMembersService)? {

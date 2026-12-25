@@ -45,6 +45,10 @@ struct WallView: View {
         .onAppear { registerBackStep() }
         .onChange(of: page) { registerBackStep() }
         .onDisappear { WallsBackStep.unregister(backStepOwner) }
+        .onChange(of: auth.markReader.keyTag) {
+            model.forgetFacts()
+            Task { await model.reloadFacts(from: source) }
+        }
         .liveWall(model.wallId, isLoaded: model.data != nil, cursor: model.data?.cursor) {
             await model.load(from: source)
             let wallId = model.wallId

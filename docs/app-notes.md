@@ -184,6 +184,10 @@ plus its PKCE verifier (S256) at `POST /api/device-link/token` for a personal AP
 
 ## Wall members
 
+The wall's overview has *Manage this wall* under *Invite* and *Visit*: the settings, panel photos and 3D scans for a wall
+admin, the hold pages for whoever may edit holds. Its last row is *Leave wall*, or *Delete wall* for the owner. A reader who
+is no member sees neither.
+
 A wall admin changes a member's role on the wall's Members page, including *Guest (read-only)*. A hidden account
 (see the server's `docs/hidden-accounts.md`) shows there for admins only, marked *Hidden*; it is left out of the
 count and of the setter picker.
@@ -320,7 +324,7 @@ model, an open update), its words are shown instead. A proposal left waiting is 
 
 ## Panel photos
 
-A wall admin prepares a photo update under *Settings > Panel photos* on the wall. After each photo the app asks which
+A wall admin prepares a photo update under *Manage this wall > Panel photos* on the wall's overview. After each photo the app asks which
 panel it is, next to the panels' old photos. It preselects the next panel in order, or the one whose old photo is
 clearly the most similar (Vision, on the iPhone); nothing is stored before the tap. Photos and answers stay on the
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
