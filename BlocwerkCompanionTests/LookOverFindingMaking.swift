@@ -1,7 +1,7 @@
 import Foundation
 @testable import Blocwerk
 
-/// Findings for the look-over's tests, and what an answer turns them into.
+/// Findings for the list's tests, and what an answer turns them into.
 enum LookOverFindingMaking {
     static func finding(
         _ kind: LookOverKind, boulders: Int = 0, holdKept: Bool = false, covered: Bool = false, other: UUID? = nil,
@@ -24,5 +24,21 @@ enum LookOverFindingMaking {
         after.details.answer = .settle
         after.keptAtUpdate = f.holdKept || f.keptAtUpdate
         return after
+    }
+
+    /// Every group action has something to do: two unsure groups, a spot, the missing holds and the discarded ones.
+    static func fullSet() -> [LookOverFinding] {
+        let newHold = UUID()
+        let pile = (0..<3).map { _ in finding(.sameSpot, holdKept: true, covered: true, other: newHold) }
+        return pile + [
+            finding(.notFound, boulders: 2, holdKept: true),
+            finding(.notFound, holdKept: true, looksUnchanged: true), finding(.notFound, holdKept: true, looksUnchanged: true),
+            finding(.replacedByOther, boulders: 3),
+            finding(.unsureMatch, boulders: 1), finding(.unsureMatch, boulders: 2), finding(.unsureMatch), finding(.unsureMatch),
+            finding(.sameSpot, boulders: 1), finding(.sameSpot), finding(.sameSpot),
+            finding(.discardedDetection, confidence: 0.95), finding(.discardedDetection, confidence: 0.91, overlap: 0.01),
+            finding(.discardedDetection, confidence: 0.6, overlap: 0.8), finding(.discardedDetection, confidence: 0.7, overlap: 0.7),
+            finding(.discardedDetection, confidence: 0.4),
+        ]
     }
 }

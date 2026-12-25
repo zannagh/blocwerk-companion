@@ -1,16 +1,19 @@
 import Foundation
 import Observation
 
-/// Looking over the wall one finding at a time: answers each with the boulders as read, takes an answer back and
-/// finishes. Reads the findings again after each, and judges a failed write by them.
+/// Looking over the wall, one by one and as a list: answers each finding with the boulders as read, takes an answer
+/// back, runs the group actions and finishes. Reads the findings again after each, and judges a failed write by them.
 @MainActor
 @Observable
 final class LookOverDeckModel {
     let wallId: UUID
     private(set) var deck: LookOverDeck?
+    private(set) var listing = LookOverListing()
     /// The look-over is waiting, which decides what can be undone.
     private(set) var isPending = true
     private(set) var failure: String?
+    /// What a group action did.
+    private(set) var notice: String?
     private(set) var isBusy = false
     /// A write got lost and the findings could not be read: no further answer until they are.
     private(set) var isStale = false
@@ -18,6 +21,7 @@ final class LookOverDeckModel {
     private(set) var currentId: UUID?
     /// The finding answered last here, for the Undo note.
     private(set) var lastId: UUID?
+    private var chosenScope: LookOverScope?
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -35,7 +39,15 @@ final class LookOverDeckModel {
     }
 
     var openCount: Int {
-        deck?.countedOpen ?? 0
+        listing.openCount(.all)
+    }
+
+    var scope: LookOverScope {
+        chosenScope ?? (listing.hasBoulders ? .onBoulders : .all)
+    }
+
+    func show(scope: LookOverScope) {
+        chosenScope = scope
     }
 
     func show(chip: String?) {
@@ -82,12 +94,23 @@ final class LookOverDeckModel {
         }
     }
 
+    func run(_ action: LookOverGroupAction, client: APIClient?) async {
+        var result: LookOverBulkResult?
+        let done = await write(client, .group(action)) {
+            result = try await $0.lookOverBulk(self.wallId, action.kind, action.request).result
+        }
+        if done, let result {
+            notice = LookOverCopy.done(action, result)
+        }
+    }
+
     func finish(client: APIClient?) async {
         let open = openCount
         isFinished = await write(client, .finish) { try await $0.finishLookOver(self.wallId, leaveOpen: open > 0) }
     }
 
     private func take(_ read: LookOverFindings) {
+        listing.take(read.findings)
         isPending = read.state.pending
         isStale = false
         deck = LookOverDeck(findings: read.findings, chip: deck?.chip)
@@ -116,6 +139,7 @@ final class LookOverDeckModel {
         defer { isBusy = false }
         let before = currentId
         currentId = next ?? currentId
+        notice = nil
         do {
             try await call(client)
         } catch {
@@ -136,6 +160,7 @@ final class LookOverDeckModel {
             take(read)
             let outcome = LookOverOutcome(intent, error: error, read: read)
             failure = outcome.failure
+            notice = outcome.notice
             return outcome.isDone
         } catch _ {
             // Judged by the write's own error: a refused one is known not to have arrived, whatever the read says.

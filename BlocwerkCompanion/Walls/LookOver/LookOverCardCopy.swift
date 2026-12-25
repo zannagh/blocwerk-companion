@@ -109,6 +109,11 @@ enum LookOverCardCopy {
         f.boulders.isEmpty ? usedBy(0) : "\(usedBy(f.boulders.count)): \(names(f))"
     }
 
+    /// The hold a line of the list is about.
+    static func holdLabel(_ f: LookOverFinding) -> String {
+        f.details.holdName.map { "The \($0) hold" } ?? "This hold"
+    }
+
     /// The finish button while findings are open, and what it means.
     static func finishLabel(open: Int) -> String {
         open == 0 ? "Finish the look-over" : "Finish anyway — \(open) open"

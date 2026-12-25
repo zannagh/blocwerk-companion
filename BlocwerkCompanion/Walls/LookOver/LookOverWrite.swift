@@ -5,4 +5,5 @@ enum LookOverWrite {
     case answer(LookOverFinding, LookOverAnswerKind, newHold: [UUID]?)
     case undo(LookOverFinding)
     case finish
+    case group(LookOverGroupAction)
 }

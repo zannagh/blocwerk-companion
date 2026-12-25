@@ -52,7 +52,7 @@ struct LookOverLostAnswerTests {
         await model.answer(finding, .settle, client: client)
         #expect(model.failure == "This was answered meanwhile: Hold removed · Sam.")
         #expect(model.lastId == nil)
-        #expect(model.deck?.findings.first?.isOpen == false)
+        #expect(model.listing.findings.first?.isOpen == false)
     }
 
     @Test func aLostAnswerThatDidNotArriveSaysSoAsBefore() async throws {
@@ -73,7 +73,7 @@ struct LookOverLostAnswerTests {
         await model.answer(finding, .settle, client: client)
         #expect(model.failure == "It is not known whether the answer arrived. Pull down to read the findings again.")
         #expect(model.isStale)
-        #expect(model.deck?.findings.count == 1)
+        #expect(model.listing.findings.count == 1)
         await model.answer(finding, .settle, client: client)
         await model.finish(client: client)
         #expect(model.failure == LookOverFailure.unknown)
@@ -118,5 +118,33 @@ struct LookOverLostAnswerTests {
         await model.answer(finding, .differentHold, client: client)
         #expect(model.failure == nil)
         #expect(model.lastId == finding.id)
+    }
+
+    @Test(arguments: [(1, "1 of 1 are answered now."), (0, "0 of 1 are answered now.")])
+    func aLostGroupActionCountsWhatIsAnswered(status: Int, sentence: String) async throws {
+        let (model, client, finding) = try await model(write: Self.lost, after: status == 1 ? Self.same : Self.open)
+        let action = try #require(LookOverGroups.settle(.unsureMatch, [finding], scope: .all).first)
+        await model.run(action, client: client)
+        #expect(model.notice == sentence)
+        #expect(model.failure == nil)
+    }
+
+    @Test(arguments: [
+        (200, String?.some("1 answered."), String?.none),
+        (409, String?.none, String?.some("Some of these were answered meanwhile. The list was read again; check what is left.")),
+    ])
+    func aGroupActionSaysWhatItDidOrWhyNot(status: Int, notice: String?, failure: String?) async throws {
+        let (session, base) = StubURLProtocol.session { request in
+            request.httpMethod == "POST"
+                ? (status, Data(#"{"result":{"settled":1,"asked":1},"state":{"pending":true,"openFindings":0,"canLookOver":true,"bouldersMarked":0,"moreBoulders":0,"missingHolds":0}}"#.utf8))
+                : (200, Self.open)
+        }
+        let model = LookOverDeckModel(wallId: UUID())
+        let client = APIClient(baseURL: base, session: session)
+        await model.load(client)
+        let finding = try #require(model.current)
+        await model.run(try #require(LookOverGroups.settle(.unsureMatch, [finding], scope: .all).first), client: client)
+        #expect(model.notice == notice)
+        #expect(model.failure == failure)
     }
 }

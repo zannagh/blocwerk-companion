@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The web's look-over notice on the overview: for admins and moderators the open findings and the ways in (one by
-/// one, or in groups); for everyone else that the wall was updated recently. While nobody has checked the holds of a new
+/// The web's look-over notice on the overview: for admins and moderators the open findings and the way in; for
+/// everyone else that the wall was updated recently. While nobody has checked the holds of a new
 /// wall's first scan it says that, with the way to the hold editor and "All checked". Nothing while none waits.
 struct WallLookOverBanner: View {
     let wallId: UUID
@@ -10,8 +10,7 @@ struct WallLookOverBanner: View {
 
     @Environment(\.wallDataSource) private var source
     @State private var state: WallLookOver?
-    @State private var showsGroups = DebugLaunch.opensLookOverGroups
-    @State private var showsDeck = false
+    @State private var showsDeck = DebugLaunch.opensLookOverList
     @State private var isFinishing = false
     @State private var failure: String?
 
@@ -39,9 +38,6 @@ struct WallLookOverBanner: View {
                 Color.clear.frame(height: 0)
             }
         }
-        .sheet(isPresented: $showsGroups, onDismiss: reload) {
-            LookOverGroupsPage(wallId: wallId)
-        }
         .sheet(isPresented: $showsDeck, onDismiss: reload) {
             LookOverDeckPage(wallId: wallId)
         }
@@ -63,9 +59,6 @@ struct WallLookOverBanner: View {
             Button("All checked") { Task { await finish() } }
         } else {
             Button(state.openFindings == 0 ? "Finish the look-over" : "Look over the wall") { showsDeck = true }
-        }
-        if state.openFindings > 1 {
-            Button("Answer in groups") { showsGroups = true }
         }
     }
 
@@ -90,7 +83,7 @@ struct WallLookOverBanner: View {
         }
     }
 
-    /// The notice's numbers after the group actions changed them.
+    /// The notice's numbers after the look-over changed them.
     private func reload() {
         guard let source else {
             return
