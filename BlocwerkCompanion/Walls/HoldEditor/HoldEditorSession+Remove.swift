@@ -7,12 +7,13 @@ extension HoldEditorSession {
         removalId.flatMap { id in model.holds.first { $0.id == id } }
     }
 
-    /// A hold no current boulder uses is removed at once; one whose boulders are not known counts as used.
+    /// A hold no current boulder uses is removed at once; one whose boulders are not known counts as used. A linked copy's
+    /// boulders do not count: they stay as they are.
     func askToRemove(_ id: UUID) {
         guard let hold = model.holds.first(where: { $0.id == id }) else {
             return
         }
-        if hold.boulders(in: model.uses)?.allSatisfy(\.isHistoric) == true {
+        if hold.copyBoulders(in: model.uses)?.allSatisfy(\.isHistoric) == true {
             model.delete(id)
             return
         }

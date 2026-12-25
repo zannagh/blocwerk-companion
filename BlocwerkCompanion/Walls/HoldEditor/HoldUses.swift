@@ -2,13 +2,17 @@ import Foundation
 
 /// The boulders that use each hold, as the wall was read; their number is the web editor's count. Every boulder that is not
 /// archived, drafts and historic ones too, once per hold, without the kickboard rule; holds linked across photos are one.
-/// It says nothing about a hold that was not read with it.
+/// It says nothing about a hold that was not read with it. Beside that, the boulders that use each copy itself: a removal
+/// touches only those.
 struct HoldUses: Equatable, Sendable {
     private let uses: [UUID: [HoldUse]]
+    /// Per hold without its twins.
+    private let copyUses: [UUID: [HoldUse]]
     private let known: Set<UUID>
 
-    init(uses: [UUID: [HoldUse]], known: Set<UUID>) {
+    init(uses: [UUID: [HoldUse]], copyUses: [UUID: [HoldUse]]? = nil, known: Set<UUID>) {
         self.uses = uses
+        self.copyUses = copyUses ?? uses
         self.known = known
     }
 
@@ -24,6 +28,7 @@ struct HoldUses: Equatable, Sendable {
             return nil
         }
         uses = Self.collect(data.visibleBoulders, pairs: linkPairs ?? [])
+        copyUses = Self.collect(data.visibleBoulders, pairs: [])
         known = Set(holds.holds.map(\.id))
     }
 
@@ -38,6 +43,15 @@ struct HoldUses: Equatable, Sendable {
 
     /// The boulders of a hold by name; nil when the hold is not known.
     func boulders(of id: UUID) -> [HoldUse]? {
+        named(id, in: uses)
+    }
+
+    /// As `boulders(of:)`, but only those that use this copy and not one linked to it.
+    func boulders(ofCopy id: UUID) -> [HoldUse]? {
+        named(id, in: copyUses)
+    }
+
+    private func named(_ id: UUID, in uses: [UUID: [HoldUse]]) -> [HoldUse]? {
         guard known.contains(id) else {
             return nil
         }
@@ -66,5 +80,10 @@ extension EditedHold {
     /// As `uses(in:)`, with the boulders themselves.
     func boulders(in uses: HoldUses?) -> [HoldUse]? {
         isNew ? [] : uses?.boulders(of: id)
+    }
+
+    /// As `boulders(in:)`, of this copy alone.
+    func copyBoulders(in uses: HoldUses?) -> [HoldUse]? {
+        isNew ? [] : uses?.boulders(ofCopy: id)
     }
 }

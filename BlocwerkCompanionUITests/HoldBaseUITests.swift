@@ -16,6 +16,44 @@ final class HoldBaseUITests: XCTestCase {
         putAndTakeOff(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], "base-largest")
     }
 
+    /// The hold in the middle of the stage is put on the one below it, and that one is dragged.
+    func testWhatSitsOnAHoldMovesWithIt() {
+        let app = launch([])
+        app.buttons["Layers and highlights"].firstMatch.tap()
+        let usage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Usage,")).firstMatch
+        XCTAssertTrue(usage.waitForExistence(timeout: 10), "the sheet did not show")
+        usage.tap()
+        XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")
+        app.buttons["Next hold"].tap()
+        app.buttons["More"].firstMatch.tap()
+        show(app.buttons["Put on another hold"], in: app)
+        app.buttons["Put on another hold"].tap()
+        XCTAssertTrue(app.staticTexts["Tap the hold it sits on."].waitForExistence(timeout: 5), "the editor does not ask for the hold")
+        keep("pile-asked", of: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.631)).tap()
+        XCTAssertTrue(line("Sits on", in: app).waitForExistence(timeout: 5), "the card does not say what the hold sits on")
+        keep("pile-put", of: app)
+        app.buttons["Let go of this hold"].tap()
+        keep("pile-let-go", of: app)
+        let below = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.466))
+        below.tap()
+        XCTAssertTrue(app.buttons["Let go of this hold"].waitForExistence(timeout: 5), "the lower hold is not picked")
+        keep("pile-lower-picked", of: app)
+        XCTAssertTrue(save(1, in: app).exists, "only the hold that was put on another one is changed so far")
+        // The photo went on a little when the hold was picked.
+        let picked = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.476))
+        let aside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.52))
+        picked.press(forDuration: 0.1, thenDragTo: aside, withVelocity: .slow, thenHoldForDuration: 2)
+        XCTAssertTrue(save(2, in: app).waitForExistence(timeout: 5), "the drag did not move the lower hold")
+        keep("pile-dragged", of: app)
+        app.buttons["Undo"].firstMatch.tap()
+        keep("pile-undone", of: app)
+    }
+
+    private func save(_ count: Int, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save' AND label CONTAINS %@", " \(count) ")).firstMatch
+    }
+
     private func putAndTakeOff(_ more: [String], _ name: String) {
         let app = launch(more)
         // The walk's first step picks a hold without aiming at one.

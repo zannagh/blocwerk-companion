@@ -26,7 +26,7 @@ struct HoldEditorHistoryTests {
         batches.append(model.batch)
         model.change(id) { $0.color = "red" }
         batches.append(model.batch)
-        model.add(x: 0.7, y: 0.7, category: "Foot")
+        model.add(x: 0.7, y: 0.7, look: NewHoldLook(category: "Foot"))
         batches.append(model.batch)
         model.delete(id)
         batches.append(model.batch)

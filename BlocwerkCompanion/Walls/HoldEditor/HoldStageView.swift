@@ -276,7 +276,8 @@ final class HoldStageView: UIView {
         pickedLayer.fillColor = state.lit == nil ? UIColor(HoldPalette.fill(hold.color, alpha: 0.35)).cgColor : nil
         pickedLayer.strokeColor = UIColor(Color.bwAccent).resolvedColor(with: traitCollection).cgColor
         pickedLayer.lineWidth = 3
-        pickedLayer.lineDashPattern = hold.isNew ? [5, 3] : nil
+        let dash = HoldOutline.dash(hold, in: viewport.size)
+        pickedLayer.lineDashPattern = dash.isEmpty ? nil : dash.map { NSNumber(value: $0) }
     }
 
     private func showToolStrokes(_ viewport: StageViewport) {

@@ -73,7 +73,7 @@ struct HoldEditorSessionTests {
         model.undo()
         #expect(model.batch == edited)
         session.choose(.add)
-        session.addsFoot = true
+        session.newHold.category = "Foot"
         session.tap(nil, at: CGPoint(x: 0.7, y: 0.7))
         #expect(model.batch.added.first?.category == "Foot")
         #expect(!model.history.canRedo)
@@ -87,7 +87,7 @@ struct HoldEditorSessionTests {
         let session = await session(), model = session.model
         model.change(id) { $0.handType = "Jug" }
         model.add(x: 0.6, y: 0.5)
-        model.add(x: 0.8, y: 0.5, category: "Foot")
+        model.add(x: 0.8, y: 0.5, look: NewHoldLook(category: "Foot"))
         let hand = model.holds[1].id, foot = model.holds[2].id
         session.choose(.copy)
         #expect(HoldEditorTool.bar(active: .copy)[3] == .copy && HoldEditorTool.bar(active: .select)[3] == .colour)

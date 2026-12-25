@@ -12,8 +12,8 @@ final class HoldEditorSession {
     let tools: HoldToolsModel?
     private static let pickColour = "Pick a colour first, then tap holds."
     private(set) var tool = HoldEditorTool.select
-    var addsFoot = false
-    var addRadius = 0.02
+    /// What the Add tool gives a new hold.
+    var newHold = NewHoldLook()
     /// The colour each tapped hold gets; nil until one is chosen.
     var paint: HoldPaint? {
         didSet {
@@ -24,6 +24,8 @@ final class HoldEditorSession {
     }
     /// "Copy look": the hold that gives it, once one is tapped.
     var copiedHoldId: UUID?
+    /// What "Copy look" takes from it.
+    var copiedParts: Set<LookPart> = [.colour, .gripType]
     var layers: HoldLayers
     /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
     var usageRequests = 0
@@ -168,7 +170,7 @@ final class HoldEditorSession {
         case .add:
             // The stage is larger than the photo: beside it there is nothing to add to.
             if (0...1).contains(point.x), (0...1).contains(point.y) {
-                model.add(x: point.x, y: point.y, radius: addRadius, category: addsFoot ? "Foot" : "Hand")
+                model.add(x: point.x, y: point.y, look: newHold)
             }
         case .remove:
             holdId.map(askToRemove)

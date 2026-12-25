@@ -1,6 +1,6 @@
 import Foundation
 
-/// "Copy look": the first hold tapped gives its colour and grip type, every further one takes them.
+/// "Copy look": the first hold tapped gives what is ticked, every further one takes it.
 extension HoldEditorSession {
     /// The hold to copy from, while it is there.
     var lookSource: EditedHold? {
@@ -8,6 +8,9 @@ extension HoldEditorSession {
     }
 
     func copyLook(at id: UUID) {
+        guard !copiedParts.isEmpty else {
+            return
+        }
         guard let source = lookSource else {
             copiedHoldId = id
             return
@@ -15,12 +18,6 @@ extension HoldEditorSession {
         guard id != source.id else {
             return
         }
-        model.change(id) {
-            $0.takeColour(of: source)
-            // A foothold has no grip type, neither to give nor to take.
-            if !source.isFoot, !$0.isFoot {
-                $0.handType = source.handType
-            }
-        }
+        model.change(id) { $0.take(copiedParts, of: source) }
     }
 }

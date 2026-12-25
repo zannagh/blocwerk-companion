@@ -20,6 +20,13 @@ extension HoldOutline {
         return isFoot ? Path(roundedRect: box, cornerRadius: 2) : Path(ellipseIn: box)
     }
 
+    /// The dashes of a hold's outline: a virtual one's as the wall draws them (its unit is 1 of a 100 x 100 view box over
+    /// the photo), else those of a new one; none for the others.
+    static func dash(_ hold: EditedHold, in size: CGSize) -> [CGFloat] {
+        let unit = (size.width + size.height) / 200
+        return hold.isVirtual ? [0.6 * unit, 0.4 * unit] : hold.isNew ? [5, 3] : []
+    }
+
     /// The box around the hold in photo points, 0..1.
     static func box(_ hold: EditedHold) -> CGRect {
         path(hold, in: CGSize(width: 1, height: 1)).boundingRect

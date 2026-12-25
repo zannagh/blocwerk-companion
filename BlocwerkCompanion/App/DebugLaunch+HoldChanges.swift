@@ -45,7 +45,8 @@ extension DebugLaunch {
                 id: UUID(uuidString: String(format: "7a000000-0000-4000-8000-%012d", index)) ?? UUID(),
                 x: 0.04 + Double(index % 10) * 0.1, y: 0.02 + Double(index / 10) * 0.16, radius: radius, shapePoints: nil,
                 color: color, hasProposedColor: color != nil && (index % 8 == 0 || index % 5 == 1), category: "Hand", material: nil,
-                handType: index % 3 == 1 ? "Crimp" : nil, isOnKickboard: false, needsReview: index % 8 == 5, isVirtual: false, change: change(at: index),
+                handType: index % 3 == 1 ? "Crimp" : nil, isOnKickboard: false, needsReview: index % 8 == 5, isVirtual: index == 2,
+                change: change(at: index),
                 name: index == 8 ? "The long yellow jug under the left end of the roof" : name)
         }
     }

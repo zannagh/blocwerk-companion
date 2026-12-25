@@ -95,7 +95,7 @@ struct HoldBaseTests {
     @Test(arguments: [true, false])
     func newHoldsSitOnEachOther(takesBase: Bool) async throws {
         let instance = HoldBaseInstance(takesBaseWithAdd: takesBase), model = await instance.model()
-        model.add(x: 0.7, y: 0.5, radius: 0.08)
+        model.add(x: 0.7, y: 0.5, look: NewHoldLook(radius: 0.08))
         let lower = try #require(model.selectedId)
         model.add(x: 0.8, y: 0.5)
         let upper = try #require(model.selectedId)

@@ -72,7 +72,7 @@ final class HoldLayerView: UIView {
             context.addPath(path.cgPath)
             context.setStrokeColor(UIColor(stroke).cgColor)
             context.setLineWidth(1.5)
-            context.setLineDash(phase: 0, lengths: hold.isNew ? [5, 3] : [])
+            context.setLineDash(phase: 0, lengths: HoldOutline.dash(hold, in: photo.size))
             context.strokePath()
         }
     }
