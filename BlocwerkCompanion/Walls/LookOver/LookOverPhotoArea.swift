@@ -18,7 +18,10 @@ struct LookOverPhotoArea: View {
             LookOverStage(photo: photo, state: state, tapped: model.tap, moved: { model.showsHint = false })
                 .overlay(alignment: .top) { hint }
         case .noPhoto:
-            message { text(LookOverCardCopy.photoMissing) }
+            message {
+                text(LookOverCardCopy.photoMissing)
+                readAgainButton
+            }
         case .unsupported:
             message {
                 text(LookOverCardCopy.noHoldsRoute)
@@ -30,10 +33,14 @@ struct LookOverPhotoArea: View {
         case .failed(let failure):
             message {
                 text(failure)
-                Button("Read again", action: readAgain)
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                readAgainButton
             }
         }
+    }
+
+    private var readAgainButton: some View {
+        Button("Read again", action: readAgain)
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
     }
 
     private var state: LookOverStageState {

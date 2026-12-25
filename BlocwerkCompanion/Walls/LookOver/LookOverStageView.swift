@@ -17,6 +17,7 @@ final class LookOverStageView: UIView {
     private var state: LookOverStageState?
     private var viewport: StageViewport?
     private var flight: Task<Void, Never>?
+    private var flightTarget: StageViewport?
     /// The outlines on the photo at its own size; they are only scaled and moved from there.
     private var drawn = (holds: CGMutablePath() as CGPath, old: CGMutablePath() as CGPath, marked: CGMutablePath() as CGPath)
 
@@ -42,6 +43,7 @@ final class LookOverStageView: UIView {
     func show(_ photo: UIImage, _ next: LookOverStageState) {
         let old = state
         if photoView.image !== photo {
+            stopFlight()
             photoView.image = photo
             viewport = nil
         }
@@ -71,6 +73,11 @@ final class LookOverStageView: UIView {
             viewport = opening(state)
         } else if viewport?.view != bounds.size {
             viewport?.resize(to: bounds.size)
+            // A flight under way was meant for the old size.
+            if var target = flightTarget {
+                target.resize(to: bounds.size)
+                fly(to: target)
+            }
         }
         follow()
     }
@@ -85,9 +92,11 @@ final class LookOverStageView: UIView {
 
     /// What was tapped stays above the question's card.
     private func bringMarkedIntoSight() {
-        guard let marked = state?.marked, let from = viewport else {
+        // On the way somewhere already: from where that ends, not from a spot in between.
+        guard let marked = state?.marked, var from = flightTarget ?? viewport else {
             return
         }
+        from.obscuredBottom = state?.obscuredBottom ?? 0
         let box = marked.path(in: from.photo).boundingRect
         let shares = box.applying(CGAffineTransform(scaleX: 1 / from.photo.width, y: 1 / from.photo.height))
         let onScreen = box.applying(CGAffineTransform(scaleX: from.size.width / from.photo.width, y: from.size.height / from.photo.height))
@@ -127,13 +136,20 @@ final class LookOverStageView: UIView {
         CATransaction.commit()
     }
 
-    private func fly(to target: StageViewport) {
+    private func stopFlight() {
         flight?.cancel()
+        flight = nil
+        flightTarget = nil
+    }
+
+    private func fly(to target: StageViewport) {
+        stopFlight()
         guard let start = viewport, !UIAccessibility.isReduceMotionEnabled else {
             viewport = target
             follow()
             return
         }
+        flightTarget = target
         flight = Task { [weak self] in
             for frame in 1...15 {
                 try? await Task.sleep(for: .milliseconds(16))
@@ -143,6 +159,7 @@ final class LookOverStageView: UIView {
                 self?.viewport = start.interpolated(to: target, at: CGFloat(frame) / 15)
                 self?.follow()
             }
+            self?.flightTarget = nil
         }
     }
 
@@ -158,7 +175,7 @@ final class LookOverStageView: UIView {
 
     @objc private func panned(_ pan: UIPanGestureRecognizer) {
         if pan.state == .began {
-            flight?.cancel()
+            stopFlight()
             moved()
         }
         viewport?.pan(by: pan.translation(in: self))
@@ -168,7 +185,7 @@ final class LookOverStageView: UIView {
 
     @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
         if pinch.state == .began {
-            flight?.cancel()
+            stopFlight()
             moved()
         }
         if var zoomed = viewport {
