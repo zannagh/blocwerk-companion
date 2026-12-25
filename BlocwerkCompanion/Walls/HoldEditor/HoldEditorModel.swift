@@ -117,7 +117,10 @@ final class HoldEditorModel {
 
     func know(_ uses: HoldUses?) {
         self.uses = isUsesOld ? nil : uses
-        isUsesUnread = false
+        // Without a count, a read that failed stays failed.
+        if self.uses != nil {
+            isUsesUnread = false
+        }
     }
 
     /// The boulders were read again, or could not be (nil), when `usesAge` was `age`.
