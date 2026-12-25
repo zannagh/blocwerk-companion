@@ -150,11 +150,16 @@ final class HoldEditorModel {
         isUsesUnread = uses == nil
     }
 
-    /// Reads the panel's holds. They are read again only after something changed them on the instance.
-    func load() async {
+    /// Reads the panel's holds. They are read again only after something changed them on the instance. What was read is
+    /// left out when it is not `isWanted` any more.
+    func load(isWanted: () -> Bool = { true }) async {
         isUsesOld = isUsesOld || isLoaded
         do {
-            take(try await source.load(panelId))
+            let loaded = try await source.load(panelId)
+            guard isWanted() else {
+                return
+            }
+            take(loaded)
             isLoaded = true
             failure = nil
         } catch is CancellationError {

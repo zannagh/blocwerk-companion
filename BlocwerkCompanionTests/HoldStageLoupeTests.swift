@@ -9,6 +9,7 @@ struct HoldStageLoupeTests {
     /// The picked hold's middle on the screen, and a spot of bare photo.
     private let onHold = CGPoint(x: 200, y: 400)
     private let bare = CGPoint(x: 100, y: 200)
+    private let away = CGPoint(x: 140, y: 240)
 
     /// A square photo of 800 points in a stage of 400 by 800, its picked hold in the middle.
     private func stage(_ tool: HoldEditorTool, in window: UIWindow? = nil) async -> HoldStageView {
@@ -58,13 +59,38 @@ struct HoldStageLoupeTests {
     }
 
     @Test func besideThePhotoAndWithAnotherToolLiftingDoesNothing() async {
-        for (tool, spot) in [(HoldEditorTool.add, CGPoint(x: -300, y: 200)), (.select, bare), (.remove, bare), (.name, bare)] {
+        for (tool, spot) in [(HoldEditorTool.add, CGPoint(x: -300, y: 200)), (.select, away), (.remove, onHold), (.name, away)] {
             let stage = await stage(tool), finger = FakeRest()
             press(stage, finger, .began, at: bare)
             press(stage, finger, .ended, at: spot)
             #expect(!stage.session.model.hasChanges && stage.session.model.selectedId == id, "\(tool)")
             #expect(stage.session.removalId == nil)
         }
+    }
+
+    /// A finger that rests on a hold and lifts there, a little shaky, was a slow tap.
+    @Test func liftedWhereItRestedItIsATap() async {
+        let shaky = CGPoint(x: onHold.x + 4, y: onHold.y - 4)
+        for tool in [HoldEditorTool.select, .name] {
+            let stage = await stage(tool), finger = FakeRest(), model = stage.session.model
+            model.selectedId = nil
+            stage.show(stage.photo!, HoldStageState(holds: model.holds))
+            #expect(stage.takesLoupe(at: onHold))
+            press(stage, finger, .began, at: onHold)
+            press(stage, finger, .changed, at: shaky)
+            press(stage, finger, .ended, at: shaky)
+            #expect(model.selectedId == id && !model.hasChanges, "\(tool)")
+            // Out and back again it only looked.
+            model.selectedId = nil
+            press(stage, finger, .began, at: onHold)
+            press(stage, finger, .changed, at: away)
+            press(stage, finger, .ended, at: onHold)
+            #expect(model.selectedId == nil, "\(tool)")
+        }
+        let mark = await stage(.mark), finger = FakeRest()
+        press(mark, finger, .began, at: onHold)
+        press(mark, finger, .ended, at: onHold)
+        #expect(mark.session.model.marked == [id])
     }
 
     @Test func aSecondFingerTakesItAway() async {

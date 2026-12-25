@@ -128,10 +128,13 @@ extension HoldStageView: UIGestureRecognizerDelegate {
 
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
         settle()
+        self.tap(at: tap.location(in: self))
+    }
+
+    func tap(at point: CGPoint) {
         guard let viewport else {
             return
         }
-        let point = tap.location(in: self)
         if state.showsPoints, tapOutline(at: point, in: viewport) {
             return
         }

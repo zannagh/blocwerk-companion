@@ -11,4 +11,10 @@ extension HoldEditorSession {
     var mayLeaveForLinks: Bool {
         !model.hasChanges && !isToolBusy
     }
+
+    /// Back from the links: a new one copies name, colour and more from one hold to the other, so the holds are read again,
+    /// and the boulders with them. An edit begun meanwhile is left alone.
+    func readAfterLinks() async {
+        await model.load { mayLeaveForLinks && !model.history.isOpen && !model.isSaving }
+    }
 }

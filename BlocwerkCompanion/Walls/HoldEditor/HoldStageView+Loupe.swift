@@ -2,6 +2,7 @@ import UIKit
 
 /// The magnifier on the bare photo: a finger that rests brings it, with its cross at the finger's spot, and from then on
 /// moves the cross instead of the photo. With "Add" the new hold comes where the finger lifts; other tools do nothing.
+/// A finger that lifts where it rested was a slow tap, and counts as one.
 extension HoldStageView {
     static let loupeRest: TimeInterval = 0.25
     /// A finger that moved further than this before that time is up moves the photo.
@@ -54,11 +55,12 @@ extension HoldStageView {
             // Fingers that came down where the magnifier does not are still with the photo's own gesture.
             let fingers = gestureRecognizers?.first { $0 is UIPanGestureRecognizer }?.numberOfTouches ?? 0
             if isStill, fingers <= 1 {
-                lens.rested()
+                lens.rested(at: point)
                 showLoupe(at: point)
             }
         case .changed:
             if lens.isResting {
+                lens.crossMoved(to: point, slop: Self.loupeSlop)
                 showLoupe(at: point)
             }
         case .ended:
@@ -80,12 +82,14 @@ extension HoldStageView {
     }
 
     private func liftLoupe(at point: CGPoint) {
-        guard lens.isResting, let viewport else {
+        guard lens.isResting else {
             return
         }
+        lens.crossMoved(to: point, slop: Self.loupeSlop)
+        let isTap = !lens.hasLeftRest || session.tool == .add
         lens.ended()
-        if session.tool == .add {
-            session.tap(nil, at: viewport.normalized(point))
+        if isTap {
+            tap(at: point)
         }
     }
 

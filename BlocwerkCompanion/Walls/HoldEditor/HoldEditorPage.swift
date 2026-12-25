@@ -163,12 +163,11 @@ struct HoldEditorPage: View {
                 ? { isLinking = true; push(.panelLinks(wallId)) } : nil)
     }
 
-    /// Back from the links: which holds are one may have changed, so the links and the boulders are read again.
+    /// Back from the links: which holds are one may have changed, and what they look like.
     private func forgetLinks() {
         isLinking = false
         linkPairs = nil
-        model?.know(nil)
-        session?.usageRequests += 1
+        Task { [session] in await session?.readAfterLinks() }
     }
 
     @ViewBuilder

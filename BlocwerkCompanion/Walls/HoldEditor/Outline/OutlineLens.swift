@@ -18,9 +18,19 @@ final class OutlineLens {
         isResting || rule.isShown
     }
 
-    func rested() {
+    /// Where that finger rested.
+    private var rest = CGPoint.zero
+    /// It has moved the cross away from there since.
+    private(set) var hasLeftRest = false
+
+    func rested(at finger: CGPoint) {
         ended()
-        isResting = true
+        (isResting, rest, hasLeftRest) = (true, finger, false)
+    }
+
+    /// The resting finger is there now; so little that it cannot be meant does not count as a move.
+    func crossMoved(to finger: CGPoint, slop: CGFloat) {
+        hasLeftRest = hasLeftRest || hypot(finger.x - rest.x, finger.y - rest.y) > slop
     }
 
     func began(at finger: CGPoint, changed: @escaping () -> Void) {

@@ -9,6 +9,8 @@ struct HoldNameField: View {
     var takesKeyboard = false
 
     @FocusState private var isTyping: Bool
+    /// The keyboard has come for this hold.
+    @State private var hadKeyboard = false
 
     var body: some View {
         BWInputField(title: "Name", text: Binding(
@@ -17,7 +19,10 @@ struct HoldNameField: View {
             .focused($isTyping)
             .submitLabel(.done)
             .autocorrectionDisabled()
-            .onChange(of: isTyping) { model.endTyping() }
+            .onChange(of: isTyping) {
+                model.endTyping()
+                hadKeyboard = hadKeyboard || isTyping
+            }
             .task(id: hold.id) { await arrive() }
     }
 
@@ -26,10 +31,12 @@ struct HoldNameField: View {
         guard takesKeyboard else {
             return
         }
+        hadKeyboard = isTyping
         isTyping = true
         // Chosen in the sheet of tools, the field is there before the sheet is gone, and may not get the keyboard yet.
         try? await Task.sleep(for: .milliseconds(600))
-        if !Task.isCancelled {
+        // Closed with "Done" meanwhile, it stays closed.
+        if !Task.isCancelled, !hadKeyboard {
             isTyping = true
         }
     }

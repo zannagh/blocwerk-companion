@@ -100,6 +100,33 @@ struct HoldNameToolTests {
         #expect(session.tool == .select)
     }
 
+    /// A new link copies the look of one hold to the other on the instance.
+    @Test func backFromTheLinksTheHoldsAreReadAgain_ButNotOverAnEdit() async {
+        let instance = LinkedInstance()
+        let model = HoldEditorModel(panelId: UUID(), source: PanelHoldSource(
+            load: { [first] _ in
+                await MainActor.run {
+                    instance.meanwhile()
+                    return [PanelHold(
+                        id: first, x: 0.2, y: 0.5, radius: 0.02, shapePoints: nil, color: instance.colour, hasProposedColor: false,
+                        category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false)]
+                }
+            },
+            save: { _, _ in .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [])) }))
+        await model.load()
+        let session = HoldEditorSession(model: model, tools: nil, store: UserDefaults(suiteName: UUID().uuidString)!)
+        session.tap(first, at: .zero)
+        let age = model.usesAge
+        instance.colour = "red"
+        await session.readAfterLinks()
+        #expect(model.holds.first?.color == "red" && !model.hasChanges && model.selectedId == first)
+        #expect(model.isUsesOld && model.usesAge > age)
+        instance.colour = "green"
+        instance.meanwhile = { model.rename(self.first, to: "Jug") }
+        await session.readAfterLinks()
+        #expect(model.holds.first?.color == "red" && model.holds.first?.name == "Jug" && model.hasChanges)
+    }
+
     @Test func linkingNeedsASecondPhotoAndNothingUnsaved() async {
         let session = await session()
         #expect(!HoldEditorSession.offersLinks(photos: 1) && HoldEditorSession.offersLinks(photos: 2))
@@ -107,4 +134,11 @@ struct HoldNameToolTests {
         session.model.rename(first, to: "Jug")
         #expect(!session.mayLeaveForLinks)
     }
+}
+
+/// What the instance has after the links were changed, and what the reader does while it is read.
+@MainActor
+private final class LinkedInstance {
+    var colour = "blue"
+    var meanwhile: () -> Void = {}
 }
