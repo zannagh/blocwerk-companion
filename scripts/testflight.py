@@ -1,13 +1,15 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """TestFlight after the upload: a build's text, its groups and Apple's beta review.
 
 usage: testflight.py status BUILD                 what Apple says about the build, per group
        testflight.py wait BUILD                   the same every 30 s until it is processed
-       testflight.py publish BUILD FILE [--dry-run]
+       testflight.py publish BUILD FILE [--dry-run] [--older]
                                                   FILE as "What to Test", the build to every group in GROUPS,
                                                   then to beta review, which the outside group needs for each build
 
-BUILD is the number archive.sh printed. publish may be run again: what is already done is left alone.
+BUILD is the number archive.sh printed. publish may be run again: what is already done is left alone. It ends with an
+error unless Apple shows the text, every group and the review afterwards. It refuses an expired build, and one that
+is not the newest unless --older is given.
 The API key comes from ASC_ENV_FILE (default ~/.appstoreconnect/asc.env), as in upload-testflight.sh.
 Neither the key nor a token is ever printed.
 """
@@ -71,9 +73,23 @@ def call(path, method='GET', data=None):
 
 
 def find(number):
-    app = call(f'apps?filter[bundleId]={BUNDLE_ID}')['data'][0]['id']
+    """The app's id and the one build of exactly this number, or None. Never a build that merely came back first."""
+    if not number.isdigit():
+        sys.exit(f'error: {number!r} is not a build number')
+    apps = [a for a in call(f'apps?filter[bundleId]={BUNDLE_ID}')['data'] if a['attributes']['bundleId'] == BUNDLE_ID]
+    if len(apps) != 1:
+        sys.exit(f'error: {len(apps)} apps with the bundle id {BUNDLE_ID}')
+    app = apps[0]['id']
     builds = call(f'builds?filter[app]={app}&filter[version]={number}')['data']
-    return app, builds[0] if builds else None
+    if not builds:
+        return app, None
+    if len(builds) != 1 or builds[0]['attributes']['version'] != number:
+        sys.exit(f'error: Apple answered {number} with {[b["attributes"]["version"] for b in builds]}')
+    return app, builds[0]
+
+
+def newest(app):
+    return call(f'builds?filter[app]={app}&sort=-uploadedDate&limit=1')['data'][0]['attributes']['version']
 
 
 def groups_of(app):
@@ -106,14 +122,21 @@ def show(number):
     if state == 'VALID':
         detail = call(f"builds/{build['id']}/buildBetaDetail")['data']['attributes']
         print('  inside:', detail['internalBuildState'], '| outside:', detail['externalBuildState'],
-              '| beta review:', review_of(build))
+              '| beta review:', review_of(build), '| testers are told:', detail.get('autoNotifyEnabled'))
         for group in groups_of(app):
             print(f"  group {group['attributes']['name']}: has this build:", has_build(group, build))
     return state
 
 
+def texts_of(build):
+    return call(f"builds/{build['id']}/betaBuildLocalizations")['data']
+
+
 def set_text(build, text, dry_run):
-    for entry in call(f"builds/{build['id']}/betaBuildLocalizations")['data']:
+    entries = texts_of(build)
+    if not entries:
+        sys.exit('error: the build has no "What to Test" entry in any language, add one in App Store Connect')
+    for entry in entries:
         locale = entry['attributes']['locale']
         if (entry['attributes']['whatsNew'] or '').strip() == text:
             print(f'text {locale}: already there')
@@ -125,8 +148,8 @@ def set_text(build, text, dry_run):
             print(f'text {locale}: set')
 
 
-def add_to_groups(app, build, dry_run):
-    for group in groups_of(app):
+def add_to_groups(groups, build, dry_run):
+    for group in groups:
         name = group['attributes']['name']
         if has_build(group, build):
             print(f'group {name}: already has it')
@@ -151,7 +174,28 @@ def submit(build, dry_run):
         print('beta review: asked for')
 
 
-def publish(number, file, dry_run):
+def left_undone(groups, build, text):
+    undone = [f'the text ({e["attributes"]["locale"]})' for e in texts_of(build)
+              if (e['attributes']['whatsNew'] or '').strip() != text]
+    undone += [f'group {g["attributes"]["name"]}' for g in groups if not has_build(g, build)]
+    if review_of(build) not in IN_REVIEW:
+        undone.append('beta review')
+    return undone
+
+
+def check(groups, build, text):
+    """Reads everything back. Apple can lag behind its own answer, so it looks up to six times."""
+    for attempt in range(6):
+        undone = left_undone(groups, build, text)
+        if not undone:
+            print('checked: text, groups and review are as they should be')
+            return
+        if attempt < 5:
+            time.sleep(5)
+    sys.exit(f'error: Apple does not show: {", ".join(undone)}')
+
+
+def publish(number, file, dry_run, older):
     with open(file, encoding='utf-8') as source:
         text = source.read().strip()
     if not text:
@@ -159,22 +203,32 @@ def publish(number, file, dry_run):
     app, build = find(number)
     if not build or build['attributes']['processingState'] != 'VALID':
         sys.exit(f'error: Apple has not processed {number} yet, run: testflight.py wait {number}')
+    if build['attributes']['expired']:
+        sys.exit(f'error: build {number} has expired')
+    latest = newest(app)
+    if latest != number and not older:
+        sys.exit(f'error: {number} is not the newest build, {latest} is; --older publishes it all the same')
+    print('build', number, 'uploaded', build['attributes']['uploadedDate'])
+    groups = groups_of(app)
     set_text(build, text, dry_run)
-    add_to_groups(app, build, dry_run)
+    add_to_groups(groups, build, dry_run)
     submit(build, dry_run)
-    show(number)
+    if not dry_run:
+        check(groups, build, text)
 
 
 def main(arguments):
-    dry_run = '--dry-run' in arguments
-    rest = [a for a in arguments if a != '--dry-run']
+    options = [a for a in arguments if a.startswith('--')]
+    rest = [a for a in arguments if not a.startswith('--')]
+    if set(options) - {'--dry-run', '--older'}:
+        sys.exit(__doc__)
     if len(rest) == 2 and rest[0] == 'status':
         show(rest[1])
     elif len(rest) == 2 and rest[0] == 'wait':
         while show(rest[1]) not in ('VALID', 'INVALID', 'FAILED'):
             time.sleep(30)
     elif len(rest) == 3 and rest[0] == 'publish':
-        publish(rest[1], rest[2], dry_run)
+        publish(rest[1], rest[2], '--dry-run' in options, '--older' in options)
     else:
         sys.exit(__doc__)
 
