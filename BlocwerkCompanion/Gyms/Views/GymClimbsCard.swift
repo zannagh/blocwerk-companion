@@ -22,7 +22,7 @@ struct GymClimbsCard: View {
             if let climbs = model.climbs, climbs.isEmpty, model.queuedClimbs.isEmpty {
                 Text("Nothing logged yet.").bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
-            ForEach(model.queuedClimbs) { climb in QueuedClimbRow(climb: climb) { taps.take { model.takeBack(climb) } } }
+            ForEach(model.queuedClimbs) { climb in QueuedClimbRow(climb: climb) { taps.take { takeBack(climb) } } }
             ForEach(model.shownClimbs) { climb in row(climb) }
             if model.hasMoreClimbs {
                 Button("Show more") { model.showsAll = true }
@@ -39,6 +39,12 @@ struct GymClimbsCard: View {
             Button("Delete \(GradeScale.label(climb.grade, usesFont: prefersFont)) · \(climb.type.rawValue)", role: .destructive) {
                 Task { await model.delete(climb) }
             }
+        }
+    }
+
+    private func takeBack(_ climb: QueuedGradeClimb) {
+        if model.takeBack(climb) {
+            Task { await model.readClimbs(quietly: true) }
         }
     }
 

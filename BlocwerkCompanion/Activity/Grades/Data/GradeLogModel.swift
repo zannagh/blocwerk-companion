@@ -105,11 +105,11 @@ final class GradeLogModel {
             do {
                 saved(try await send(climb.request))
             } catch {
+                climb.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: climb.mayHaveArrived)
                 if let queue, !GradeLogError.isRefusal(error) {
-                    keep(climb.request, at: tappedAt, in: queue)
+                    keep(climb, at: tappedAt, in: queue)
                     return
                 }
-                climb.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: climb.mayHaveArrived)
                 unsaved.append(climb)
                 self.error = GradeLogError.message(
                     for: error, saving: title(of: grade, type), type: type, mayHaveArrived: climb.mayHaveArrived)
@@ -141,10 +141,13 @@ final class GradeLogModel {
     }
 
     /// The queue sends it with the same request id: had the first try arrived, it does not count twice.
-    private func keep(_ request: GradeClimbRequest, at: Date, in queue: MarkQueue) {
+    private func keep(_ climb: UnsavedClimb, at: Date, in queue: MarkQueue) {
+        let request = climb.request
         let mark = QueuedMark.climb(request, gymId: gymId, at: at)
         queue.add(mark)
-        kept = KeptClimb(id: mark.id, requestId: request.clientRequestId, grade: request.grade, type: request.type)
+        kept = KeptClimb(
+            id: mark.id, requestId: request.clientRequestId, grade: request.grade, type: request.type,
+            mayHaveArrived: climb.mayHaveArrived)
         last = nil
         climbs.append(GradeClimb(id: mark.id, grade: request.grade, type: request.type))
         unsaved = []
@@ -174,7 +177,8 @@ final class GradeLogModel {
         }
     }
 
-    /// Takes a kept climb out of the queue; one on its way or gone already stays.
+    /// Takes a kept climb out of the queue; one on its way or gone already stays. One the instance may have all the same
+    /// is not called gone: the lists are read again and show it if it is there.
     private func takeBack(_ climb: KeptClimb) {
         guard !isBusy, let queue else {
             return
@@ -182,7 +186,10 @@ final class GradeLogModel {
         kept = nil
         if queue.cancel(climb.id) {
             climbs.removeAll { $0.id == climb.id }
-            error = nil
+            error = climb.mayHaveArrived ? GradeLogError.undoneUnclear(title(of: climb.grade, climb.type)) : nil
+            if climb.mayHaveArrived {
+                NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+            }
         } else {
             error = "\(title(of: climb.grade, climb.type)) is being sent or has been sent already, so it was not taken back."
         }

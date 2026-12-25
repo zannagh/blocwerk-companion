@@ -51,11 +51,15 @@ final class GymPageModel {
         return queue?.gradeClimbs(in: gymId).filter { !listed.contains($0.requestId) } ?? []
     }
 
-    /// Takes a waiting climb out of the queue.
-    func takeBack(_ climb: QueuedGradeClimb) {
-        if queue?.cancel(climb.id) != true {
+    /// Takes a waiting climb out of the queue. The instance may have it all the same, if a try's answer was lost: after
+    /// `readClimbs(quietly: true)` it then stands in the list, with its own delete.
+    @discardableResult
+    func takeBack(_ climb: QueuedGradeClimb) -> Bool {
+        let isGone = queue?.cancel(climb.id) == true
+        if !isGone {
             climbsError = "That climb is being sent or has been sent already. Delete it once it is in the list."
         }
+        return isGone
     }
 
     func load() async {
@@ -74,14 +78,15 @@ final class GymPageModel {
         _ = await (climbs, walls, sections)
     }
 
-    func readClimbs() async {
+    /// `quietly` says nothing of a read that failed, as it does without a connection.
+    func readClimbs(quietly: Bool = false) async {
         let started = Date.now
         do {
             climbs = try await service.climbs(in: gymId)
             climbsError = nil
             queue?.listedGradeClimbs(in: gymId, readStartedAt: started)
         } catch {
-            if !Task.isCancelled {
+            if !Task.isCancelled, !quietly {
                 climbsError = ActivityError.message(for: error, doing: "load your climbs here")
             }
         }

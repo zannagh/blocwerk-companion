@@ -26,7 +26,8 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
   is live by then, nothing is started.
 - A climb that got no usable answer within 8 seconds is kept on this iPhone, in the queue of the other marks, with the
   `clientRequestId` and the time of the tap: had the first try arrived, it does not count twice. The pad says so, with
-  *Undo* until it is sent; the gym's page lists it on top of *Your climbs here*. A climb the instance refuses is not kept:
+  *Undo* until it is sent; the gym's page lists it on top of *Your climbs here*. When the first try may have arrived, *Undo*
+  says so and the climbs are read again. A climb the instance refuses is not kept:
   the pad says why and keeps the pick.
 - Starting a session and opening a gym's page need a connection.
 - The Font/V switch saves the account's scale. It changes only the labels: a 6A picked in Font is sent as 6A.

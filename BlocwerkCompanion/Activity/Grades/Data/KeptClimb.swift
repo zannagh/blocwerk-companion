@@ -7,4 +7,6 @@ struct KeptClimb: Equatable, Sendable {
     let requestId: UUID
     let grade: String
     let type: AscentType
+    /// A try before it was kept got no answer, so the instance may have the climb already.
+    let mayHaveArrived: Bool
 }

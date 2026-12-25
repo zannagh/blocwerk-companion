@@ -76,6 +76,29 @@ struct GradeQueueTests {
         #expect(model.queuedClimbs.map(\.grade) == ["6A"] && queue.entries.count == 3 && model.climbsError == nil)
     }
 
+    /// A try's answer was lost: after the × the instance's own climb stands in the list.
+    @Test func aClimbTakenBackThatTheInstanceHasShowsInTheList() async throws {
+        let queue = waitingQueue()
+        let waiting = climb("6B")
+        queue.add(waiting)
+        await queue.settle()
+        let (model, _) = page(queue, list: [waiting.boulderId])
+        #expect(model.takeBack(try #require(model.queuedClimbs.first)))
+        #expect(model.queuedClimbs.isEmpty && model.climbs == nil)
+        await model.readClimbs(quietly: true)
+        #expect(model.climbs?.map(\.clientRequestId) == [waiting.boulderId])
+    }
+
+    @Test func aQuietReadWithoutSignalSaysNothing() async {
+        let (session, base) = StubURLProtocol.session { _ in (StubURLProtocol.offline, Data()) }
+        let client = APIClient(baseURL: base, session: session)
+        let model = GymPageModel(gymId: Self.gym, service: APIGymService(client: client), log: APIActivityService(client: client))
+        await model.readClimbs(quietly: true)
+        #expect(model.climbsError == nil)
+        await model.readClimbs()
+        #expect(model.climbsError != nil)
+    }
+
     @Test func aSentClimbStaysUntilTheListIsReadAgain() async {
         let queue = MarkQueue(writer: ScriptedMarkWriter([]), file: file())
         queue.add(climb("6B"))

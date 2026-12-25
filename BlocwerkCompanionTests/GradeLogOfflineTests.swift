@@ -72,6 +72,20 @@ struct GradeLogOfflineTests {
         #expect(pad.model.choice.grade == nil && pad.model.error == nil)
     }
 
+    /// The first try may be logged: Undo must not look as if the climb were gone.
+    @Test(arguments: [StubURLProtocol.noAnswer, 502, 200]) func aClimbThatMayHaveArrivedIsNotCalledGoneByUndo(status: Int) async {
+        let pad = makePad(limit: .milliseconds(500)) { _ in (status, Data("?".utf8)) }
+        await tap(pad)
+        #expect(pad.queue.entries.count == 1 && pad.model.error == nil)
+        await pad.model.undo()
+        #expect(pad.queue.entries.isEmpty && pad.model.climbs.isEmpty && pad.model.said == nil)
+        #expect(pad.model.error == "6B · Send is not sent any more. The first try got no answer, so it may be logged already: "
+            + "please look at your climbs.")
+        // The next climb's Undo speaks of that climb alone.
+        await tap(pad)
+        #expect(pad.model.error == nil)
+    }
+
     @Test(arguments: [502, 429, 200]) func anUnusableAnswerIsSentAgainUnderTheSameKey(status: Int) async throws {
         let tries = Mutex(0)
         let pad = makePad(writer: nil) { _ in
