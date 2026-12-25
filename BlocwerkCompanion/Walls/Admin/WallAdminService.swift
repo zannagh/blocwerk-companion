@@ -53,6 +53,9 @@ protocol WallAdminService: Sendable {
     /// Approves the kiosk tablet that shows `code` for this wall; the tablet then sets itself up.
     func approveKioskPairing(_ wallId: UUID, code: String) async throws
 
+    /// "Find colours": a proposed colour for every hold without one, read from its photo.
+    func suggestHoldColors(_ wallId: UUID) async throws -> HoldColorSuggestion
+
     /// The wall setting "Panel that wins for linked holds".
     func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner
     /// Stores the winning panel (nil: the default); answers the setting as stored.
@@ -76,6 +79,7 @@ extension WallAdminService {
         throw WallAdminError.notAvailable
     }
     func discardProposal(_ wallId: UUID, scanId: UUID) async throws { throw WallAdminError.notAvailable }
+    func suggestHoldColors(_ wallId: UUID) async throws -> HoldColorSuggestion { throw WallAdminError.notAvailable }
     func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner { throw WallAdminError.notAvailable }
     func setLinkedHoldWinner(_ wallId: UUID, panel: LinkedHoldCell?) async throws -> LinkedHoldWinner {
         throw WallAdminError.notAvailable

@@ -6,6 +6,8 @@ struct BWInputField: View {
     let title: String
     @Binding var text: String
     var isSecure = false
+    /// The field was left, by Return or by going elsewhere.
+    var onLeave: () -> Void = {}
 
     @FocusState private var isFocused: Bool
 
@@ -13,6 +15,11 @@ struct BWInputField: View {
         let shape = RoundedRectangle(cornerRadius: BWRadius.md)
         field
             .focused($isFocused)
+            .onChange(of: isFocused) { _, focused in
+                if !focused {
+                    onLeave()
+                }
+            }
             .bwFont(.body)
             .foregroundStyle(.bwText)
             .padding(.vertical, 11)

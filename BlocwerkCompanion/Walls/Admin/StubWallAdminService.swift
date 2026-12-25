@@ -119,6 +119,10 @@ actor StubWallAdminService: WallAdminService {
         }
     }
 
+    func suggestHoldColors(_ wallId: UUID) async throws -> HoldColorSuggestion {
+        HoldColorSuggestion(considered: 24, proposed: 17, fromLinked: 1, leftUnset: 6)
+    }
+
     func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner {
         let cells = try await source.wall(wallId).wall.panels
             .map { LinkedHoldCell(col: $0.col, row: $0.row) }
