@@ -71,8 +71,8 @@ struct WallsTab: View {
         .onChange(of: navigator.pages) { openRequestedWall() }
         .onChange(of: resets.count(.walls)) { path = [] }
         // Known only after a link had opened its pages.
-        .onChange(of: bar.visitedWallId) { _, visited in
-            let reachable = WallsTabRules.reachable(path, visitedWallId: visited)
+        .onChange(of: bar.visitedWalls) { _, visited in
+            let reachable = WallsTabRules.reachable(path, visitedWalls: visited)
             if reachable != path {
                 path = reachable
             }
@@ -132,7 +132,7 @@ struct WallsTab: View {
     @ViewBuilder
     private func page(_ route: WallRoute, base: any WallDataSource) -> some View {
         let wallId = route.namedWallId
-        let visit = visits.visit(of: wallId, marked: bar.visitedWallId)
+        let visit = visits.visit(of: wallId, marked: bar.visitedWalls)
         if let read = WallsTabRules.routeSource(
             route, base: base, demo: demoWall.wallSource, demoWallId: demoWall.demo?.wallId,
             visited: visit?.source, visitedWallId: visit == nil ? nil : wallId) {
@@ -157,10 +157,26 @@ struct WallsTab: View {
 
     /// Replaces the stack. A wall the reader has become a member of opens as a member's again.
     private func show(_ routes: [WallRoute]) {
-        if let wallId = bar.homeWallId, bar.visitedWallId != wallId {
+        for wallId in Set(routes.compactMap(\.namedWallId)).subtracting(bar.visitedWalls) {
             visits.end(wallId, sheet: publicWall?.id)
         }
-        path = WallsTabRules.reachable(routes, visitedWallId: bar.visitedWallId)
+        path = WallsTabRules.reachable(routes, visitedWalls: bar.visitedWalls)
+        if let wallId = routes.first?.namedWallId {
+            Task { await askAboutLink(to: wallId) }
+        }
+    }
+
+    /// A link may lead to a public wall the reader only visits: known, its pages are read as a visitor's, who sees more
+    /// of it than an account that is no member. One they have joined meanwhile turns into a member's.
+    private func askAboutLink(to wallId: UUID) async {
+        guard auth.state.isSignedIn, !DebugLaunch.usesWallFixtures, let client = instances.client else {
+            return
+        }
+        let standing = await bar.askAboutLink(
+            to: wallId, access: .home(on: instances), service: APIProfileService(client: client))
+        if standing == .member {
+            visits.end(wallId, sheet: publicWall?.id)
+        }
     }
 
     /// The signed-in account, whose writes the queue sends.

@@ -95,11 +95,11 @@ struct WallNoticeLinkTests {
     @Test func aVisitorOfTheWallGetsTheWallInstead() {
         let boulder = WallRoute.boulder(wallId: wall, boulderId: UUID())
         for page in [WallRoute.wallUpdate(wall), .wallReports(wall)] {
-            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWallId: wall) == [.wall(wall)])
-            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWallId: nil) == [.wall(wall), page])
-            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWallId: UUID()) == [.wall(wall), page])
+            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWalls: [wall]) == [.wall(wall)])
+            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWalls: []) == [.wall(wall), page])
+            #expect(WallsTabRules.reachable([.wall(wall), page], visitedWalls: [UUID()]) == [.wall(wall), page])
         }
-        #expect(WallsTabRules.reachable([.wall(wall), boulder], visitedWallId: wall) == [.wall(wall), boulder])
+        #expect(WallsTabRules.reachable([.wall(wall), boulder], visitedWalls: [wall]) == [.wall(wall), boulder])
     }
 
     private func loaded(status: Int) async -> WallUpdateModel {

@@ -111,6 +111,65 @@ struct PublicHomeTests {
         #expect(bar.homeWallId == home)
     }
 
+    @Test func aLinkToAWallOneOnlyVisitsMarksIt() async {
+        let bar = TabBarState()
+        bar.homeSaved(home, standing: .visitor)
+        let (service, api, base) = instance(home: home, access: (200, #"{"phase":"canRequest"}"#), walls: (200, []))
+        #expect(await bar.askAboutLink(to: other, access: api, service: service) == .visitor)
+        #expect(bar.visitedWalls == [home, other])
+        #expect(bar.visitedWallId == home, "the home wall keeps its own mark")
+        let asked = StubURLProtocol.recorded(for: base).count
+        #expect(await bar.askAboutLink(to: home, access: api, service: service) == nil)
+        #expect(StubURLProtocol.recorded(for: base).count == asked, "the home wall has its own read")
+        #expect(await bar.askAboutLink(to: other, access: nil, service: service) == nil)
+        #expect(bar.visitedWalls == [home, other])
+        let pages: [WallRoute] = [.wall(other), .wallSettings(other), .wall(home), .wallSettings(home), .chooseHome]
+        #expect(WallsTabRules.reachable(pages, visitedWalls: bar.visitedWalls) == [.wall(other), .wall(home), .chooseHome])
+    }
+
+    @Test func aLinksMarkGoesWithMembershipAndWithTheAccount() async {
+        let bar = TabBarState()
+        let (unanswered, noAnswer, _) = instance(home: nil, access: (503, ""), walls: (200, []))
+        let (own, api, _) = instance(home: nil, access: (404, ""), walls: (200, [other]))
+        let (gone, closed, _) = instance(home: nil, access: (404, ""), walls: (200, []))
+        #expect(await bar.askAboutLink(to: other, access: noAnswer, service: unanswered) == .unknown)
+        #expect(bar.visitedWalls.isEmpty)
+        bar.linkOpened(other, .visitor)
+        #expect(await bar.askAboutLink(to: other, access: noAnswer, service: unanswered) == .unknown)
+        #expect(bar.visitedWalls == [other], "no answer changes nothing")
+        #expect(await bar.askAboutLink(to: other, access: api, service: own) == .member)
+        #expect(bar.visitedWalls.isEmpty)
+        bar.linkOpened(other, .visitor)
+        #expect(await bar.askAboutLink(to: other, access: closed, service: gone) == .gone)
+        #expect(bar.visitedWalls.isEmpty)
+        let ends: [@MainActor () -> Void] = [{ bar.joined(other) }, { bar.reset() }]
+        for end in ends {
+            bar.linkOpened(other, .visitor)
+            end()
+            #expect(bar.visitedWalls.isEmpty)
+        }
+    }
+
+    @Test func anAnswerFromBeforeJoiningOrAnotherAccountDoesNotCount() async {
+        let changes: [@MainActor @Sendable (TabBarState) -> Void] = [{ [other] in $0.joined(other) }, { $0.reset() }]
+        for change in changes {
+            let bar = TabBarState()
+            let (_, api, _) = instance(home: nil, access: (200, #"{"phase":"canRequest"}"#))
+            let service = ChangingWallsService { change(bar) }
+            #expect(await bar.askAboutLink(to: other, access: api, service: service) == nil)
+            #expect(bar.visitedWalls.isEmpty)
+        }
+    }
+
+    @Test func theHomeWallsOwnReadReplacesALinksMark() {
+        let bar = TabBarState()
+        bar.linkOpened(home, .visitor)
+        bar.homeSaved(home, standing: .unknown)
+        #expect(bar.visitedWalls == [home])
+        bar.homeSaved(home, standing: .member)
+        #expect(bar.visitedWalls.isEmpty)
+    }
+
     @Test func theProfileCardKnowsFromTheReadersWalls() {
         let own = [MeWall(id: home, name: "Own", memberCount: 1, hasPhoto: false, photoSha: nil)]
         #expect(WallStanding.choice(home, own: own) == .member)
@@ -172,13 +231,13 @@ struct PublicHomeTests {
         let public_ = PublicWallDataSource(wallId: home, root: root)
         let visits = VisitedWalls { _ in VisitedWall(source: public_) }
         let kept = { public_.http.store.count(prefix: "") }
-        #expect(visits.visit(of: home, marked: nil) == nil)
+        #expect(visits.visit(of: home, marked: []) == nil)
         #expect(!visits.isOpen(home))
-        let visit = visits.visit(of: home, marked: home)
+        let visit = visits.visit(of: home, marked: [home])
         #expect(visits.isOpen(home) && !visits.isOpen(other))
         public_.http.store.save(Data("x".utf8), for: "a.json")
         // The mark is gone, but the page is still open: it does not switch.
-        #expect(visits.visit(of: home, marked: nil) === visit)
+        #expect(visits.visit(of: home, marked: []) === visit)
         visits.keep([.wall(home), .boulder(wallId: home, boulderId: UUID())], sheet: nil)
         visits.keep([.boulder(wallId: home, boulderId: UUID())], sheet: nil)
         #expect(kept() == 1)
@@ -186,10 +245,33 @@ struct PublicHomeTests {
         visits.keep([], sheet: nil)
         #expect(kept() == 0)
         #expect(visits.ended == 1, "the page is told")
-        #expect(visits.visit(of: home, marked: nil) == nil)
-        _ = visits.visit(of: home, marked: home)
+        #expect(visits.visit(of: home, marked: []) == nil)
+        _ = visits.visit(of: home, marked: [home])
         public_.http.store.save(Data("x".utf8), for: "a.json")
         visits.keep([], sheet: home)
         #expect(kept() == 1)
+    }
+}
+
+/// Something changes while the reader's walls are read.
+private struct ChangingWallsService: ProfileService {
+    let cacheIdentity = "changing"
+    let change: @MainActor @Sendable () -> Void
+
+    func profile() async throws -> MeProfile {
+        throw APIError.status(404)
+    }
+
+    func update(_ patch: ProfilePatch) async throws -> MeProfile {
+        throw APIError.status(404)
+    }
+
+    func walls() async throws -> [MeWall] {
+        await change()
+        return []
+    }
+
+    func member(_ id: UUID, windowDays: Int, groupBy: String) async throws -> UserProfile? {
+        nil
     }
 }
