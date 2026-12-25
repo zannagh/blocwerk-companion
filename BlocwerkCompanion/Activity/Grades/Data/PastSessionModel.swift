@@ -31,8 +31,13 @@ final class PastSessionModel {
     /// The grade tapped before the session was asked for, as the pad labels it; it is picked once the session is there.
     private let pick: String?
     private let now: () -> Date
+    private let queue: MarkQueue?
 
-    init(service: any ActivityService, gymId: UUID? = nil, pick: String? = nil, now: @escaping () -> Date = { .now }) {
+    init(
+        service: any ActivityService, gymId: UUID? = nil, pick: String? = nil, queue: MarkQueue? = nil,
+        now: @escaping () -> Date = { .now }
+    ) {
+        self.queue = queue
         self.service = service
         self.gymId = gymId
         self.pick = pick
@@ -80,7 +85,7 @@ final class PastSessionModel {
         defer { isAdding = false }
         do {
             let done = try await service.addPastSession(session.request)
-            let pad = GradeLogModel(service: service, gymId: gymId, sessionId: done.session.id)
+            let pad = GradeLogModel(service: service, gymId: gymId, sessionId: done.session.id, queue: queue)
             if let pick {
                 pad.pick(pick)
             }

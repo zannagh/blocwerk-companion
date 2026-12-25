@@ -16,6 +16,8 @@ struct ActivityOverviewPage: View {
     @State private var showsPastSession = false
     /// A past session's sheet was closed, by its buttons.
     @State private var past: PastSessionModel?
+    @Environment(InstanceStore.self) private var instances
+    @Environment(AuthStore.self) private var auth
     @Environment(\.openSession) private var openSession
     @Environment(\.endSession) private var endSession
     @Environment(\.openActivity) private var openActivity
@@ -71,9 +73,21 @@ struct ActivityOverviewPage: View {
             LogByGradeSheet(model: model) { wantsPastSession = true }
         }
         .sheet(isPresented: $showsPastSession, onDismiss: finishPast) {
-            PastSessionSheet(service: model.service) { closed in
-                past = closed
-                showsPastSession = false
+            pastSheet
+        }
+    }
+
+    /// Its climbs are kept in the instance's queue without signal, as the Session tab's.
+    private var pastSheet: some View {
+        let source = MarkQueues.activeSource(instances: instances, auth: auth)
+        let queue = source.map { MarkQueues.queue(for: $0, reader: auth.markReader) }
+        return PastSessionSheet(service: model.service, queue: queue) { closed in
+            past = closed
+            showsPastSession = false
+        }
+        .onChange(of: auth.markReader, initial: true) {
+            if let source {
+                MarkQueues.signIn(auth.markReader, to: source)
             }
         }
     }

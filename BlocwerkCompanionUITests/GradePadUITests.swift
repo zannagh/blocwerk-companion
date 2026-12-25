@@ -29,17 +29,25 @@ final class GradePadUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForNonExistence(timeout: 5))
     }
 
-    func testAFailedSaveKeepsThePick() {
+    private static let kept = "Kept on this iPhone: 6B · Send. It is sent when there is a connection."
+
+    /// `failing`: the instance cannot be reached.
+    func testAClimbWithoutSignalIsKeptAndTakenBack() {
         let app = launch(["-bwTabSamples", "session,grades,failing"])
         openSession(in: app)
         app.buttons["6B"].tap()
         tapSend(in: app)
-        let said = app.staticTexts["6B · Send was not saved. Check your connection and tap Send again."]
+        let said = app.staticTexts[Self.kept]
         XCTAssertTrue(said.waitForExistence(timeout: 5))
-        XCTAssertTrue(isInView(said, of: app), "the failure stands below the edge")
-        XCTAssertTrue(isInView(app.buttons["Send"], of: app), "Send is out of view")
-        XCTAssertTrue(app.buttons["6B"].isSelected && app.buttons["Send"].isEnabled)
-        keep(app, "pad-failed")
+        XCTAssertTrue(isInView(said, of: app), "the words stand below the edge")
+        XCTAssertFalse(app.buttons["6B"].isSelected || app.buttons["Send"].isEnabled, "the pad did not let go")
+        keep(app, "pad-kept")
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep(app, "pad-kept-dark")
+        app.buttons["Undo 6B · Send"].tap()
+        XCTAssertTrue(said.waitForNonExistence(timeout: 5))
     }
 
     func testTheVScale() {
@@ -64,16 +72,26 @@ final class GradePadUITests: XCTestCase {
         keep(app, "sheet")
     }
 
-    /// Also at a large text size: nothing cut, nothing below the edge.
-    func testAFailureIsInViewWithLargeText() {
-        let app = launch(["-bwTabSamples", "session,grades,failing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+    /// Also at the largest text size: nothing cut, nothing below the edge.
+    func testAKeptClimbIsSaidInFullWithTheLargestText() {
+        let app = launch([
+            "-bwTabSamples", "session,grades,failing",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
         openSession(in: app)
+        for _ in 0..<8 where !app.buttons["6B"].isHittable {
+            app.swipeUp(velocity: .slow)
+        }
         app.buttons["6B"].tap()
         tapSend(in: app)
-        let said = app.staticTexts["6B · Send was not saved. Check your connection and tap Send again."]
-        XCTAssertTrue(said.waitForExistence(timeout: 5))
-        XCTAssertTrue(isInView(said, of: app), "the failure stands below the edge")
-        keep(app, "pad-failed-large")
+        XCTAssertTrue(app.staticTexts[Self.kept].waitForExistence(timeout: 5))
+        keep(app, "pad-kept-largest")
+        let undo = app.buttons["Undo 6B · Send"]
+        for _ in 0..<5 where !undo.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        keep(app, "pad-kept-largest-undo")
+        XCTAssertTrue(undo.isHittable)
     }
 
     func testTheSheetWithTheLargestText() {
