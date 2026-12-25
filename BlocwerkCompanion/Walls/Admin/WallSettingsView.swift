@@ -68,7 +68,9 @@ struct WallSettingsView: View {
         }
         LinkedHoldWinnerCard(wallId: model.wallId)
         WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
-        WallRunnersCard(wallId: model.wallId)
+        WallRunnersCard(wallId: model.wallId, neverUsesServersOwn: settings.deploymentRunnerOptOut) { never in
+            Task { await model.change(service, WallSettingsChange(deploymentRunnerOptOut: never)) }
+        }
         PublicWallCard(wallId: model.wallId)
     }
 
