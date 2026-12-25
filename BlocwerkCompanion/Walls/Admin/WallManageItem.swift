@@ -40,7 +40,8 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The admin pages for an admin, the hold pages for everyone who may edit holds. Where the role is not known
+    /// The admin pages for an admin, the hold pages for everyone who may edit holds; a moderator changes one of the
+    /// settings too. Where the role is not known
     /// (offline), panel photos prepared on this iPhone can still be continued.
     static func rows(isAdmin: Bool?, mayEditHolds: Bool, hasPreparedPhotos: Bool) -> [WallManageItem] {
         var rows: [WallManageItem] = []
@@ -48,6 +49,8 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
             rows += [.settings, .panelPhotos, .scans]
         } else if isAdmin == nil, hasPreparedPhotos {
             rows.append(.panelPhotos)
+        } else if isAdmin == false, mayEditHolds {
+            rows.append(.settings)
         }
         if mayEditHolds {
             rows += [.editHolds, .linkHolds]

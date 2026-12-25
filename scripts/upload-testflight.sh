@@ -59,3 +59,4 @@ xcodebuild -exportArchive \
   -authenticationKeyPath "$ASC_KEY_PATH"
 
 echo "Uploaded. App Store Connect processes the build before it shows up in TestFlight."
+echo "Then: scripts/testflight.py wait BUILD, and scripts/testflight.py publish BUILD FILE (text, both groups, beta review)."

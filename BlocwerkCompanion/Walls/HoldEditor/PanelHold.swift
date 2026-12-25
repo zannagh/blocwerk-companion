@@ -31,4 +31,6 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     /// Of a smooth outline, the points it was drawn through; nil for one with corners.
     var shapeControlPoints: [DocumentPoint]? = nil
     var name: String? = nil
+    /// The hold this one is screwed onto.
+    var stackedOnHoldId: UUID? = nil
 }

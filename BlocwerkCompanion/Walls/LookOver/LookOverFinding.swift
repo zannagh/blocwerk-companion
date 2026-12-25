@@ -75,14 +75,30 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
         isOpen && holdKept
     }
 
+    /// A hold the update could not find that can be pointed at on its panel's photo. The instance never lists "It is this
+    /// hold" or "It is here" among the answers: what takes "Not there any more" takes those.
+    var canPointAtPhoto: Bool {
+        isMissing && panelId != nil && details.holdId != nil && details.answers.contains(.removeHold)
+    }
+
     /// Asked in the section of holds the update could not find, not as a card.
     var inMissingSection: Bool {
         isMissing || (keptAtUpdate && !isOpen)
     }
 
-    /// A discarded detection the detector was sure of that overlaps no hold: likely a missed hold.
+    /// A discarded detection the detector was sure of that overlaps no hold and is on no marker: likely a missed hold.
     var isLikelyMissed: Bool {
-        isOpen && kind == .discardedDetection && (confidence ?? 0) >= 0.9 && overlap < 0.05
+        isOpen && looksMissed
+    }
+
+    /// The same, answered or not. The detector is often sure of a printed marker, so one on a marker never is.
+    var looksMissed: Bool {
+        kind == .discardedDetection && (confidence ?? 0) >= 0.9 && overlap < 0.05 && details.discardReason != "OnMarkerInNewPhoto"
+    }
+
+    /// What "open" counts, as on the web and the server: of the discarded detections only the likely missed ones.
+    var countsAsOpen: Bool {
+        isOpen && (kind != .discardedDetection || isLikelyMissed)
     }
 
     /// A discarded detection a live hold mostly covers: probably a second detection of that hold.

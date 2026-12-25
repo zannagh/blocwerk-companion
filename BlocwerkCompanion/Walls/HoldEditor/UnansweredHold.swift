@@ -12,6 +12,13 @@ struct UnansweredHold: Equatable, Sendable {
         isDiscarded = false
     }
 
+    /// Holds added here have their saved ids now.
+    mutating func rename(_ progress: PanelHoldProgress) {
+        for index in forms.indices {
+            forms[index].base = forms[index].base.renamed(progress)
+        }
+    }
+
     /// The reader has let the changes go: what is back as it was read is no edit any more.
     mutating func discard() {
         isDiscarded = true

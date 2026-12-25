@@ -7,6 +7,10 @@ actor StubBoulderActionService: BoulderActionService {
 
     func publish(_ wallId: UUID, boulderId: UUID) async throws {}
 
+    func confirmReview(_ wallId: UUID, boulderId: UUID) async throws {
+        await StubSignedOffBoulders.shared.add(boulderId)
+    }
+
     func setArchived(_ wallId: UUID, boulderId: UUID, archived: Bool) async throws {}
 
     func setTags(_ wallId: UUID, boulderId: UUID, styles: BoulderStyleChange?, holdTypes: BoulderHoldTypeChange?) async throws {}

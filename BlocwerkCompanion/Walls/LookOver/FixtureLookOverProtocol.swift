@@ -1,8 +1,11 @@
 #if DEBUG
 import Foundation
+import Synchronization
 
-/// Debug screenshots: a look-over with findings for every group action, answered from memory.
+/// Debug screenshots: a look-over answered from memory, so that each read says what the writes before it did.
 final class FixtureLookOverProtocol: URLProtocol {
+    private static let wall = Mutex(FixtureLookOverWall())
+
     static func client() -> APIClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FixtureLookOverProtocol.self]
@@ -18,35 +21,56 @@ final class FixtureLookOverProtocol: URLProtocol {
     }
 
     override func startLoading() {
-        let state = #"{"pending":true,"openFindings":14,"canLookOver":true,"bouldersMarked":3,"moreBoulders":0,"missingHolds":6}"#
-        let json = request.url?.path().hasSuffix("/findings") == true
-            ? #"{"state":\#(state),"findings":[\#(Self.findings.joined(separator: ","))]}"#
-            : #"{"result":{"settled":2,"asked":2},"state":\#(state)}"#
+        let data = answer()
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)
     }
 
     override func stopLoading() {}
 
-    private static func finding(_ kind: Int, _ extra: String = "", boulders: Int = 0) -> String {
-        let used = (0..<boulders).map { _ in #"{"id":"\#(UUID().uuidString)"}"# }.joined(separator: ",")
-        return #"{"id":"\#(UUID().uuidString)","kind":\#(kind),"status":0,"boulders":[\#(used)]\#(extra)}"#
+    private func answer() -> Data {
+        let parts = request.url?.path().split(separator: "/").map(String.init) ?? []
+        let route = Array(parts.drop { $0 != "look-over" }.dropFirst())
+        if request.httpMethod != "POST", route.count == 3 {
+            let colour = Self.wall.withLock { $0.colour(of: route[1]) }
+            return FixtureLookOverPicture.png(colour: colour, isOld: route[2] == "old")
+        }
+        if request.httpMethod != "POST", route == ["panel-size"] {
+            return Self.data(["width": FixtureLookOverPhoto.size.width, "height": FixtureLookOverPhoto.size.height])
+        }
+        if request.httpMethod != "POST", route == ["holds"] {
+            return Self.data(Self.wall.withLock { $0.panelHolds })
+        }
+        let sent = body()
+        return Self.wall.withLock { wall in
+            let document = request.httpMethod == "POST" ? wall.write(route, body: sent) : wall.document
+            return Self.data(document)
+        }
     }
 
-    private static let newHold = UUID().uuidString
+    private static func data(_ document: Any) -> Data {
+        (try? JSONSerialization.data(withJSONObject: document)) ?? Data()
+    }
 
-    private static let findings: [String] = [
-        finding(6, #","holdKept":true,"looksUnchanged":true"#),
-        finding(6, #","holdKept":true,"looksUnchanged":true"#),
-        finding(6, #","holdKept":true,"looksUnchanged":true"#),
-        finding(7, #","holdKept":true,"covered":true,"otherHoldId":"\#(newHold)""#),
-        finding(7, #","holdKept":true,"covered":true,"otherHoldId":"\#(newHold)""#),
-        finding(7, #","holdKept":true,"covered":true,"otherHoldId":"\#(newHold)""#),
-        finding(1, boulders: 1), finding(1), finding(1), finding(1),
-        finding(8, #","confidence":0.95,"overlap":0.0"#), finding(8, #","confidence":0.93,"overlap":0.01"#),
-        finding(8, #","confidence":0.6,"overlap":0.8"#), finding(8, #","confidence":0.7,"overlap":0.7"#),
-    ]
+    /// The session hands a body on as a stream.
+    private func body() -> [String: Any] {
+        guard let stream = request.httpBodyStream else {
+            return [:]
+        }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            guard count > 0 else {
+                break
+            }
+            data.append(buffer, count: count)
+        }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
 }
 #endif

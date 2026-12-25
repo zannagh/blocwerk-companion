@@ -175,6 +175,39 @@ final class GymUITests: XCTestCase {
         keep(app, "gym-asks-largest")
     }
 
+    func testAClimbWithoutSignalWaitsOnTheGymsPage() {
+        let app = launch("gyms,session,gym,failing")
+        let waiting = keepAClimb(in: app)
+        keep(app, "gym-waiting")
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep(app, "gym-waiting-dark")
+        waiting.tap()
+        XCTAssertTrue(waiting.waitForNonExistence(timeout: 5))
+    }
+
+    func testAWaitingClimbWithTheLargestText() {
+        let app = launch("gyms,session,gym,failing", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        _ = keepAClimb(in: app)
+        keep(app, "gym-waiting-largest")
+    }
+
+    /// Logs a climb the instance does not get, and scrolls to it in "Your climbs here"; its delete.
+    private func keepAClimb(in app: XCUIApplication) -> XCUIElement {
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        tapSend(in: app)
+        let said = app.staticTexts["Kept on this iPhone: 6B · Send. It is sent when there is a connection."]
+        XCTAssertTrue(said.waitForExistence(timeout: 5))
+        let waiting = app.buttons["Delete the waiting 6B climb"]
+        for _ in 0..<12 where !waiting.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(waiting.isHittable)
+        return waiting
+    }
+
     /// A hidden gym is in no list and no search: its team reaches it here.
     func testTheTeamsOwnGymsStandFirstAndTheHiddenOneOpens() {
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -244,7 +277,12 @@ final class GymUITests: XCTestCase {
         }
         waitUntilStill(fold)
         fold.tap()
-        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
+        // In the largest text the grades unfold below the screen, where they are not built yet.
+        let grade = app.buttons["6B"]
+        for _ in 0..<6 where !grade.waitForExistence(timeout: 1) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(grade.exists)
     }
 
     private func tapGrade(_ grade: String, in app: XCUIApplication) {

@@ -5,6 +5,8 @@ import Foundation
 protocol WallAdminService: Sendable {
     func settings(_ wallId: UUID) async throws -> WallSettings
     func change(_ wallId: UUID, _ change: WallSettingsChange) async throws -> WallSettings
+    /// Allows or stops grades between two neighbours; for moderators too, unlike `change`.
+    func setInBetweenGrades(_ wallId: UUID, allowed: Bool) async throws -> WallSettings
     /// Replaces the single wall photo; answers its new sha.
     /// `requestId` makes a retry of the same upload count once; `autoDetect` false stores it without detecting holds.
     func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, autoDetect: Bool, requestId: UUID) async throws -> String
@@ -59,6 +61,7 @@ protocol WallAdminService: Sendable {
 
 /// An admin service without the runner, kiosk, create and proposal routes says so.
 extension WallAdminService {
+    func setInBetweenGrades(_ wallId: UUID, allowed: Bool) async throws -> WallSettings { throw WallAdminError.notAvailable }
     func createWall(_ request: WallCreateRequest) async throws -> WallCreated { throw WallAdminError.notAvailable }
     func runners(_ wallId: UUID) async throws -> WallRunners { throw WallAdminError.notAvailable }
     func setRunnerApproval(_ wallId: UUID, runnerId: UUID, approved: Bool) async throws { throw WallAdminError.notAvailable }

@@ -9,6 +9,10 @@ struct HTTPBoulderActionService: BoulderActionService {
         try await send("POST", path(wallId, boulderId, "publish"))
     }
 
+    func confirmReview(_ wallId: UUID, boulderId: UUID) async throws {
+        try await send("POST", path(wallId, boulderId, "confirm-review"))
+    }
+
     func setArchived(_ wallId: UUID, boulderId: UUID, archived: Bool) async throws {
         try await send("POST", path(wallId, boulderId, archived ? "archive" : "unarchive"))
     }

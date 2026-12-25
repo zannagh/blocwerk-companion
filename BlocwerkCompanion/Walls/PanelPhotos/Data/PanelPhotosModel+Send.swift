@@ -16,6 +16,7 @@ extension PanelPhotosModel {
             return
         }
         failure = nil
+        updateFailure = nil
         guard access == .mine, draft.owner?.access(for: reader) == .mine else {
             failure = "These photos belong to another account."
             return

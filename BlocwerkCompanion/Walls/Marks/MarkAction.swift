@@ -16,11 +16,13 @@ enum MarkAction: Codable, Hashable, Sendable {
     case createBoulder(BoulderDraft, requestId: UUID)
     /// The form's boulder and the boulder as it loaded (nil sends every field).
     case reviseBoulder(BoulderDraft, original: BoulderDraft?, requestId: UUID)
+    /// A climb logged by its grade, in a gym or in none (`gymId` nil); `sessionId` only for one of a past session.
+    case logGrade(grade: String, type: AscentType, gymId: UUID?, sessionId: UUID?, requestId: UUID, at: Date)
 
-    /// The boulder's activity gains or loses an own log with it.
+    /// The boulder's activity gains or loses an own log with it, or the reader's climbs by grade gain one.
     var changesActivity: Bool {
         switch self {
-        case .logAttempt, .deleteAttempt: true
+        case .logAttempt, .deleteAttempt, .logGrade: true
         default: false
         }
     }

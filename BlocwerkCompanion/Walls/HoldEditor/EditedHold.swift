@@ -17,6 +17,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     var material: String?
     var handType: String?
     var isOnKickboard: Bool
+    var base: HoldBase
     var needsReview = false
     /// The revision the hold was read at; nil for an added hold or an instance without revisions.
     var revision: Int?
@@ -41,6 +42,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         material = hold.material
         handType = hold.handType
         isOnKickboard = hold.isOnKickboard
+        base = HoldBase(read: hold.stackedOnHoldId)
         needsReview = hold.needsReview
         revision = hold.revision
         pull = hold.pull
@@ -62,6 +64,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         colorStillProposed = false
         self.category = category
         isOnKickboard = false
+        base = .undecided
     }
 
     /// The same hold once the instance saved it under `id`.
@@ -108,7 +111,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
             return PanelHoldUpdate(
                 id: id, geometry: HoldGeometry(x: x, y: y, radius: radius), color: .some(color), colorStillProposed: colorStillProposed,
                 category: category, isOnKickboard: isOnKickboard, material: .some(material), handType: .some(handType),
-                outline: outline == read.outline ? nil : outline, name: name == read.name ? nil : .some(name))
+                outline: outline == read.outline ? nil : outline, name: name == read.name ? nil : .some(name), base: changedBase(from: read))
         }
         var update = PanelHoldUpdate(id: id, keepAbsent: true, expectedRevision: revision)
         if (x, y, radius) != (read.x, read.y, read.radius) {
@@ -120,10 +123,15 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         }
         update.outline = outline == read.outline ? nil : outline
         update.name = name == read.name ? nil : .some(name)
+        update.base = changedBase(from: read)
         update.category = category == read.category ? nil : category
         update.isOnKickboard = isOnKickboard == read.isOnKickboard ? nil : isOnKickboard
         update.material = material == read.material ? nil : .some(material)
         update.handType = handType == read.handType ? nil : .some(handType)
         return update
+    }
+
+    private func changedBase(from read: EditedHold) -> HoldBase? {
+        base == read.base || base == .undecided ? nil : base
     }
 }

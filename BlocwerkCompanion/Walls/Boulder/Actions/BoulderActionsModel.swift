@@ -53,6 +53,10 @@ final class BoulderActionsModel {
         await run(service) { try await $0.publish(wallId, boulderId: boulderId) }
     }
 
+    func confirmReview(_ service: (any BoulderActionService)?) async -> Bool {
+        await run(service) { try await $0.confirmReview(wallId, boulderId: boulderId) }
+    }
+
     func setArchived(_ service: (any BoulderActionService)?, _ archived: Bool) async -> Bool {
         await run(service) { try await $0.setArchived(wallId, boulderId: boulderId, archived: archived) }
     }

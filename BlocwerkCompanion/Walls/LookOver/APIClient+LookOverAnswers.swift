@@ -32,6 +32,9 @@ extension APIClient {
         case 401:
             await onUnauthorized()
             throw APIError.unauthorized
+        case 500...:
+            // A broken answer says nothing about whether it was written.
+            throw APIError.status(http.statusCode)
         default:
             if let message = RefusalMessage.read(from: data) {
                 throw APIError.rejected(message: message)

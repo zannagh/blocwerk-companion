@@ -20,6 +20,8 @@ final class HoldEditorModel {
     private var unanswered: [UUID: UnansweredHold] = [:]
     /// Holds this save had changes for and that somebody else removed: told once the save is over.
     private var gone: [EditedHold] = []
+    /// A hold that another one was put on here is among those somebody else removed.
+    private var isBaseGone = false
     /// A save got no answer, so the instance may have more than `original` says.
     private var isUnsure = false
     /// The changes were discarded after such a save: the holds shown may be old until they are read again.
@@ -29,8 +31,13 @@ final class HoldEditorModel {
             if selectedId != nil {
                 selectionGone = false
             }
+            if selectedId != oldValue {
+                basePick = nil
+            }
         }
     }
+    /// The picked hold that waits for the one it sits on.
+    var basePick: UUID?
     /// The picked hold is no longer on the panel after it was read again (deleted or merged elsewhere meanwhile).
     private(set) var selectionGone = false
     private(set) var isLoaded = false
@@ -65,6 +72,11 @@ final class HoldEditorModel {
         holds.first { $0.id == selectedId }
     }
 
+    /// What a hold sits on; nil on the wall, and when that hold is not shown here.
+    func base(of hold: EditedHold) -> EditedHold? {
+        hold.base.holdId.flatMap { id in holds.first { $0.id == id } }
+    }
+
     /// A finger or the keyboard is still at the picked hold.
     var isEditingSelected: Bool {
         history.isOpen || (history.typing != nil && history.typing == selectedId)
@@ -73,7 +85,7 @@ final class HoldEditorModel {
     var batch: PanelHoldBatch {
         PanelHoldBatch(
             added: holds.filter(\.isNew).map(\.asAdd),
-            updated: holds.compactMap { hold in
+            updated: HoldPile.basesFirst(holds.compactMap { hold in
                 guard !hold.isNew, let known = original[hold.id] else {
                     return nil
                 }
@@ -83,7 +95,7 @@ final class HoldEditorModel {
                 }
                 let update = hold.update(from: read)
                 return update.isEmpty ? nil : update
-            },
+            }, among: holds),
             markedChanged: marked, deleted: deleted)
     }
 
@@ -197,6 +209,10 @@ final class HoldEditorModel {
             if !hold.isNew {
                 deleted.append(id)
             }
+            // What was put on it here is on the wall; of what sat on it before, the instance sees to that.
+            for index in holds.indices where holds[index].base == .on(id) && original[holds[index].id]?.base != .on(id) {
+                holds[index].base = .wall
+            }
         }
         selectedId = nil
     }
@@ -270,6 +286,10 @@ final class HoldEditorModel {
             if !gone.isEmpty {
                 failure = [HoldEditorText.gone(gone), failure].compactMap(\.self).joined(separator: " ")
                 gone = []
+            }
+            if isBaseGone {
+                failure = [HoldEditorText.baseGone, failure].compactMap(\.self).joined(separator: " ")
+                isBaseGone = false
             }
         }
         do {
@@ -378,8 +398,21 @@ final class HoldEditorModel {
             marked.removeAll { $0 == id }
         }
         holds.removeAll { !$0.isNew && !live.contains($0.id) }
+        dropGoneBases()
         isUsesOld = true
         dropGoneSelection()
+        return true
+    }
+
+    /// Lets go of what was put on a hold that is not there any more; false when there was nothing of the kind.
+    @discardableResult
+    private func dropGoneBases() -> Bool {
+        let free = HoldPile.withoutGoneBases(holds, read: original)
+        guard free != holds else {
+            return false
+        }
+        holds = free
+        isBaseGone = true
         return true
     }
 
@@ -391,7 +424,16 @@ final class HoldEditorModel {
             guard let id = progress.savedId(of: hold.id), let index = holds.firstIndex(where: { $0.id == id }) else {
                 continue
             }
-            let (whole, clashed) = hold.completing(holds[index], sent: sentAdds.removeValue(forKey: hold.id) ?? SentAdd(hold))
+            var hold = hold
+            hold.base = hold.base.renamed(progress)
+            // The instance left out a base that is gone: it is not asked for again.
+            if let base = hold.base.holdId, !holds.contains(where: { $0.id == base }) {
+                hold.base = .undecided
+                isBaseGone = true
+            }
+            var sent = sentAdds.removeValue(forKey: hold.id) ?? SentAdd(hold)
+            sent.rename(progress)
+            let (whole, clashed) = hold.completing(holds[index], sent: sent)
             clashes += clashed ? 1 : 0
             holds[index] = whole
         }
@@ -442,6 +484,7 @@ final class HoldEditorModel {
             }
             return hold.saved(as: id)
         }
+        rename(progress)
         for id in progress.updated {
             original[id] = holds.first { $0.id == id }
         }
@@ -450,6 +493,24 @@ final class HoldEditorModel {
         deleted.removeAll { gone.contains($0) }
         for id in gone {
             original[id] = nil
+        }
+    }
+
+    /// What sits on a hold that was added here sits on it under its saved id.
+    private func rename(_ progress: PanelHoldProgress) {
+        for index in holds.indices {
+            holds[index].base = holds[index].base.renamed(progress)
+        }
+        for id in progress.savedIds.values {
+            if let base = original[id]?.base {
+                original[id]?.base = base.renamed(progress)
+            }
+        }
+        for id in sentAdds.keys {
+            sentAdds[id]?.rename(progress)
+        }
+        for id in unanswered.keys {
+            unanswered[id]?.rename(progress)
         }
     }
 
@@ -478,8 +539,14 @@ final class HoldEditorModel {
         }
         gone += lost
         isUsesOld = isUsesOld || !lost.isEmpty
+        let losesBase = fresh != nil && holds.contains { hold in
+            guard let base = hold.base.holdId, hold.base != original[hold.id]?.base else {
+                return false
+            }
+            return server[base] == nil && !holds.contains { $0.isNew && $0.id == base }
+        }
         // Then that is why it stopped, and it is told in our own words.
-        let reason = lost.isEmpty ? stopped.message : nil
+        let reason = lost.isEmpty && !losesBase ? stopped.message : nil
         failure = reason
         var clashes = 0
         var own = Set<UUID>()
@@ -520,6 +587,7 @@ final class HoldEditorModel {
         original.merge(server) { _, now in now }
         unanswered = unanswered.filter { server[$0.key] == nil }
         holds = merged
+        dropGoneBases()
         dropGoneSelection()
         let stale = progress.stale ?? []
         let others = stale.filter { !own.contains($0) }
@@ -532,7 +600,7 @@ final class HoldEditorModel {
         } else if !stale.isEmpty, !stopped.refusals.isEmpty {
             failure = stopped.refusals.joined(separator: " ")
         }
-        return (!stale.isEmpty || !lost.isEmpty) && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
+        return (!stale.isEmpty || !lost.isEmpty || losesBase) && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
     }
 
     private var snapshot: HoldEditorSnapshot {

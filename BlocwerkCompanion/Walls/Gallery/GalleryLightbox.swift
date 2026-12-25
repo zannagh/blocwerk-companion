@@ -7,21 +7,32 @@ struct GalleryLightbox: View {
     let images: [GalleryDocumentImage]
     var canDelete = false
     var onDelete: ((GalleryDocumentImage) async -> Void)?
+    /// The wall's earlier photos, for its admins: one of them can be removed from here for good.
+    var earlier: EarlierPhotosModel?
+    var onRemoved: ((EarlierPhoto) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPublicWall) private var isPublicWall
+    @Environment(InstanceStore.self) private var instances
     @State private var index: Int
     @State private var confirmsDelete = false
+    /// Why the question could not be asked.
+    @State private var askFailure: String?
+    @State private var asking: Task<Void, Never>?
+    @State private var askedImage: GalleryDocumentImage?
 
     /// Opens on the image that was tapped.
     init(
         wallId: UUID, images: [GalleryDocumentImage], start: Int, canDelete: Bool = false,
-        onDelete: ((GalleryDocumentImage) async -> Void)? = nil
+        onDelete: ((GalleryDocumentImage) async -> Void)? = nil, earlier: EarlierPhotosModel? = nil,
+        onRemoved: ((EarlierPhoto) -> Void)? = nil
     ) {
         self.wallId = wallId
         self.images = images
         self.canDelete = canDelete
         self.onDelete = onDelete
+        self.earlier = earlier
+        self.onRemoved = onRemoved
         _index = State(initialValue: min(max(start, 0), max(images.count - 1, 0)))
     }
 
@@ -51,6 +62,9 @@ struct GalleryLightbox: View {
         } message: {
             Text("It is removed from the wall's gallery for everyone.")
         }
+        .modifier(EarlierPhotoRemovalSheet(model: earlier, opened: askedImage, onRemoved: onRemoved))
+        .onChange(of: current?.id) { stopAsking() }
+        .onDisappear(perform: stopAsking)
     }
 
     private var current: GalleryDocumentImage? {
@@ -74,6 +88,11 @@ struct GalleryLightbox: View {
                 Button("Delete photo", systemImage: "trash") { confirmsDelete = true }
                     .buttonStyle(BWIconButtonStyle(color: .white))
             }
+            if let earlier, let current, let photo = earlier.removable(current) {
+                Button("Remove photo", systemImage: "trash") { asking = Task { await ask(photo, of: current, earlier) } }
+                    .buttonStyle(BWIconButtonStyle(color: .white))
+                    .disabled(earlier.isAsking || earlier.isRemoving)
+            }
             Button("Close", systemImage: "xmark") { dismiss() }
                 .buttonStyle(BWIconButtonStyle(color: .white))
         }
@@ -82,8 +101,42 @@ struct GalleryLightbox: View {
         .background(.black.opacity(0.45))
     }
 
+    private func ask(_ photo: EarlierPhoto, of image: GalleryDocumentImage, _ earlier: EarlierPhotosModel) async {
+        askFailure = nil
+        askedImage = image
+        await earlier.ask(photo, with: EarlierPhotoServices.current(instances: instances))
+        guard !Task.isCancelled else {
+            return
+        }
+        if earlier.asked == nil {
+            let failure = earlier.readFailed
+                ? "The photo could not be checked, so it was not removed. Try again." : "This photo can no longer be removed."
+            askFailure = failure
+            AccessibilityNotification.Announcement(failure).post()
+        }
+    }
+
+    /// Closed, swiped on, or the gallery was read again under it: the question must not turn up over another photo.
+    private func stopAsking() {
+        asking?.cancel()
+        asking = nil
+        askFailure = nil
+    }
+
     @ViewBuilder
     private var footer: some View {
+        VStack(spacing: 0) {
+            if let askFailure {
+                BWNotice(text: askFailure, kind: .danger)
+                    .padding(.horizontal, BWSpace.xxl)
+                    .padding(.bottom, BWSpace.m)
+            }
+            facts
+        }
+    }
+
+    @ViewBuilder
+    private var facts: some View {
         if let current {
             HStack(spacing: BWSpace.m) {
                 GallerySourceBadge(source: current.kind)

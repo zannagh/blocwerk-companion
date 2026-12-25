@@ -33,6 +33,18 @@ struct MarkRequest: Equatable, Sendable {
             self.init(SetterRequest.create(draft, wallId: mark.wallId, requestId: requestId))
         case .reviseBoulder(let draft, let original, let requestId):
             self.init(SetterRequest.revise(draft, original: original, wallId: mark.wallId, requestId: requestId))
+        case .logGrade(let grade, let type, let gymId, let sessionId, let requestId, let at):
+            var body: [String: JSONValue] = [
+                "grade": .string(grade), "type": .string(type.rawValue),
+                "clientRequestId": .string(WallPaths.id(requestId)),
+            ]
+            // With a session and no time, the instance takes the session's start.
+            if let sessionId {
+                body["sessionId"] = .string(WallPaths.id(sessionId))
+            } else {
+                body["loggedAt"] = .string(at.formatted(.iso8601))
+            }
+            self.init("POST", ActivityPaths.climbs(gymId: gymId), body)
         case .addComment(let text, let requestId):
             self.init("POST", "/api/v1/me/comments", [
                 "boulderId": .string(boulder), "text": .string(text), "clientRequestId": .string(WallPaths.id(requestId)),

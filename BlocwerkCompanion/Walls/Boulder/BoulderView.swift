@@ -65,8 +65,8 @@ struct BoulderView: View {
             }
             if let source {
                 meta = BoulderMetas.cached(model.wallId, in: source)?[model.boulderId]
-                meta = await BoulderMetas.refresh(model.wallId, in: source)?[model.boulderId]
             }
+            await readMeta()
         }
     }
 
@@ -83,10 +83,12 @@ struct BoulderView: View {
         BoulderNotices(boulder: boulder, holds: holds)
         if gates.showsBoulderActionsSection {
             BoulderActionsSection(
-                boulder: boulder, wallId: model.wallId, canEdit: canEdit, inBetween: data.wall.inBetweenGrades == true,
-                offersProposal: votes.isMissing
+                boulder: boulder, wallId: model.wallId, canEdit: canEdit,
+                review: BoulderReviewState(meta: meta, isHistoric: boulder.isHistoric, isArchived: boulder.isArchived),
+                inBetween: data.wall.inBetweenGrades == true, offersProposal: votes.isMissing
             ) {
                 await model.load(from: source)
+                await readMeta()
             }
         }
         BoulderPhotoSection(
@@ -243,6 +245,12 @@ struct BoulderView: View {
             return nil
         }
         return account
+    }
+
+    private func readMeta() async {
+        if let source {
+            meta = await BoulderMetas.refresh(model.wallId, in: source)?[model.boulderId]
+        }
     }
 
     private func readActivity() async {

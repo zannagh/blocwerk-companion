@@ -12,6 +12,7 @@ struct SectionContent: View {
     @Environment(\.openURL) private var openURL
     @Environment(InstanceStore.self) private var instances
     @Environment(WallLiveCenter.self) private var live
+    @Environment(WallNavigator.self) private var navigator
 
     init(gymId: UUID, sectionId: UUID, isArchive: Bool, service: any GymService) {
         self.gymId = gymId
@@ -51,6 +52,8 @@ struct SectionContent: View {
         .refreshable { await model.load() }
         // A log sent from a boulder's page shows in the list behind it.
         .task(id: live.revision(of: sectionId)) { await model.load() }
+        // Opened again by a link while it is in front.
+        .onChange(of: navigator.openings) { Task { await model.load() } }
     }
 
     @ViewBuilder

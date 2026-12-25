@@ -7,28 +7,63 @@ struct ReviewCropImage: View {
     let path: String
     let client: APIClient?
     let caption: String
+    /// A small square without its caption, for a line of a list.
+    var isThumbnail = false
+    var thumbnailSide: CGFloat = 54
 
     @State private var image: UIImage?
     @State private var failed = false
+    /// A thumbnail is read once it has been scrolled into view: a long list would ask for all of them at once.
+    @State private var wasSeen = false
 
     var body: some View {
         if !failed {
-            VStack(spacing: BWSpace.xs) {
-                Group {
-                    if let image {
-                        Image(uiImage: image).resizable().scaledToFit()
-                    } else {
-                        Color.bwBgSurfaceAlt.overlay { ProgressView() }
-                    }
+            Group {
+                if isThumbnail {
+                    thumbnail
+                } else {
+                    captioned
                 }
-                .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 220)
-                .clipShape(.rect(cornerRadius: BWRadius.md))
-                Text(caption).bwFont(.caption).foregroundStyle(.bwTextSecondary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(caption)
-            .task(id: path) { await load() }
+            .onScrollVisibilityChange(threshold: 0.01) { wasSeen = wasSeen || $0 }
+            .task(id: isWanted ? path : nil) {
+                if isWanted {
+                    await load()
+                }
+            }
         }
+    }
+
+    private var isWanted: Bool {
+        !isThumbnail || wasSeen
+    }
+
+    private var captioned: some View {
+        VStack(spacing: BWSpace.xs) {
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFit()
+                } else {
+                    Color.bwBgSurfaceAlt.overlay { ProgressView() }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 220)
+            .clipShape(.rect(cornerRadius: BWRadius.md))
+            Text(caption).bwFont(.caption).foregroundStyle(.bwTextSecondary)
+        }
+    }
+
+    private var thumbnail: some View {
+        Color.bwBgSurfaceAlt
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                }
+            }
+            .frame(width: thumbnailSide, height: thumbnailSide)
+            .clipShape(.rect(cornerRadius: BWRadius.md))
     }
 
     private func load() async {

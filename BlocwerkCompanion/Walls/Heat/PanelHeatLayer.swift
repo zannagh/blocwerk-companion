@@ -1,37 +1,51 @@
 import SwiftUI
 
-/// The heat over one panel photo, and with "Show counts" each hold's number of boulders at its centre.
+/// The heat over one panel photo, and with "Show counts" or close up each hold's number of boulders; or the usage
+/// colours in place of both.
 struct PanelHeatLayer: View {
     let holds: [HoldsDocumentHold]
     let counts: [UUID: Int]
     let max: Int
     let aspect: CGFloat
-    let showsCounts: Bool
+    @Binding var heat: PanelHeat
+    let size: CGSize
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .topLeading) {
-                if let image = heat {
-                    Image(decorative: image, scale: 1).resizable().interpolation(.high)
-                }
-                if showsCounts {
-                    ForEach(holds.filter { counts[$0.id] != nil }, id: \.id) { hold in
-                        Text(verbatim: "\(counts[hold.id] ?? 0)")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
-                            .background(.black.opacity(0.55), in: .capsule)
-                            .position(x: hold.x * proxy.size.width, y: hold.y * proxy.size.height)
-                    }
-                }
+        ZStack(alignment: .topLeading) {
+            if heat.showsColours {
+                PanelUsageLayer(holds: holds, counts: counts, size: size, drawsUnused: $heat.drawsUnused)
+            } else {
+                HeatCloud(points: points, max: max, aspect: aspect).equatable()
+                HeatNumbersLayer(holds: holds, counts: counts, isOn: heat.showsCounts, size: size)
             }
         }
+        .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private var heat: CGImage? {
-        let points = holds.map { (x: $0.x, y: $0.y, radius: $0.radius, count: counts[$0.id] ?? 0) }
-        return HeatField.image(holds: points, max: max, aspect: Double(aspect))
+    private var points: [HeatCloud.Point] {
+        holds.map { HeatCloud.Point(x: $0.x, y: $0.y, radius: $0.radius, count: counts[$0.id] ?? 0) }
+    }
+}
+
+/// The cloud alone. It is painted again only when a hold or a count is another one, not on every step of a zoom.
+private struct HeatCloud: View, Equatable {
+    struct Point: Equatable {
+        let x: Double
+        let y: Double
+        let radius: Double
+        let count: Int
+    }
+
+    let points: [Point]
+    let max: Int
+    let aspect: CGFloat
+
+    var body: some View {
+        if let image = HeatField.image(
+            holds: points.map { (x: $0.x, y: $0.y, radius: $0.radius, count: $0.count) }, max: max, aspect: Double(aspect)) {
+            Image(decorative: image, scale: 1).resizable().interpolation(.high)
+        }
     }
 }

@@ -5,6 +5,7 @@ enum RecordingError: LocalizedError {
     case depthEncodingFailed
     case outOfTimeToClose
     case paused
+    case videoStalled
 
     var errorDescription: String? {
         switch self {
@@ -12,6 +13,8 @@ enum RecordingError: LocalizedError {
         case .depthEncodingFailed: "The depth data could not be encoded."
         case .outOfTimeToClose: "iOS ran out of background time before the recording was closed."
         case .paused: "The recording is paused."
+        case .videoStalled:
+            "The iPhone has not saved any video for \(Int(CaptureRecorder.stallLimit)) seconds."
         }
     }
 }

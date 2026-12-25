@@ -17,6 +17,8 @@ actor CaptureRecorder: FrameRecording {
     /// Seconds per video piece.
     let pieceDuration: TimeInterval
     let framesPerSecond: Int
+    /// Opens the encoder of one video piece: file, width, height.
+    let makeVideo: @Sendable (URL, Int, Int) throws -> any VideoEncoding
     /// The session time of the recording's start. The package counts from it.
     let origin: TimeInterval
 
@@ -26,6 +28,10 @@ actor CaptureRecorder: FrameRecording {
     var journal: FrameJournal?
     /// Pieces whose video is still being closed.
     var closingPieces: [Task<Void, any Error>] = []
+    /// The first piece that could not be closed, noted as soon as it happened.
+    var closingError: (any Error)?
+    /// The first and the latest of the frames the encoder refused one after the other.
+    var refusals: (first: TimeInterval, latest: TimeInterval)?
     /// Set while frames are taken; nil while paused.
     var plan: SegmentPlan?
     var depthFiles: [PackageFile] = []
@@ -37,7 +43,10 @@ actor CaptureRecorder: FrameRecording {
 
     init(
         root: URL, manifest: CaptureManifest, firstSegment: SegmentPlan = SegmentPlan(),
-        framesPerSecond: Int = 30, pieceDuration: TimeInterval = 60, origin: TimeInterval = 0
+        framesPerSecond: Int = 30, pieceDuration: TimeInterval = 60, origin: TimeInterval = 0,
+        makeVideo: @escaping @Sendable (URL, Int, Int) throws -> any VideoEncoding = {
+            try VideoWriter(url: $0, width: $1, height: $2)
+        }
     ) {
         directory = root.appending(path: manifest.scanId.uuidString, directoryHint: .isDirectory)
         package = PackageWriter(directory: directory)
@@ -45,6 +54,7 @@ actor CaptureRecorder: FrameRecording {
         self.framesPerSecond = framesPerSecond
         self.pieceDuration = pieceDuration
         self.origin = origin
+        self.makeVideo = makeVideo
         plan = firstSegment
         OpenPackages.shared.open(directory)
     }
@@ -106,6 +116,9 @@ actor CaptureRecorder: FrameRecording {
         var sample = sample
         sample.timestamp -= origin
         do {
+            if let closingError {
+                throw closingError
+            }
             return try add(sample)
         } catch {
             failure = failure ?? error.localizedDescription

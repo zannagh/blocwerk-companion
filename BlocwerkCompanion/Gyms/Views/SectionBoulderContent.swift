@@ -15,9 +15,8 @@ struct SectionBoulderContent: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @Environment(WallLiveCenter.self) private var live
-    @Environment(InstanceStore.self) private var instances
+    @Environment(WallNavigator.self) private var navigator
     @Environment(\.wallDataSource) private var source
-    @Environment(\.openURL) private var openURL
 
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
         place = .section(gymId: gymId, sectionId: sectionId)
@@ -33,7 +32,7 @@ struct SectionBoulderContent: View {
             if let boulder = model.detail {
                 loaded(boulder)
             } else if model.isMissing {
-                missing
+                SectionBoulderMissing(webPath: webPath)
             } else if let error = model.error {
                 BWEmptyState(title: "This boulder is not available", message: error) {
                     Button("Try again") { Task { await reload() } }
@@ -46,10 +45,9 @@ struct SectionBoulderContent: View {
         .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .bwToast($toast)
-        .refreshable {
-            await reload()
-            pulls += 1
-        }
+        .refreshable { await readAgain() }
+        // Opened again by a link while it is in front.
+        .onChange(of: navigator.openings) { Task { await readAgain() } }
         // The queue raises the revision when a write of this section was applied.
         .task(id: live.revision(of: place.wallId)) { await reload() }
         .onReceive(NotificationCenter.default.publisher(for: .termsAgreed)) { _ in
@@ -107,18 +105,6 @@ struct SectionBoulderContent: View {
             isWallAdmin: boulder.mayModerate, reload: { await reload() })
     }
 
-    @ViewBuilder
-    private var missing: some View {
-        BWPageTitle("Boulder")
-        BWEmptyState(message: "Boulder not found.") {
-            if let url = instances.pageURL(webPath) {
-                Button("Open on the web") { openURL(url) }
-                    .buttonStyle(BWSecondaryButtonStyle())
-                    .accessibilityHint("Opens the browser")
-            }
-        }
-    }
-
     /// The reader's stars: the last ones waiting or just applied, else the instance's.
     private func stars(_ boulder: SectionBoulderDetail) -> Int? {
         for mark in queue.overlay(for: boulderId).reversed() {
@@ -134,6 +120,11 @@ struct SectionBoulderContent: View {
             return account.id
         }
         return nil
+    }
+
+    private func readAgain() async {
+        await reload()
+        pulls += 1
     }
 
     private func reload() async {
