@@ -17,14 +17,14 @@ final class VisitedWalls {
 
     /// The visit a page of this wall belongs to: the open one, so a page does not switch under the reader's finger,
     /// or a new one while the reader is known to only visit the wall.
-    func visit(of wallId: UUID?, marked: UUID?) -> VisitedWall? {
+    func visit(of wallId: UUID?, marked: Set<UUID>) -> VisitedWall? {
         guard let wallId else {
             return nil
         }
         if let visit = open[wallId] {
             return visit
         }
-        guard wallId == marked else {
+        guard marked.contains(wallId) else {
             return nil
         }
         let visit = make(wallId)

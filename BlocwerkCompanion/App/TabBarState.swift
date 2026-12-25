@@ -13,6 +13,8 @@ final class TabBarState {
     private(set) var home: UUID??
     /// The reader is known to only visit the home wall: a public one they are no member of.
     private(set) var visitsHome = false
+    /// Public walls opened by a link that the reader is known to only visit.
+    private(set) var linkedVisits: Set<UUID> = []
     var session: ClimbingSession? {
         didSet { store?.save(session) }
     }
@@ -35,6 +37,8 @@ final class TabBarState {
 
     /// Counts the switches to another instance or account: an answer for the one before is dropped.
     @ObservationIgnored private(set) var resets = 0
+    /// Counts the walls joined: an answer about a wall asked for before one no longer says what is.
+    @ObservationIgnored private(set) var joins = 0
 
     var homeWallId: UUID? {
         home ?? nil
@@ -42,6 +46,11 @@ final class TabBarState {
 
     var visitedWallId: UUID? {
         visitsHome ? homeWallId : nil
+    }
+
+    /// Every wall that opens as a visitor's: the home wall, or one a link opened.
+    var visitedWalls: Set<UUID> {
+        linkedVisits.union([visitedWallId].compactMap(\.self))
     }
 
     /// Browse, Activity, Home (Session while one is live; the wall is then on the session page), Tools, Profile. A
@@ -132,9 +141,20 @@ final class TabBarState {
 
     /// The reader became a member of this wall: the visitor's mark goes at once.
     func joined(_ wallId: UUID) {
+        joins += 1
+        linkedVisits.remove(wallId)
         if wallId == homeWallId {
             changes += 1
             visitsHome = false
+        }
+    }
+
+    /// Takes where the reader stands with a wall a link opened; what was known stays when nobody could say.
+    func linkOpened(_ wallId: UUID, _ standing: WallStanding) {
+        if standing.isVisit(keeping: linkedVisits.contains(wallId)) {
+            linkedVisits.insert(wallId)
+        } else {
+            linkedVisits.remove(wallId)
         }
     }
 
@@ -144,6 +164,10 @@ final class TabBarState {
         let next = standing == .gone ? nil : wallId
         visitsHome = next != nil && standing.isVisit(keeping: known)
         home = .some(next)
+        // From here on the home wall's own mark says it.
+        if let wallId, standing != .unknown {
+            linkedVisits.remove(wallId)
+        }
     }
 
     /// Something a read brings was changed: reads begun before do not count.
@@ -158,6 +182,7 @@ final class TabBarState {
         store = nil
         home = nil
         visitsHome = false
+        linkedVisits = []
         session = nil
         finished = nil
         endError = nil
