@@ -10,6 +10,8 @@ struct HoldOverlay: View {
     var roles: [UUID: HoldRole]?
     var drawsEveryHold = true
     var showsKept = false
+    /// Off while something else colours the holds: a wall hold's paint over it would change what it says.
+    var fills = true
 
     var body: some View {
         Canvas { context, size in
@@ -20,7 +22,7 @@ struct HoldOverlay: View {
                         in: &context, size: size)
                     HoldArrowStroke.draw(hold, in: &context, size: size)
                 } else if Self.draws(hold, every: drawsEveryHold, kept: showsKept) {
-                    Self.drawContext(hold, in: &context, size: size)
+                    Self.drawContext(hold, fills: fills, in: &context, size: size)
                 }
             }
         }
@@ -37,12 +39,14 @@ struct HoldOverlay: View {
     }
 
     /// A wall hold: its paint, faintly filled and outlined; a virtual one dashed; a kept one fainter and dashed.
-    private static func drawContext(_ hold: HoldsDocumentHold, in context: inout GraphicsContext, size: CGSize) {
+    private static func drawContext(_ hold: HoldsDocumentHold, fills: Bool, in context: inout GraphicsContext, size: CGSize) {
         // One unit of the web overlay's 100 x 100 view box.
         let unit = (size.width + size.height) / 200
         let path = HoldOutline.path(for: hold, in: size)
-        let fill = hold.kept ? 0.35 * 0.2 : 0.35
-        context.fill(path, with: .color(HoldPalette.fill(hold.color, alpha: fill)), style: FillStyle(eoFill: true))
+        if fills {
+            let fill = hold.kept ? 0.35 * 0.2 : 0.35
+            context.fill(path, with: .color(HoldPalette.fill(hold.color, alpha: fill)), style: FillStyle(eoFill: true))
+        }
         let dash = hold.kept ? [0.9 * unit, 0.7 * unit] : hold.isVirtual ? [0.6 * unit, 0.4 * unit] : []
         context.stroke(
             path, with: .color(HoldPalette.stroke(hold.color).opacity(hold.kept ? 0.55 : 1)),
