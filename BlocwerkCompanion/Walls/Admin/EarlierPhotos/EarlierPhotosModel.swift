@@ -74,6 +74,15 @@ final class EarlierPhotosModel {
         asked = current
     }
 
+    /// The earlier photo a gallery tile shows, while it can be removed. The gallery's own ids are not the list's: the
+    /// picture's hash is what both have.
+    func removable(_ image: GalleryDocumentImage) -> EarlierPhoto? {
+        guard image.kind == .resetPhoto, let sha = image.sha else {
+            return nil
+        }
+        return photos?.first { $0.sha == sha && $0.canBeRemoved }
+    }
+
     /// The photo in the list as it was read last.
     private func current(_ photo: EarlierPhoto) -> EarlierPhoto? {
         photos?.first { $0.id == photo.id && $0.kind == photo.kind }

@@ -13,11 +13,13 @@ actor FixtureEarlierPhotoService: EarlierPhotoService {
             return all
         }
         let shas = (try? await source.wall(wallId))?.wall.panels.compactMap(\.sha) ?? []
+        let ofGallery = (try? await source.galleryPage(wallId, skip: 0, take: 24))?.first { $0.kind == .resetPhoto }?.sha
         let made = [
             sample("Left panel", 4, days: 3, shas.first, endsUndo: true),
             sample("Right panel", 4, days: 3, shas.last, isTodays: true),
             sample("Left panel", 3, days: 80, shas.last),
             sample("Right panel", 3, days: 80, nil, removed: true),
+            sample("Whole wall", 2, days: 200, ofGallery),
         ]
         all = made
         return made

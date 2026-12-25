@@ -13,7 +13,14 @@ struct GalleryCard: View {
     @State private var notice: String?
     @Environment(ModerationStore.self) private var moderation
     @State private var model = GalleryModel()
+    @State private var earlier: EarlierPhotosModel
     @State private var opened: Int? = DebugLaunch.opensGallery ? 0 : nil
+
+    init(wallId: UUID, isAdmin: Bool = false) {
+        self.wallId = wallId
+        self.isAdmin = isAdmin
+        _earlier = State(initialValue: EarlierPhotosModel(wallId: wallId))
+    }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: BWSpace.m), count: 3)
 
@@ -40,9 +47,15 @@ struct GalleryCard: View {
         .bwToast($notice)
         .onChange(of: moderation.reported, initial: true) { _, reported in model.hidden = reported }
         .fullScreenCover(item: Binding(get: { opened.map(OpenedImage.init) }, set: { opened = $0?.index })) { start in
-            GalleryLightbox(wallId: wallId, images: model.images, start: start.index, canDelete: isAdmin) { image in
-                await delete(image)
-            }
+            GalleryLightbox(
+                wallId: wallId, images: model.images, start: start.index, canDelete: isAdmin, onDelete: { await delete($0) },
+                earlier: isAdmin ? earlier : nil, onRemoved: removed)
+                // Read when a photo is opened, not with the gallery: most visits open none.
+                .task {
+                    if isAdmin {
+                        await earlier.load(from: EarlierPhotoServices.current(instances: instances))
+                    }
+                }
         }
     }
 
@@ -66,6 +79,16 @@ struct GalleryCard: View {
         }
     }
 
+    private func removed(_ photo: EarlierPhoto) {
+        opened = nil
+        if let sha = photo.sha {
+            model.remove(sha: sha)
+        }
+        if let note = earlier.note {
+            AccessibilityNotification.Announcement(note).post()
+        }
+    }
+
     private var card: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             HStack(alignment: .firstTextBaseline) {
@@ -82,6 +105,9 @@ struct GalleryCard: View {
                     .foregroundStyle(.bwTextSecondary)
             }
             UploadListView(wallId: wallId, photosOnly: true)
+            if let note = earlier.note {
+                BWNotice(text: note, kind: .info)
+            }
             if model.images.isEmpty {
                 Text("No images yet.")
                     .bwFont(.small)

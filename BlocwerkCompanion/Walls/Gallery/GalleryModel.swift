@@ -89,6 +89,13 @@ final class GalleryModel {
         tilesHaveMore = page.count == Self.pageSize
     }
 
+    /// A removed earlier photo leaves the grid, with every other tile of the same picture: the instance drops them too.
+    func remove(sha: String) {
+        for image in images where image.sha == sha {
+            remove(image.id)
+        }
+    }
+
     /// A deleted photo leaves the grid where it is, without reading the pages again.
     func remove(_ id: UUID) {
         tiles?.removeAll { $0.id == id }
