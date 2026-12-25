@@ -15,6 +15,7 @@ struct SectionBoulderContent: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @Environment(WallLiveCenter.self) private var live
+    @Environment(WallNavigator.self) private var navigator
     @Environment(\.wallDataSource) private var source
 
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
@@ -44,10 +45,9 @@ struct SectionBoulderContent: View {
         .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .bwToast($toast)
-        .refreshable {
-            await reload()
-            pulls += 1
-        }
+        .refreshable { await readAgain() }
+        // Opened again by a link while it is in front.
+        .onChange(of: navigator.openings) { Task { await readAgain() } }
         // The queue raises the revision when a write of this section was applied.
         .task(id: live.revision(of: place.wallId)) { await reload() }
         .onReceive(NotificationCenter.default.publisher(for: .termsAgreed)) { _ in
@@ -120,6 +120,11 @@ struct SectionBoulderContent: View {
             return account.id
         }
         return nil
+    }
+
+    private func readAgain() async {
+        await reload()
+        pulls += 1
     }
 
     private func reload() async {

@@ -5,6 +5,7 @@ struct LinkedSectionBoulder: View {
     private let gymId: UUID
     private let boulderId: UUID
     private let service: any GymService
+    @Environment(WallNavigator.self) private var navigator
     @State private var model: SectionBoulderModel
     /// Kept once known, so a later read that fails changes nothing here.
     @State private var sectionId: UUID?
@@ -36,6 +37,7 @@ struct LinkedSectionBoulder: View {
             .bwTopBar()
             .refreshable { await find() }
             .task { await find() }
+            .onChange(of: navigator.openings) { Task { await find() } }
         }
     }
 
