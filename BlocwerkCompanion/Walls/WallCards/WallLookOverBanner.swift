@@ -86,7 +86,7 @@ struct WallLookOverBanner: View {
                 state = try? await cards.lookOver(wallId)
             }
         } catch {
-            failure = LookOverGroupsModel.message(for: error)
+            failure = LookOverFailure.message(for: error)
         }
     }
 

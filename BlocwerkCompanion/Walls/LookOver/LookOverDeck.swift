@@ -1,16 +1,31 @@
 import Foundation
 
 /// The look-over's findings one at a time, as the web's deck: the open ones, those used by boulders first, filtered by
-/// their chip; and what each takes here.
+/// their chip; and what each takes here. "All" is what counts as open; the detections that were probably left out
+/// rightly come under a chip of their own.
 struct LookOverDeck: Equatable, Sendable {
     var findings: [LookOverFinding]
-    /// The chip shown; nil shows every open finding.
+    /// The chip shown; nil shows every finding that counts as open.
     var chip: String?
 
     var open: [LookOverFinding] {
         findings.filter(\.isOpen).enumerated()
-            .sorted { ($0.element.boulders.isEmpty ? 1 : 0, $0.offset) < ($1.element.boulders.isEmpty ? 1 : 0, $1.offset) }
+            .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
             .map(\.element)
+    }
+
+    private func rank(_ finding: LookOverFinding) -> Int {
+        !finding.countsAsOpen ? 2 : finding.boulders.isEmpty ? 1 : 0
+    }
+
+    /// With more than one group, and when something is left out of "All": its chip is the only way to it.
+    var showsChips: Bool {
+        chips.count > 1 || open.contains { !$0.countsAsOpen }
+    }
+
+    /// How many "All" shows.
+    var countedOpen: Int {
+        open.count(where: \.countsAsOpen)
     }
 
     /// The chips with how many are open under each, in the order they first come up.
@@ -26,7 +41,10 @@ struct LookOverDeck: Equatable, Sendable {
     }
 
     var queue: [LookOverFinding] {
-        open.filter { chip == nil || LookOverCardCopy.chip($0) == chip }
+        guard let chip else {
+            return open.filter(\.countsAsOpen)
+        }
+        return open.filter { LookOverCardCopy.chip($0) == chip }
     }
 
     func finding(_ id: UUID) -> LookOverFinding? {
