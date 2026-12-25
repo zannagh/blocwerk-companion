@@ -82,7 +82,7 @@ struct GalleryCard: View {
     private func removed(_ photo: EarlierPhoto) {
         opened = nil
         if let sha = photo.sha {
-            model.remove(sha: sha)
+            Task { await model.remove(sha: sha, wallId, from: source) }
         }
         if let note = earlier.note {
             AccessibilityNotification.Announcement(note).post()

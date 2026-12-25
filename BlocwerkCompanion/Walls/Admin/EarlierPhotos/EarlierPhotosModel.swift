@@ -68,14 +68,16 @@ final class EarlierPhotosModel {
         isAsking = true
         failure = nil
         defer { isAsking = false }
-        guard await load(from: service), let current = current(photo), current.canBeRemoved else {
+        // The same entry with another picture is not what the reader looked at.
+        guard await load(from: service), let current = current(photo), current.canBeRemoved, current.sha == photo.sha else {
             return
         }
         asked = current
     }
 
-    /// The earlier photo a gallery tile shows, while it can be removed. The gallery's own ids are not the list's: the
-    /// picture's hash is what both have.
+    /// The list's entry with the very picture a gallery tile shows, while it can be removed. By the picture's hash, never by
+    /// place or date: a tile's own id is not in the list when a panel has the same picture, and the instance removes by the
+    /// picture too.
     func removable(_ image: GalleryDocumentImage) -> EarlierPhoto? {
         guard image.kind == .resetPhoto, let sha = image.sha else {
             return nil
@@ -97,7 +99,8 @@ final class EarlierPhotosModel {
         failure = nil
     }
 
-    /// Removes the asked photo for good. `forget` drops this iPhone's own copies once it is gone.
+    /// Removes the asked photo for good. `forget` drops this iPhone's own copies; it runs only once the instance said that
+    /// the photo is gone: by its answer, or by its list when the answer was lost.
     func remove(with service: (any EarlierPhotoService)?, forget: () async -> Void) async {
         guard let photo = asked, let service, !isRemoving else {
             return

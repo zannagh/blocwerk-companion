@@ -19,7 +19,7 @@ actor FixtureEarlierPhotoService: EarlierPhotoService {
             sample("Right panel", 4, days: 3, shas.last, isTodays: true),
             sample("Left panel", 3, days: 80, shas.last),
             sample("Right panel", 3, days: 80, nil, removed: true),
-            sample("Whole wall", 2, days: 200, ofGallery),
+            sample("Whole wall", 2, days: 200, ofGallery, endsUndo: true),
         ]
         all = made
         return made

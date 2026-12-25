@@ -20,15 +20,21 @@ final class GalleryModel {
 
     /// Photos the reader reported, left out of the grid and the lightbox.
     var hidden: Set<UUID> = []
+    /// The pictures of earlier photos removed from here, left out even if a page read before still brings one.
+    private var removedShas: Set<String> = []
 
     var images: [GalleryDocumentImage] {
         if let tiles {
-            return tiles.filter { !hidden.contains($0.id) }
+            return tiles.filter(isShown)
         }
         if case .loaded(let document?) = state {
-            return document.images.filter { !hidden.contains($0.id) }
+            return document.images.filter(isShown)
         }
         return []
+    }
+
+    private func isShown(_ image: GalleryDocumentImage) -> Bool {
+        !hidden.contains(image.id) && !(image.sha.map(removedShas.contains) ?? false)
     }
 
     var shown: ArraySlice<GalleryDocumentImage> {
@@ -89,11 +95,22 @@ final class GalleryModel {
         tilesHaveMore = page.count == Self.pageSize
     }
 
-    /// A removed earlier photo leaves the grid, with every other tile of the same picture: the instance drops them too.
-    func remove(sha: String) {
-        for image in images where image.sha == sha {
-            remove(image.id)
+    /// A removed earlier photo leaves the grid at once, with every other tile of the same picture. The pages shown are then
+    /// read again: the instance drops the same photo's crop or original too, which has another hash.
+    func remove(sha: String, _ wallId: UUID, from source: (any WallDataSource)?) async {
+        removedShas.insert(sha)
+        guard let shown = tiles, let source else {
+            return
         }
+        var fresh: [GalleryDocumentImage] = []
+        repeat {
+            guard let page = try? await source.galleryPage(wallId, skip: fresh.count, take: Self.pageSize) else {
+                return
+            }
+            fresh += page
+            tilesHaveMore = page.count == Self.pageSize
+        } while tilesHaveMore && fresh.count < shown.count
+        tiles = fresh
     }
 
     /// A deleted photo leaves the grid where it is, without reading the pages again.

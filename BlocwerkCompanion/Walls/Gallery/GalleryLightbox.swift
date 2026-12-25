@@ -16,8 +16,10 @@ struct GalleryLightbox: View {
     @Environment(InstanceStore.self) private var instances
     @State private var index: Int
     @State private var confirmsDelete = false
-    /// The question could not be asked, because the list could not be read again.
-    @State private var couldNotAsk = false
+    /// Why the question could not be asked.
+    @State private var askFailure: String?
+    @State private var asking: Task<Void, Never>?
+    @State private var askedImage: GalleryDocumentImage?
 
     /// Opens on the image that was tapped.
     init(
@@ -60,8 +62,9 @@ struct GalleryLightbox: View {
         } message: {
             Text("It is removed from the wall's gallery for everyone.")
         }
-        .modifier(EarlierPhotoRemovalSheet(model: earlier, onRemoved: onRemoved))
-        .onChange(of: index) { couldNotAsk = false }
+        .modifier(EarlierPhotoRemovalSheet(model: earlier, opened: askedImage, onRemoved: onRemoved))
+        .onChange(of: index) { stopAsking() }
+        .onDisappear(perform: stopAsking)
     }
 
     private var current: GalleryDocumentImage? {
@@ -85,8 +88,8 @@ struct GalleryLightbox: View {
                 Button("Delete photo", systemImage: "trash") { confirmsDelete = true }
                     .buttonStyle(BWIconButtonStyle(color: .white))
             }
-            if let earlier, let photo = current.flatMap(earlier.removable) {
-                Button("Remove photo", systemImage: "trash") { Task { await ask(photo, earlier) } }
+            if let earlier, let current, let photo = earlier.removable(current) {
+                Button("Remove photo", systemImage: "trash") { asking = Task { await ask(photo, of: current, earlier) } }
                     .buttonStyle(BWIconButtonStyle(color: .white))
                     .disabled(earlier.isAsking)
             }
@@ -98,17 +101,36 @@ struct GalleryLightbox: View {
         .background(.black.opacity(0.45))
     }
 
-    private func ask(_ photo: EarlierPhoto, _ earlier: EarlierPhotosModel) async {
-        couldNotAsk = false
+    private func ask(_ photo: EarlierPhoto, of image: GalleryDocumentImage, _ earlier: EarlierPhotosModel) async {
+        askFailure = nil
+        askedImage = image
         await earlier.ask(photo, with: EarlierPhotoServices.current(instances: instances))
-        couldNotAsk = earlier.asked == nil
+        guard !Task.isCancelled else {
+            return
+        }
+        // The gallery was read again under it: the question would be about a photo that is not open.
+        if current?.id != image.id {
+            earlier.dismiss()
+        } else if earlier.asked == nil {
+            let failure = earlier.readFailed
+                ? "The photo could not be checked, so it was not removed. Try again." : "This photo can no longer be removed."
+            askFailure = failure
+            AccessibilityNotification.Announcement(failure).post()
+        }
+    }
+
+    /// Closed or swiped on before the question came: it must not turn up over another photo.
+    private func stopAsking() {
+        asking?.cancel()
+        asking = nil
+        askFailure = nil
     }
 
     @ViewBuilder
     private var footer: some View {
         VStack(spacing: 0) {
-            if couldNotAsk {
-                BWNotice(text: "This photo cannot be removed right now. Try again.", kind: .danger)
+            if let askFailure {
+                BWNotice(text: askFailure, kind: .danger)
                     .padding(.horizontal, BWSpace.xxl)
                     .padding(.bottom, BWSpace.m)
             }

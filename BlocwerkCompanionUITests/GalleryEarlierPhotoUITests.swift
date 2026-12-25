@@ -22,11 +22,15 @@ final class GalleryEarlierPhotoUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["\(page) of 8"].waitForExistence(timeout: 10))
         }
         XCTAssertTrue(remove.waitForExistence(timeout: 10), "an earlier photo cannot be removed here")
+        let date = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' 2026, '")).firstMatch.label
         keepBoth("lightbox", of: app)
 
         remove.tap()
         let question = app.staticTexts["Remove this photo?"].firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Earlier photo, \(date)"].exists, "the question names the photo otherwise than the lightbox")
+        let undo = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'Without this photo it no longer can.'")).firstMatch
+        XCTAssertTrue(undo.exists, "that the undo ends is not said")
         keepBoth("question", of: app)
         app.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 10))
