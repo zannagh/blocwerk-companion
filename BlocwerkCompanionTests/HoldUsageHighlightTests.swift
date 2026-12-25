@@ -104,6 +104,16 @@ struct HoldUsageHighlightTests {
         #expect(session.walkLines.first == "1 hold in use")
     }
 
+    /// The page hands over what it has when it comes back on screen: nothing must not take back that the read failed.
+    @Test func noCountKeepsTheFailedRead() async throws {
+        let session = await session(), model = session.model
+        await session.toolMadeChange()
+        session.show(.usage)
+        model.knowAgain(nil, age: model.usesAge)
+        model.know(nil)
+        #expect(session.walkLines == ("Usage", "The boulders could not be read. Turn it off and on again."))
+    }
+
     @Test func aCountReadBeforeTheLastChangeIsNotTaken() async {
         let model = await session().model
         await model.load()

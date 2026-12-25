@@ -4,14 +4,25 @@ import Foundation
 extension HoldEditorSession {
     /// What can be highlighted, in the order of the Layers sheet.
     var highlights: [EditorHighlight] {
-        // A hold the last update did not find counts for "Usage" only while such holds are shown.
-        let counted = model.holds.filter { layers.notFound || $0.change?.kind != .notFound }
-        return [.changes(model.holds), .usage(counted, uses: model.uses, isUnread: model.isUsesUnread)]
+        HighlightKey.allCases.map(build)
     }
 
-    /// The highlight that is on.
+    /// The highlight that is on. Only this one is built: it is asked for on every frame of a drag.
     var highlighted: EditorHighlight? {
-        highlights.first { $0.key == highlight.key }
+        highlight.key.map(build)
+    }
+
+    private func build(_ key: HighlightKey) -> EditorHighlight {
+        switch key {
+        case .changes: .changes(model.holds)
+        case .usage: .usage(countedHolds, uses: model.uses, isUnread: model.isUsesUnread)
+        case .missing: .missing(countedHolds)
+        }
+    }
+
+    /// A hold the last update did not find counts for "Usage" and "Missing details" only while such holds are shown.
+    private var countedHolds: [EditedHold] {
+        model.holds.filter { layers.notFound || $0.change?.kind != .notFound }
     }
 
     /// The bright holds in the order of the walk.
@@ -85,10 +96,11 @@ extension HoldEditorSession {
 
     /// The two lines between "previous" and "next".
     var walkLines: (first: String, second: String) {
+        let highlighted = highlighted
         if let highlighted, let pending = highlighted.pending {
             return (highlighted.name, pending)
         }
-        let bright = walkHolds
+        let bright = highlight.lit(model.holds, by: highlighted)
         guard let index = bright.firstIndex(where: { $0.id == highlight.current }) else {
             let word = highlighted.map { highlight.alone(in: $0)?.word ?? $0.word } ?? ""
             return HoldEditorText.beforeWalk(bright.count, word: word)

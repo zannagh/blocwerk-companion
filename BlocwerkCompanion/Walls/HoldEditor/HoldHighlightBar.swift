@@ -8,17 +8,18 @@ struct HoldHighlightBar: View {
     private static let plate = Color(red: 18 / 255, green: 18 / 255, blue: 30 / 255).opacity(0.9)
 
     var body: some View {
-        VStack(spacing: BWSpace.s) {
+        let highlighted = session.highlighted
+        return VStack(spacing: BWSpace.s) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BWSpace.s) {
                     stop
-                    if let highlight = session.highlighted {
+                    if let highlight = highlighted {
                         ForEach(highlight.chips.filter { $0.count > 0 }, id: \.key) { chip($0, of: highlight) }
                     }
                 }
                 .padding(.horizontal, BWSpace.m)
             }
-            if let highlight = session.highlighted, highlight.pending == nil, let legend = highlight.legend {
+            if let highlight = highlighted, highlight.pending == nil, let legend = highlight.legend {
                 Text(legend).bwFont(.small).foregroundStyle(.white).multilineTextAlignment(.center)
                     .padding(.horizontal, BWSpace.m).padding(.vertical, BWSpace.xxs)
                     .background(Self.plate, in: .rect(cornerRadius: BWRadius.card))

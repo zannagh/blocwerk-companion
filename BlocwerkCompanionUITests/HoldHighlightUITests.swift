@@ -1,7 +1,7 @@
 import XCTest
 
-/// The hold editor after a wall update (`-bwHoldChanges`): the highlights of what changed and of usage, one kind alone, and
-/// the walk.
+/// The hold editor after a wall update (`-bwHoldChanges`): the highlights of what changed, of usage and of missing details,
+/// one kind alone, and the walk.
 /// Keeps a picture of each step.
 @MainActor
 final class HoldHighlightUITests: XCTestCase {
@@ -114,6 +114,62 @@ final class HoldHighlightUITests: XCTestCase {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         show("Usage", in: app)
         lookAtUsage(app, "usage-largest")
+    }
+
+    func testMissingDetailsAndNoGripTypeAlone() {
+        XCUIDevice.shared.appearance = .light
+        let app = launch()
+        show("Missing details", in: app)
+        lookAtMissing(app, "missing")
+        let grip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Without a grip type, ")).firstMatch
+        for _ in 0..<3 where !grip.isHittable {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Without a colour, ")).firstMatch.swipeLeft()
+        }
+        grip.tap()
+        XCTAssertTrue(grip.isSelected)
+        app.buttons["Whole photo"].tap()
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
+        keep("missing-grip", of: app)
+        app.buttons["Next hold"].tap()
+        XCTAssertTrue(walkLine("It has no grip type yet", in: app).waitForExistence(timeout: 5), "the walk does not say it")
+        keep("missing-grip-walk", of: app)
+    }
+
+    func testMissingDetailsInTheDark() {
+        XCUIDevice.shared.appearance = .dark
+        let app = launch()
+        show("Missing details", in: app)
+        lookAtMissing(app, "missing-dark")
+    }
+
+    func testMissingDetailsInTheLargestText() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        button(in: app).tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Missing details,")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the sheet did not show")
+        keep("missing-largest-sheet", of: app)
+        app.swipeUp()
+        for _ in 0..<5 where !row.isHittable {
+            app.swipeUp()
+        }
+        keep("missing-largest-sheet-lower", of: app)
+        row.tap()
+        XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")
+        lookAtMissing(app, "missing-largest")
+        XCTAssertTrue(app.buttons["Next hold"].isHittable)
+    }
+
+    /// The highlight as it opens, and a step of its walk with the card.
+    private func lookAtMissing(_ app: XCUIApplication, _ name: String) {
+        XCTAssertTrue(app.staticTexts["Go through them one by one"].waitForExistence(timeout: 5))
+        keep("\(name)-on", of: app)
+        app.buttons["Next hold"].tap()
+        XCTAssertTrue(app.buttons["Let go of this hold"].waitForExistence(timeout: 5), "the walk picked no hold")
+        XCTAssertTrue(walkLine("It has no colour yet", in: app).waitForExistence(timeout: 5), "the walk does not say it")
+        // The photo flies to the hold.
+        _ = app.staticTexts["never there"].waitForExistence(timeout: 1)
+        keep("\(name)-walk", of: app)
+        app.buttons["Let go of this hold"].tap()
     }
 
     /// The highlight as it opens, and a step of its walk: the card's line says what the walk's says.
