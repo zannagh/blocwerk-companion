@@ -94,7 +94,9 @@ struct WallsTab: View {
     }
 
     private func stack(_ source: any WallDataSource) -> some View {
-        NavigationStack(path: $path) {
+        // Read here, so that a page whose visit ended is drawn anew though the stack is the same.
+        _ = visits.ended
+        return NavigationStack(path: $path) {
             WallListView()
                 .bwTopBar()
                 .systemSwipeBack()
@@ -135,6 +137,8 @@ struct WallsTab: View {
             route, base: base, demo: demoWall.wallSource, demoWallId: demoWall.demo?.wallId,
             visited: visit?.source, visitedWallId: visit == nil ? nil : wallId) {
             WallRouteScreen(route: route)
+                // A visit that ends leaves nothing of the visitor's page.
+                .id(visit.map { ObjectIdentifier($0) })
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if visit != nil, route.isWallPage, let wallId {
                         PublicWallFooter(wallId: wallId)

@@ -34,19 +34,19 @@ enum WallStanding: Equatable, Sendable {
         return own.contains { $0.id == wallId } ? .member : .visitor
     }
 
-    /// Asks the instance. "Unavailable" alone proves nothing (public walls may be off), so a wall counts as gone only
-    /// when the reader's walls could be read and do not have it.
+    /// The reader's own walls first: a member's wall is among them, and only another one is asked about, as few such
+    /// questions are allowed for one address. "Unavailable" then means that the wall is gone or closed to the reader.
     static func read(_ wallId: UUID?, access: AccessRequestAPI?, service: any ProfileService) async -> WallStanding {
-        guard let wallId, let access else {
+        guard let wallId, let access, let own = try? await service.walls() else {
             return .unknown
+        }
+        if own.contains(where: { $0.id == wallId }) {
+            return .member
         }
         do {
             return WallStanding(try await access.phase(of: wallId))
         } catch AccessRequestFailure.unavailable {
-            guard let own = try? await service.walls() else {
-                return .unknown
-            }
-            return own.contains { $0.id == wallId } ? .member : .gone
+            return .gone
         } catch {
             return .unknown
         }

@@ -1,10 +1,15 @@
 import Foundation
+import Observation
 
 /// The visits of the pages on the Walls tab's stack: one per wall, kept while a page of it is there.
 @MainActor
+@Observable
 final class VisitedWalls {
-    private var open: [UUID: VisitedWall] = [:]
-    private let make: (UUID) -> VisitedWall
+    /// Counts the visits ended: a page still showing one is drawn anew. The visits themselves begin while a page is drawn,
+    /// so they are not observed.
+    private(set) var ended = 0
+    @ObservationIgnored private var open: [UUID: VisitedWall] = [:]
+    @ObservationIgnored private let make: (UUID) -> VisitedWall
 
     init(make: @escaping (UUID) -> VisitedWall = { VisitedWall(wallId: $0) }) {
         self.make = make
@@ -42,7 +47,11 @@ final class VisitedWalls {
 
     /// Ends a wall's visit. A wall still open in the sheet keeps its cache; the sheet forgets it when it closes.
     func end(_ wallId: UUID, sheet: UUID?) {
-        if let visit = open.removeValue(forKey: wallId), wallId != sheet {
+        guard let visit = open.removeValue(forKey: wallId) else {
+            return
+        }
+        ended += 1
+        if wallId != sheet {
             visit.forget()
         }
     }
