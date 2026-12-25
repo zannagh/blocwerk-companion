@@ -47,13 +47,15 @@ extension CaptureRecorder {
     }
 
     /// Closes a piece on the side, so that recording goes on. A failure is noted at once: the
-    /// next frame stops the recording instead of the pause or the finish finding it later.
+    /// next frame stops the recording instead of the pause or the finish finding it later, and a
+    /// finish beside a pause that still waits for other pieces knows the package is incomplete.
     func close(_ video: any VideoEncoding) {
         closingPieces.append(Task {
             do {
                 try await video.finish()
             } catch {
                 closingError = closingError ?? error
+                failure = failure ?? error.localizedDescription
                 throw error
             }
         })

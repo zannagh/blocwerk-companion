@@ -112,6 +112,28 @@ struct CaptureStallTests {
         #expect(await pausing.value == "\(firstError) after 1 closed")
     }
 
+    @Test func aFinishBesideAWaitingPauseKnowsOfAFailedPiece() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        let failing = StubVideo { throw RecordingError.videoFailed("first") }
+        let held = StubVideo { await gate.wait() }
+        let recorder = CaptureRecorder(
+            root: root, manifest: Fixtures.manifest(), pieceDuration: 1,
+            makeVideo: StubVideo.factory { $0 == "seg0-000.mov" ? failing : held })
+        try await record(recorder, at: 0)
+        try await record(recorder, at: 1)
+        let pausing = Task { try? await recorder.pause() }
+        await gate.requested()
+        try #require(await waits { await recorder.closingError != nil })
+
+        _ = try? await recorder.finish()
+
+        #expect(try manifest(in: recorder.directory).isComplete == false)
+        gate.release()
+        await pausing.value
+    }
+
     @Test func refusedFramesStopTheRecordingAfterFiveSeconds() async throws {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
