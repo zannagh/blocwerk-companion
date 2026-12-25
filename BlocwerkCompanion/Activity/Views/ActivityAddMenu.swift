@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The round accent "+" by the title: hangboard, pull-ups and the session.
+/// The round accent "+" by the title: the session and climbs by grade, then training, and the session's end last.
 struct ActivityAddMenu: View {
     let hasSession: Bool
     let startSession: () -> Void
@@ -12,18 +12,24 @@ struct ActivityAddMenu: View {
 
     var body: some View {
         Menu {
-            NavigationLink(value: ActivityRoute.hangboard) { Label("Hangboard", systemImage: "timer") }
-            NavigationLink(value: ActivityRoute.pullups) { Label("Pull-ups", systemImage: "figure.strengthtraining.traditional") }
-            if hasSession {
-                if let goToSession {
+            Section {
+                if !hasSession {
+                    Button("Start session", systemImage: "play.circle", action: startSession)
+                } else if let goToSession {
                     Button("Go to session", systemImage: "arrow.right.circle", action: goToSession)
                 }
-                Button("End session", systemImage: "stop.circle", role: .destructive, action: endSession)
-            } else {
-                Button("Start session", systemImage: "play.circle", action: startSession)
+                if let logByGrade {
+                    Button("Log by grade", systemImage: "square.grid.3x3", action: logByGrade)
+                }
             }
-            if let logByGrade {
-                Button("Log by grade", systemImage: "square.grid.3x3", action: logByGrade)
+            Section {
+                NavigationLink(value: ActivityRoute.hangboard) { Label("Hangboard", systemImage: "timer") }
+                NavigationLink(value: ActivityRoute.pullups) { Label("Pull-ups", systemImage: "figure.strengthtraining.traditional") }
+            }
+            if hasSession {
+                Section {
+                    Button("End session", systemImage: "stop.circle", role: .destructive, action: endSession)
+                }
             }
         } label: {
             Image(systemName: "plus")
