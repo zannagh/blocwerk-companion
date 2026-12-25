@@ -21,6 +21,11 @@ struct HoldUses: Equatable, Sendable {
         known = Set(holds.holds.map(\.id))
     }
 
+    /// The most boulders any hold of the wall is part of.
+    var most: Int {
+        counts.values.max() ?? 0
+    }
+
     func of(_ id: UUID) -> Int? {
         known.contains(id) ? counts[id] ?? 0 : nil
     }

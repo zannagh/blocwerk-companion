@@ -21,9 +21,9 @@ extension HoldEditorSession {
         }
     }
 
-    /// A hold the last update did not find counts for "Usage", "Missing details" and
-    /// "Suggested colours" only while such holds are shown.
-    private var countedHolds: [EditedHold] {
+    /// A hold the last update did not find counts for "Usage", "Missing details", "Suggested colours" and the heat map
+    /// only while such holds are shown.
+    var countedHolds: [EditedHold] {
         model.holds.filter { layers.notFound || $0.change?.kind != .notFound }
     }
 

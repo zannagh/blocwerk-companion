@@ -21,6 +21,7 @@ struct HoldEditorLayersSheet: View {
                 section("Show on the photo") {
                     HoldLayerSwitch(title: "Outlines", isOn: $session.layers.outlines)
                     HoldLayerSwitch(title: "Hold names", isOn: $session.layers.names)
+                    HoldLayerSwitch(title: "Heat map", isOn: Binding(get: { session.layers.heat }, set: { session.showHeat($0) }))
                     if session.notFoundCount > 0 {
                         HoldLayerSwitch(title: "Holds not found again", count: session.notFoundCount, isOn: $session.layers.notFound)
                     }
