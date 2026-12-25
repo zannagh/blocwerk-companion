@@ -77,7 +77,7 @@ struct HoldColourRow: View {
 
     /// "No colour", then what the hold's material comes in: wood in its tones, everything else in the paints.
     private var choices: [String?] {
-        [nil] + HoldPalette.all.map(\.key).filter { $0.hasPrefix("wood") == (hold.material == "Wood") }
+        [nil] + HoldPalette.all.map(\.key).filter { HoldPalette.isWood($0) == (hold.material == "Wood") }
     }
 
     private func isCurrent(_ key: String?) -> Bool {

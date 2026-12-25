@@ -23,12 +23,12 @@ struct HoldEditorFields: View {
             }
             .pickerStyle(.segmented)
             if !hold.isFoot {
-                choice("Grip type", Self.gripTypes, \.handType)
+                choice("Grip type", Self.gripTypes, binding(\.handType))
             }
             FlowRow(spacing: BWSpace.xs) {
                 HoldSwatches(selected: HoldPaint(color: hold.color)) { session.paintHold(hold.id, $0) }
             }
-            choice("Material", Self.materials, \.material)
+            choice("Material", Self.materials, material)
             if hold.shapePoints == nil {
                 size
             } else {
@@ -58,12 +58,12 @@ struct HoldEditorFields: View {
     }
 
     /// One of the names, or none. A value this app does not know yet stays in the list, so it is neither lost nor hidden.
-    private func choice(_ title: String, _ names: [String], _ key: WritableKeyPath<EditedHold, String?>) -> some View {
-        let value = hold[keyPath: key]
+    private func choice(_ title: String, _ names: [String], _ selection: Binding<String?>) -> some View {
+        let value = selection.wrappedValue
         return HStack {
             Text(title).bwFont(.secondary).foregroundStyle(.bwText)
             Spacer()
-            Picker(title, selection: binding(key)) {
+            Picker(title, selection: selection) {
                 Text("Not set").tag(String?.none)
                 ForEach(names + (value.map { names.contains($0) ? [] : [$0] } ?? []), id: \.self) { name in
                     Text(name).tag(String?.some(name))
@@ -71,6 +71,11 @@ struct HoldEditorFields: View {
             }
             .pickerStyle(.menu)
         }
+    }
+
+    /// The colour goes along with the material.
+    private var material: Binding<String?> {
+        Binding(get: { hold.material }, set: { value in model.change(hold.id) { $0.make(of: value) } })
     }
 
     private func binding<Value>(_ key: WritableKeyPath<EditedHold, Value>) -> Binding<Value> {

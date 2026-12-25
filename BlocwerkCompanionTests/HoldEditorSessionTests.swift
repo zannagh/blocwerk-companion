@@ -67,6 +67,8 @@ struct HoldEditorSessionTests {
         let edited = model.batch
         session.choose(.remove)
         session.tap(id, at: .zero)
+        // Which boulders use it is not known, so it is asked first.
+        session.confirmRemoval()
         #expect(model.batch.deleted == [id])
         model.undo()
         #expect(model.batch == edited)

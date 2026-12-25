@@ -28,6 +28,11 @@ enum HoldPalette {
         return all.first { $0.key.caseInsensitiveCompare(key) == .orderedSame } ?? unknown
     }
 
+    /// One of wood's own tones.
+    static func isWood(_ key: String?) -> Bool {
+        color(key).key.hasPrefix("wood")
+    }
+
     static func displayName(_ key: String?) -> String {
         color(key).displayName
     }

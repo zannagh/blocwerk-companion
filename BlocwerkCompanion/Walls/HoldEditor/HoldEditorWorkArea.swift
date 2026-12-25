@@ -43,6 +43,7 @@ struct HoldEditorWorkArea: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        .modifier(HoldRemovalQuestion(session: session))
         // Every way of answering a hold shows here; one given during a drag or a save waits for its end.
         .onChange(of: session.proposedHolds) { goOn() }
         .onChange(of: session.isEditUnderWay) { goOn() }
@@ -79,8 +80,8 @@ struct HoldEditorWorkArea: View {
     private func state(covered: CGFloat) -> HoldStageState {
         let shown = session.shownHolds
         return HoldStageState(
-            holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.layers.outlines,
-            showsNames: session.layers.names, lit: session.lit, numbers: session.numbers,
+            holds: shown, selectedId: model.selectedId, carried: session.carried, marked: model.marked,
+            showsOutlines: session.layers.outlines, showsNames: session.layers.names, lit: session.lit, numbers: session.numbers,
             heat: heat,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,
@@ -109,6 +110,9 @@ struct HoldEditorWorkArea: View {
             }
             if let notice = model.notice {
                 Button { model.notice = nil } label: { BWNotice(text: notice, kind: HoldEditorText.isSaved(notice) ? .success : .info) }
+            }
+            if let note = session.markNotice {
+                BWNotice(text: note, kind: .info)
             }
             if model.selectionGone {
                 BWNotice(text: HoldEditorText.selectionGone, kind: .info)

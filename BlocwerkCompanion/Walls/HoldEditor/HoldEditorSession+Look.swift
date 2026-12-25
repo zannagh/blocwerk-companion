@@ -16,8 +16,7 @@ extension HoldEditorSession {
             return
         }
         model.change(id) {
-            $0.color = source.color
-            $0.colorStillProposed = false
+            $0.takeColour(of: source)
             // A foothold has no grip type, neither to give nor to take.
             if !source.isFoot, !$0.isFoot {
                 $0.handType = source.handType

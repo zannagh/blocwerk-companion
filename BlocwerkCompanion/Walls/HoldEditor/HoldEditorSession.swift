@@ -33,6 +33,10 @@ final class HoldEditorSession {
     /// The hold the walk went on to by itself, and when. Not observed: nothing on the card changes with it.
     @ObservationIgnored var arrival: (id: UUID, time: TimeInterval)?
     var highlight: HoldHighlight
+    /// The hold whose removal waits for a yes.
+    var removalId: UUID?
+    /// The hold the Mark tool marked last.
+    var lastMarkedId: UUID?
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0
     /// The outline's point that was tapped or moved last. It is let go when the outline gets other points, as when a save
@@ -65,8 +69,8 @@ final class HoldEditorSession {
     @ObservationIgnored var heldStroke: OutlineStroke?
     /// The photo's size on the screen, as the stage shows it.
     @ObservationIgnored var photoSize = CGSize.zero
-    /// Where the picked hold and the finger were when its drag began.
-    private var drag: (hold: CGPoint, finger: CGPoint)?
+    /// Where the picked hold, the finger and the holds that sit on the picked one were when its drag began.
+    private var drag: (hold: CGPoint, finger: CGPoint, carried: [UUID: CGPoint])?
 
     /// `previous` is the session of the photo that was open before: what it showed stays on.
     init(model: HoldEditorModel, tools: HoldToolsModel?, after previous: HoldEditorSession? = nil) {
@@ -86,26 +90,35 @@ final class HoldEditorSession {
         tool == .select && !isToolBusy ? model.selected : nil
     }
 
+    /// The holds that move along with the one being dragged.
+    var carried: Set<UUID> {
+        drag.map { Set($0.carried.keys) } ?? []
+    }
+
     /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.
     func undo() {
+        cancelRemoval()
         endMove()
         pickedPoint = nil
         model.undo()
     }
 
     func redo() {
+        cancelRemoval()
         endMove()
         pickedPoint = nil
         model.redo()
     }
 
     func save() async {
+        cancelRemoval()
         endMove()
         await model.save()
     }
 
     func choose(_ next: HoldEditorTool) {
         dropHint()
+        cancelRemoval()
         endMove()
         cancelBasePick()
         tools?.putAway()
@@ -158,7 +171,7 @@ final class HoldEditorSession {
                 model.add(x: point.x, y: point.y, radius: addRadius, category: addsFoot ? "Foot" : "Hand")
             }
         case .remove:
-            holdId.map { model.delete($0) }
+            holdId.map(askToRemove)
         case .colour:
             if let paint {
                 holdId.map { paintHold($0, paint.color) }
@@ -168,15 +181,15 @@ final class HoldEditorSession {
         case .copy:
             holdId.map(copyLook)
         case .mark:
-            holdId.map { model.toggleMarked($0) }
+            if let holdId {
+                model.toggleMarked(holdId)
+                lastMarkedId = holdId
+            }
         }
     }
 
     func paintHold(_ id: UUID, _ color: String?) {
-        model.change(id) {
-            $0.color = color
-            $0.colorStillProposed = false
-        }
+        model.change(id) { $0.paint(color) }
     }
 
     /// Whether the finger's drag is the tool's: drawing a cut, or moving the picked hold it starts on. Else it moves the
@@ -194,7 +207,9 @@ final class HoldEditorSession {
             return false
         }
         model.beginStep()
-        drag = (CGPoint(x: hold.x, y: hold.y), point)
+        let above = Set(HoldPile(model.holds).above(hold.id))
+        let carried = model.holds.filter { above.contains($0.id) }.map { ($0.id, CGPoint(x: $0.x, y: $0.y)) }
+        drag = (CGPoint(x: hold.x, y: hold.y), point, Dictionary(carried) { first, _ in first })
         return true
     }
 
@@ -202,11 +217,22 @@ final class HoldEditorSession {
         if isDrawing {
             tools?.draw(NormalizedPoint(x: point.x, y: point.y))
         } else if let drag, let id = model.selectedId {
-            model.change(id) {
-                $0.x = min(max(drag.hold.x + point.x - drag.finger.x, 0), 1)
-                $0.y = min(max(drag.hold.y + point.y - drag.finger.y, 0), 1)
+            let shift = CGVector(dx: point.x - drag.finger.x, dy: point.y - drag.finger.y)
+            let moved = move(id, from: drag.hold, by: shift)
+            // What sits on it goes as far as it really went, not as far as the finger.
+            for (other, start) in drag.carried {
+                move(other, from: start, by: moved)
             }
         }
+    }
+
+    /// Puts a hold that far from where it was, but not off the photo; returns how far that is.
+    @discardableResult
+    private func move(_ id: UUID, from start: CGPoint, by shift: CGVector) -> CGVector {
+        let x = min(max(start.x + shift.dx, 0), 1)
+        let y = min(max(start.y + shift.dy, 0), 1)
+        model.change(id) { ($0.x, $0.y) = (x, y) }
+        return CGVector(dx: x - start.x, dy: y - start.y)
     }
 
     func endDrag() {

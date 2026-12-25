@@ -15,6 +15,9 @@ struct HoldEditorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             header
+            if model.marked.contains(hold.id) {
+                Text(HoldEditorText.review(hold.boulders(in: model.uses))).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            }
             if hold.colorStillProposed || session.isSuggesting {
                 HoldColourRow(hold: hold, session: session, isLargeText: isLargeText)
             }
@@ -64,7 +67,7 @@ struct HoldEditorCard: View {
                     .buttonStyle(HoldCardButtonStyle(isOn: isMarked))
                     .accessibilityAddTraits(isMarked ? .isSelected : [])
             }
-            Button("Remove", role: .destructive) { session.pressCard(hold.id) { model.delete(hold.id) } }
+            Button("Remove", role: .destructive) { session.pressCard(hold.id) { session.askToRemove(hold.id) } }
                 .buttonStyle(HoldCardButtonStyle(isDanger: true))
             Button(session.showsMore ? "Less" : "More") { session.showsMore.toggle() }
                 .buttonStyle(HoldCardButtonStyle())

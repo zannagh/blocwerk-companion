@@ -39,9 +39,9 @@ struct HoldEditorRelativesSheet: View {
     @ViewBuilder
     private var otherTools: some View {
         let hold = session.model.selected.flatMap { $0.isNew || session.model.hasChanges ? nil : $0 }
-        row(HoldToolsText.splitLabel, "scissors") { hold.map { session.tools?.startSplit($0.id) } }
+        row(HoldToolsText.splitLabel, "scissors") { hold.map { hold in session.beginJoinOrCut { $0.startSplit(hold.id) } } }
             .disabled(hold == nil || session.tools == nil)
-        row(HoldToolsText.mergeLabel, "circle.circle") { hold.map { session.tools?.startMerge($0.id) } }
+        row(HoldToolsText.mergeLabel, "circle.circle") { hold.map { hold in session.beginJoinOrCut { $0.startMerge(hold.id) } } }
             .disabled(hold == nil || session.tools == nil)
         if session.tools == nil {
             note("Cutting and joining need your instance.")
