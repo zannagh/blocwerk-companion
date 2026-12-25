@@ -51,4 +51,14 @@ struct UpdateArchivedBoulderTests {
         #expect(UpdateApplyCopy.done(applied)
             == "Done. The new photos and holds are live. 1 boulder went to the archive; the wall's overview has the list.")
     }
+
+    /// After a full reset no old hold is left to revise a boulder on: said how many, without a list.
+    @Test(arguments: [(["Amber", "Birch", "Cobalt"], " 3 boulders went to the archive."), (["Amber"], " 1 boulder went to the archive."), ([], "")])
+    func startingOverSaysHowManyWentToTheArchive(names: [String], line: String) throws {
+        let list = names.map { "\"\($0)\"" }.joined(separator: ",")
+        let summary = #"{"bouldersToArchive":null,"fullRevision":{"holdsCreated":9,"oldHoldsRetired":5,"bouldersArchived":[\#(list)]}}"#
+        let applied = try run(UpdateRunState.done, summary: summary)
+        #expect(UpdateApplyCopy.done(applied) == "Done. The new photos and holds are live.\(line)")
+        #expect(applied.waitingInArchive(of: [boulder(gone)]).isEmpty)
+    }
 }
