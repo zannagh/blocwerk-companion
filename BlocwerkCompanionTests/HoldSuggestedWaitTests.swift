@@ -35,4 +35,22 @@ struct HoldSuggestedWaitTests {
         #expect(session.goOn(at: 20))
         #expect(session.model.selectedId == HoldSuggestedSupport.ids[1])
     }
+
+    /// The save reads the panel again and the walk's hold is gone: the walk stays, so the notice can be read.
+    @Test func aHoldSomebodyElseRemovedIsToldBeforeTheWalkGoesOn() async {
+        let left = [HoldSuggestedSupport.hold(1), HoldSuggestedSupport.hold(2)]
+        let session = await HoldSuggestedSupport.session([HoldSuggestedSupport.hold(0)] + left, readAgain: left) { _, _ in
+            .stopped(PanelHoldStopped(message: "Stopped", saved: PanelHoldProgress()))
+        }
+        session.show(.suggested)
+        session.walk(1)
+        session.model.change(HoldSuggestedSupport.ids[2]) { $0.radius = 0.03 }
+        await session.save()
+        #expect(!session.goOn(at: 10))
+        #expect(session.model.selectionGone)
+        #expect(session.model.selectedId == nil)
+        session.walk(1)
+        #expect(session.model.selectedId == HoldSuggestedSupport.ids[1])
+        #expect(!session.model.selectionGone)
+    }
 }
