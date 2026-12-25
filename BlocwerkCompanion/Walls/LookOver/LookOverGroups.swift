@@ -1,40 +1,51 @@
 import Foundation
 
 /// The look-over's group actions from the findings, by the web list's rules (`LookOverListing`, `LookOverList`,
-/// `LookOverMissingGroup`, `LookOverDiscardedBulk`): each lists exactly the findings its button counts.
+/// `LookOverMissingGroup`, `LookOverDiscardedBulk`). A button lists exactly the open findings it counts, and stays
+/// until none of its group is open: the group, answered ones included, decides whether it is offered at all.
 enum LookOverGroups {
-    static func actions(_ findings: [LookOverFinding]) -> [LookOverGroupAction] {
-        missing(findings) + settle(findings) + discarded(findings)
+    /// `first` is each finding as first read, which says what an answered one was; `onBoulders` are those a boulder
+    /// used at any read.
+    static func actions(
+        _ findings: [LookOverFinding], first: [UUID: LookOverFinding] = [:], onBoulders: Set<UUID> = []
+    ) -> [LookOverGroupAction] {
+        let all = findings.map { LookOverGroupMember(now: $0, first: first[$0.id], wasUsed: onBoulders.contains($0.id)) }
+        return missing(all) + settle(all) + discarded(all)
     }
 
-    private static func missing(_ findings: [LookOverFinding]) -> [LookOverGroupAction] {
-        let missing = missingOrder(findings.filter(\.isMissing))
+    private static func missing(_ all: [LookOverGroupMember]) -> [LookOverGroupAction] {
+        let missing = all.filter(\.basis.inMissingSection)
         var actions: [LookOverGroupAction] = []
-        let covered = missing.filter { $0.covered && $0.otherHoldId != nil && $0.isUnused }
+        let covered = openInOrder(missing.filter { $0.basis.covered && $0.basis.otherHoldId != nil && $0.isUnused })
         if !covered.isEmpty {
             actions.append(LookOverGroupAction(
                 section: LookOverCopy.missingTitle, label: LookOverCopy.bulkRemoveLabel(covered.count),
                 question: LookOverCopy.bulkRemoveQuestion(covered.count), kind: .removeUnused,
                 request: LookOverBulkRequest(findingIds: covered.map(\.id), onlyCovered: true), isDestructive: true))
         }
-        let unchanged = missing.filter { $0.kind == .notFound && $0.looksUnchanged && $0.isUnused }
-        if unchanged.count > 1 {
+        let unchanged = missing.filter { $0.basis.kind == .notFound && $0.basis.looksUnchanged && $0.isUnused }
+        let kept = openInOrder(unchanged)
+        if unchanged.count > 1, !kept.isEmpty {
             actions.append(LookOverGroupAction(
-                section: LookOverCopy.unchangedTitle(unchanged.count), label: LookOverCopy.unchangedKeepLabel(unchanged.count),
-                question: LookOverCopy.unchangedKeepQuestion(unchanged.count), kind: .keepUnchanged,
-                request: LookOverBulkRequest(findingIds: unchanged.map(\.id))))
+                section: LookOverCopy.unchangedTitle(kept.count), label: LookOverCopy.unchangedKeepLabel(kept.count),
+                question: LookOverCopy.unchangedKeepQuestion(kept.count), kind: .keepUnchanged,
+                request: LookOverBulkRequest(findingIds: kept.map(\.id))))
         }
-        for group in onOneNewHold(missing) {
-            let ids = group.map(\.id)
-            let title = "\(group.count) old holds lie on one new hold"
-            actions.append(LookOverGroupAction(
-                section: title, label: "Keep the \(group.count) old holds", question: LookOverCopy.onOneHoldKeepQuestion(group.count),
-                kind: .settle, request: LookOverBulkRequest(findingIds: ids, kind: "SameSpot", onlyWithoutBoulders: true)))
-            actions.append(LookOverGroupAction(
-                section: title, label: "Remove the \(group.count) old holds", question: LookOverCopy.onOneHoldRemoveQuestion(group.count),
-                kind: .removeUnused, request: LookOverBulkRequest(findingIds: ids), isDestructive: true))
-        }
-        return actions
+        return actions + onOneNewHold(missing).flatMap(pileActions)
+    }
+
+    private static func pileActions(_ pile: [LookOverFinding]) -> [LookOverGroupAction] {
+        let count = pile.count
+        let ids = pile.map(\.id)
+        let title = LookOverCopy.onOneHoldTitle(count)
+        return [
+            LookOverGroupAction(
+                section: title, label: LookOverCopy.onOneHoldKeepLabel(count), question: LookOverCopy.onOneHoldKeepQuestion(count),
+                kind: .settle, request: LookOverBulkRequest(findingIds: ids, kind: "SameSpot", onlyWithoutBoulders: true)),
+            LookOverGroupAction(
+                section: title, label: LookOverCopy.onOneHoldRemoveLabel(count), question: LookOverCopy.onOneHoldRemoveQuestion(count),
+                kind: .removeUnused, request: LookOverBulkRequest(findingIds: ids), isDestructive: true),
+        ]
     }
 
     /// The web's order for the holds the update could not find: what boulders use (most first), then what lies under a
@@ -57,60 +68,70 @@ enum LookOverGroups {
         }
     }
 
-    /// Per new hold, the open old holds on it that no boulder uses, from three on, in the order they are asked.
-    static func onOneNewHold(_ missing: [LookOverFinding]) -> [[LookOverFinding]] {
-        var groups: [UUID: [LookOverFinding]] = [:]
+    private static func openInOrder(_ members: [LookOverGroupMember]) -> [LookOverFinding] {
+        missingOrder(members.map(\.now).filter(\.isOpen))
+    }
+
+    /// Per new hold that three or more old holds no boulder uses lie on, the open ones, in the order they are asked.
+    private static func onOneNewHold(_ missing: [LookOverGroupMember]) -> [[LookOverFinding]] {
+        var piles: [UUID: [LookOverGroupMember]] = [:]
         var order: [UUID] = []
-        for finding in missing where finding.kind == .sameSpot && finding.isUnused {
-            guard let other = finding.otherHoldId else {
+        for member in missing where member.basis.kind == .sameSpot && member.isUnused {
+            guard let other = member.basis.otherHoldId else {
                 continue
             }
-            if groups[other] == nil {
+            if piles[other] == nil {
                 order.append(other)
             }
-            groups[other, default: []].append(finding)
+            piles[other, default: []].append(member)
         }
-        return order.compactMap { groups[$0] }.filter { $0.count >= 3 }
+        return order.compactMap { piles[$0] }.filter { $0.count >= 3 }.map(openInOrder).filter { !$0.isEmpty }
     }
 
     /// "Mark all as same hold" and "Keep both" for the cards of each kind, all of them or those no boulder uses.
-    private static func settle(_ findings: [LookOverFinding]) -> [LookOverGroupAction] {
-        let cards = findings.filter { !$0.inMissingSection && $0.kind != .discardedDetection }
-        return [LookOverKind.unsureMatch, .sameSpot].flatMap { kind -> [LookOverGroupAction] in
-            let open = cards.filter { $0.kind == kind && $0.isOpen }
-            let unused = open.filter(\.isUnused)
-            let section = LookOverCopy.groupTitle(kind)
+    private static func settle(_ all: [LookOverGroupMember]) -> [LookOverGroupAction] {
+        [LookOverKind.unsureMatch, .sameSpot].flatMap { kind -> [LookOverGroupAction] in
+            let cards = all.filter { !$0.basis.inMissingSection && $0.basis.kind == kind }
+            let unused = cards.filter(\.isUnused)
             var actions: [LookOverGroupAction] = []
-            if unused.count > 1, unused.count < open.count {
-                actions.append(LookOverGroupAction(
-                    section: section, label: LookOverCopy.bulkLabel(kind, unused.count, withoutBoulders: true),
-                    question: LookOverCopy.bulkQuestion(kind, unused.count, withoutBoulders: true), kind: .settle,
-                    request: LookOverBulkRequest(findingIds: unused.map(\.id), kind: kind.settleName, onlyWithoutBoulders: true)))
+            if unused.count > 1, unused.count < cards.count {
+                actions += settle(kind, unused.map(\.now).filter(\.isOpen), scope: .withoutBoulders)
             }
-            if open.count > 1 {
-                actions.append(LookOverGroupAction(
-                    section: section, label: LookOverCopy.bulkLabel(kind, open.count, withoutBoulders: false),
-                    question: LookOverCopy.bulkQuestion(kind, open.count, withoutBoulders: false), kind: .settle,
-                    request: LookOverBulkRequest(findingIds: open.map(\.id), kind: kind.settleName)))
+            if cards.count > 1 {
+                actions += settle(kind, cards.map(\.now).filter(\.isOpen), scope: .all)
             }
             return actions
         }
     }
 
+    /// One "settle all" button for exactly these open findings; none for none.
+    static func settle(_ kind: LookOverKind, _ open: [LookOverFinding], scope: LookOverBulkScope) -> [LookOverGroupAction] {
+        guard !open.isEmpty else {
+            return []
+        }
+        return [LookOverGroupAction(
+            section: LookOverCopy.groupTitle(kind), label: LookOverCopy.bulkLabel(kind, open.count, scope: scope),
+            question: LookOverCopy.bulkQuestion(kind, open.count, scope: scope), kind: .settle,
+            request: LookOverBulkRequest(
+                findingIds: open.map(\.id), kind: kind.settleName, onlyWithoutBoulders: scope == .withoutBoulders))]
+    }
+
     /// Add the sure detections that overlap no hold, or leave out every one a hold already covers.
-    private static func discarded(_ findings: [LookOverFinding]) -> [LookOverGroupAction] {
+    private static func discarded(_ all: [LookOverGroupMember]) -> [LookOverGroupAction] {
         var actions: [LookOverGroupAction] = []
-        let likely = findings.filter(\.isLikelyMissed)
-        if likely.count > 1 {
+        let sure = all.filter(\.basis.looksMissed)
+        let likely = sure.map(\.now).filter(\.isOpen)
+        if sure.count > 1, !likely.isEmpty {
             actions.append(LookOverGroupAction(
                 section: LookOverCopy.discardedTitle, label: LookOverCopy.addAllLabel(likely.count),
                 question: LookOverCopy.addAllQuestion(likely.count), kind: .addDetections,
                 request: LookOverBulkRequest(findingIds: likely.map(\.id))))
         }
-        let duplicates = findings.filter(\.isProbablyDuplicate)
-        if duplicates.count > 1 {
+        let covered = all.filter { $0.basis.kind == .discardedDetection && $0.basis.overlap >= 0.5 }
+        let duplicates = covered.map(\.now).filter(\.isOpen)
+        if covered.count > 1, !duplicates.isEmpty {
             actions.append(LookOverGroupAction(
-                section: LookOverCopy.discardedTitle, label: "Not a hold for all \(duplicates.count)",
+                section: LookOverCopy.discardedTitle, label: LookOverCopy.notHoldsLabel(duplicates.count),
                 question: LookOverCopy.notHoldsQuestion(duplicates.count), kind: .settle,
                 request: LookOverBulkRequest(findingIds: duplicates.map(\.id), kind: "DiscardedDetection")))
         }

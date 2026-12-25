@@ -26,6 +26,11 @@ final class WallAdminModel {
         settings?.myRole == .admin
     }
 
+    /// Admins and moderators, as on the web.
+    var mayChangeGrades: Bool {
+        isAdmin || settings?.myRole == .moderator
+    }
+
     func loadSettings(_ service: (any WallAdminService)?) async {
         await run(service) { settings = try await $0.settings(wallId) }
     }
@@ -39,6 +44,11 @@ final class WallAdminModel {
 
     func change(_ service: (any WallAdminService)?, _ change: WallSettingsChange) async {
         await run(service) { settings = try await $0.change(wallId, change) }
+    }
+
+    /// True when the instance changed it.
+    func setInBetweenGrades(_ service: (any WallAdminService)?, allowed: Bool) async -> Bool {
+        await run(service) { settings = try await $0.setInBetweenGrades(wallId, allowed: allowed) }
     }
 
     /// Sends the wall's first photo; `autoDetect` false leaves the holds to be placed by hand.

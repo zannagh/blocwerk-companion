@@ -33,16 +33,15 @@ struct CaptureFailureTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let recorder = CaptureRecorder(root: root, manifest: Fixtures.manifest())
         try await recorder.record(Fixtures.frame(at: 1, withDepth: true))
-        var failed = false
-        for _ in 0..<20 where !failed {
-            try await Task.sleep(for: .milliseconds(33))
+        let repeated = try Fixtures.frame(at: 1, withDepth: false)
+        try #require(await waits {
             do {
-                try await recorder.record(Fixtures.frame(at: 1, withDepth: false))
+                try await recorder.record(repeated)
+                return false
             } catch {
-                failed = true
+                return true
             }
-        }
-        try #require(failed)
+        })
 
         await #expect(throws: RecordingError.self) {
             try await recorder.finish()
@@ -74,7 +73,8 @@ struct CaptureFailureTests {
         let depth = recorder.directory.appending(path: "depth")
         try FileManager.default.removeItem(at: depth)
         try Data().write(to: depth)
-        try await Task.sleep(for: .milliseconds(100))
+        // While the encoder is busy a frame is dropped before its depth is written.
+        try #require(await waits { await recorder.isReadyForFrame })
 
         await #expect(throws: (any Error).self) {
             try await recorder.record(Fixtures.frame(at: 1.1, withDepth: true))

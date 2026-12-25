@@ -84,7 +84,7 @@ struct HoldEditorWorkArea: View {
             heat: heat,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,
-            toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, outlineTool: session.outlineTool,
+            toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
             followsSelection: session.tool.keepsSelection,
             wholePhotoRequests: session.wholePhotoRequests, obscuredTop: session.isHighlighting ? highlightHeight : 0,
@@ -174,7 +174,9 @@ struct HoldEditorWorkArea: View {
             if let tools {
                 HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await session.toolMadeChange() }
             }
-            if let carded {
+            if session.pickingBase != nil {
+                HoldBasePrompt(session: session)
+            } else if let carded {
                 HoldEditorCard(hold: carded, session: session, photo: photo)
             }
         }

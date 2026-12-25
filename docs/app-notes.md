@@ -24,9 +24,12 @@ a grade, then Attempt, Send or Flash, then Undo for the climb just logged.
 - The menu entry shows only after `GET /api/v1/me/grade-ascents` answered 200; an older instance answers 404.
 - A start ends an open session on the instance. The sheet names that session, and only that one is ended: if another one
   is live by then, nothing is started.
-- There is no offline queue: a climb that did not get through is not saved. The pad says so and keeps the pick. When the
-  answer was lost it says that it cannot tell, also after a later try that never left the phone. The same tap again repeats
-  the `clientRequestId`, so it does not count twice, also when another tap failed in between.
+- A climb that got no usable answer within 8 seconds is kept on this iPhone, in the queue of the other marks, with the
+  `clientRequestId` and the time of the tap: had the first try arrived, it does not count twice. The pad says so, with
+  *Undo* until it is sent; the gym's page lists it on top of *Your climbs here*. When the first try may have arrived, *Undo*
+  says so and the climbs are read again. A climb the instance refuses is not kept:
+  the pad says why and keeps the pick.
+- Starting a session and opening a gym's page need a connection.
 - The Font/V switch saves the account's scale. It changes only the labels: a 6A picked in Font is sent as 6A.
 - *Log a past session* (in the same sheet) adds a session that is over: start and length first, then its climbs, which
   the instance puts at its start. A live session stays open. *Save to Health* counts it as ended on this iPhone, but
@@ -48,9 +51,13 @@ UIKit, because redrawing hundreds of outlines is too slow for every frame: durin
 along), tap the line to add one, or remove the picked one. *Smooth it* turns the outline into a curve through a few points
 (`OutlineSpline`), which are then what is moved; the numbers are the server's own (`TestFixtures/spline-densify.json` is the
 server's fixture). An outline that would cross itself or leave the photo is not taken. An older
-instance takes no curve points, name or kickboard on an added hold: what its answer lacks goes along in a second save
+instance takes no curve points, name, kickboard or base on an added hold: what its answer lacks goes along in a second save
 (`EditedHold.completing`). While a point is held, the magnifier comes with a resting or slow finger and
 goes with a fast one (`PrecisionLens`).
+
+*Sits on*, under *More*, says which hold the picked one is screwed onto; *Put on another hold* asks for a tap on it. Of a new
+hold nobody has said it of nothing is sent, and the instance puts it on a clearly larger hold it lies on. The holds are drawn
+and tapped in the web's order (`HoldPile`): larger ones first, a base before what sits on it.
 
 *Brush* and *Eraser* paint area on or off the hold with one finger; a stroke is one step, and a second finger takes it back
 and moves the photo. `OutlineBrush` draws the outline and the stroke into a grid and traces the part that hangs together with
@@ -340,6 +347,9 @@ repository), which waits for a confirm on the website. New panels can only be sh
 *The wall was fully reset* under *Send* starts the wall over (`fullRevision`): it needs a new photo of every panel and the
 wall's name typed, and applying it archives every boulder.
 
+When an update fails on the instance, the overview tells the wall's admins why and that the wall is unchanged, with *Try
+again* (the panel photos) and *Put away* (discards it), and the panel photos no longer say that they were sent.
+
 For a day after Apply the wall's overview lists the boulders the update put in the archive, each with *Review now* (the
 run's `summary.bouldersToArchive`, less those no longer in the archive). Debug: `-bwUpdateDone YES` with `-bwWallFixtures YES`.
 
@@ -575,7 +585,9 @@ SIL Open Font License 1.1 (see *Acknowledgements* above).
 The app opens an instance's `/join/…`, `/visit/…` and `/walls/…` links (the paths in the server's
 `apple-app-site-association`). A wall or boulder opens on the Walls tab when this device is signed in to that
 instance, and so do a wall's `/update` (the review of its update) and `/reports`, which notifications name; share links
-and web-only pages open in the in-app browser. A visitor link shows the web landing page's
+and web-only pages open in the in-app browser. `/gyms/{g}`, `/gyms/{g}/sections/{s}` and `/gyms/{g}/boulders/{b}` open the
+same way, today from a tapped notification only: the association file does not list `/gyms/*` yet. A visitor link shows
+the web landing page's
 texts; *Start visit* uses `POST /api/v1/visit/{token}/start` with a claim kept per link (under the token's hash), and the
 guest browses the wall read-only in a web view that holds only the visit cookie and stays on the instance.
 

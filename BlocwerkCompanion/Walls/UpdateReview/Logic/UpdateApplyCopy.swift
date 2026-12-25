@@ -44,10 +44,15 @@ enum UpdateApplyCopy {
 
     static let discardQuestion = "Discard this panel update? The panels keep their current photos and holds."
 
-    /// After Apply: done, and what was left for the look-over.
+    /// After Apply: done, what went to the archive, and what was left for the look-over.
     static func done(_ run: UpdateRunState) -> String {
-        let archived = run.bouldersToArchive.isEmpty
-            ? "" : " \(UpdateRunCopy.archivedTitle(run.bouldersToArchive.count)); the wall's overview has the list."
+        let archived = if !run.bouldersToArchive.isEmpty {
+            " \(UpdateRunCopy.archivedTitle(run.bouldersToArchive.count)); the wall's overview has the list."
+        } else if run.archivedByStartOver > 0 {
+            " \(UpdateRunCopy.archivedTitle(run.archivedByStartOver))."
+        } else {
+            ""
+        }
         guard let lookOver = run.lookOver, lookOver.openFindings > 0 else {
             return "Done. The new photos and holds are live.\(archived)"
         }
@@ -56,7 +61,7 @@ enum UpdateApplyCopy {
     }
 
     static func failed(_ run: UpdateRunState) -> String {
-        "The update failed: \(run.error ?? "the server did not say why"). Nothing changed on the wall."
+        "\(UpdateRunCopy.failedTitle). \(UpdateRunCopy.failedText(run.error))"
     }
 }
 

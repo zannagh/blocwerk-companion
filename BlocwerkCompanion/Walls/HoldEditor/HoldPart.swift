@@ -13,6 +13,7 @@ struct HoldPart: Sendable {
         HoldPart(isSame: { $0.category == $1.category }, copy: { $1.category = $0.category }),
         HoldPart(isSame: { $0.material == $1.material }, copy: { $1.material = $0.material }),
         HoldPart(isSame: { $0.handType == $1.handType }, copy: { $1.handType = $0.handType }),
+        HoldPart(isSame: { $0.base == $1.base }, copy: { $1.base = $0.base }),
         HoldPart(isSame: { $0.isOnKickboard == $1.isOnKickboard }, copy: { $1.isOnKickboard = $0.isOnKickboard }),
     ]
 }

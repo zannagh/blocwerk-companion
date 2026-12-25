@@ -49,7 +49,7 @@ struct HoldEditorCard: View {
     }
 
     private var about: String? {
-        HoldEditorText.about(hold, uses: hold.uses(in: model.uses), isMarked: model.marked.contains(hold.id))
+        HoldEditorText.about(hold, uses: hold.uses(in: model.uses), isMarked: model.marked.contains(hold.id), on: model.base(of: hold))
     }
 
     /// One row; two from the large text sizes on.

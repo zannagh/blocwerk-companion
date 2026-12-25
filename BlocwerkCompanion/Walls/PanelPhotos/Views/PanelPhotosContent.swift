@@ -30,6 +30,11 @@ struct PanelPhotosContent: View {
         .defaultScrollAnchor(DebugLaunch.panelScrollAnchor)
         .bwTopBar()
         .task(id: auth.panelPhotoOwner) { await load() }
+        .task(id: model.draft.sentAt) {
+            if let source {
+                await model.followSent(PanelUpdateServices.service(for: source, cells: []))
+            }
+        }
         .onChange(of: model.asked) { askedAgain() }
         .sheet(isPresented: $showsQuestion, onDismiss: questionClosed) { question }
         .fullScreenCover(isPresented: $showsCamera) {
@@ -84,7 +89,7 @@ struct PanelPhotosContent: View {
         if !model.draft.answers.isEmpty, !plan.livePlaces.isEmpty, let wallName = model.wall?.name {
             PanelStartOverCard(
                 wallName: wallName, plan: plan, canSend: model.canSend(plan), sentAt: model.draft.sentAt,
-                failure: model.failure) { send(startingOver: true) }
+                hasFailed: model.updateFailure?.startedOver ?? false, failure: model.failure) { send(startingOver: true) }
         }
     }
 

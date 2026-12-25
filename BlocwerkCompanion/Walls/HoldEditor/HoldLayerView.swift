@@ -19,7 +19,7 @@ final class HoldLayerView: UIView {
     private(set) var drawn: StageViewport?
 
     func show(_ state: HoldStageState, viewport: StageViewport) {
-        holds = state.others
+        holds = HoldPile.backToFront(state.others)
         picked = state.picked
         marked = state.marked
         showsOutlines = state.showsOutlines

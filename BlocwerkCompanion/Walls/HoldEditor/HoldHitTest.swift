@@ -5,10 +5,10 @@ enum HoldHitTest {
     /// How far from a hold a tap still means it, in screen points.
     static let reach: CGFloat = 20
 
-    /// The smallest hold under the spot, else the nearest one within reach.
+    /// The front one of the holds under the spot (`HoldPile`), else the nearest one within reach.
     static func hold(at point: CGPoint, in holds: [EditedHold], viewport: StageViewport) -> EditedHold? {
         let spot = CGPoint(x: point.x - viewport.origin.x, y: point.y - viewport.origin.y)
-        var under: (hold: EditedHold, area: CGFloat)?
+        var under: [EditedHold] = []
         var near: (hold: EditedHold, distance: CGFloat)?
         for hold in holds {
             let path = HoldOutline.path(hold, in: viewport.size)
@@ -18,13 +18,16 @@ enum HoldHitTest {
                 continue
             }
             if path.contains(spot) {
-                if box.width * box.height < under?.area ?? .infinity {
-                    under = (hold, box.width * box.height)
-                }
+                under.append(hold)
             } else if distance < near?.distance ?? .infinity {
                 near = (hold, distance)
             }
         }
-        return under?.hold ?? near?.hold
+        guard under.count > 1 else {
+            return under.first ?? near?.hold
+        }
+        let ids = Set(under.map(\.id))
+        // Of all holds: what lies between two that were hit counts too.
+        return HoldPile.backToFront(holds).last { ids.contains($0.id) }
     }
 }

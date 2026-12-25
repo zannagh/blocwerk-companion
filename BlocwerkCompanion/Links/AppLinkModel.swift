@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// Links of an instance opened in the app (universal links): a wall or boulder opens on the Walls tab when this device
-/// is signed in to that instance, a visitor link opens its landing, and anything else (share links, web-only pages, a
-/// wall of an instance the app is not signed in to) shows as the web page.
+/// Links of an instance opened in the app (universal links): a wall, a gym or a boulder opens on the Walls tab when this
+/// device is signed in to that instance, a visitor link opens its landing, and anything else (share links, web-only pages, a
+/// wall or gym of an instance the app is not signed in to) shows as the web page.
 @MainActor
 @Observable
 final class AppLinkModel {

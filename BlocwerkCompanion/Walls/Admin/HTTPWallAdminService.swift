@@ -15,6 +15,10 @@ struct HTTPWallAdminService: WallAdminService {
         try await call("PATCH", wall(wallId, "settings"), body: change)
     }
 
+    func setInBetweenGrades(_ wallId: UUID, allowed: Bool) async throws -> WallSettings {
+        try await call("PUT", wall(wallId, "in-between-grades"), body: ["allowed": allowed])
+    }
+
     func uploadPhoto(_ wallId: UUID, data: Data, contentType: String, autoDetect: Bool, requestId: UUID) async throws -> String {
         let path = wall(wallId, "photo?clientRequestId=\(WallPaths.id(requestId))&autoDetect=\(autoDetect)")
         let answer: PhotoAnswer = try await call("PUT", path, raw: data, contentType: contentType)

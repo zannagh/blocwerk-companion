@@ -47,9 +47,9 @@ extension LookOverCardCopy {
         let count = f.boulders.count
         let marked = count == 0 ? "No current boulder uses it" : "\(ReviewCopy.plural(count, "boulder")) (\(names(f))) \(count == 1 ? "is" : "are") marked for review"
         switch answer {
-        case .confirmMove: return "The hold moved? It is marked as changed. \(marked). Nothing is removed."
+        case .confirmMove: return "The hold moved? It is marked as changed. \(marked). Nothing is removed. This cannot be undone here."
         case .differentHold:
-            return "Not the hold that was here before? The hold is marked as changed. \(marked); boulders that use the same hold on a neighbouring panel are marked too. Nothing is removed."
+            return "Not the hold that was here before? The hold is marked as changed. \(marked); boulders that use the same hold on a neighbouring panel are marked too. Nothing is removed. This cannot be undone here."
         case .useNewHold:
             let undo = "The old hold is removed. A wall admin can undo this under Wall settings, Possible duplicate holds."
             return count == 0 ? "Merge the old hold into the new hold on this spot? \(undo)"
@@ -67,10 +67,19 @@ extension LookOverCardCopy {
 
     /// How an answered finding was answered, and by whom.
     static func answered(_ f: LookOverFinding) -> String {
+        let what = answer(f)
+        guard f.status != 3, let who = f.details.answeredBy else {
+            return what
+        }
+        return "\(what) · \(who)"
+    }
+
+    /// How it was answered, without the name.
+    static func answer(_ f: LookOverFinding) -> String {
         if f.status == 3 {
             return closed(f.details.closedReason)
         }
-        let what: String = switch f.details.answer {
+        return switch f.details.answer {
         case .reassign: "Is a hold on the new photo"
         case .moved: "Moved to where it is"
         case .removeHold: "Hold removed"
@@ -78,9 +87,8 @@ extension LookOverCardCopy {
         case .addHold: "Added as a hold"
         case .unlink: "Two holds"
         case .confirmMove: "It moved"
-        default: f.keptAtUpdate ? "Still here" : settleLabel(f)
+        default: f.keptAtUpdate ? "Still in its old place" : settleLabel(f)
         }
-        return f.details.answeredBy.map { "\(what) · \($0)" } ?? what
     }
 
     static func closed(_ reason: Int?) -> String {

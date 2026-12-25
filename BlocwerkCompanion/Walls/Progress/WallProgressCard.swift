@@ -9,9 +9,12 @@ struct WallProgressCard: View {
     let wallId: UUID
     /// Inside another card: no card of its own.
     var embedded = false
+    /// Told what shows, nil for nothing.
+    var tells: (OnboardingProgress?) -> Void = { _ in }
 
     var body: some View {
-        Group {
+        // A stack, not a Group: without a view the task below would never run.
+        VStack(alignment: .leading, spacing: BWSpace.xl) {
             if let progress = model?.progress {
                 if embedded {
                     rows(progress)
@@ -20,6 +23,9 @@ struct WallProgressCard: View {
                 }
             }
         }
+        // On the wall's page: the gap above, only with something to show (the page stacks this without spacing).
+        .padding(.top, model?.progress == nil || embedded ? 0 : BWSpace.xxl)
+        .onChange(of: model?.progress, initial: true) { _, progress in tells(progress) }
         // Another wall: the old wall's numbers go at once. Not in the foreground: nothing is asked.
         .task(id: PollKey(wallId: wallId, isActive: scenePhase == .active)) {
             if model?.wallId != wallId {

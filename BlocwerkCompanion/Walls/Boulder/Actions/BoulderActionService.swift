@@ -4,6 +4,8 @@ import Foundation
 /// style and hold-type chips.
 protocol BoulderActionService: Sendable {
     func publish(_ wallId: UUID, boulderId: UUID) async throws
+    /// "Confirm, it still works": clears the review mark, the holds stay.
+    func confirmReview(_ wallId: UUID, boulderId: UUID) async throws
     func setArchived(_ wallId: UUID, boulderId: UUID, archived: Bool) async throws
     func proposal(_ wallId: UUID, boulderId: UUID) async throws -> GradeProposalState
     func propose(_ wallId: UUID, boulderId: UUID, grade: String, requestId: UUID) async throws -> GradeProposalState

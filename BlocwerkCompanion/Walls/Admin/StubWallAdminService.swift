@@ -28,9 +28,10 @@ actor StubWallAdminService: WallAdminService {
         let data = try await source.wall(wallId)
         let made = WallSettings(
             name: data.wall.name, description: data.wall.description, angle: data.wall.angle,
-            underMaintenance: DebugLaunch.maintenanceSample, myRole: DebugLaunch.maintenanceSample || DebugLaunch.isPlainMember ? .member : .admin,
-            ownerId: DebugLaunch.isPlainMember ? UUID() : readerId, photoSha: data.wall.photoSha ?? data.wall.panels.first?.sha,
-            panelCount: data.wall.panels.count, allowAnonymousKiosk: false, allowKioskKeyboardShortcuts: false)
+            underMaintenance: DebugLaunch.maintenanceSample, myRole: DebugLaunch.adminSampleRole,
+            ownerId: DebugLaunch.isPlainMember || DebugLaunch.isModerator ? UUID() : readerId, photoSha: data.wall.photoSha ?? data.wall.panels.first?.sha,
+            panelCount: data.wall.panels.count, allowAnonymousKiosk: false, allowKioskKeyboardShortcuts: false,
+            deploymentRunnerOptOut: false, inBetweenGrades: data.wall.inBetweenGrades ?? false)
         walls[wallId] = made
         return made
     }
@@ -43,6 +44,14 @@ actor StubWallAdminService: WallAdminService {
         settings.underMaintenance = change.underMaintenance ?? settings.underMaintenance
         settings.allowAnonymousKiosk = change.allowAnonymousKiosk ?? settings.allowAnonymousKiosk
         settings.allowKioskKeyboardShortcuts = change.allowKioskKeyboardShortcuts ?? settings.allowKioskKeyboardShortcuts
+        settings.deploymentRunnerOptOut = change.deploymentRunnerOptOut ?? settings.deploymentRunnerOptOut
+        walls[wallId] = settings
+        return settings
+    }
+
+    func setInBetweenGrades(_ wallId: UUID, allowed: Bool) async throws -> WallSettings {
+        var settings = try await settings(wallId)
+        settings.inBetweenGrades = allowed
         walls[wallId] = settings
         return settings
     }

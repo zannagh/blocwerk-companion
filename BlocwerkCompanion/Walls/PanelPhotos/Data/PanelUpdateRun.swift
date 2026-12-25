@@ -14,8 +14,15 @@ struct PanelUpdateRun: Codable, Hashable, Sendable {
     static let uploading = 0
     static let sorting = 1
     static let readyToStart = 2
+    static let readyToApply = 4
+    static let done = 6
     static let failed = 7
     static let discarded = 8
+
+    /// It waits for its review, or was applied: nothing more happens to the sent photos.
+    var isWaiting: Bool {
+        status == Self.readyToApply || status == Self.done
+    }
 
     /// Nobody has put anything in it yet.
     var isFresh: Bool {

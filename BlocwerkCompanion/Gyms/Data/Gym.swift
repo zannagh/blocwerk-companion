@@ -14,6 +14,11 @@ struct Gym: Codable, Hashable, Identifiable, Sendable {
     /// The reader owns the gym; nil when the instance does not say.
     var isOwner: Bool? = nil
 
+    /// What the reader is in the team that runs the gym, in words; nil for a climber.
+    var teamRole: String? {
+        myRole.map { isOwner == true ? "maintainer" : $0.lowercased() }
+    }
+
     /// Not one's own gym, and not one that is hidden already.
     var offersReport: Bool {
         isOwner != true && !isHidden
