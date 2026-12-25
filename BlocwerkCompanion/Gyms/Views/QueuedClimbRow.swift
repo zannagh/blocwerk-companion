@@ -11,20 +11,7 @@ struct QueuedClimbRow: View {
     var body: some View {
         let grade = GradeScale.label(climb.grade, usesFont: prefersFont)
         HStack(spacing: BWSpace.m) {
-            HStack(spacing: BWSpace.m) {
-                Text(grade).bwFont(.itemName).foregroundStyle(.bwTextHeading)
-                ResultBadge(result: climb.type.rawValue)
-                Spacer(minLength: 0)
-                if climb.isWaiting {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundStyle(.bwTextSecondary)
-                        .accessibilityLabel("Waiting to sync")
-                }
-                Text(ActivityFormat.formatted(climb.at, "EEE, d MMM, HH:mm"))
-                    .bwFont(.caption)
-                    .foregroundStyle(.bwTextSecondary)
-            }
-            .accessibilityElement(children: .combine)
+            ClimbRowFacts(grade: grade, type: climb.type, at: climb.at, isWaiting: climb.isWaiting)
             if climb.isWaiting {
                 Button("Delete the waiting \(grade) climb", systemImage: "xmark", action: takeBack)
                     .labelStyle(.iconOnly)

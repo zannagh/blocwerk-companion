@@ -45,15 +45,7 @@ struct GymClimbsCard: View {
     private func row(_ climb: GymClimb) -> some View {
         let grade = GradeScale.label(climb.grade, usesFont: prefersFont)
         return HStack(spacing: BWSpace.m) {
-            HStack(spacing: BWSpace.m) {
-                Text(grade).bwFont(.itemName).foregroundStyle(.bwTextHeading)
-                ResultBadge(result: climb.type.rawValue)
-                Spacer(minLength: 0)
-                Text(ActivityFormat.formatted(climb.loggedAt, "EEE, d MMM, HH:mm"))
-                    .bwFont(.caption)
-                    .foregroundStyle(.bwTextSecondary)
-            }
-            .accessibilityElement(children: .combine)
+            ClimbRowFacts(grade: grade, type: climb.type, at: climb.loggedAt)
             Button { doomed = climb } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))
