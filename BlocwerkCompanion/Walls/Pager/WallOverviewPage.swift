@@ -102,6 +102,12 @@ struct WallOverviewPage: View {
                 WallProgressCard(wallId: model.wallId) { cards.tell($0) }
             }
         }
+        // The progress card goes without a word when its reader is no admin any more.
+        .onChange(of: model.facts.isAdmin) { _, isAdmin in
+            if isAdmin != true {
+                cards.tell(nil as OnboardingProgress?)
+            }
+        }
     }
 
     /// The reader's own wall list says it, so it is nil for somebody who is no member. The captured fixtures are read
