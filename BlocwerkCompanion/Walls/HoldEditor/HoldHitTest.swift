@@ -11,7 +11,7 @@ enum HoldHitTest {
         var under: [EditedHold] = []
         var near: (hold: EditedHold, distance: CGFloat)?
         for hold in holds {
-            let path = HoldOutline.path(hold, in: viewport.size)
+            let path = HoldOutline.outer(hold, in: viewport.size)
             let box = path.boundingRect
             let distance = hypot(max(box.minX - spot.x, 0, spot.x - box.maxX), max(box.minY - spot.y, 0, spot.y - box.maxY))
             guard distance <= reach else {

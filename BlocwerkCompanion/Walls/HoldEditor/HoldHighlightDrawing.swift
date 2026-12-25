@@ -22,7 +22,7 @@ enum HoldHighlightDrawing {
         let bright = seen.filter { !$0.look.isFaint }
         for mark in bright {
             context.addPath(mark.path.cgPath)
-            context.fillPath()
+            context.fillPath(using: .evenOdd)
         }
         context.setBlendMode(.normal)
         // After the last cut, or a neighbour's would go through them.
@@ -50,12 +50,23 @@ enum HoldHighlightDrawing {
 
     /// The holds that get a sign, the largest first; one whose sign would touch another's gets none.
     static func signed(_ marks: [HoldHighlightMark]) -> [HoldHighlightMark] {
-        marks.filter { $0.look.sign != nil && $0.side >= smallestWithSign }
-            .sorted { $0.side > $1.side }
-            .reduce(into: []) { placed, mark in
-                if !placed.contains(where: { $0.signBox.intersects(mark.signBox) }) {
-                    placed.append(mark)
+        apart(marks.filter { $0.look.sign != nil }, side: \.side, box: \.signBox)
+    }
+
+    /// Of small marks on holds (a sign, a badge) those that are drawn: none on a hold too small for it, and where two
+    /// would touch, the larger hold's.
+    static func apart<Mark>(_ marks: [Mark], side: (Mark) -> CGFloat, box: (Mark) -> CGRect) -> [Mark] {
+        // Each box is asked for once: with hundreds of marks, asking again for every pair takes too long.
+        var taken: [CGRect] = []
+        return marks.filter { side($0) >= smallestWithSign }
+            .sorted { side($0) > side($1) }
+            .filter { mark in
+                let frame = box(mark)
+                guard !taken.contains(where: { $0.intersects(frame) }) else {
+                    return false
                 }
+                taken.append(frame)
+                return true
             }
     }
 

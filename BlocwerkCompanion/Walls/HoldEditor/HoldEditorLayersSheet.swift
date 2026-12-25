@@ -9,7 +9,10 @@ struct HoldEditorLayersSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BWSpace.xxl) {
-                header
+                VStack(alignment: .leading, spacing: BWSpace.s) {
+                    header
+                    Text(HoldEditorText.holdCount(session.countedHolds)).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                }
                 section("Highlight") {
                     choice("Nothing", key: nil)
                     ForEach(session.highlights, id: \.key) { highlight in
@@ -21,6 +24,9 @@ struct HoldEditorLayersSheet: View {
                 section("Show on the photo") {
                     HoldLayerSwitch(title: "Outlines", isOn: $session.layers.outlines)
                     HoldLayerSwitch(title: "Hold names", isOn: $session.layers.names)
+                    if session.model.holds.contains(where: { $0.pull != nil }) {
+                        HoldLayerSwitch(title: "Pull directions", isOn: $session.layers.pulls)
+                    }
                     HoldLayerSwitch(title: "Heat map", isOn: Binding(get: { session.layers.heat }, set: { session.showHeat($0) }))
                     if session.notFoundCount > 0 {
                         HoldLayerSwitch(title: "Holds not found again", count: session.notFoundCount, isOn: $session.layers.notFound)

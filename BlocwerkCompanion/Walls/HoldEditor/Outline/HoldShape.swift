@@ -6,6 +6,9 @@ struct HoldShape: Equatable, Sendable {
     /// Nil for a circle.
     private(set) var points: [DocumentPoint]?
     private(set) var control: [DocumentPoint]?
+    /// Pocket holes, as offsets like the outline. Only an outline as the instance sent it has them: every other way to
+    /// make a shape has none, as the instance drops them when it stores a reshaped one.
+    private(set) var holes: [[DocumentPoint]]?
 
     static let circle = HoldShape()
 
@@ -24,8 +27,12 @@ struct HoldShape: Equatable, Sendable {
 
     /// As the instance sent it. Points that the outline is no longer the curve of (it was cropped or cleaned up since)
     /// are left out: drawing with them would bring an old shape back.
-    init(read points: [DocumentPoint]?, control: [DocumentPoint]?) {
+    init(read points: [DocumentPoint]?, control: [DocumentPoint]?, holes: [[DocumentPoint]]? = nil) {
         self.points = points
+        let rings = holes?.filter { $0.count >= 3 } ?? []
+        if (points?.count ?? 0) >= 3, !rings.isEmpty {
+            self.holes = rings
+        }
         if let points, let control, OutlineSpline.isCurve(points, of: control) {
             self.control = control
         }

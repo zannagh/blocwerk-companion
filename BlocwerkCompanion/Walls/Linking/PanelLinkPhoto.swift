@@ -37,7 +37,7 @@ struct PanelLinkPhoto: View {
                 let state = model.state(hold.id)
                 let strong = hold.id == model.pick(side) || shown?.involves(hold.id) == true
                 let color = hold.id == model.pick(side) ? Color.bwAccent : Self.color(state)
-                context.fill(path, with: .color(color.opacity(strong ? 0.3 : 0.12)))
+                context.fill(path, with: .color(color.opacity(strong ? 0.3 : 0.12)), style: FillStyle(eoFill: true))
                 context.stroke(path, with: .color(color), style: StrokeStyle(
                     lineWidth: strong ? 3 : state == .unlinked ? 1 : 2, dash: state == .double ? [5, 3] : []))
                 if let badge = badge(hold) {

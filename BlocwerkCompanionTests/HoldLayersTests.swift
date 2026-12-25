@@ -15,12 +15,22 @@ struct HoldLayersTests {
             isVirtual: false, change: kind.map { PanelHoldChange(kind: $0, text: "\($0)") })
     }
 
-    private func session(_ holds: [PanelHold], after previous: HoldEditorSession? = nil) async -> HoldEditorSession {
+    /// A store of its own, empty: what another test or an earlier run switched on does not count.
+    private static func emptyStore() -> UserDefaults {
+        let name = "HoldLayersTests-\(UUID().uuidString)"
+        let store = UserDefaults(suiteName: name)!
+        store.removePersistentDomain(forName: name)
+        return store
+    }
+
+    private func session(
+        _ holds: [PanelHold], after previous: HoldEditorSession? = nil, store: UserDefaults = emptyStore()
+    ) async -> HoldEditorSession {
         let model = HoldEditorModel(panelId: UUID(), source: PanelHoldSource(
             load: { _ in holds },
             save: { _, _ in .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [])) }))
         await model.load()
-        return HoldEditorSession(model: model, tools: nil, after: previous)
+        return HoldEditorSession(model: model, tools: nil, after: previous, store: store)
     }
 
     @Test func theSheetCountsTheHoldsOfAHighlight() async {
@@ -58,6 +68,34 @@ struct HoldLayersTests {
         first.layers = HoldLayers(outlines: false, names: true, notFound: true)
         let next = await session([hold(1, nil)], after: first)
         #expect(next.layers == first.layers)
+    }
+
+    @Test func theNamesAndPullDirectionsAreKeptForTheNextVisit() async {
+        let store = Self.emptyStore()
+        let first = await session([hold(0, nil)], store: store)
+        #expect(first.layers == HoldLayers())
+        #expect(!first.layers.names && !first.layers.pulls)
+        first.layers = HoldLayers(outlines: false, names: true, pulls: true, heat: true, notFound: true)
+        let next = await session([hold(0, nil)], store: store)
+        #expect(next.layers == HoldLayers(names: true, pulls: true))
+        next.layers.names = false
+        let third = await session([hold(0, nil)], store: store)
+        #expect(third.layers == HoldLayers(pulls: true))
+    }
+
+    @Test func theSheetSaysHowManyHoldsThereAre() {
+        func holds(_ hands: Int, _ feet: Int, uncoloured: Int = 0) -> [EditedHold] {
+            (0..<hands + feet).map { index in
+                var hold = EditedHold(x: 0.5, y: 0.5, category: index < hands ? "Hand" : "Foot")
+                hold.color = index < uncoloured ? nil : "red"
+                return hold
+            }
+        }
+        #expect(HoldEditorText.holdCount(holds(82, 14, uncoloured: 5)) == "82 hand holds, 14 foot holds, 5 without a colour")
+        #expect(HoldEditorText.holdCount(holds(1, 1, uncoloured: 1)) == "1 hand hold, 1 foot hold, 1 without a colour")
+        #expect(HoldEditorText.holdCount(holds(2, 0)) == "2 hand holds")
+        #expect(HoldEditorText.holdCount(holds(0, 3)) == "3 foot holds")
+        #expect(HoldEditorText.holdCount([]) == "No holds yet")
     }
 
     @Test func underAHighlightOnlyBrightHoldsHaveTheirNames() {

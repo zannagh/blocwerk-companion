@@ -20,7 +20,7 @@ struct HoldStageTests {
         #expect(whole.normalized(whole.screen(spot)) == spot)
     }
 
-    @Test func zoomKeepsTheSpotUnderTheFingerAndStopsAtNineTimes() {
+    @Test func zoomKeepsTheSpotUnderTheFingerAndStopsAtTwelveTimes() {
         var viewport = StageViewport.opening(photo: whole.photo, view: whole.view)
         let anchor = CGPoint(x: 100, y: 300)
         let spot = viewport.normalized(anchor)
@@ -28,12 +28,12 @@ struct HoldStageTests {
         #expect(abs(viewport.screen(spot).x - anchor.x) < 0.001)
         #expect(abs(viewport.screen(spot).y - anchor.y) < 0.001)
         viewport.zoom(to: 30, about: anchor)
-        #expect(viewport.zoom == 9)
+        #expect(viewport.zoom == 12)
         viewport.zoom(to: 0.1, about: anchor)
         #expect(viewport.zoom == 1)
     }
 
-    @Test(arguments: [CGFloat(1), 2, 9])
+    @Test(arguments: [CGFloat(1), 2, 12])
     func eachEdgeOfThePhotoCanBeBroughtToTheMiddle(zoom: CGFloat) {
         var viewport = whole
         viewport.zoom(to: zoom, about: CGPoint(x: 200, y: 400))

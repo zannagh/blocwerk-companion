@@ -94,7 +94,8 @@ struct HoldEditorWorkArea: View {
         let shown = session.shownHolds
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, carried: session.carried, marked: model.marked,
-            showsOutlines: session.layers.outlines, showsNames: session.layers.names, lit: session.lit, numbers: session.numbers,
+            showsOutlines: session.layers.outlines, showsNames: session.layers.names,
+            showsPulls: session.layers.pulls, lit: session.lit, numbers: session.numbers,
             heat: heat,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,

@@ -33,4 +33,6 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     var name: String? = nil
     /// The hold this one is screwed onto.
     var stackedOnHoldId: UUID? = nil
+    /// The pocket holes of the outline, as offsets like it; nil from an instance that does not say.
+    var shapeHoles: [[DocumentPoint]]? = nil
 }
