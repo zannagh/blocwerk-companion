@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The hold colours as round buttons, "No color" first. Laid out by the row around it.
+/// The hold colours as round buttons, "No colour" first. Laid out by the row around it.
 struct HoldSwatches: View {
     let selected: HoldPaint?
     let pick: (String?) -> Void

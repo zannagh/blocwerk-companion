@@ -1,30 +1,40 @@
 import SwiftUI
 
-/// Attempt, Send and Flash, as the web's attempt bar: three equal buttons, always available.
+/// Attempt, Send and Flash, as the web's attempt bar: three equal buttons, always available. At the accessibility text
+/// sizes they stand below each other, where a third of the width has no room for the word.
 struct AttemptBar: View {
     /// What the go is logged on, for VoiceOver.
     var climb = "this boulder"
     let log: (AscentType) -> Void
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .body) private var largeSymbol: CGFloat = 16
 
     var body: some View {
-        HStack(spacing: BWSpace.m) {
+        bar {
             button(.attempt, "Attempt", symbol: "minus.circle", colour: .bwLabelTry)
             button(.send, "Send", symbol: "checkmark.circle", colour: .bwLabelSend)
             button(.flash, "Flash", symbol: "bolt", colour: .bwLabelFlash)
         }
     }
 
+    private var isLarge: Bool { textSize.isAccessibilitySize }
+
+    private var bar: AnyLayout {
+        isLarge ? AnyLayout(VStackLayout(spacing: BWSpace.m)) : AnyLayout(HStackLayout(spacing: BWSpace.m))
+    }
+
     /// Tight beside each other, so that "Attempt" keeps clear of its edges on a small iPhone. Larger text goes under the symbol, where all three labels fit in one size.
     private var layout: AnyLayout {
-        textSize > .large ? AnyLayout(VStackLayout(spacing: BWSpace.xxs)) : AnyLayout(HStackLayout(spacing: BWSpace.xxs))
+        textSize > .large && !isLarge
+            ? AnyLayout(VStackLayout(spacing: BWSpace.xxs))
+            : AnyLayout(HStackLayout(spacing: isLarge ? BWSpace.m : BWSpace.xxs))
     }
 
     private func button(_ type: AscentType, _ title: String, symbol: String, colour: Color) -> some View {
         Button { log(type) } label: {
             layout {
-                Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(height: 24)
+                Image(systemName: symbol).font(.system(size: isLarge ? largeSymbol : 16, weight: .semibold)).frame(minHeight: 24)
                 Text(title).bwFont(.button).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(colour)

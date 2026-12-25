@@ -1,19 +1,23 @@
 import Foundation
 import Observation
 
-/// The gyms of the instance, by name, or those that match what is typed.
+/// The gyms of the instance, by name, or those that match what is typed. While nothing is searched, the reader's own
+/// stand apart.
 @MainActor
 @Observable
 final class GymListModel {
     var name = ""
     var town = ""
     private(set) var gyms: [Gym]?
+    /// The gyms whose team the reader is on, hidden ones too: no list and no search has a hidden gym.
+    private(set) var own: [Gym] = []
     private(set) var nextPage: Int?
     private(set) var error: String?
     private(set) var isReadingMore = false
     /// Whether the instance has gyms. Remembered, so the switch to them does not come late with every start.
     private(set) var isOffered = false
 
+    /// The instance and the account what is shown was read for.
     @ObservationIgnored private var identity: String?
     private let defaults: UserDefaults
 
@@ -30,15 +34,28 @@ final class GymListModel {
         !isSearching && !typedTown.isEmpty
     }
 
+    /// The own gyms that stand above the list: none while searching.
+    var ownShown: [Gym] {
+        isSearching ? [] : own
+    }
+
+    /// The list without what stands above it; every match while searching. Nil until it was read.
+    var listed: [Gym]? {
+        let above = Set(ownShown.map(\.id))
+        return gyms?.filter { !above.contains($0.id) }
+    }
+
     /// Reads what is typed now: the matches, or the first page. The caller cancels it when something else is typed.
-    func load(from service: (any GymService)?) async {
+    /// Another `owner` (account) starts anew: the own gyms, hidden ones by name, are nobody else's to see.
+    func load(from service: (any GymService)?, owner: String? = nil) async {
         guard let service else {
             forget()
             return
         }
-        if identity != service.cacheIdentity {
+        let reader = "\(service.cacheIdentity) \(owner ?? "")"
+        if identity != reader {
             forget()
-            identity = service.cacheIdentity
+            identity = reader
             isOffered = Self.isRemembered(service, in: defaults)
         }
         do {
@@ -49,17 +66,48 @@ final class GymListModel {
                 try Task.checkCancellation()
                 (gyms, nextPage) = (found, nil)
             } else {
-                let first = try await service.gyms(page: 0)
-                try Task.checkCancellation()
-                (gyms, nextPage) = (first?.gyms, first?.nextPage)
-                isOffered = first != nil
-                defaults.set(isOffered, forKey: Self.key(service))
+                try await loadFirstPage(from: service)
             }
             error = nil
         } catch {
             if !Task.isCancelled {
                 self.error = ActivityError.message(for: error, doing: "load the gyms")
             }
+        }
+    }
+
+    /// The first page and the own gyms, read at the same time. Slow own ones do not hold the page back, and they also
+    /// come when the page cannot be read.
+    private func loadFirstPage(from service: any GymService) async throws {
+        async let mine = readOwn(from: service)
+        var failure: (any Error)?
+        do {
+            try await showFirstPage(from: service)
+        } catch {
+            failure = error
+        }
+        let found = await mine
+        try Task.checkCancellation()
+        own = found ?? own
+        if let failure {
+            throw failure
+        }
+    }
+
+    private func showFirstPage(from service: any GymService) async throws {
+        let first = try await service.gyms(page: 0)
+        try Task.checkCancellation()
+        (gyms, nextPage) = (first?.gyms, first?.nextPage)
+        isOffered = first != nil
+        defaults.set(isOffered, forKey: Self.key(service))
+    }
+
+    /// None from an instance without the route. Nil when the read failed, which says nothing: the list does not need it.
+    private func readOwn(from service: any GymService) async -> [Gym]? {
+        do {
+            return try await service.mine() ?? []
+        } catch {
+            return nil
         }
     }
 
@@ -73,11 +121,12 @@ final class GymListModel {
         guard let service, let page = nextPage, !isReadingMore else {
             return
         }
+        let reader = identity
         isReadingMore = true
         defer { isReadingMore = false }
         do {
             let next = try await service.gyms(page: page)
-            guard nextPage == page, identity == service.cacheIdentity else {
+            guard nextPage == page, identity == reader else {
                 return
             }
             let known = Set((gyms ?? []).map(\.id))
@@ -94,6 +143,7 @@ final class GymListModel {
 
     private func forget() {
         (identity, gyms, nextPage, error, isOffered) = (nil, nil, nil, nil, false)
+        own = []
     }
 
     private static func key(_ service: any GymService) -> String {

@@ -12,14 +12,14 @@ enum HoldPalette {
         HoldColor(key: "green", displayName: "Green", hex: 0x33AA44, strokeHex: 0x1B5E20),
         HoldColor(key: "purple", displayName: "Purple", hex: 0x8833BB, strokeHex: 0x4A148C),
         HoldColor(key: "white", displayName: "White", hex: 0xEEEEEE, strokeHex: 0xBDBDBD),
-        HoldColor(key: "gray", displayName: "Gray", hex: 0x9AA0A6, strokeHex: 0x5F6368),
+        HoldColor(key: "gray", displayName: "Grey", hex: 0x9AA0A6, strokeHex: 0x5F6368),
         HoldColor(key: "black", displayName: "Black", hex: 0x444444, strokeHex: 0x212121),
         HoldColor(key: "wood-light", displayName: "Light wood", hex: 0xD2A679, strokeHex: 0xA97C50),
         HoldColor(key: "wood-medium", displayName: "Medium wood", hex: 0xA0703C, strokeHex: 0x7A5228),
         HoldColor(key: "wood-dark", displayName: "Dark wood", hex: 0x6B4423, strokeHex: 0x452B14),
     ]
 
-    static let unknown = HoldColor(key: "none", displayName: "No color", hex: 0xE94560, strokeHex: 0xC62828)
+    static let unknown = HoldColor(key: "none", displayName: "No colour", hex: 0xE94560, strokeHex: 0xC62828)
 
     static func color(_ key: String?) -> HoldColor {
         guard let key else {

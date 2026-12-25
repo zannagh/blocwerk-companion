@@ -204,9 +204,10 @@ final class HoldHighlightUITests: XCTestCase {
         let names = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Hold names")).firstMatch
         XCTAssertTrue(names.waitForExistence(timeout: 5), "the sheet did not show")
         keep("\(name)-sheet", of: app)
-        if !names.isHittable {
-            // In the largest text the switches are far below.
-            for _ in 0..<5 where !(names.exists && names.isHittable) {
+        // Below the highlights the switches may be cut off, in the largest text far below.
+        let isInSight = { names.exists && names.isHittable && names.frame.maxY < app.frame.maxY - 40 }
+        if !isInSight() {
+            for _ in 0..<5 where !isInSight() {
                 app.swipeUp()
             }
             keep("\(name)-sheet-lower", of: app)

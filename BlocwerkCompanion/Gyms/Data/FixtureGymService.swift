@@ -25,7 +25,8 @@ struct FixtureGymService: GymService {
     }
 
     func gym(_ id: UUID) async throws -> Gym? {
-        all.first { $0.id == id }
+        let own = try await mine() ?? []
+        return (all + own).first { $0.id == id }
     }
 
     func walls(of gymId: UUID) async throws -> [GymWall] {

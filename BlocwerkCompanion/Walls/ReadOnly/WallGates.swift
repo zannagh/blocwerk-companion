@@ -13,6 +13,8 @@ struct WallGates: Equatable, Sendable {
     /// The wall overview: the look-over banner, Invite/Visit (else "Sign in to invite climbers").
     var showsLookOverBanner: Bool { !isReadOnly }
     var showsInviteRow: Bool { !isReadOnly }
+    /// The pages for running the wall; which of them show follows the reader's role.
+    var showsManageCard: Bool { !isReadOnly }
     /// Members and Activity are pages of the wall's climbers; a read-only reader gets a sign-in page instead.
     var showsMembersPage: Bool { !isReadOnly }
     var showsActivityPage: Bool { !isReadOnly }
@@ -30,6 +32,11 @@ struct WallGates: Equatable, Sendable {
     /// Upload and admin controls on Details: what the instance said, never for a read-only reader.
     func isAdmin(_ said: Bool) -> Bool {
         !isReadOnly && said
+    }
+
+    /// "Leave wall", or "Delete wall" for the owner: only for a member.
+    func offersLeaving(isMember: Bool) -> Bool {
+        !isReadOnly && isMember
     }
 
     /// The instance's "may edit" for a boulder; a read-only reader edits nothing, whatever it said.
