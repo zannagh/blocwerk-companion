@@ -11,6 +11,9 @@ extension FixtureGymService {
         guard gymId == Self.gymId else {
             return []
         }
+        if Self.showsMap {
+            return Self.mapSections
+        }
         return [
             GymSection(
                 id: Self.cave, name: "Cave", boulderCount: 0, lastSet: nil, holdColors: []),
@@ -21,6 +24,9 @@ extension FixtureGymService {
     }
 
     func boulders(of sectionId: UUID, in gymId: UUID, archived: Bool) async throws -> SectionBoulders? {
+        if Self.showsMap, let found = Self.mapSection(sectionId) {
+            return found
+        }
         let isSlab = sectionId == Self.slab
         let isTeam = DebugLaunch.sectionRole == "team"
         return SectionBoulders(

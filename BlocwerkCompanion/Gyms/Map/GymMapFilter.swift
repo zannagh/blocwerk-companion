@@ -1,0 +1,78 @@
+import Foundation
+
+/// What the map is narrowed to: any of some hold colours, and an easiest and a hardest grade as shown.
+struct GymMapFilter: Equatable, Sendable {
+    var colors: [String] = []
+    var from: String?
+    var to: String?
+
+    var isSet: Bool { !colors.isEmpty || from != nil || to != nil }
+
+    /// The grades that hang there, the easiest first, in the reader's scale.
+    static func grades(of grades: [String?], usesFont: Bool) -> [String] {
+        let there = Set(grades.compactMap { $0 }.map { GradeScale.label($0, usesFont: usesFont) })
+        return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
+    }
+
+    mutating func toggle(_ color: String) {
+        if colors.contains(color) {
+            colors.removeAll { $0 == color }
+        } else {
+            colors.append(color)
+        }
+    }
+
+    /// A hardest grade below the new easiest one comes along.
+    mutating func setEasiest(_ grade: String?, in grades: [String]) {
+        from = grade
+        if isPast(in: grades) {
+            to = grade
+        }
+    }
+
+    mutating func setHardest(_ grade: String?, in grades: [String]) {
+        to = grade
+        if isPast(in: grades) {
+            from = grade
+        }
+    }
+
+    /// Drops what is offered no more: nothing would switch it off.
+    mutating func dropGone(colors offered: [String], grades: [String]) {
+        colors.removeAll { !offered.contains($0) }
+        from = from.flatMap { grades.contains($0) ? $0 : nil }
+        to = to.flatMap { grades.contains($0) ? $0 : nil }
+    }
+
+    func matches(color: String?, grade: String?, usesFont: Bool) -> Bool {
+        guard colors.isEmpty || color.map(colors.contains) == true else {
+            return false
+        }
+        if from == nil, to == nil {
+            return true
+        }
+        let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
+        guard let place = grade.flatMap({ scale.firstIndex(of: GradeScale.label($0, usesFont: usesFont)) }) else {
+            return false
+        }
+        return place >= from.flatMap(scale.firstIndex(of:)) ?? 0 && place <= to.flatMap(scale.firstIndex(of:)) ?? scale.count
+    }
+
+    /// "Red, Blue · 6A and up".
+    var words: String {
+        let range: String? = switch (from, to) {
+        case (nil, nil): nil
+        case (nil, let to?): "up to \(to)"
+        case (let from?, nil): "\(from) and up"
+        case (let from?, let to?): from == to ? from : "\(from) to \(to)"
+        }
+        return [colors.map(SectionColor.name).joined(separator: ", "), range ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func isPast(in grades: [String]) -> Bool {
+        guard let low = from.flatMap(grades.firstIndex(of:)), let high = to.flatMap(grades.firstIndex(of:)) else {
+            return false
+        }
+        return low > high
+    }
+}
