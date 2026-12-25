@@ -16,6 +16,8 @@ struct HoldStageState: Equatable {
     /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
     var unsaved: Set<UUID> = []
     var toolStep = HoldToolsModel.Step.idle
+    /// The picked hold waits for a tap on the one it sits on.
+    var isPickingBase = false
     /// The picked hold's outline is edited, with this tool: its points show, or the brush does.
     var showsPoints = false
     var outlineTool = OutlineTool.points
@@ -31,6 +33,9 @@ struct HoldStageState: Equatable {
 
     /// The holds a tap can mean: while the second of two is asked for, not the first again.
     var tappable: [EditedHold] {
+        if isPickingBase {
+            return holds.filter { $0.id != selectedId }
+        }
         guard case .pickingSecond(let first) = toolStep else {
             return holds
         }
@@ -44,6 +49,11 @@ struct HoldStageState: Equatable {
 
     var picked: EditedHold? {
         holds.first { $0.id == selectedId }
+    }
+
+    /// What the picked hold sits on.
+    var pickedBase: EditedHold? {
+        picked?.base.holdId.flatMap { id in holds.first { $0.id == id } }
     }
 
     /// The holds whose names stand on the photo, beside the picked one. Under a highlight only the bright ones: over a dark

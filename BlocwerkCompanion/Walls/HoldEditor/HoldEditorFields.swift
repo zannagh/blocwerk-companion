@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What "More" shows of the picked hold: name, hand or foot, grip type, colour, material, size (a circle only) and the
-/// kickboard.
+/// What "More" shows of the picked hold: name, hand or foot, grip type, colour, material, size (a circle only), the
+/// kickboard and what it sits on.
 struct HoldEditorFields: View {
     /// The instance's names, as it sends and takes them.
     static let gripTypes = ["Jug", "Crimp", "Sloper", "Pinch", "Pocket"]
@@ -36,6 +36,7 @@ struct HoldEditorFields: View {
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
+            HoldBaseRow(hold: hold, session: session)
         }
     }
 

@@ -16,6 +16,11 @@ enum HoldToolsDrawing {
         }
     }
 
+    /// The hold the picked one sits on, dashed.
+    static func base(_ hold: EditedHold?, size: CGSize) -> [HoldToolStroke] {
+        hold.map { [HoldToolStroke(path: HoldOutline.path($0, in: size), color: .bwAccent, width: 2, dash: [6, 4])] } ?? []
+    }
+
     private static func cut(_ stroke: [NormalizedPoint], _ size: CGSize) -> HoldToolStroke {
         var line = Path()
         line.addLines(stroke.map { point($0, size) })

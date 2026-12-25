@@ -276,7 +276,9 @@ final class HoldStageView: UIView {
     }
 
     private func showToolStrokes(_ viewport: StageViewport) {
-        toolLayer.sublayers = HoldToolsDrawing.strokes(state.toolStep, size: viewport.size).map { stroke in
+        let base = state.showsPoints ? nil : state.pickedBase
+        let strokes = HoldToolsDrawing.strokes(state.toolStep, size: viewport.size) + HoldToolsDrawing.base(base, size: viewport.size)
+        toolLayer.sublayers = strokes.map { stroke in
             let shape = CAShapeLayer()
             shape.path = stroke.path.offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath
             shape.fillColor = nil

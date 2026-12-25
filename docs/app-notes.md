@@ -48,9 +48,13 @@ UIKit, because redrawing hundreds of outlines is too slow for every frame: durin
 along), tap the line to add one, or remove the picked one. *Smooth it* turns the outline into a curve through a few points
 (`OutlineSpline`), which are then what is moved; the numbers are the server's own (`TestFixtures/spline-densify.json` is the
 server's fixture). An outline that would cross itself or leave the photo is not taken. An older
-instance takes no curve points, name or kickboard on an added hold: what its answer lacks goes along in a second save
+instance takes no curve points, name, kickboard or base on an added hold: what its answer lacks goes along in a second save
 (`EditedHold.completing`). While a point is held, the magnifier comes with a resting or slow finger and
 goes with a fast one (`PrecisionLens`).
+
+*Sits on*, under *More*, says which hold the picked one is screwed onto; *Put on another hold* asks for a tap on it. Of a new
+hold nobody has said it of nothing is sent, and the instance puts it on a clearly larger hold it lies on. The holds are drawn
+and tapped in the web's order (`HoldPile`): larger ones first, a base before what sits on it.
 
 *Brush* and *Eraser* paint area on or off the hold with one finger; a stroke is one step, and a second finger takes it back
 and moves the photo. `OutlineBrush` draws the outline and the stroke into a grid and traces the part that hangs together with
