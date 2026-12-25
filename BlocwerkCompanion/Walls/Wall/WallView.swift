@@ -14,10 +14,14 @@ struct WallView: View {
     @State private var page = DebugLaunch.wallPage ?? .overview
     /// The people of a public wall as its visitor sees them, for two pages.
     @State private var visited = VisitorWallModel()
+    /// The page asked for, shown again when it is opened while it is in front.
+    private let asked: WallPage?
+    @Environment(WallNavigator.self) private var navigator: WallNavigator?
     /// This page's hold on the swipe back's step (the boulder browser's levels).
     @State private var backStepOwner = UUID()
 
     init(wallId: UUID, page: WallPage? = nil) {
+        asked = page
         _model = State(initialValue: WallViewModel(wallId: wallId))
         _page = State(initialValue: page ?? DebugLaunch.wallPage ?? .overview)
     }
@@ -46,6 +50,7 @@ struct WallView: View {
         .bwTopBar(model.data?.wall.name)
         .onAppear { registerBackStep() }
         .onChange(of: page) { registerBackStep() }
+        .onChange(of: navigator?.openings) { page = asked ?? page }
         .onDisappear { WallsBackStep.unregister(backStepOwner) }
         .onChange(of: auth.markReader.keyTag) {
             model.forgetFacts()

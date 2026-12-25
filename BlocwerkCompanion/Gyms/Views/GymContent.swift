@@ -88,6 +88,7 @@ struct GymContent: View {
     private func page(reveal: @escaping () -> Void) -> some View {
         if let gym = model.gym {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
+                SessionBackLink(place: .gym(gym.id))
                 BWPageTitle(title: gym.name) {
                     if gym.offersReport {
                         ModerationMenu(target: ReportTarget(kind: .gym, targetId: gym.id, wallId: nil))

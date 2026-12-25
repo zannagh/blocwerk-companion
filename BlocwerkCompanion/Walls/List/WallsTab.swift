@@ -77,6 +77,18 @@ struct WallsTab: View {
                 path = reachable
             }
         }
+        .onChange(of: path, initial: true) { _, routes in
+            navigator.shown = routes
+        }
+        // Browse opened the last boulder, and it is gone: the browser under it shows.
+        .onChange(of: bar.lastBoulders.missed) { _, missed in
+            if let missed {
+                bar.lastBoulders.leftMissed()
+                if path.last == missed, path.count > 1 {
+                    path.removeLast()
+                }
+            }
+        }
         .onChange(of: path) { _, routes in
             visits.keep(routes, sheet: publicWall?.id)
             WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains {

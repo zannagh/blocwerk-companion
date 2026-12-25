@@ -20,6 +20,7 @@ struct WallBoulderSection: View {
 
     @ViewBuilder
     private var content: some View {
+        SessionBackLink(place: .wall(model.wallId))
         HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
             Text("Boulders")
                 .bwFont(.sectionTitle)

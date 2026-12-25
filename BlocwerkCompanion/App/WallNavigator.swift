@@ -8,6 +8,8 @@ final class WallNavigator {
     var request: WallRequest?
     /// Pages to show that are not just a wall: a gym, "Choose your home wall", or what a notification is about.
     var pages: [WallRoute]?
+    /// What the Walls tab shows above its list, as that tab says it.
+    @ObservationIgnored var shown: [WallRoute] = []
     /// Counts what was opened: a page asked for while it is already in front reads again.
     private(set) var openings = 0
     /// The list is to show the gyms.

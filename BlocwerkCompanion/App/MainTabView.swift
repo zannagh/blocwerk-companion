@@ -160,6 +160,8 @@ struct MainTabView: View {
 
     private func select(_ item: BarItem) {
         switch item {
+        case .tab(.walls) where SessionPlace(bar.session) != nil:
+            browseInSession()
         case .tab(let tab):
             // The tab already shown: back to its first page.
             if tab == selection || (tab == .walls && openedByHome) {
@@ -176,6 +178,22 @@ struct MainTabView: View {
             } else {
                 navigator.pages = [.chooseHome]
             }
+        }
+    }
+
+    /// Browse during a session: the last boulder looked at where the session is, tapped again that place's browser.
+    private func browseInSession() {
+        guard let place = SessionPlace(bar.session) else {
+            return
+        }
+        let last = bar.lastBoulders.route(in: place)
+        let step = SessionBrowse.step(in: place, isShown: selection == .walls, pages: navigator.shown, last: last)
+        showWalls()
+        if case .open(let pages) = step {
+            if let last, pages.last == last {
+                bar.lastBoulders.opens(last)
+            }
+            navigator.pages = pages
         }
     }
 
