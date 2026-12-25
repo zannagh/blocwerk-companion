@@ -8,8 +8,10 @@ struct HoldTapButtons: Equatable {
     var right = false
     var up = false
     var down = false
-    /// The heat is on: its colour scale lies under its two tools.
+    /// The heat is on: its colour scale lies under its three tools.
     var showsHeat = false
+    /// The size of the usage colours' legend while they show in place of the cloud; then the # tool is gone.
+    var legend: CGSize?
     /// "Last generation · needs update" at the top left.
     var isOutdated = false
     /// The pencil to the hold editor at the top right.
@@ -19,7 +21,7 @@ struct HoldTapButtons: Equatable {
     static let chevron: CGFloat = 44
     static let pencil: CGFloat = 44
     private static let tool: CGFloat = 38
-    private static let legend = CGSize(width: 162, height: 32)
+    private static let scale = CGSize(width: 162, height: 32)
 
     /// How far the pencil stands from the trailing edge: on a photo too flat for both, beside the right chevron.
     static func pencilInset(height: CGFloat, right: Bool) -> CGFloat {
@@ -35,7 +37,7 @@ struct HoldTapButtons: Equatable {
     /// `notice` is the size of the outdated notice.
     func frames(in visible: CGRect, notice: CGSize) -> [CGRect] {
         let area = visible.insetBy(dx: Self.padding, dy: Self.padding)
-        let chevron = Self.chevron, tool = Self.tool, legend = Self.legend
+        let chevron = Self.chevron, tool = Self.tool
         func square(_ x: CGFloat, _ y: CGFloat, _ side: CGFloat) -> CGRect {
             CGRect(x: x, y: y, width: side, height: side)
         }
@@ -62,10 +64,12 @@ struct HoldTapButtons: Equatable {
             frames.append(square(area.maxX - inset - Self.pencil, area.minY, Self.pencil))
         }
         if showsHeat {
-            let top = area.maxY - legend.height
-            frames.append(CGRect(origin: CGPoint(x: area.minX, y: top), size: legend))
+            let box = legend ?? Self.scale
+            let tools: CGFloat = legend == nil ? 3 : 2
+            let top = area.maxY - box.height
+            frames.append(CGRect(origin: CGPoint(x: area.minX, y: top), size: box))
             frames.append(CGRect(
-                x: area.minX, y: top - BWSpace.s - tool, width: 2 * tool + BWSpace.s, height: tool))
+                x: area.minX, y: top - BWSpace.s - tool, width: tools * tool + (tools - 1) * BWSpace.s, height: tool))
         } else {
             frames.append(square(area.minX, area.maxY - tool, tool))
         }
