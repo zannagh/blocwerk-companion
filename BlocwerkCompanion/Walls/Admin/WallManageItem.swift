@@ -7,6 +7,7 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
     case scans
     case editHolds
     case linkHolds
+    case border
 
     var id: Self { self }
 
@@ -17,6 +18,7 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
         case .scans: "3D scans"
         case .editHolds: "Edit holds"
         case .linkHolds: PanelLinkText.title
+        case .border: WallBorderText.title
         }
     }
 
@@ -27,6 +29,7 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
         case .scans: "camera.metering.matrix"
         case .editHolds: "hand.point.up.left"
         case .linkHolds: "link"
+        case .border: "lasso"
         }
     }
 
@@ -37,6 +40,7 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
         case .scans: .wallScan(wallId)
         case .editHolds: .holdEditor(wallId)
         case .linkHolds: .panelLinks(wallId)
+        case .border: .wallBorder(wallId)
         }
     }
 
@@ -54,6 +58,9 @@ enum WallManageItem: String, CaseIterable, Identifiable, Sendable {
         }
         if mayEditHolds {
             rows += [.editHolds, .linkHolds]
+        }
+        if isAdmin == true {
+            rows.append(.border)
         }
         return rows
     }

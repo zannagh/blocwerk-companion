@@ -27,8 +27,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     /// The way it is pulled and a pinch's axis, sent when changed.
     var pull: DocumentPoint?
     var squeeze: DocumentPoint?
-    /// Read-only here (set on the web): carried along and never sent, so a save keeps it.
-    private(set) var productId: UUID?
+    /// The shared product it is, sent when changed.
+    var productId: UUID?
     /// Not to be seen in the photo (set on the web); never sent.
     private(set) var isVirtual = false
     /// What the last wall update did to it, as read.
@@ -123,7 +123,9 @@ struct EditedHold: Equatable, Identifiable, Sendable {
                 id: id, geometry: HoldGeometry(x: x, y: y, radius: radius), color: .some(color), colorStillProposed: colorStillProposed,
                 category: category, isOnKickboard: isOnKickboard, material: .some(material), handType: .some(handType),
                 outline: outline == read.outline ? nil : outline, name: name == read.name ? nil : .some(name),
-                base: changedBase(from: read), pull: pull == read.pull ? nil : .some(pull), squeeze: squeeze == read.squeeze ? nil : .some(squeeze))
+                base: changedBase(from: read), pull: pull == read.pull ? nil : .some(pull),
+                squeeze: squeeze == read.squeeze ? nil : .some(squeeze),
+                productId: productId == read.productId ? nil : .some(productId))
         }
         var update = PanelHoldUpdate(id: id, keepAbsent: true, expectedRevision: revision)
         if (x, y, radius) != (read.x, read.y, read.radius) {
@@ -142,6 +144,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         update.handType = handType == read.handType ? nil : .some(handType)
         update.pull = pull == read.pull ? nil : .some(pull)
         update.squeeze = squeeze == read.squeeze ? nil : .some(squeeze)
+        update.productId = productId == read.productId ? nil : .some(productId)
         return update
     }
 

@@ -22,6 +22,7 @@ extension EditedHold {
         merged.handType = Self.pick(handType, base.handType, now.handType, &clashed)
         merged.pull = Self.pick(pull, base.pull, now.pull, &clashed)
         merged.squeeze = Self.pick(squeeze, base.squeeze, now.squeeze, &clashed)
+        merged.productId = Self.pick(productId, base.productId, now.productId, &clashed)
         // Undecided is no wish of the reader's.
         merged.base = self.base == .undecided ? now.base : Self.pick(self.base, base.base, now.base, &clashed)
         return (merged, clashed)

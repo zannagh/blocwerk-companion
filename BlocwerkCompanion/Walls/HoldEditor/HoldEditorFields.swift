@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What "More" shows of the picked hold: name, hand or foot, grip type, colour, material, size (a circle only), the
+/// What "More" shows of the picked hold: name, hand or foot, grip type, colour, material, product, size (a circle only), the
 /// kickboard, what it sits on and the boulders that use it.
 struct HoldEditorFields: View {
     /// The instance's names, as it sends and takes them.
@@ -32,6 +32,9 @@ struct HoldEditorFields: View {
                 HoldSwatches(selected: HoldPaint(color: hold.color)) { session.paintHold(hold.id, $0) }
             }
             choice("Material", Self.materials, material)
+            if model.takesDirections, !hold.isNew {
+                HoldEditorProductRow(hold: hold, session: session).id(hold.id)
+            }
             if hold.shapePoints == nil {
                 size
             } else {

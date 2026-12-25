@@ -54,6 +54,8 @@ struct WallRouteScreen: View {
             HoldEditorPage(wallId: wallId, startPanelId: panelId)
         case .panelLinks(let wallId):
             PanelLinkPage(wallId: wallId)
+        case .wallBorder(let wallId):
+            WallBorderPage(wallId: wallId)
         case .view3D(let wallId, let boulderId):
             View3DPage(wallId: wallId, boulderId: boulderId)
         case .holdInventory(let wallId):

@@ -91,7 +91,12 @@ struct WallsTab: View {
         }
         .onChange(of: path) { _, routes in
             visits.keep(routes, sheet: publicWall?.id)
-            WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains { if case .holdEditor = $0 { true } else { false } })
+            WallsLeaveGuard.stackChanged(containsGuardedPage: routes.contains {
+                switch $0 {
+                case .holdEditor, .wallBorder: true
+                default: false
+                }
+            })
         }
         .onAppear { openRequestedWall() }
     }

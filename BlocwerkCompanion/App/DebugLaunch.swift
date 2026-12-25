@@ -1,7 +1,7 @@
 import Foundation
 
 /// Debug builds only: launch arguments that open a screen directly, for headless screenshots.
-/// `-bwOpenAdmin settings|scan|panels|danger|holds` opens a wall admin page on the opened wall.
+/// `-bwOpenAdmin settings|scan|panels|danger|holds|border` opens a wall admin page on the opened wall.
 /// `-bwInitialTab walls|activity|tools|profile`, `-bwOpenTool wall-scan`, `-bwOpenSettings YES`,
 /// `-bwAuthStub signedIn|signedOut|confirming|signingIn` (a sample account or link, without
 /// Keychain or network), `-bwWallFixtures YES` (walls from the captured fixtures), `-bwOpenWall <id>`,
@@ -76,6 +76,7 @@ enum DebugLaunch {
         case "scan": return [.wall(wall), .wallScan(wall)]
         case "danger": return [.wall(wall), .wallDangerZone(wall)]
         case "holds": return [.wall(wall), .holdEditor(wall)]
+        case "border": return [.wall(wall), .wallBorder(wall)]
         default: break
         }
         let boulder = defaults.string(forKey: "bwOpenBoulder").flatMap(UUID.init(uuidString:))

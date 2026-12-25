@@ -21,8 +21,7 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     let isVirtual: Bool
     /// The hold's revision, sent back as an update's `expectedRevision`; nil from an instance without revisions.
     var revision: Int? = nil
-    /// The pull direction, product and squeeze axis. The product is set on the web; a batch never sends it, so the instance
-    /// keeps it.
+    /// The pull direction, product and squeeze axis.
     var pull: DocumentPoint? = nil
     var productId: UUID? = nil
     var squeeze: DocumentPoint? = nil

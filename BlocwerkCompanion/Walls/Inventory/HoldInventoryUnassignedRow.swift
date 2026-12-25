@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The holds without a product, last in the inventory. Read-only: products are set on the web.
+/// The holds without a product, last in the inventory. Read-only: it says where products are set.
 struct HoldInventoryUnassignedRow: View {
     let unassigned: HoldInventoryUnassigned
 
@@ -22,7 +22,7 @@ struct HoldInventoryUnassignedRow: View {
                         .bwFont(.small)
                         .foregroundStyle(.bwTextSecondary)
                 }
-                Text(HoldInventoryText.setOnTheWeb)
+                Text(HoldInventoryText.whereToSet)
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }
