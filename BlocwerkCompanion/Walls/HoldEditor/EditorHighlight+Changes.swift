@@ -2,16 +2,22 @@ import UIKit
 
 /// "Changes": what the last wall update did to the holds.
 extension EditorHighlight {
-    static func changes(_ holds: [EditedHold]) -> EditorHighlight {
+    static func changes(_ holds: [EditedHold], takenBack: Set<UUID> = []) -> EditorHighlight {
         EditorHighlight(
             key: .changes, name: "Changes", about: "What the last wall update found",
             nothing: "The last update left nothing to look at", word: "changed",
-            chips: PanelHoldChange.Kind.allCases.map { chip($0, holds) })
+            chips: PanelHoldChange.Kind.allCases.map { chip($0, holds, takenBack) })
     }
 
-    private static func chip(_ kind: PanelHoldChange.Kind, _ holds: [EditedHold]) -> HighlightChip {
+    private static func chip(_ kind: PanelHoldChange.Kind, _ holds: [EditedHold], _ takenBack: Set<UUID>) -> HighlightChip {
         let (key, name, look) = facts(kind)
-        let lines = holds.compactMap { hold in hold.change.flatMap { $0.kind == kind ? (hold.id, $0.text) : nil } }
+        // Under "Changed" the line says that it is marked: not of a mark that is taken back.
+        let lines = holds.compactMap { hold in
+            hold.change.flatMap { change in
+                let text = kind == .changed && takenBack.contains(hold.id) ? "Mark taken back" : change.text
+                return change.kind == kind ? (hold.id, text) : nil
+            }
+        }
         return HighlightChip(
             key: key, name: name, word: name.lowercased(), look: look, lines: Dictionary(lines) { first, _ in first })
     }

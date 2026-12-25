@@ -14,7 +14,7 @@ extension HoldEditorSession {
 
     private func build(_ key: HighlightKey) -> EditorHighlight {
         switch key {
-        case .changes: .changes(model.holds)
+        case .changes: .changes(model.holds, takenBack: Set(model.unmarked))
         case .usage: .usage(countedHolds, uses: model.uses, isUnread: model.isUsesUnread)
         case .missing: .missing(countedHolds)
         case .suggested: .suggested(countedHolds)
@@ -75,7 +75,7 @@ extension HoldEditorSession {
 
     /// Holds that are added or changed here and not saved yet.
     var unsaved: Set<UUID> {
-        Set(model.holds.filter { model.original[$0.id] != $0 }.map(\.id)).union(model.marked)
+        Set(model.holds.filter { model.original[$0.id] != $0 }.map(\.id)).union(model.marked).union(model.unmarked)
     }
 
     /// How many holds the last update did not find.

@@ -3,8 +3,8 @@ import Synchronization
 import Testing
 @testable import Blocwerk
 
-/// The hold editor shows the pull direction, squeeze axis and product read-only: a batch never sends them, so the
-/// instance keeps them, and the editor keeps them on its holds across a save.
+/// What was not changed of the pull direction, squeeze axis and product (read-only here) is not sent with a batch, so the
+/// instance keeps it, and the editor keeps it on its holds across a save.
 @MainActor
 struct HoldPullRoundTripTests {
     private let panel = UUID(uuidString: "7A000000-0000-4000-8000-0000000000A1")!

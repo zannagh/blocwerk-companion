@@ -12,13 +12,14 @@ enum HoldEditorText {
         notice.hasPrefix(savedStart)
     }
 
-    static func saved(retired: [RetiredBoulder]) -> String {
+    static func saved(retired: [RetiredBoulder], restored: Int = 0) -> String {
+        let start = restored > 0 ? "\(savedStart) \(Self.restored(restored))" : savedStart
         guard !retired.isEmpty else {
-            return savedStart
+            return start
         }
         let names = retired.map(\.name).joined(separator: ", ")
         let who = retired.count == 1 ? "1 boulder lost a hold and is" : "\(retired.count) boulders lost a hold and are"
-        return "\(savedStart) \(who) historic now: \(names)."
+        return "\(start) \(who) historic now: \(names)."
     }
 
     /// After a discard, when the save before it got no answer and the panel cannot be read.
@@ -74,8 +75,10 @@ enum HoldEditorText {
 
     /// The card's line: what a named hold is, that it is virtual, how many boulders use it, and that it was changed on the
     /// wall: with the next save, or said before; and the hold it sits on.
-    static func about(_ hold: EditedHold, uses count: Int?, isMarked: Bool, on lower: EditedHold? = nil) -> String? {
-        let changed = isMarked ? "Changed on save" : hold.needsReview ? "Marked as changed" : nil
+    static func about(
+        _ hold: EditedHold, uses count: Int?, isMarked: Bool, isTakenBack: Bool = false, on lower: EditedHold? = nil
+    ) -> String? {
+        let changed = isMarked ? "Changed on save" : hold.needsReview && !isTakenBack ? "Marked as changed" : nil
         let parts = [
             hold.name == nil ? nil : title(hold), hold.isVirtual ? "Virtual" : nil, count.map(uses), changed,
             lower.map { "Sits on \(label($0))" },

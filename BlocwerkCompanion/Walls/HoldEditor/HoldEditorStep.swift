@@ -33,11 +33,13 @@ struct HoldEditorStep: Equatable {
             self.init(words, change.was, change.now)
         } else {
             let marks = Set(before.marked).symmetricDifference(after.marked)
+                .union(Set(before.unmarked).symmetricDifference(after.unmarked))
             guard marks.count == 1, let id = marks.first else {
                 self.init("an edit", nil, nil)
                 return
             }
-            self.init(after.marked.contains(id) ? "marking a hold as changed" : "taking back a mark", old[id], new[id])
+            let isMarking = after.marked.contains(id) || before.unmarked.contains(id)
+            self.init(isMarking ? "marking a hold as changed" : "taking back a mark", old[id], new[id])
         }
     }
 
@@ -56,7 +58,8 @@ struct HoldEditorStep: Equatable {
         let fields = [
             ("name", was.name != now.name), ("material", was.material != now.material), ("colour", was.color != now.color),
             ("type", was.category != now.category), ("kickboard", was.isOnKickboard != now.isOnKickboard),
-            ("grip type", was.handType != now.handType), ("size", was.radius != now.radius), ("base", was.base != now.base),
+            ("grip type", was.handType != now.handType), ("pull direction", was.pull != now.pull),
+            ("squeeze", was.squeeze != now.squeeze), ("size", was.radius != now.radius), ("base", was.base != now.base),
         ].filter(\.1).map(\.0)
         let what = switch fields.count {
         case 0: unlisted(was, now)

@@ -2,13 +2,15 @@
 struct UnansweredHold: Equatable, Sendable {
     private var forms: [EditedHold] = []
     private var isMarked = false
+    private var isUnmarked = false
     private var isDiscarded = false
 
-    mutating func add(_ hold: EditedHold, isMarked: Bool) {
+    mutating func add(_ hold: EditedHold, isMarked: Bool, isUnmarked: Bool = false) {
         if !forms.contains(hold) {
             forms.append(hold)
         }
         self.isMarked = self.isMarked || isMarked
+        self.isUnmarked = self.isUnmarked || isUnmarked
         isDiscarded = false
     }
 
@@ -69,12 +71,13 @@ struct UnansweredHold: Equatable, Sendable {
     }
 
     /// The instance counts a revision for every save that changes what the editor shows. All our saves were made on the
-    /// revision read, so at most one update of them was stored, and a mark for review counts once. With more than that a
-    /// value that is as it was read may have been put back by somebody else.
+    /// revision read, so at most one update of them was stored, and a mark set or taken back counts once. With more than that
+    /// a value that is as it was read may have been put back by somebody else.
     private func othersWereThere(_ read: EditedHold, _ now: EditedHold) -> Bool {
         guard let before = read.revision, let after = now.revision else {
             return false
         }
-        return after > before + (isMarked && !read.needsReview ? 2 : 1)
+        let isMarkStored = read.needsReview ? isUnmarked : isMarked
+        return after > before + (isMarkStored ? 2 : 1)
     }
 }

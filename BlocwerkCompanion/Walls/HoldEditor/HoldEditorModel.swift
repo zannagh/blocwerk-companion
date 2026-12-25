@@ -14,6 +14,10 @@ final class HoldEditorModel {
     private(set) var holds: [EditedHold] = []
     private(set) var deleted: [UUID] = []
     private(set) var marked: [UUID] = []
+    /// Holds whose "Changed" mark, as read, is to be taken back.
+    private(set) var unmarked: [UUID] = []
+    /// The instance takes pull directions, squeeze axes and taken-back marks; see `SaidHoles`.
+    private(set) var takesDirections = false
     /// The added holds as they were sent, until the instance has answered for them.
     private var sentAdds: [UUID: SentAdd] = [:]
     /// The saved holds in updates whose answer never came, until the instance says what it has.
@@ -99,7 +103,7 @@ final class HoldEditorModel {
                 let update = hold.update(from: read)
                 return update.isEmpty ? nil : update
             }, among: holds),
-            markedChanged: marked, deleted: deleted)
+            markedChanged: marked, markedUnchanged: unmarked, deleted: deleted)
     }
 
     var hasChanges: Bool {
@@ -215,6 +219,7 @@ final class HoldEditorModel {
         record {
             holds.removeAll { $0.id == id }
             marked.removeAll { $0 == id }
+            unmarked.removeAll { $0 == id }
             if !hold.isNew {
                 deleted.append(id)
             }
@@ -226,11 +231,15 @@ final class HoldEditorModel {
         selectedId = nil
     }
 
-    /// "Mark as changed": the hold's boulders are flagged for review when saved.
+    /// "Mark as changed": the hold's boulders are flagged for review when saved. A mark that was read is taken back.
     func toggleMarked(_ id: UUID) {
         record {
             if marked.contains(id) {
                 marked.removeAll { $0 == id }
+            } else if unmarked.contains(id) {
+                unmarked.removeAll { $0 == id }
+            } else if takesDirections, original[id]?.needsReview == true {
+                unmarked.append(id)
             } else if original[id] != nil {
                 marked.append(id)
             }
@@ -241,6 +250,7 @@ final class HoldEditorModel {
         holds = original.values.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
         deleted = []
         marked = []
+        unmarked = []
         sentAdds = [:]
         for id in unanswered.keys {
             unanswered[id]?.discard()
@@ -310,8 +320,8 @@ final class HoldEditorModel {
                 return
             }
             // Said even if the second save below fails: the boulders are retired.
-            if !saved.retired.isEmpty {
-                notice = HoldEditorText.saved(retired: saved.retired)
+            if !saved.retired.isEmpty || saved.restored > 0 {
+                notice = HoldEditorText.saved(retired: saved.retired, restored: saved.restored)
             }
             // An older instance leaves out part of an added hold, and one that had it already the changes since. If this
             // fails, that part stays an unsaved change.
@@ -319,7 +329,7 @@ final class HoldEditorModel {
             if hasChanges, try await send(self.batch) == nil {
                 return
             }
-            notice = HoldEditorText.saved(retired: saved.retired)
+            notice = HoldEditorText.saved(retired: saved.retired, restored: saved.restored)
             failure = clashes == 0 ? nil : HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)
         } catch {
             failure = HoldEditorText.message(for: error)
@@ -344,12 +354,13 @@ final class HoldEditorModel {
         case .saved(let saved):
             takeSaved(saved)
             settle()
-            isUsesOld = isUsesOld || !saved.retired.isEmpty
+            isUsesOld = isUsesOld || !saved.retired.isEmpty || saved.restored > 0
             return saved
         case .stopped(let stopped):
             let added = holds.filter(\.isNew)
             takeProgress(stopped.saved)
-            isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
+            let restored = stopped.saved.restoredBoulders ?? 0
+            isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty || restored > 0
             failure = stopped.message
             let canGoOn = await takeKept(stopped)
             let clashes = complete(added, savedIds: stopped.saved.savedIds)
@@ -362,7 +373,9 @@ final class HoldEditorModel {
             guard canGoOn, clashes == 0, more > 0, hasChanges, let rest = try await send(self.batch, more: more - 1) else {
                 return nil
             }
-            return PanelHoldSaved(savedIds: rest.savedIds, retired: stopped.saved.retired + rest.retired, holds: rest.holds)
+            return PanelHoldSaved(
+                savedIds: rest.savedIds, retired: stopped.saved.retired + rest.retired, holds: rest.holds,
+                restoredBoulders: restored + rest.restored)
         }
     }
 
@@ -372,9 +385,11 @@ final class HoldEditorModel {
         } catch {
             if !APIError.isRefusal(error) {
                 isUnsure = true
-                let sent = Set(batch.updated.map(\.id) + batch.markedChanged)
+                let sent = Set(batch.updated.map(\.id) + batch.markedChanged + batch.markedUnchanged)
                 for hold in holds where sent.contains(hold.id) {
-                    unanswered[hold.id, default: UnansweredHold()].add(hold, isMarked: batch.markedChanged.contains(hold.id))
+                    unanswered[hold.id, default: UnansweredHold()].add(
+                        hold, isMarked: batch.markedChanged.contains(hold.id),
+                        isUnmarked: batch.markedUnchanged.contains(hold.id))
                 }
             }
             throw error
@@ -384,7 +399,7 @@ final class HoldEditorModel {
     /// The instance refuses a whole batch with a change for a hold that is gone. Reads the panel and lets go of the holds it
     /// no longer has; false when none of the batch's is among them, so that it was refused for something else.
     private func dropGone(from batch: PanelHoldBatch, refusal: any Error) async throws -> Bool {
-        let named = Set(batch.updated.map(\.id) + batch.markedChanged)
+        let named = Set(batch.updated.map(\.id) + batch.markedChanged + batch.markedUnchanged)
         guard !named.isEmpty else {
             return false
         }
@@ -405,6 +420,7 @@ final class HoldEditorModel {
             original[id] = nil
             unanswered[id] = nil
             marked.removeAll { $0 == id }
+            unmarked.removeAll { $0 == id }
         }
         holds.removeAll { !$0.isNew && !live.contains($0.id) }
         dropGoneBases()
@@ -460,9 +476,11 @@ final class HoldEditorModel {
         let edited = loaded.map(EditedHold.init)
         original = Dictionary(uniqueKeysWithValues: edited.map { ($0.id, $0) })
         holds = edited
+        takesDirections = !loaded.isEmpty && loaded.allSatisfy(\.$shapeHoles)
         settle()
         deleted = []
         marked = []
+        unmarked = []
         history.clear()
         dropGoneSelection()
     }
@@ -478,7 +496,8 @@ final class HoldEditorModel {
             return
         }
         takeProgress(PanelHoldProgress(
-            savedIds: saved.savedIds, updated: holds.filter { !$0.isNew }.map(\.id), markedChanged: marked, deleted: deleted))
+            savedIds: saved.savedIds, updated: holds.filter { !$0.isNew }.map(\.id), markedChanged: marked,
+            markedUnchanged: unmarked, deleted: deleted))
     }
 
     /// What a stopped save wrote stays written: added holds take their saved ids, written states become the saved ones.
@@ -498,6 +517,12 @@ final class HoldEditorModel {
             original[id] = holds.first { $0.id == id }
         }
         marked.removeAll { progress.markedChanged.contains($0) }
+        let cleared = Set(progress.markedUnchanged ?? [])
+        for index in holds.indices where cleared.contains(holds[index].id) {
+            holds[index].needsReview = false
+            original[holds[index].id]?.needsReview = false
+        }
+        unmarked.removeAll(where: cleared.contains)
         let gone = Set(progress.deleted + progress.alreadyGone)
         deleted.removeAll { gone.contains($0) }
         for id in gone {
@@ -544,7 +569,7 @@ final class HoldEditorModel {
         }
         let written = Set(progress.updated + Array(progress.savedIds.values))
         let lost = fresh == nil ? [] : holds.filter {
-            !$0.isNew && server[$0.id] == nil && (original[$0.id] != $0 || marked.contains($0.id))
+            !$0.isNew && server[$0.id] == nil && (original[$0.id] != $0 || (marked + unmarked).contains($0.id))
         }
         gone += lost
         isUsesOld = isUsesOld || !lost.isEmpty
@@ -589,6 +614,7 @@ final class HoldEditorModel {
             original = original.filter { server[$0.key] != nil }
             deleted.removeAll { server[$0] == nil }
             marked.removeAll { server[$0] == nil }
+            unmarked.removeAll { server[$0] == nil }
             // Only an added hold that is still to be stored can be there without our knowing.
             isUnsure = holds.contains(where: \.isNew)
             needsReading = false
@@ -613,7 +639,7 @@ final class HoldEditorModel {
     }
 
     var snapshot: HoldEditorSnapshot {
-        HoldEditorSnapshot(holds: holds, deleted: deleted, marked: marked)
+        HoldEditorSnapshot(holds: holds, deleted: deleted, marked: marked, unmarked: unmarked)
     }
 
     /// An edit of its own is a step; one inside an open step belongs to that.
@@ -633,6 +659,7 @@ final class HoldEditorModel {
         holds = state.holds
         deleted = state.deleted
         marked = state.marked
+        unmarked = state.unmarked
         if let selectedId, !holds.contains(where: { $0.id == selectedId }) {
             self.selectedId = nil
         }

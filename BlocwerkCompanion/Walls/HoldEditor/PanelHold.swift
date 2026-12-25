@@ -21,8 +21,8 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     let isVirtual: Bool
     /// The hold's revision, sent back as an update's `expectedRevision`; nil from an instance without revisions.
     var revision: Int? = nil
-    /// The pull direction, product and squeeze axis, set on the web. The app shows them only: a batch never sends them,
-    /// so the instance keeps them.
+    /// The pull direction, product and squeeze axis. The product is set on the web; a batch never sends it, so the instance
+    /// keeps it.
     var pull: DocumentPoint? = nil
     var productId: UUID? = nil
     var squeeze: DocumentPoint? = nil
@@ -34,5 +34,5 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     /// The hold this one is screwed onto.
     var stackedOnHoldId: UUID? = nil
     /// The pocket holes of the outline, as offsets like it; nil from an instance that does not say.
-    var shapeHoles: [[DocumentPoint]]? = nil
+    @SaidHoles var shapeHoles: [[DocumentPoint]]? = nil
 }

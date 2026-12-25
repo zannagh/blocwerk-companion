@@ -5,4 +5,5 @@ struct HoldEditorSnapshot: Equatable, Sendable {
     let holds: [EditedHold]
     let deleted: [UUID]
     let marked: [UUID]
+    var unmarked: [UUID] = []
 }

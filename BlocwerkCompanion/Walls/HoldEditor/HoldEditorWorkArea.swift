@@ -99,7 +99,8 @@ struct HoldEditorWorkArea: View {
             heat: heat,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,
-            toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil, showsPoints: session.isShaping, outlineTool: session.outlineTool,
+            toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil,
+            directing: session.pickingDirection, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
             followsSelection: session.tool.keepsSelection, isNaming: session.tool == .name,
             wholePhotoRequests: session.wholePhotoRequests, step: session.lastStep,
@@ -198,6 +199,8 @@ struct HoldEditorWorkArea: View {
             }
             if session.pickingBase != nil {
                 HoldBasePrompt(session: session)
+            } else if let direction = session.pickingDirection {
+                HoldDirectionPrompt(session: session, direction: direction)
             } else if let carded {
                 HoldEditorCard(hold: carded, session: session, photo: photo)
             }
