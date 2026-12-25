@@ -73,12 +73,25 @@ enum HoldEditorText {
     }
 
     /// The card's line: what a named hold is, how many boulders use it, and that it was changed on the wall: with the next
-    /// save, or said before.
-    static func about(_ hold: EditedHold, uses count: Int?, isMarked: Bool) -> String? {
+    /// save, or said before; and the hold it sits on.
+    static func about(_ hold: EditedHold, uses count: Int?, isMarked: Bool, on lower: EditedHold? = nil) -> String? {
         let changed = isMarked ? "Changed on save" : hold.needsReview ? "Marked as changed" : nil
-        let parts = [hold.name == nil ? nil : title(hold), count.map(uses), changed].compactMap(\.self)
+        let parts = [hold.name == nil ? nil : title(hold), count.map(uses), changed, lower.map { "Sits on \(label($0))" }].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
+
+    /// A hold inside a sentence.
+    static func label(_ hold: EditedHold) -> String {
+        hold.name ?? hold.color.map { "the \(HoldPalette.displayName($0).lowercased()) hold" } ?? "a hold without a colour"
+    }
+
+    static func base(_ hold: EditedHold, lower: EditedHold?) -> String {
+        lower.map(label) ?? (hold.base == .undecided ? "Decided when you save" : "The wall")
+    }
+
+    static let basePrompt = "Tap the hold it sits on."
+    static let baseRefused = "That hold sits on this one. Tap another hold."
+    static let baseGone = "A hold you put another one on was removed by someone else meanwhile, so that change is gone."
 
     static func uses(_ count: Int) -> String {
         count == 0 ? "No boulder uses it" : count == 1 ? "Used by 1 boulder" : "Used by \(count) boulders"

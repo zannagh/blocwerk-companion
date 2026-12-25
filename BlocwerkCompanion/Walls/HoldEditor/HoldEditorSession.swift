@@ -28,6 +28,8 @@ final class HoldEditorSession {
     /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
     var usageRequests = 0
     var showsMore = false
+    /// Why the last tap was not taken as the hold the picked one sits on.
+    var basePickRefusal: String?
     /// The hold the walk went on to by itself, and when. Not observed: nothing on the card changes with it.
     @ObservationIgnored var arrival: (id: UUID, time: TimeInterval)?
     var highlight: HoldHighlight
@@ -105,6 +107,7 @@ final class HoldEditorSession {
     func choose(_ next: HoldEditorTool) {
         dropHint()
         endMove()
+        cancelBasePick()
         tools?.putAway()
         tool = next
         copiedHoldId = nil
@@ -135,6 +138,10 @@ final class HoldEditorSession {
             if case .pickingSecond = tools.step, let holdId {
                 Task { await tools.pickSecond(holdId) }
             }
+            return
+        }
+        if let upper = pickingBase {
+            putPicked(upper, on: holdId)
             return
         }
         switch tool {
@@ -183,7 +190,7 @@ final class HoldEditorSession {
             }
             return isDrawing
         }
-        guard tool == .select, onPicked, let hold = model.selected else {
+        guard tool == .select, onPicked, pickingBase == nil, let hold = model.selected else {
             return false
         }
         model.beginStep()

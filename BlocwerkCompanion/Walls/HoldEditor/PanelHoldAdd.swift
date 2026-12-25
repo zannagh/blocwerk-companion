@@ -1,7 +1,7 @@
 import Foundation
 
 /// A hold the editor added; `clientId` is the app's own id for it, kept for a resend. An instance that
-/// does not know the name, the kickboard or a smooth outline's points on an added hold ignores them: the editor sees that in
+/// does not know the name, the kickboard, the base or a smooth outline's points on an added hold ignores them: the editor sees that in
 /// the answer and sends them as an update.
 struct PanelHoldAdd: Encodable, Equatable, Sendable {
     let clientId: UUID
@@ -16,9 +16,11 @@ struct PanelHoldAdd: Encodable, Equatable, Sendable {
     var name: String?
     var isOnKickboard = false
     var shapeControlPoints: [DocumentPoint]?
+    var base = HoldBase.undecided
 
     private enum CodingKeys: String, CodingKey {
         case clientId, x, y, radius, color, category, shapePoints, material, handType, name, isOnKickboard, shapeControlPoints
+        case stackedOnHoldId, unstack
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -37,5 +39,9 @@ struct PanelHoldAdd: Encodable, Equatable, Sendable {
             try c.encode(true, forKey: .isOnKickboard)
         }
         try c.encodeIfPresent(shapeControlPoints, forKey: .shapeControlPoints)
+        try c.encodeIfPresent(base.holdId.map(WallPaths.id), forKey: .stackedOnHoldId)
+        if base == .wall {
+            try c.encode(true, forKey: .unstack)
+        }
     }
 }

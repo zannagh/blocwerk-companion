@@ -20,6 +20,8 @@ extension EditedHold {
         merged.isOnKickboard = Self.pick(isOnKickboard, base.isOnKickboard, now.isOnKickboard, &clashed)
         merged.material = Self.pick(material, base.material, now.material, &clashed)
         merged.handType = Self.pick(handType, base.handType, now.handType, &clashed)
+        // Undecided is no wish of the reader's.
+        merged.base = self.base == .undecided ? now.base : Self.pick(self.base, base.base, now.base, &clashed)
         return (merged, clashed)
     }
 

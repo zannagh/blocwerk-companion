@@ -18,10 +18,12 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     /// The outline when it was changed; left out, the instance keeps its own.
     var outline: HoldShape?
     var name: String??
+    /// What it sits on, when that was changed; left out, the instance keeps its own.
+    var base: HoldBase?
 
     private enum CodingKeys: String, CodingKey {
         case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType, name
-        case shapePoints, shapeControlPoints, resetToCircle
+        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -51,6 +53,10 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
         if let name {
             try c.encode(name, forKey: .name)
         }
+        try c.encodeIfPresent(base?.holdId.map(WallPaths.id), forKey: .stackedOnHoldId)
+        if base == .wall {
+            try c.encode(true, forKey: .unstack)
+        }
         if let points = outline?.points {
             try c.encode(points, forKey: .shapePoints)
             try c.encodeIfPresent(outline?.control, forKey: .shapeControlPoints)
@@ -62,6 +68,6 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     /// Whether this update writes nothing but its id (with keepAbsent).
     var isEmpty: Bool {
         keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
-            && outline == nil && name == nil
+            && outline == nil && name == nil && base == nil
     }
 }
