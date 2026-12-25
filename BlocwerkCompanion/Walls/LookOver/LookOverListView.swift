@@ -4,7 +4,7 @@ import SwiftUI
 struct LookOverListView: View {
     let model: LookOverDeckModel
     let client: APIClient?
-    let webURL: URL?
+    let showPhoto: (LookOverFinding) -> Void
 
     @State private var openId: UUID?
     @State private var asking: LookOverGroupAction?
@@ -56,10 +56,9 @@ struct LookOverListView: View {
                 }
                 if openId == finding.id {
                     LookOverFindingContent(
-                        finding: finding, wallId: model.wallId, client: client, webURL: webURL, isPending: model.isPending
-                    ) { kind, newHold in
-                        Task { await model.answer(finding, kind, newHold: newHold, client: client) }
-                    }
+                        finding: finding, wallId: model.wallId, client: client, isPending: model.isPending,
+                        answer: { kind, newHold in Task { await model.answer(finding, kind, newHold: newHold, client: client) } },
+                        showPhoto: { showPhoto(finding) })
                 }
             }
         }

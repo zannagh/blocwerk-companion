@@ -18,6 +18,8 @@ final class LookOverDeckModel {
     /// A write got lost and the findings could not be read: no further answer until they are.
     private(set) var isStale = false
     private(set) var isFinished = false
+    /// How often the findings were read: what is read beside them is read again with each.
+    private(set) var readings = 0
     private(set) var currentId: UUID?
     /// The finding answered last here, for the Undo note.
     private(set) var lastId: UUID?
@@ -77,9 +79,14 @@ final class LookOverDeckModel {
         }
     }
 
-    func answer(_ f: LookOverFinding, _ answer: LookOverAnswerKind, newHold: [UUID]? = nil, client: APIClient?) async {
-        let body = LookOverAnswerBody(answer: answer, expectedBoulderIds: f.boulders.map(\.id), newHoldBoulderIds: newHold)
-        let done = await write(client, .answer(f, answer, newHold: newHold), turningTo: following(f)) {
+    func answer(
+        _ f: LookOverFinding, _ answer: LookOverAnswerKind, newHold: [UUID]? = nil, place: LookOverPlace? = nil, client: APIClient?
+    ) async {
+        let body = LookOverAnswerBody(
+            answer: answer, expectedBoulderIds: f.boulders.map(\.id), newHoldBoulderIds: newHold, targetHoldId: place?.holdId,
+            spot: place?.spot)
+        let intent = LookOverWrite.answer(f, answer, newHold: newHold, target: place?.holdId)
+        let done = await write(client, intent, turningTo: following(f)) {
             try await $0.answerFinding(self.wallId, findingId: f.id, body)
         }
         if done {
@@ -113,6 +120,7 @@ final class LookOverDeckModel {
         listing.take(read.findings)
         isPending = read.state.pending
         isStale = false
+        readings += 1
         deck = LookOverDeck(findings: read.findings, chip: deck?.chip)
         if let chip = deck?.chip, deck?.chips.contains(where: { $0.title == chip }) != true {
             deck?.chip = nil

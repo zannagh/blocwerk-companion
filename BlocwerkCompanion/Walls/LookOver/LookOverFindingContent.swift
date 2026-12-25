@@ -1,17 +1,16 @@
 import SwiftUI
 
 /// The inside of a finding, on the deck's card and in an open line of the list: the pictures before and now, what the
-/// update did, the answers (those that change the wall are asked first), and which of them are final.
+/// update did, the way to the photo, the answers (those that change the wall are asked first), and which of them are final.
 struct LookOverFindingContent: View {
     let finding: LookOverFinding
     let wallId: UUID
     let client: APIClient?
-    let webURL: URL?
     let isPending: Bool
     /// The second value is the boulders that use the new hold, when not all of them do.
     let answer: (LookOverAnswerKind, [UUID]?) -> Void
+    let showPhoto: () -> Void
 
-    @Environment(\.openURL) private var openURL
     @State private var asking: LookOverAnswerKind?
     @State private var choosesBoulders = false
 
@@ -25,17 +24,16 @@ struct LookOverFindingContent: View {
                 }
             }
             Text(LookOverCardCopy.detail(finding)).bwFont(.small).foregroundStyle(.bwText)
+            if finding.canPointAtPhoto {
+                Button("Show it on the photo", action: showPhoto)
+                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+            }
             ForEach(LookOverDeck.buttons(finding), id: \.self) { kind in
                 Button(LookOverCardCopy.button(finding, kind)) { choose(kind) }
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
             if let note = LookOverCardCopy.finalNote(finding, isPending: isPending) {
                 Text(note).bwFont(.caption).foregroundStyle(.bwTextSecondary)
-            }
-            if LookOverDeck.needsPhoto(finding), let webURL {
-                Text(LookOverCardCopy.onTheWeb).bwFont(.small).foregroundStyle(.bwTextSecondary)
-                Button("Open on the web") { openURL(webURL) }
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
             }
         }
         .confirmationDialog(asking.map { LookOverCardCopy.button(finding, $0) } ?? "", isPresented: isAsking, titleVisibility: .visible) {

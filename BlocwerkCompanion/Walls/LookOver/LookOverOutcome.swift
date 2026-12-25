@@ -12,7 +12,7 @@ struct LookOverOutcome: Equatable {
         let isLost = !APIError.isRefusal(error)
         failure = LookOverFailure.shown(for: error)
         switch write {
-        case .answer(let before, let answer, let newHold):
+        case .answer(let before, let answer, let newHold, let target):
             let now = read.findings.first { $0.id == before.id }
             // "Different hold" does not close a finding: it stays open as the replaced case, asked next.
             if answer == .differentHold, let now, now.isOpen, now.details.converted, !before.details.converted {
@@ -23,7 +23,7 @@ struct LookOverOutcome: Equatable {
                 }
                 return
             }
-            judge(now, answer: answer, newHold: newHold, isLost: isLost)
+            judge(now, answer: answer, newHold: newHold, target: target, isLost: isLost)
         case .undo(let before):
             judge(read.findings.first { $0.id == before.id }, undoing: before, isLost: isLost)
         case .finish:
@@ -40,7 +40,9 @@ struct LookOverOutcome: Equatable {
         }
     }
 
-    private mutating func judge(_ now: LookOverFinding?, answer: LookOverAnswerKind, newHold: [UUID]?, isLost: Bool) {
+    private mutating func judge(
+        _ now: LookOverFinding?, answer: LookOverAnswerKind, newHold: [UUID]?, target: UUID?, isLost: Bool
+    ) {
         guard let now, now.status == 1 || now.status == 3 else {
             return
         }
@@ -48,6 +50,7 @@ struct LookOverOutcome: Equatable {
         let isRemoval = newHold?.isEmpty == true
         let isWanted = now.status == 1 && now.details.answer == (isRemoval ? .removeHold : answer)
             && now.details.newHoldBoulders == (isRemoval ? nil : newHold?.count)
+            && (answer != .reassign || now.otherHoldId == target)
         if isLost && isWanted {
             conclude()
         } else {

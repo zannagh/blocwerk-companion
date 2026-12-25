@@ -56,11 +56,6 @@ struct LookOverDeck: Equatable, Sendable {
         LookOverAnswerKind.buttonOrder.filter { f.details.answers.contains($0) }
     }
 
-    /// The finding also takes an answer that points at the photo, which is on the web.
-    static func needsPhoto(_ f: LookOverFinding) -> Bool {
-        f.details.answers.contains(.reassign) || f.details.answers.contains(.moved)
-    }
-
     /// The pictures of a finding: before the update, now, and the 3D texture when it has one.
     static func pictures(_ f: LookOverFinding) -> [ReviewPicture] {
         var pictures: [ReviewPicture] = []

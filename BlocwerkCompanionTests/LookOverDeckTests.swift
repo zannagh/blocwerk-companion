@@ -27,7 +27,6 @@ struct LookOverDeckTests {
         #expect(finding.details.hasOld)
         #expect(finding.boulders.map(\.name) == ["Sunrise"])
         #expect(LookOverDeck.buttons(finding) == [.settle, .useNewHold, .removeHold])
-        #expect(LookOverDeck.needsPhoto(finding))
         #expect(LookOverDeck.pictures(finding).map(\.view) == [.old, .new])
     }
 

@@ -130,7 +130,4 @@ enum LookOverCardCopy {
     static func nothingOpen(filtered: Bool) -> String {
         filtered ? "Nothing is open in this group. Pick another one above." : "Every finding is answered."
     }
-
-    /// The finding's photo answers ("It is this hold", "It is here") that need the photo: on the web for now.
-    static let onTheWeb = "To point at the hold on the new photo (\"It is this hold\", \"It is here\"), answer it on the web."
 }

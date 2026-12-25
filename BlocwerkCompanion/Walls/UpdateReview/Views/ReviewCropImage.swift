@@ -9,6 +9,7 @@ struct ReviewCropImage: View {
     let caption: String
     /// A small square without its caption, for a line of a list.
     var isThumbnail = false
+    var thumbnailSide: CGFloat = 54
 
     @State private var image: UIImage?
     @State private var failed = false
@@ -61,7 +62,7 @@ struct ReviewCropImage: View {
                     Image(uiImage: image).resizable().scaledToFill()
                 }
             }
-            .frame(width: 54, height: 54)
+            .frame(width: thumbnailSide, height: thumbnailSide)
             .clipShape(.rect(cornerRadius: BWRadius.md))
     }
 

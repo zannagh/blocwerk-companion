@@ -45,7 +45,7 @@ struct LookOverListing {
         let missing = listed.filter(\.inMissingSection)
         if !missing.isEmpty {
             sections.append(LookOverSection(
-                title: LookOverCopy.missingTitle, sub: "Not drawn on the wall until somebody says what became of them", findings: missing))
+                id: "missing", title: LookOverCopy.missingTitle, sub: "Not drawn on the wall until somebody says what became of them", findings: missing))
         }
         for kind in Self.kindOrder {
             let cards = listed.filter { !$0.inMissingSection && $0.kind == kind }
@@ -65,7 +65,7 @@ struct LookOverListing {
     }
 
     private func section(_ kind: LookOverKind, _ cards: [LookOverFinding], scope: LookOverScope) -> LookOverSection {
-        var section = LookOverSection(title: LookOverCopy.groupTitle(kind), findings: cards)
+        var section = LookOverSection(id: "\(kind)", title: LookOverCopy.groupTitle(kind), findings: cards)
         if kind == .discardedDetection {
             section.sub = LookOverCopy.leftOut(cards.count { $0.isOpen && !$0.countsAsOpen })
             return section

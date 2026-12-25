@@ -10,6 +10,8 @@ struct LookOverDeckPage: View {
     @State private var model: LookOverDeckModel
     @State private var showsList = DebugLaunch.opensLookOverList
     @State private var asksFinish = false
+    /// The finding whose photo is open.
+    @State private var pointing: LookOverFinding?
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -50,6 +52,10 @@ struct LookOverDeckPage: View {
         }
         .accessibilityAction(.escape) { dismiss() }
         .task { await model.load(client) }
+        .fullScreenCover(item: $pointing) { finding in
+            LookOverPhotoPage(
+                deck: model, start: finding, scope: showsList ? model.scope : .all, fromList: showsList, client: client, webURL: webURL)
+        }
         .confirmationDialog(LookOverCardCopy.finishLabel(open: model.openCount), isPresented: $asksFinish, titleVisibility: .visible) {
             Button(LookOverCardCopy.finishLabel(open: model.openCount)) { Task { await model.finish(client: client) } }
         } message: {
@@ -60,7 +66,7 @@ struct LookOverDeckPage: View {
     @ViewBuilder
     private func content(_ deck: LookOverDeck) -> some View {
         if showsList {
-            LookOverListView(model: model, client: client, webURL: webURL)
+            LookOverListView(model: model, client: client, showPhoto: { pointing = $0 })
         } else {
             oneByOne(deck)
         }
@@ -88,10 +94,10 @@ struct LookOverDeckPage: View {
         }
         if let finding = model.current {
             LookOverFindingCard(
-                finding: finding, wallId: wallId, client: client, canSkip: deck.queue.count > 1, webURL: webURL,
+                finding: finding, wallId: wallId, client: client, canSkip: deck.queue.count > 1,
                 isPending: model.isPending,
                 answer: { kind, newHold in Task { await model.answer(finding, kind, newHold: newHold, client: client) } },
-                skip: model.skip)
+                skip: model.skip, showPhoto: { pointing = finding })
                 .id(finding.id)
         } else {
             Text(LookOverCardCopy.nothingOpen(filtered: deck.chip != nil)).bwFont(.body).foregroundStyle(.bwTextSecondary)

@@ -5,13 +5,13 @@ extension LookOverCardCopy {
     static let perBoulderQuestion = "Should this boulder use the new hold in that place?"
 
     /// The line under the answers: the server takes back only "it is fine" (of a discarded detection always, of the
-    /// others while the look-over waits) and "add as a hold". Nil when every shown answer can be undone.
+    /// others while the look-over waits, and never once the hold is gone) and "add as a hold". Nil when every shown answer can be undone.
     static func finalNote(_ f: LookOverFinding, isPending: Bool) -> String? {
         let shown = LookOverDeck.buttons(f)
         let final = shown.filter { answer in
             switch answer {
             case .addHold, .useNewHold: false
-            case .settle: !isPending && f.kind != .discardedDetection
+            case .settle: f.kind != .discardedDetection && (!isPending || (f.isOpen && f.details.holdId == nil))
             default: true
             }
         }

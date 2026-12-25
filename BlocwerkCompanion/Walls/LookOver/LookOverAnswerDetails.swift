@@ -15,13 +15,15 @@ struct LookOverAnswerDetails: Decodable, Equatable, Sendable {
     var clearedBoulders = 0
     var newHoldBoulders: Int?
     var canUndo = false
+    /// The reader may say that a hold on the photo is this one (a merge, for wall admins).
+    var canReassign = false
     /// 0 removed in the hold editor, 1 merged in the duplicate review, 2 checked there, 3 a hold was added on the spot.
     var closedReason: Int?
     var discardReason: String?
 
     private enum CodingKeys: String, CodingKey {
         case holdId, holdName, converted, hasOld, hasModel, answers, answer, answeredBy, answerBoulders, clearedBoulders
-        case newHoldBoulders, canUndo, closedReason, discardReason
+        case newHoldBoulders, canUndo, closedReason, discardReason, canReassign
     }
 
     init() {}
@@ -42,5 +44,6 @@ struct LookOverAnswerDetails: Decodable, Equatable, Sendable {
         canUndo = try c.decodeIfPresent(Bool.self, forKey: .canUndo) ?? false
         closedReason = try c.decodeIfPresent(Int.self, forKey: .closedReason)
         discardReason = try c.decodeIfPresent(String.self, forKey: .discardReason)
+        canReassign = try c.decodeIfPresent(Bool.self, forKey: .canReassign) ?? false
     }
 }

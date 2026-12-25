@@ -37,11 +37,21 @@ final class FixtureLookOverProtocol: URLProtocol {
             let colour = Self.wall.withLock { $0.colour(of: route[1]) }
             return FixtureLookOverPicture.png(colour: colour, isOld: route[2] == "old")
         }
+        if request.httpMethod != "POST", route == ["panel-size"] {
+            return Self.data(["width": FixtureLookOverPhoto.size.width, "height": FixtureLookOverPhoto.size.height])
+        }
+        if request.httpMethod != "POST", route == ["holds"] {
+            return Self.data(Self.wall.withLock { $0.panelHolds })
+        }
         let sent = body()
         return Self.wall.withLock { wall in
             let document = request.httpMethod == "POST" ? wall.write(route, body: sent) : wall.document
-            return (try? JSONSerialization.data(withJSONObject: document)) ?? Data()
+            return Self.data(document)
         }
+    }
+
+    private static func data(_ document: Any) -> Data {
+        (try? JSONSerialization.data(withJSONObject: document)) ?? Data()
     }
 
     /// The session hands a body on as a stream.

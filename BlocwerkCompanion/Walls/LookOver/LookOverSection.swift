@@ -2,14 +2,12 @@ import Foundation
 
 /// One section of the list: its head, its group buttons and its lines.
 struct LookOverSection: Identifiable {
+    /// Its kind, or "missing": two kinds can share a title.
+    let id: String
     let title: String
     var sub: String?
     let findings: [LookOverFinding]
     var actions: [LookOverGroupAction] = []
-
-    var id: String {
-        title
-    }
 
     var openCount: Int {
         findings.count(where: \.countsAsOpen)
