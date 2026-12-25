@@ -1,14 +1,16 @@
 import Foundation
 import Observation
 
-/// Links of an instance opened in the app (universal links): a wall or boulder opens on the Walls tab when this device
-/// is signed in to that instance, a visitor link opens its landing, and anything else (share links, web-only pages, a
-/// wall of an instance the app is not signed in to) shows as the web page.
+/// Links of an instance opened in the app (universal links): a wall, a gym or a boulder opens on the Walls tab when this
+/// device is signed in to that instance, a visitor link opens its landing, and anything else (share links, web-only pages, a
+/// wall or gym of an instance the app is not signed in to) shows as the web page.
 @MainActor
 @Observable
 final class AppLinkModel {
     /// The wall to open on the Walls tab.
     var wallRequest: WallRequest?
+    /// The gym's pages to open there.
+    var gymPages: [WallRoute]?
     var visit: VisitLink?
     var webPage: LinkedPage?
 
@@ -28,7 +30,9 @@ final class AppLinkModel {
             visit = VisitLink(token: token, origin: origin, instance: instance)
         case .wall(let wallId, let boulderId, _) where isActive && signedIn:
             wallRequest = WallRequest(wallId: wallId, boulderId: boulderId)
-        case .wall:
+        case .gym(let pages, _) where isActive && signedIn:
+            gymPages = pages
+        case .wall, .gym:
             webPage = LinkedPage(url: url)
         case .web(let page):
             webPage = LinkedPage(url: page)

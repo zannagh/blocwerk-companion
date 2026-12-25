@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Shows what an opened link asks for over whatever is on screen (also before an instance is chosen): a visitor
-/// link's landing, or the web page. A wall to open is the tab view's (`AppLinkModel.wallRequest`).
+/// link's landing, or the web page. A wall or gym to open is the tab view's (`AppLinkModel.wallRequest`
+/// and `gymPages`).
 struct AppLinkPresenter: ViewModifier {
     @Bindable var model: AppLinkModel
 

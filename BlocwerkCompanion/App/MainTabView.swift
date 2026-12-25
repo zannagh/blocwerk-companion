@@ -98,6 +98,14 @@ struct MainTabView: View {
                 navigator.request = request
             }
         }
+        // The same for a gym, its section or a boulder there.
+        .onChange(of: appLinks.gymPages, initial: true) { _, pages in
+            if let pages {
+                appLinks.gymPages = nil
+                showWalls()
+                navigator.pages = pages
+            }
+        }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {

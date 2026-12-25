@@ -15,9 +15,7 @@ struct SectionBoulderContent: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @Environment(WallLiveCenter.self) private var live
-    @Environment(InstanceStore.self) private var instances
     @Environment(\.wallDataSource) private var source
-    @Environment(\.openURL) private var openURL
 
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
         place = .section(gymId: gymId, sectionId: sectionId)
@@ -33,7 +31,7 @@ struct SectionBoulderContent: View {
             if let boulder = model.detail {
                 loaded(boulder)
             } else if model.isMissing {
-                missing
+                SectionBoulderMissing(webPath: webPath)
             } else if let error = model.error {
                 BWEmptyState(title: "This boulder is not available", message: error) {
                     Button("Try again") { Task { await reload() } }
@@ -105,18 +103,6 @@ struct SectionBoulderContent: View {
             readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id)) },
             refusal: queue.refusals.first { $0.boulderId == boulderId && $0.kind == QueuedRefusal.commentKind }?.message,
             isWallAdmin: boulder.mayModerate, reload: { await reload() })
-    }
-
-    @ViewBuilder
-    private var missing: some View {
-        BWPageTitle("Boulder")
-        BWEmptyState(message: "Boulder not found.") {
-            if let url = instances.pageURL(webPath) {
-                Button("Open on the web") { openURL(url) }
-                    .buttonStyle(BWSecondaryButtonStyle())
-                    .accessibilityHint("Opens the browser")
-            }
-        }
     }
 
     /// The reader's stars: the last ones waiting or just applied, else the instance's.
