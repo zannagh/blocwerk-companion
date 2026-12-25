@@ -13,14 +13,14 @@ struct TrainingHoldInspector: View {
             }
             .pickerStyle(.segmented)
             Menu {
-                Button("No color") { model.change(hold.id) { $0.color = nil } }
+                Button("No colour") { model.change(hold.id) { $0.color = nil } }
                 ForEach(HoldPalette.all, id: \.key) { colour in
                     Button(colour.displayName) { model.change(hold.id) { $0.color = colour.key } }
                 }
             } label: {
                 HStack {
                     Circle().fill(HoldPalette.fill(hold.color, alpha: 1)).frame(width: 18, height: 18)
-                    Text("Color: \(HoldPalette.displayName(hold.color))").bwFont(.secondary).foregroundStyle(.bwText)
+                    Text("Colour: \(HoldPalette.displayName(hold.color))").bwFont(.secondary).foregroundStyle(.bwText)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down").foregroundStyle(.bwTextSecondary)
                 }

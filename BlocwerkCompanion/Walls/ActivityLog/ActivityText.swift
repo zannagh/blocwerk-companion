@@ -84,7 +84,7 @@ enum ActivityText {
 
     private static let verbs: [String: String] = [
         "HoldAdded": "added a hold", "HoldMoved": "moved a hold", "HoldDeleted": "removed a hold",
-        "HoldColorChanged": "changed a hold color", "HoldShapeChanged": "refined a hold shape", "HoldNamed": "named a hold",
+        "HoldColorChanged": "changed a hold colour", "HoldShapeChanged": "refined a hold shape", "HoldNamed": "named a hold",
         "BoulderCreated": "created a boulder", "BoulderRevised": "revised a boulder",
         "WallPhotoUploaded": "uploaded a photo", "WallPhotoStaged": "staged a new photo",
         "WallPhotoConfirmed": "confirmed the new photo", "WallPhotoDiscarded": "discarded the staged photo",

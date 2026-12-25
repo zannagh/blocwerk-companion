@@ -89,12 +89,16 @@ struct HoldHighlightBar: View {
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
     }
 
+    /// The photo is one element for VoiceOver: what came into sight with a step is said.
+    static func announce(_ session: HoldEditorSession) {
+        let lines = session.walkLines
+        AccessibilityNotification.Announcement("\(lines.first). \(lines.second)").post()
+    }
+
     private func step(_ title: String, _ symbol: String, _ way: Int) -> some View {
         Button {
             session.walk(way)
-            // The photo is one element for VoiceOver: what came into sight is said.
-            let lines = session.walkLines
-            AccessibilityNotification.Announcement("\(lines.first). \(lines.second)").post()
+            Self.announce(session)
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
@@ -102,7 +106,7 @@ struct HoldHighlightBar: View {
                 .contentShape(.rect)
         }
         .buttonStyle(HoldEditorIconStyle())
-        .disabled(session.walkHolds.isEmpty)
+        .disabled(!session.canStep(way))
         .accessibilityLabel(title)
     }
 }
