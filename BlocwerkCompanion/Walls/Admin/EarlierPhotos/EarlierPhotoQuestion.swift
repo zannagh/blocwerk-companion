@@ -5,6 +5,8 @@ struct EarlierPhotoQuestion: View {
     let wallId: UUID
     let photo: EarlierPhoto
     let model: EarlierPhotosModel
+    /// What the page it was opened from calls the photo; nil: its place and its last day.
+    var title: String?
     let remove: () -> Void
 
     var body: some View {
@@ -19,7 +21,7 @@ struct EarlierPhotoQuestion: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 320)
                 .accessibilityLabel("The photo to remove")
-                Text("\(photo.position), until \(EarlierPhotoText.day(photo.until))")
+                Text(title ?? "\(photo.position), until \(EarlierPhotoText.day(photo.until))")
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
                 ForEach(EarlierPhotoText.facts, id: \.self) { fact in
