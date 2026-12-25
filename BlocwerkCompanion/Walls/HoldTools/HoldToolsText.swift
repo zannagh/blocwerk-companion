@@ -13,6 +13,10 @@ enum HoldToolsText {
         "\(count) \(noun)\(count == 1 ? "" : "s")"
     }
 
+    static func linkQuestion(_ count: Int) -> String {
+        "The hold is linked to \(plural(count, "hold")) on a neighbouring photo. Which part is that hold?"
+    }
+
     static func mergeSummary(_ preview: HoldMergePreview, first: UUID, second: UUID) -> String {
         let a = preview.boulderCount(of: first)
         let b = preview.boulderCount(of: second)

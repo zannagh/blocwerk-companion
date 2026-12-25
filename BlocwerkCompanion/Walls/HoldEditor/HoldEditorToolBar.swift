@@ -34,6 +34,8 @@ struct HoldEditorToolBar: View {
             VStack(spacing: BWSpace.xxs) {
                 Image(systemName: tool.symbol).font(.system(size: 20, weight: .semibold)).accessibilityHidden(true)
                 Text(tool.title).bwFont(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                    // The corner's mark has its place beside the word, not on it.
+                    .padding(.horizontal, tool.hasRelatives ? 13 : 0)
             }
             .foregroundStyle(isOn ? Color.bwOnAccent : .bwText)
             .frame(maxWidth: .infinity, minHeight: 50)

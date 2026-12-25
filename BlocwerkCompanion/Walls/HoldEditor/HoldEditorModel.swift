@@ -32,10 +32,13 @@ final class HoldEditorModel {
                 selectionGone = false
             }
             if selectedId != oldValue {
+                picks += 1
                 basePick = nil
             }
         }
     }
+    /// Counted up whenever another hold is picked, or none.
+    private(set) var picks = 0
     /// The picked hold that waits for the one it sits on.
     var basePick: UUID?
     /// The picked hold is no longer on the panel after it was read again (deleted or merged elsewhere meanwhile).
@@ -239,7 +242,7 @@ final class HoldEditorModel {
         }
         needsReading = isUnsure
         selectedId = nil
-        history = HoldEditorHistory()
+        history.clear()
     }
 
     /// Reads the panel after a discard that could not know what the instance has. An edit begun meanwhile is left alone, and
@@ -283,7 +286,7 @@ final class HoldEditorModel {
         // Whatever the instance wrote cannot be undone here, so a save ends the history.
         defer {
             isSaving = false
-            history = HoldEditorHistory()
+            history.clear()
             if !gone.isEmpty {
                 failure = [HoldEditorText.gone(gone), failure].compactMap(\.self).joined(separator: " ")
                 gone = []
@@ -455,7 +458,7 @@ final class HoldEditorModel {
         settle()
         deleted = []
         marked = []
-        history = HoldEditorHistory()
+        history.clear()
         dropGoneSelection()
     }
 
@@ -604,7 +607,7 @@ final class HoldEditorModel {
         return (!stale.isEmpty || !lost.isEmpty || losesBase) && others.isEmpty && clashes == 0 && stopped.refusals.isEmpty
     }
 
-    private var snapshot: HoldEditorSnapshot {
+    var snapshot: HoldEditorSnapshot {
         HoldEditorSnapshot(holds: holds, deleted: deleted, marked: marked)
     }
 

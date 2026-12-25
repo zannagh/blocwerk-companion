@@ -39,6 +39,8 @@ final class HoldEditorSession {
     var removalId: UUID?
     /// The hold the Mark tool marked last.
     var lastMarkedId: UUID?
+    /// What the last undo or redo did; see `stepNotice`.
+    var lastStep: HoldStepNotice?
     /// Counted up each time the whole photo is asked for.
     private(set) var wholePhotoRequests = 0
     /// The outline's point that was tapped or moved last. It is let go when the outline gets other points, as when a save
@@ -57,6 +59,7 @@ final class HoldEditorSession {
     var outlineTool = OutlineTool.points {
         didSet {
             dropHint()
+            endStepNotice()
             endReshaping()
             pickedPoint = nil
         }
@@ -69,6 +72,8 @@ final class HoldEditorSession {
     /// mean.
     @ObservationIgnored var heldPoint: OutlineDrag?
     @ObservationIgnored var heldStroke: OutlineStroke?
+    /// A finger tilting the outline; `outlineTilt` is what it still means.
+    @ObservationIgnored var heldTilt: OutlineTilt?
     /// The photo's size on the screen, as the stage shows it.
     @ObservationIgnored var photoSize = CGSize.zero
     /// Where the picked hold, the finger and the holds that sit on the picked one were when its drag began.
@@ -102,14 +107,14 @@ final class HoldEditorSession {
         cancelRemoval()
         endMove()
         pickedPoint = nil
-        model.undo()
+        takeStep(isRedo: false)
     }
 
     func redo() {
         cancelRemoval()
         endMove()
         pickedPoint = nil
-        model.redo()
+        takeStep(isRedo: true)
     }
 
     func save() async {
@@ -120,6 +125,7 @@ final class HoldEditorSession {
 
     func choose(_ next: HoldEditorTool) {
         dropHint()
+        endStepNotice()
         cancelRemoval()
         endMove()
         cancelBasePick()
@@ -149,6 +155,7 @@ final class HoldEditorSession {
     }
 
     func tap(_ holdId: UUID?, at point: CGPoint) {
+        endStepNotice()
         if let tools, tools.step != .idle {
             if case .pickingSecond = tools.step, let holdId {
                 Task { await tools.pickSecond(holdId) }

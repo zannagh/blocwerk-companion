@@ -47,6 +47,7 @@ struct HoldEditorWorkArea: View {
         // Every way of answering a hold shows here; one given during a drag or a save waits for its end.
         .onChange(of: session.proposedHolds) { goOn() }
         .onChange(of: session.isEditUnderWay) { goOn() }
+        .task(id: session.stepNotice?.id) { await tellStep() }
     }
 
     /// While a hold is dragged the heat stays as it was: it is painted again when the finger is up.
@@ -59,6 +60,18 @@ struct HoldEditorWorkArea: View {
         let image = await wanted?.painted(on: photo)
         if !Task.isCancelled {
             (heat, paintedHeat) = (image, wanted)
+        }
+    }
+
+    /// VoiceOver hears the words as they come; they go by themselves.
+    private func tellStep() async {
+        guard let text = session.stepNotice?.text else {
+            return
+        }
+        AccessibilityNotification.Announcement(text).post()
+        try? await Task.sleep(for: HoldEditorSession.stepNoticeTime)
+        if !Task.isCancelled {
+            session.endStepNotice()
         }
     }
 
@@ -88,7 +101,8 @@ struct HoldEditorWorkArea: View {
             toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
             followsSelection: session.tool.keepsSelection,
-            wholePhotoRequests: session.wholePhotoRequests, obscuredTop: session.isHighlighting ? highlightHeight : 0,
+            wholePhotoRequests: session.wholePhotoRequests, step: session.lastStep,
+            obscuredTop: session.isHighlighting ? highlightHeight : 0,
             obscuredBottom: covered,
             label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(shown.count) holds")
     }
@@ -110,6 +124,9 @@ struct HoldEditorWorkArea: View {
             }
             if let notice = model.notice {
                 Button { model.notice = nil } label: { BWNotice(text: notice, kind: HoldEditorText.isSaved(notice) ? .success : .info) }
+            }
+            if let step = session.stepNotice {
+                BWNotice(text: step.text, kind: .info).id(step.id)
             }
             if let note = session.markNotice {
                 BWNotice(text: note, kind: .info)

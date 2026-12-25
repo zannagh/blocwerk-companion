@@ -87,8 +87,20 @@ extension HoldEditorSession {
         guard isShaping, let hold = model.selected, let picked = pickedPoint else {
             return
         }
-        let points = OutlinePoints(hold)
-        guard let next = points.removing(picked, handles: points.handles(on: photoSize, picked: picked)) else {
+        remove(picked, handles: OutlinePoints(hold).handles(on: photoSize, picked: picked))
+    }
+
+    /// A tap of the eraser on a point: that point goes, among the ones that show. The finger has painted nothing.
+    func erasePoint(_ index: Int, handles: [Int]) {
+        heldStroke = nil
+        remove(index, handles: handles)
+    }
+
+    private func remove(_ index: Int, handles: [Int]) {
+        guard isShaping, let hold = model.selected else {
+            return
+        }
+        guard let next = OutlinePoints(hold).removing(index, handles: handles) else {
             model.notice = Self.threeStay
             return
         }
