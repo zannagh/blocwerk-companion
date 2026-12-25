@@ -55,7 +55,7 @@ struct SessionBrowseTests {
 
     /// A look at another tab must not cost what is being made.
     @Test func aFormLeftForAnotherTabStays() {
-        for form in [.newBoulder(wallId: wall, variantOf: nil), .holdEditor(UUID()), .createWall] as [WallRoute] {
+        for form in [.newBoulder(wallId: wall, variantOf: nil), .holdEditor(UUID()), .wallBorder(wall), .createWall] as [WallRoute] {
             #expect(step(pages: [browser, form], last: climbed) == .stay)
             #expect(step(pages: [form], last: nil) == .stay)
         }

@@ -33,7 +33,8 @@ extension WallRoute {
         case .wall, .wallPage, .boulder, .member, .chooseHome, .gym, .gymSection, .sectionBoulder, .view3D, .holdInventory:
             false
         case .createWall, .addSectionBoulders, .editSectionBoulder, .newBoulder, .editBoulder, .markVariants, .wallSettings,
-             .wallScan, .scanFirst, .panelPhotos, .wallDangerZone, .wallUpdate, .wallReports, .holdEditor, .panelLinks:
+             .wallScan, .scanFirst, .panelPhotos, .wallDangerZone, .wallUpdate, .wallReports, .wallBorder,
+             .holdEditor, .panelLinks:
             true
         }
     }
