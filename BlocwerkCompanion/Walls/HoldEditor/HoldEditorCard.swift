@@ -15,8 +15,8 @@ struct HoldEditorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             header
-            if hold.colorStillProposed, isLargeText {
-                keepColour("Keep proposed colour")
+            if hold.colorStillProposed || session.isSuggesting {
+                HoldColourRow(hold: hold, session: session, isLargeText: isLargeText)
             }
             actions
             if session.showsMore {
@@ -33,29 +33,15 @@ struct HoldEditorCard: View {
                 if let about {
                     Text(about).bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
-                if hold.colorStillProposed, !isLargeText {
-                    Text("Colour proposed").bwFont(.small).foregroundStyle(.bwTextSecondary)
-                }
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            if hold.colorStillProposed, !isLargeText {
-                keepColour("Keep").fixedSize()
-            }
             Button { model.selectedId = nil } label: {
                 Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }
             .foregroundStyle(.bwTextSecondary)
             .accessibilityLabel("Let go of this hold")
         }
-    }
-
-    /// The proposed colour is right: it is saved as the hold's own. Beside the text, so that the card stays as high; from
-    /// the large text sizes on a row that also says what "Colour proposed" would.
-    private func keepColour(_ title: String) -> some View {
-        Button(title) { session.paintHold(hold.id, hold.color) }
-            .buttonStyle(HoldCardButtonStyle())
-            .accessibilityLabel("Keep proposed colour")
     }
 
     private var isLargeText: Bool {
@@ -74,11 +60,11 @@ struct HoldEditorCard: View {
                 .buttonStyle(HoldCardButtonStyle())
             if !hold.isNew {
                 let isMarked = model.marked.contains(hold.id)
-                Button("Changed") { model.toggleMarked(hold.id) }
+                Button("Changed") { session.pressCard(hold.id) { model.toggleMarked(hold.id) } }
                     .buttonStyle(HoldCardButtonStyle(isOn: isMarked))
                     .accessibilityAddTraits(isMarked ? .isSelected : [])
             }
-            Button("Remove", role: .destructive) { model.delete(hold.id) }
+            Button("Remove", role: .destructive) { session.pressCard(hold.id) { model.delete(hold.id) } }
                 .buttonStyle(HoldCardButtonStyle(isDanger: true))
             Button(session.showsMore ? "Less" : "More") { session.showsMore.toggle() }
                 .buttonStyle(HoldCardButtonStyle())
