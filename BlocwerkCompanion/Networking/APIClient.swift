@@ -53,10 +53,11 @@ struct APIClient: Sendable {
     /// The answer as it is, whatever its status: for the routes whose refusals carry a message of their own.
     func response(
         _ path: String, method: String, body: Data? = nil, contentType: String = "application/json",
-        headers: [String: String] = [:]
+        headers: [String: String] = [:], timeout: TimeInterval? = nil
     ) async throws -> (Data, HTTPURLResponse) {
         var request = URLRequest(url: Self.url(for: path, on: baseURL))
         request.httpMethod = method
+        request.timeoutInterval = timeout ?? request.timeoutInterval
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         for (field, value) in headers {
             request.setValue(value, forHTTPHeaderField: field)

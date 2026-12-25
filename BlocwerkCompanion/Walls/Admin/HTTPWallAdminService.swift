@@ -58,6 +58,11 @@ struct HTTPWallAdminService: WallAdminService {
         try await send("POST", wall(wallId, "leave?deleteBetaVideos=\(!keepBetaVideos)"))
     }
 
+    /// A machine route, not under `/api/v1`. The photos of a large wall take a while to read.
+    func suggestHoldColors(_ wallId: UUID) async throws -> HoldColorSuggestion {
+        try await client.worded("POST", "/api/walls/\(WallPaths.id(wallId))/holds/suggest-colors", timeout: 300)
+    }
+
     func linkedHoldWinner(_ wallId: UUID) async throws -> LinkedHoldWinner {
         try await call("GET", wall(wallId, "linked-hold-winner"))
     }

@@ -46,6 +46,7 @@ struct WallSettingsView: View {
             StartAgainCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .startAgain, proxy) }
                 .id(ChangingCard.startAgain)
             LinkedHoldWinnerCard(wallId: model.wallId)
+            WallCatalogsCard(wallId: model.wallId)
         }
         if model.mayChangeGrades {
             WallGradesCard(isAllowed: settings.inBetweenGrades) { allowed in Task { await allowGrades(allowed) } }
@@ -73,6 +74,7 @@ struct WallSettingsView: View {
             Task { await model.uploadPhoto(service, data: data, contentType: type, autoDetect: autoDetect) }
         }
         EarlierPhotosCard(wallId: model.wallId, reread: rereads)
+        HoldColorsButton(wallId: model.wallId)
         WallAngleCard(angle: settings.angle) { angle in
             Task { await model.change(service, WallSettingsChange(angle: angle)) }
         }
