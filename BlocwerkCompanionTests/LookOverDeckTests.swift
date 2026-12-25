@@ -52,6 +52,22 @@ struct LookOverDeckTests {
         #expect(deck.queue.map(\.id) == [unused.id])
     }
 
+    @Test func allShowsWhatCountsAsOpenAndWhatWasLeftOutHasItsOwnChip() {
+        let match = finding(.unsureMatch, answers: [.settle])
+        let missed = LookOverFinding(kind: .discardedDetection, confidence: 0.95)
+        let covered = LookOverFinding(kind: .discardedDetection, confidence: 0.95, overlap: 0.8)
+        let unsure = LookOverFinding(kind: .discardedDetection, confidence: 0.5)
+        var deck = LookOverDeck(findings: [covered, match, unsure, missed])
+        #expect(deck.queue.map(\.id) == [match.id, missed.id])
+        #expect(deck.countedOpen == 2)
+        #expect(deck.chips.map(\.title) == ["Unsure matches", "Discarded detections", "Probably no holds"])
+        #expect(deck.chips.map(\.count) == [1, 1, 2])
+        deck.chip = "Probably no holds"
+        #expect(deck.queue.map(\.id) == [covered.id, unsure.id])
+        #expect(LookOverDeck(findings: [covered]).showsChips)
+        #expect(!LookOverDeck(findings: [match]).showsChips)
+    }
+
     @Test func theCardsWordsAreTheWebs() {
         let sameSpot = finding(.sameSpot, answers: [.settle, .removeHold], boulders: 1)
         #expect(LookOverCardCopy.button(sameSpot, .settle) == "Both are there")

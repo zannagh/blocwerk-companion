@@ -20,7 +20,7 @@ final class LookOverGroupsModel {
     }
 
     var openCount: Int {
-        findings?.count(where: \.isOpen) ?? 0
+        findings?.count(where: \.countsAsOpen) ?? 0
     }
 
     func load(_ client: APIClient?) async {
@@ -34,11 +34,7 @@ final class LookOverGroupsModel {
         } catch is CancellationError {
             return
         } catch {
-            failure = Self.message(for: error)
-            // A 401 already signed this device out, and the app shows sign-in: no second sentence here.
-            if case APIError.unauthorized = error {
-                failure = nil
-            }
+            failure = LookOverFailure.shown(for: error)
         }
     }
 
@@ -52,20 +48,9 @@ final class LookOverGroupsModel {
             let answer = try await client.lookOverBulk(wallId, action.kind, action.request)
             notice = LookOverCopy.done(action, answer.result)
         } catch {
-            notice = (error as? APIError) == .unauthorized ? nil : Self.message(for: error)
+            notice = LookOverFailure.shown(for: error)
         }
         // After a failed run too: what is open may have changed, and the groups count again from it.
         await load(client)
-    }
-
-    static func message(for error: any Error) -> String {
-        switch error {
-        case APIError.rejected(let message): message
-        case APIError.status(409): "Some of these were answered meanwhile. The list was read again; check what is left."
-        case APIError.unauthorized: "This device was signed out. Sign in again to look over the wall."
-        case APIError.status(403): "You may not look over this wall."
-        case APIError.status(404): "This instance does not let the app look over walls yet."
-        default: "Could not reach the instance. Check your connection and try again."
-        }
     }
 }

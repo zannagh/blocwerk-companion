@@ -17,7 +17,7 @@ enum LookOverCardCopy {
         case .sameSpot: return "Same spot"
         case .matchedToHandPlaced: return "Hand-placed, merged"
         case .handPlacedAmbiguous: return "Hand-placed, several"
-        case .discardedDetection: return f.isProbablyDuplicate ? "Probably duplicates" : "Discarded detections"
+        case .discardedDetection: return f.countsAsOpen ? "Discarded detections" : "Probably no holds"
         case .unsureLink: return "Linked, unsure"
         default: return "Conflicting new"
         }
@@ -48,6 +48,9 @@ enum LookOverCardCopy {
         if f.isOpen, f.details.holdId == nil {
             return "Understood"
         }
+        if f.isMissing {
+            return "Still in its old place"
+        }
         switch f.kind {
         case .unsureMatch: return "Same hold"
         case .suspectedMove: return "Not moved"
@@ -62,7 +65,10 @@ enum LookOverCardCopy {
     }
 
     static func removeLabel(_ f: LookOverFinding) -> String {
-        switch f.kind {
+        if f.isMissing {
+            return "Not there any more"
+        }
+        return switch f.kind {
         case .notFound, .scanUnsure: "Gone"
         case .replacedByOther where !f.details.converted: "Old hold is gone"
         case .sameSpot: "Old hold is gone"
@@ -96,6 +102,11 @@ enum LookOverCardCopy {
         case 1: "Used by 1 boulder"
         default: "Used by \(count) boulders"
         }
+    }
+
+    /// How many boulders use the hold, and which.
+    static func boulderLine(_ f: LookOverFinding) -> String {
+        f.boulders.isEmpty ? usedBy(0) : "\(usedBy(f.boulders.count)): \(names(f))"
     }
 
     /// The finish button while findings are open, and what it means.
