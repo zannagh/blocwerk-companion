@@ -2,7 +2,7 @@
 struct UnansweredHold: Equatable, Sendable {
     private var forms: [EditedHold] = []
     private var isMarked = false
-    /// Directions were sent with the mark: the instance writes them once more after it.
+    /// Directions or a product were sent with the mark: the instance writes them once more after it.
     private var isDirected = false
     private var isDiscarded = false
 
@@ -39,6 +39,9 @@ struct UnansweredHold: Equatable, Sendable {
         // Our mark made the instance forget them.
         for key in HoldDirection.allCases.map(\.key) where isMarked && now[keyPath: key] == nil {
             base[keyPath: key] = nil
+        }
+        if isMarked && now.productId == nil {
+            base.productId = nil
         }
         return base
     }

@@ -22,5 +22,9 @@ extension EditedHold {
         if parts.contains(.kickboard) {
             isOnKickboard = source.isOnKickboard
         }
+        // Only saved holds have a product to give or to take.
+        if parts.contains(.product), !isNew, !source.isNew {
+            productId = source.productId
+        }
     }
 }

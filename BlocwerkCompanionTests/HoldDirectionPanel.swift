@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 @testable import Blocwerk
 
-/// A panel of one or two holds for the tests of pull directions and marks, and what a save sends of them.
+/// A panel of one or two holds for the tests of pull directions, products and marks, and what a save sends of them.
 @MainActor
 struct HoldDirectionPanel {
     nonisolated static let first = UUID(uuidString: "7A000000-0000-4000-8000-000000000001")!
@@ -18,12 +18,12 @@ struct HoldDirectionPanel {
 
     nonisolated static func hold(
         _ id: UUID = first, x: Double = 0.5, needsReview: Bool = false, name: String? = nil, pull: DocumentPoint? = nil,
-        squeeze: DocumentPoint? = nil, revision: Int? = 3, change: PanelHoldChange? = nil
+        squeeze: DocumentPoint? = nil, revision: Int? = 3, change: PanelHoldChange? = nil, productId: UUID? = nil
     ) -> PanelHold {
         PanelHold(
             id: id, x: x, y: 0.5, radius: 0.05, shapePoints: nil, color: "blue", hasProposedColor: false, category: "Hand",
             material: nil, handType: nil, isOnKickboard: false, needsReview: needsReview, isVirtual: false, revision: revision,
-            pull: pull, squeeze: squeeze, change: change, name: name)
+            pull: pull, productId: productId, squeeze: squeeze, change: change, name: name)
     }
 
     /// Without `save` every save is answered with no holds; with `readsOnce` the panel cannot be read a second time. The photo

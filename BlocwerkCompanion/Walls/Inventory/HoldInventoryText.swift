@@ -4,8 +4,8 @@ import Foundation
 enum HoldInventoryText {
     static let empty = "This wall has no holds yet."
     static let noProduct = "No product yet"
-    /// The app only reads the inventory: a hold's product is set in the web's wall editor.
-    static let setOnTheWeb = "Products are set in the wall editor on the web."
+    /// The inventory is read-only and cannot tell whether the instance lets the app set products, so both places are named.
+    static let whereToSet = "Products are set in the hold editor, or on the web."
 
     /// "1 hold", "12 holds".
     static func holds(_ count: Int) -> String {

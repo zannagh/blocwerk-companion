@@ -18,6 +18,8 @@ extension HoldEditorSession {
         guard id != source.id else {
             return
         }
-        model.change(id) { $0.take(copiedParts, of: source) }
+        // An older instance takes no product.
+        let parts = model.takesDirections ? copiedParts : copiedParts.subtracting([.product])
+        model.change(id) { $0.take(parts, of: source) }
     }
 }

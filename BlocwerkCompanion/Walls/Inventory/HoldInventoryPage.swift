@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A wall's hold inventory, as the web's page: its live holds grouped by the shared product they are, most holds
 /// first, then the holds without a product. It reads the documents the wall page already reads, so it works from
-/// what this iPhone saved, and it is read-only: products are set on the web. Update mode hides it as it hides the
-/// wall.
+/// what this iPhone saved, and it is read-only: products are set in the hold editor or on the web. Update mode hides it
+/// as it hides the wall.
 struct HoldInventoryPage: View {
     @Environment(\.wallDataSource) private var source
     @Environment(\.wallAdmin) private var admin

@@ -6,7 +6,7 @@ struct HoldCopyOptions: View {
 
     var body: some View {
         Menu {
-            ForEach(LookPart.allCases, id: \.self) { part in
+            ForEach(LookPart.allCases.filter { $0 != .product || session.model.takesDirections }, id: \.self) { part in
                 Toggle(part.title, isOn: ticks(part))
             }
         } label: {
