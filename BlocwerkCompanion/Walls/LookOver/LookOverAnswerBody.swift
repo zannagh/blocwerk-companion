@@ -7,4 +7,8 @@ struct LookOverAnswerBody: Encodable, Equatable, Sendable {
     let expectedBoulderIds: [UUID]
     /// "Use the new hold" per boulder: those that use it, the others become historic. Left out, all of them move.
     var newHoldBoulderIds: [UUID]?
+    /// "It is this hold": the hold of the photo it is.
+    var targetHoldId: UUID?
+    /// "It is here": where it is now.
+    var spot: LookOverSpotBody?
 }

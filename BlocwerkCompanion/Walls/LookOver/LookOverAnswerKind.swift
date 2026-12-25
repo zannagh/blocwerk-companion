@@ -37,7 +37,7 @@ enum LookOverAnswerKind: Int, Codable, Sendable {
         Self.named.first { $0.value == self }?.key ?? "Other"
     }
 
-    /// The buttons in the web card's order; "It is this hold" and "It is here" need the photo and stay on the web.
+    /// The buttons in the web card's order; "It is this hold" and "It is here" are given on the photo.
     static let buttonOrder: [LookOverAnswerKind] = [.settle, .addHold, .unlink, .confirmMove, .differentHold, .useNewHold, .removeHold]
 
     /// Asked before it is done: it changes the wall or marks boulders.

@@ -5,6 +5,7 @@ import Foundation
 struct FixtureLookOverWall {
     private(set) var findings = Self.start
     private var isPending = true
+    private var movedSpots: [UUID: CGPoint] = [:]
 
     var document: [String: Any] {
         ["state": state, "findings": findings.map(\.json)]
@@ -19,6 +20,20 @@ struct FixtureLookOverWall {
 
     func colour(of id: String) -> String {
         findings.first { WallPaths.id($0.id) == id }?.colour ?? "grey"
+    }
+
+    /// The photo's holds: the found ones, and those asked about, which are kept until answered and lie where they were,
+    /// or where "It is here" put them.
+    var panelHolds: [[String: Any]] {
+        let asked = findings.filter { $0.panelId != nil }.compactMap { finding -> [String: Any]? in
+            guard finding.answer == nil || finding.answer == .moved || finding.answer == .settle else {
+                return nil
+            }
+            let spot = movedSpots[finding.id] ?? FixtureLookOverPhoto.spot(of: finding.colour)
+            return FixtureLookOverPhoto.json(
+                FixtureLookOverPhoto.hold(finding.id, finding.colour, at: spot), kept: finding.answer == nil)
+        }
+        return FixtureLookOverPhoto.found.map { FixtureLookOverPhoto.json($0, kept: false) } + asked
     }
 
     /// The answer of a write: `route` is the path below `look-over/`.
@@ -45,7 +60,12 @@ struct FixtureLookOverWall {
             return
         }
         let named = body["answer"] as? String
-        let given = [LookOverAnswerKind.settle, .differentHold, .removeHold, .useNewHold, .addHold].first { $0.name == named }
+        let given = [LookOverAnswerKind.settle, .differentHold, .removeHold, .useNewHold, .reassign, .moved, .addHold]
+            .first { $0.name == named }
+        findings[at].targetId = (body["targetHoldId"] as? String).flatMap(UUID.init)
+        if let spot = body["spot"] as? [String: Any], let x = spot["x"] as? Double, let y = spot["y"] as? Double {
+            movedSpots[findings[at].id] = CGPoint(x: x, y: y)
+        }
         let moved = (body["newHoldBoulderIds"] as? [String])?.count
         findings[at].answer = undo ? nil : moved == 0 ? .removeHold : given
         findings[at].movedBoulders = undo || moved == 0 ? nil : moved
@@ -72,12 +92,18 @@ struct FixtureLookOverWall {
         let onOneHold = (0..<3).map { _ in
             FixtureLookOverFinding(kind: .sameSpot, colour: "white", holdKept: true, covered: true, otherHoldId: newHold)
         }
-        return [
+        let panel = UUID()
+        let notFound = [
             FixtureLookOverFinding(kind: .notFound, colour: "purple", boulders: ["Moonwalk", "Kante"], holdKept: true),
             FixtureLookOverFinding(kind: .notFound, colour: "orange", boulders: ["Sunrise"], holdKept: true),
             FixtureLookOverFinding(kind: .notFound, colour: "black", holdKept: true, looksUnchanged: true),
             FixtureLookOverFinding(kind: .notFound, colour: "blue", holdKept: true, looksUnchanged: true),
-        ] + onOneHold
+        ]
+        return notFound.map { finding in
+            var onPhoto = finding
+            onPhoto.panelId = panel
+            return onPhoto
+        } + onOneHold
     }
 }
 #endif

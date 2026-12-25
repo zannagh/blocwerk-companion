@@ -15,6 +15,9 @@ struct FixtureLookOverFinding {
     var overlap = 0.0
     var answer: LookOverAnswerKind?
     var movedBoulders: Int?
+    var panelId: UUID?
+    /// The hold "It is this hold" named.
+    var targetId: UUID?
     private let boulderIds = (0..<4).map { _ in UUID() }
 
     var json: [String: Any] {
@@ -25,7 +28,14 @@ struct FixtureLookOverFinding {
             "boulders": zip(boulderIds, boulders).map { ["id": $0.uuidString, "name": $1] },
             "canUndo": answer == .settle || answer == .addHold,
         ]
-        json["otherHoldId"] = otherHoldId?.uuidString
+        json["otherHoldId"] = (targetId ?? otherHoldId)?.uuidString
+        if let panelId {
+            let spot = FixtureLookOverPhoto.spot(of: colour)
+            json["panelId"] = panelId.uuidString
+            json["spotX"] = spot.x
+            json["spotY"] = spot.y
+            json["canReassign"] = answer == nil && !DebugLaunch.isModerator
+        }
         json["confidence"] = confidence
         json["answer"] = answer?.rawValue
         json["answeredBy"] = answer.map { _ in "Sam" }

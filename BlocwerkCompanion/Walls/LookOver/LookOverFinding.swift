@@ -75,6 +75,12 @@ struct LookOverFinding: Decodable, Equatable, Identifiable, Sendable {
         isOpen && holdKept
     }
 
+    /// A hold the update could not find that can be pointed at on its panel's photo. The instance never lists "It is this
+    /// hold" or "It is here" among the answers: what takes "Not there any more" takes those.
+    var canPointAtPhoto: Bool {
+        isMissing && panelId != nil && details.holdId != nil && details.answers.contains(.removeHold)
+    }
+
     /// Asked in the section of holds the update could not find, not as a card.
     var inMissingSection: Bool {
         isMissing || (keptAtUpdate && !isOpen)

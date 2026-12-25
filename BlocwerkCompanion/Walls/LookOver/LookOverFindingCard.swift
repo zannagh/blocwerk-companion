@@ -6,17 +6,17 @@ struct LookOverFindingCard: View {
     let wallId: UUID
     let client: APIClient?
     let canSkip: Bool
-    let webURL: URL?
     let isPending: Bool
     let answer: (LookOverAnswerKind, [UUID]?) -> Void
     let skip: () -> Void
+    let showPhoto: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             Text(LookOverCardCopy.heading(finding)).bwFont(.button).foregroundStyle(.bwTextHeading)
             Text(LookOverCardCopy.boulderLine(finding)).bwFont(.small).foregroundStyle(.bwTextSecondary)
             LookOverFindingContent(
-                finding: finding, wallId: wallId, client: client, webURL: webURL, isPending: isPending, answer: answer)
+                finding: finding, wallId: wallId, client: client, isPending: isPending, answer: answer, showPhoto: showPhoto)
             if canSkip {
                 Button("Skip for now", action: skip)
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
