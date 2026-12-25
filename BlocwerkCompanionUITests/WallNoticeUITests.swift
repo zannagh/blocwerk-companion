@@ -12,7 +12,7 @@ final class WallNoticeUITests: XCTestCase {
     func testTheUpdatesReviewOpensOverItsWall() {
         let app = launch("\(Self.wall)/update")
         XCTAssertTrue(app.staticTexts["Review the update"].waitForExistence(timeout: 20), "the review did not open")
-        XCTAssertTrue(app.buttons["Skip for now"].firstMatch.waitForExistence(timeout: 10), "no item to answer")
+        XCTAssertTrue(app.buttons["Same hold"].waitForExistence(timeout: 10), "no item to answer")
         XCTAssertFalse(app.buttons["Close"].exists, "a page has no Close")
         keep(app, "notice-update")
         app.buttons["Back"].firstMatch.tap()
