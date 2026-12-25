@@ -4,7 +4,7 @@ import AVFoundation
 ///
 /// `@unchecked Sendable`: it has one user at a time. The recorder actor appends frames, then
 /// hands a finished piece to a task that only closes it and never touches it again.
-final class VideoWriter: @unchecked Sendable {
+final class VideoWriter: VideoEncoding, @unchecked Sendable {
     /// Bits per second at 4K30 (30 Mbit/s HEVC, about 225 MB a minute): the video is the only
     /// source of imagery, and HEVC keeps the detail at this rate for a 30 minute scan.
     static let bitRate = 30_000_000
