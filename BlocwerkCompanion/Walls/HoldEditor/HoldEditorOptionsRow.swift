@@ -24,6 +24,7 @@ struct HoldEditorOptionsRow: View {
                 }
                 .padding(.horizontal, BWSpace.xl)
             }
+            .modifier(MoreToTheRight())
             if session.isShaping {
                 Button { showsMore = true } label: {
                     Image(systemName: "ellipsis").frame(width: 56, height: 56).contentShape(.rect)
