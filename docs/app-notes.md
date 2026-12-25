@@ -568,7 +568,9 @@ SIL Open Font License 1.1 (see *Acknowledgements* above).
 The app opens an instance's `/join/…`, `/visit/…` and `/walls/…` links (the paths in the server's
 `apple-app-site-association`). A wall or boulder opens on the Walls tab when this device is signed in to that
 instance, and so do a wall's `/update` (the review of its update) and `/reports`, which notifications name; share links
-and web-only pages open in the in-app browser. A visitor link shows the web landing page's
+and web-only pages open in the in-app browser. `/gyms/{g}`, `/gyms/{g}/sections/{s}` and `/gyms/{g}/boulders/{b}` open the
+same way, today from a tapped notification only: the association file does not list `/gyms/*` yet. A visitor link shows
+the web landing page's
 texts; *Start visit* uses `POST /api/v1/visit/{token}/start` with a claim kept per link (under the token's hash), and the
 guest browses the wall read-only in a web view that holds only the visit cookie and stays on the instance.
 

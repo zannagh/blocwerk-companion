@@ -16,8 +16,8 @@ enum WallRoute: Hashable {
     case gym(UUID)
     /// The boulders of a gym's section, or those that stood there before.
     case gymSection(gymId: UUID, sectionId: UUID, isArchive: Bool = false)
-    /// A boulder of a gym's section.
-    case sectionBoulder(gymId: UUID, sectionId: UUID, boulderId: UUID)
+    /// A boulder of a gym's section; without the section from a link, which does not name it.
+    case sectionBoulder(gymId: UUID, sectionId: UUID?, boulderId: UUID)
     /// "Add boulders" to a gym's section.
     case addSectionBoulders(gymId: UUID, sectionId: UUID)
     /// "Edit" for a boulder of a gym's section.

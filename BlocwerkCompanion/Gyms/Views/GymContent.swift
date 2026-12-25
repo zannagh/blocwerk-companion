@@ -19,6 +19,7 @@ struct GymContent: View {
     @State private var toast: String?
 
     @Environment(TabBarState.self) private var bar
+    @Environment(WallNavigator.self) private var navigator
     @Environment(\.openSession) private var openSession
 
     init(gymId: UUID, gyms: any GymService, log: any ActivityService) {
@@ -36,6 +37,8 @@ struct GymContent: View {
         .bwTopBar()
         .refreshable { await model.load() }
         .task { await model.load() }
+        // Opened again by a link while it is in front.
+        .onChange(of: navigator.openings) { Task { await model.load() } }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await model.readClimbs() }
         }
@@ -98,6 +101,7 @@ struct GymContent: View {
             } else if isOpenHere {
                 sessionHere
             }
+            GymTeamRow(gym: gym)
             if model.hasReadSections {
                 GymSectionsList(model: model)
                 if gym.myRole != nil, !gym.isHidden {
