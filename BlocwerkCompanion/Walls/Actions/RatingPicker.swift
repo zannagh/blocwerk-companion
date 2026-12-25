@@ -1,14 +1,26 @@
 import SwiftUI
 
-/// "Your rating": five stars to tap; tapping the set one again clears it.
+/// "Your rating": five stars to tap; tapping the set one again clears it. With large text the stars stand under the words.
 struct RatingPicker: View {
     let stars: Int?
     let set: (Int?) -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
-        HStack(spacing: BWSpace.m) {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.s)) : AnyLayout(HStackLayout(spacing: BWSpace.m))
+        layout {
             Text("Your rating").bwFont(.small).foregroundStyle(.bwTextSecondary)
-            Spacer(minLength: 0)
+            if !textSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
+            fiveStars
+        }
+    }
+
+    private var fiveStars: some View {
+        HStack(spacing: BWSpace.m) {
             ForEach(1...5, id: \.self) { value in
                 Button {
                     set(stars == value ? nil : value)

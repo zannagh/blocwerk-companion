@@ -62,6 +62,14 @@ enum WallsTabRules {
         return demo
     }
 
+    /// The pages without those a mere visitor of the wall does not get, so that the wall itself shows instead.
+    static func reachable(_ routes: [WallRoute], visitedWallId: UUID?) -> [WallRoute] {
+        guard let visitedWallId else {
+            return routes
+        }
+        return routes.filter { $0.namedWallId != visitedWallId || PublicWallBrowser.allows($0, on: visitedWallId) }
+    }
+
     /// What the Walls tab shows signed out while the demo is not there to read.
     static func signedOutScreen(_ state: DemoWallState) -> SignedOutWalls {
         switch state {

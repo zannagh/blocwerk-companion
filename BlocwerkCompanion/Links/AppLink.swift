@@ -7,6 +7,9 @@ enum AppLink: Equatable {
     case visit(token: String, origin: URL)
     /// A wall, or one of its boulders: `/walls/{w}` and `/walls/{w}/boulders/{b}` (and their sub-pages).
     case wall(wallId: UUID, boulderId: UUID?, origin: URL)
+    /// Pages of the app over one another, the last one in front: a wall with its update's review or its reports,
+    /// `/walls/{w}/update` and `/walls/{w}/reports`.
+    case pages([WallRoute], origin: URL)
     /// A page the app shows as the web does: share links and the web-only wall pages.
     case web(URL)
 
@@ -31,7 +34,19 @@ enum AppLink: Equatable {
         if parts.count == 4, parts[2] == "boulders", let boulderId = UUID(uuidString: parts[3]) {
             return .wall(wallId: wallId, boulderId: boulderId, origin: origin)
         }
+        if parts.count == 3, let page = adminPage(parts[2], of: wallId) {
+            return .pages([.wall(wallId), page], origin: origin)
+        }
         return .web(url)
+    }
+
+    /// The pages of a wall its admins are notified about.
+    private static func adminPage(_ name: String, of wallId: UUID) -> WallRoute? {
+        switch name {
+        case "update": .wallUpdate(wallId)
+        case "reports": .wallReports(wallId)
+        default: nil
+        }
     }
 
     /// `https://host[:port]`, the instance the link is for.

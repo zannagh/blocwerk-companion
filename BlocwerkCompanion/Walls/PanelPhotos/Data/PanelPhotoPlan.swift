@@ -59,6 +59,17 @@ struct PanelPhotoPlan: Hashable, Sendable {
         return found
     }
 
+    /// The wall's panels without a new photo, which would keep their old holds.
+    var keepingPhoto: [PanelCell] {
+        livePlaces.map(\.cell).filter { draft.answer(for: $0) == nil }
+    }
+
+    /// Why the wall cannot be started over with these photos; nil when it can.
+    var startOverBlocker: String? {
+        keepingPhoto.isEmpty ? nil : "Starting over needs a new photo of every panel. Still without one: "
+            + keepingPhoto.map(\.name).joined(separator: ", ") + "."
+    }
+
     private func blocker(_ cell: PanelCell) -> String? {
         if isOutdated(cell) {
             return "\(cell.name): the wall changed since you answered. Check this panel again."

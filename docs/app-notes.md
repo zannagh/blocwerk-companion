@@ -332,6 +332,9 @@ clearly the most similar (Vision, on the iPhone); nothing is stored before the t
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
 repository), which waits for a confirm on the website. New panels can only be shared as files so far.
 
+*The wall was fully reset* under *Send* starts the wall over (`fullRevision`): it needs a new photo of every panel and the
+wall's name typed, and applying it archives every boulder.
+
 For a day after Apply the wall's overview lists the boulders the update put in the archive, each with *Review now* (the
 run's `summary.bouldersToArchive`, less those no longer in the archive). Debug: `-bwUpdateDone YES` with `-bwWallFixtures YES`.
 
@@ -566,7 +569,8 @@ SIL Open Font License 1.1 (see *Acknowledgements* above).
 
 The app opens an instance's `/join/…`, `/visit/…` and `/walls/…` links (the paths in the server's
 `apple-app-site-association`). A wall or boulder opens on the Walls tab when this device is signed in to that
-instance; share links and web-only pages open in the in-app browser. A visitor link shows the web landing page's
+instance, and so do a wall's `/update` (the review of its update) and `/reports`, which notifications name; share links
+and web-only pages open in the in-app browser. A visitor link shows the web landing page's
 texts; *Start visit* uses `POST /api/v1/visit/{token}/start` with a claim kept per link (under the token's hash), and the
 guest browses the wall read-only in a web view that holds only the visit cookie and stays on the instance.
 
