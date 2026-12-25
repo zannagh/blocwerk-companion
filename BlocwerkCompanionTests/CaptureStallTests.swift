@@ -127,11 +127,66 @@ struct CaptureStallTests {
         await gate.requested()
         try #require(await waits { await recorder.closingError != nil })
 
-        _ = try? await recorder.finish()
+        let finishing = Task { try? await recorder.finish() }
+        gate.release()
+        _ = await finishing.value
+        await pausing.value
 
         #expect(try manifest(in: recorder.directory).isComplete == false)
+    }
+
+    /// The pause already waits for the piece, and it has not failed yet when Finish is tapped.
+    @Test func aFinishBesideAWaitingPauseWaitsForTheSamePiece() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        let video = StubVideo {
+            await gate.wait()
+            throw RecordingError.videoFailed("The disk is full.")
+        }
+        let recorder = makeRecorder(in: root, video)
+        try await record(recorder, at: 0)
+        let pausing = Task { try? await recorder.pause() }
+        await gate.requested()
+        let finished = Recorder<Bool>()
+        let finishing = Task {
+            defer { _ = finished.add(true) }
+            _ = try await recorder.finish()
+        }
+        try #require(await waits { await recorder.isClosed })
+        // Room for a finish that does not wait to come back.
+        for _ in 0..<200 {
+            _ = await recorder.stats
+            await Task.yield()
+        }
+
+        #expect(finished.all.isEmpty)
         gate.release()
+        await #expect(throws: RecordingError.self) {
+            try await finishing.value
+        }
         await pausing.value
+        #expect(try manifest(in: recorder.directory).isComplete == false)
+        #expect(await recorder.closingPieces.isEmpty)
+    }
+
+    @Test func anEncoderThatNeverClosesDoesNotHoldTheFinish() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        defer { gate.release() }
+        let recorder = CaptureRecorder(
+            root: root, manifest: Fixtures.manifest(), closingLimit: 0,
+            makeVideo: StubVideo.factory { _ in StubVideo { await gate.wait() } })
+        try await record(recorder, at: 0)
+
+        let error = await #expect(throws: RecordingError.self) {
+            try await recorder.finish()
+        }
+
+        #expect(error?.localizedDescription == "The iPhone did not finish saving the video within 30 seconds.")
+        let manifest = try manifest(in: recorder.directory)
+        #expect(!manifest.isComplete && manifest.frames.count == 1)
     }
 
     @Test func refusedFramesStopTheRecordingAfterFiveSeconds() async throws {
