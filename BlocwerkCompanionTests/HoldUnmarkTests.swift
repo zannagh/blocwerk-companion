@@ -60,22 +60,6 @@ struct HoldUnmarkTests {
         #expect(session.markNotice == nil && !session.model.hasChanges)
     }
 
-    @Test func anOlderInstanceMarksItAgainAndGetsTodaysRequest() async throws {
-        let json = """
-        { "id": "\(id.uuidString)", "x": 0.4, "y": 0.5, "radius": 0.03, "shapePoints": null, "color": "blue",
-          "hasProposedColor": false, "category": "Hand", "material": null, "handType": null, "isOnKickboard": false,
-          "needsReview": true, "isVirtual": false, "revision": 3 }
-        """
-        let model = await Panel.open([try DocumentDecoder.decode(PanelHold.self, from: Data(json.utf8))]).model
-        #expect(!model.takesDirections && !model.isShownMarked(id))
-        model.toggleMarked(id)
-        model.change(id) { $0.color = "red" }
-        let name = WallPaths.id(id)
-        let body = try Panel.body(model.batch)
-        #expect(body == "{\"added\":[],\"deleted\":[],\"markedChanged\":[\"\(name)\"],\"updated\":"
-            + "[{\"color\":\"red\",\"colorStillProposed\":false,\"expectedRevision\":3,\"id\":\"\(name)\",\"keepAbsent\":true}]}")
-    }
-
     @Test func itGoesWithAMove_AndTheAnswerSaysWhatCameBack() async throws {
         let panel = await open { _, _ in
             .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [], restoredBoulders: 2))

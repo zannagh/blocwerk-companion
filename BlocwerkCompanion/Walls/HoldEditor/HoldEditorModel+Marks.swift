@@ -2,10 +2,15 @@ import Foundation
 
 /// The "Changed" mark as the reader sees it.
 extension HoldEditorModel {
-    /// Marked here, or marked as read and not taken back. An instance that cannot take a mark back gets it said again, so
-    /// one that was read does not show.
+    /// Marked here, or marked as read and not taken back.
     func isShownMarked(_ id: UUID) -> Bool {
-        marked.contains(id) || (takesDirections && original[id]?.needsReview == true && !unmarked.contains(id))
+        marked.contains(id) || (original[id]?.needsReview == true && !unmarked.contains(id))
+    }
+
+    /// Marked as read, on an instance that cannot take a mark back. Marking it once more would not take it back either, but
+    /// the instance would forget the hold's pull direction and squeeze.
+    func isMarkFixed(_ id: UUID) -> Bool {
+        !takesDirections && original[id]?.needsReview == true && !marked.contains(id)
     }
 
     /// Marked here on an instance that forgets the pull and squeeze of a marked hold.

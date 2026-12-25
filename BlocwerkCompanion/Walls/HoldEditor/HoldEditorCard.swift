@@ -19,6 +19,8 @@ struct HoldEditorCard: View {
                 Text(HoldEditorText.review(hold.boulders(in: model.uses))).bwFont(.small).foregroundStyle(.bwTextSecondary)
             } else if model.unmarked.contains(hold.id) {
                 Text(HoldEditorText.markTakenBack).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            } else if model.isMarkFixed(hold.id) {
+                Text(HoldEditorText.markFixed).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             if hold.colorStillProposed || session.isSuggesting {
                 HoldColourRow(hold: hold, session: session, isLargeText: isLargeText)
@@ -70,6 +72,7 @@ struct HoldEditorCard: View {
                 Button("Changed") { session.pressCard(hold.id) { model.toggleMarked(hold.id) } }
                     .buttonStyle(HoldCardButtonStyle(isOn: isMarked))
                     .accessibilityAddTraits(isMarked ? .isSelected : [])
+                    .disabled(model.isMarkFixed(hold.id))
             }
             Button("Remove", role: .destructive) { session.pressCard(hold.id) { session.askToRemove(hold.id) } }
                 .buttonStyle(HoldCardButtonStyle(isDanger: true))

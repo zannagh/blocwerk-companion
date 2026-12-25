@@ -205,6 +205,10 @@ final class HoldEditorSession {
             holdId.map(copyLook)
         case .mark:
             if let holdId {
+                dropHint()
+                if model.isMarkFixed(holdId), let hold = model.holds.first(where: { $0.id == holdId }) {
+                    model.notice = HoldEditorText.markFixedNotice(hold)
+                }
                 model.toggleMarked(holdId)
                 lastMarkedId = holdId
             }

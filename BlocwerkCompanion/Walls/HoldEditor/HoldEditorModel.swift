@@ -233,7 +233,8 @@ final class HoldEditorModel {
         selectedId = nil
     }
 
-    /// "Mark as changed": the hold's boulders are flagged for review when saved. A mark that was read is taken back.
+    /// "Mark as changed": the hold's boulders are flagged for review when saved. A mark that was read is taken back, or
+    /// stays as it is where the instance cannot do that.
     func toggleMarked(_ id: UUID) {
         record {
             if marked.contains(id) {
@@ -243,7 +244,7 @@ final class HoldEditorModel {
                 unmarked.removeAll { $0 == id }
             } else if takesDirections, original[id]?.needsReview == true {
                 unmarked.append(id)
-            } else if original[id] != nil {
+            } else if original[id] != nil, !isMarkFixed(id) {
                 marked.append(id)
                 eachDirection(of: id) { $0.forgetDirections(of: $1) }
             }
