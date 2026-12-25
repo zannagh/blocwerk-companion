@@ -143,7 +143,7 @@ final class HoldStageView: UIView {
         }
         if viewport?.view != bounds.size {
             fit(photo.size)
-            wantsSight = wantsSight || (state.followsSelection && state.obscuredBottom > 0)
+            wantsSight = wantsSight || (state.followsSelection && (state.obscuredBottom > 0 || state.isNaming))
         }
         if isUncovered, let shown = viewport {
             isUncovered = false

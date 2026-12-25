@@ -50,8 +50,11 @@ final class OutlineLensView: UIView {
         fatalError("not used")
     }
 
-    /// `aim` is the changed spot of the photo, 0..1; `shown` the photo's size on the screen; `brush` the radius there.
-    func show(_ photo: UIImage, hold: EditedHold, aim: CGPoint, shown: CGSize, brush: CGFloat? = nil) {
+    /// `aim` is the spot of the photo in the middle, 0..1; `shown` the photo's size on the screen; `brush` the radius there.
+    /// `hold` is the one being shaped; of `others` the outlines that reach into the circle are drawn.
+    func show(
+        _ photo: UIImage, hold: EditedHold?, others: [EditedHold] = [], aim: CGPoint, shown: CGSize, brush: CGFloat? = nil
+    ) {
         let factor = Self.factor(pixels: photo.size.width * photo.scale, shown: shown.width, brush: brush)
         let size = CGSize(width: shown.width * factor, height: shown.height * factor)
         let origin = CGPoint(x: Self.size / 2 - aim.x * size.width, y: Self.size / 2 - aim.y * size.height)
@@ -59,13 +62,24 @@ final class OutlineLensView: UIView {
         CATransaction.setDisableActions(true)
         photoView.image = photo
         photoView.frame = CGRect(origin: origin, size: size)
-        let path = HoldOutline.path(hold, in: size).offsetBy(dx: origin.x, dy: origin.y).cgPath
+        let path = outlines(hold, others, size: size, origin: origin)
         casing.path = path
         line.path = path
         let mark = brush.map { Self.ringPath($0 * factor) } ?? Self.crossPath
         crossCasing.path = mark
         cross.path = mark
         CATransaction.commit()
+    }
+
+    private func outlines(_ hold: EditedHold?, _ others: [EditedHold], size: CGSize, origin: CGPoint) -> CGPath {
+        let path = CGMutablePath()
+        for one in [hold].compactMap(\.self) + others {
+            let outline = HoldOutline.path(one, in: size).offsetBy(dx: origin.x, dy: origin.y)
+            if outline.boundingRect.intersects(bounds) {
+                path.addPath(outline.cgPath)
+            }
+        }
+        return path
     }
 
     /// How much larger than on the screen: twice, less where the photo has no more to show, never smaller, but for a

@@ -15,7 +15,7 @@ struct HoldEditorOptionsRow: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BWSpace.l) {
                     // The outline's own tools need the room, and the tool bar says which tool it is.
-                    if !session.isShaping {
+                    if !session.isShaping && !isNaming {
                         Text(session.tool == .colour ? "Pick a colour" : session.tool.title)
                             .bwFont(.secondary)
                             .foregroundStyle(.bwTextHeading)
@@ -46,6 +46,8 @@ struct HoldEditorOptionsRow: View {
         switch session.tool {
         case .select:
             hint("Tap a hold. Drag it to move it.")
+        case .name:
+            name
         case .add:
             HoldAddOptions(look: $session.newHold)
         case .remove:
@@ -58,6 +60,21 @@ struct HoldEditorOptionsRow: View {
             HoldCopyOptions(session: session)
         case .mark:
             hint("Tap holds that changed.")
+        }
+    }
+
+    /// The name's field has the row to itself: it says "Name" while it is empty.
+    private var isNaming: Bool {
+        session.tool == .name && model.selected != nil
+    }
+
+    @ViewBuilder
+    private var name: some View {
+        if let hold = model.selected {
+            HoldNameField(hold: hold, model: model, takesKeyboard: true)
+                .containerRelativeFrame(.horizontal) { width, _ in width - 2 * BWSpace.xl }
+        } else {
+            hint("Tap a hold to name it.")
         }
     }
 

@@ -104,14 +104,23 @@ struct WallCatalogTests {
         #expect(model.catalog == nil)
     }
 
+    /// The answer waits until the second call was turned away: else the first may be over before the second begins, and both
+    /// are right to run.
     @Test func nothingElseStartsWhileOneRuns() async {
-        let (client, base) = client { _ in (200, Self.list(["Roof"], canAdd: 0)) }
+        let answer = DispatchSemaphore(value: 0)
+        let (client, base) = client { _ in
+            _ = answer.wait(timeout: .now() + 10)
+            return (200, Self.list(["Roof"], canAdd: 0))
+        }
         let service = HTTPWallCatalogService(client: client)
         let model = WallCatalogModel(wallId: wall, kind: .styles)
-        async let first = model.add("Slab", with: service)
-        async let second = model.add("Comp", with: service)
-        let answers = await [first, second]
-        #expect(answers.filter { $0 }.count == 1)
+        let first = Task { await model.add("Slab", with: service) }
+        while !model.isBusy {
+            await Task.yield()
+        }
+        #expect(await !model.add("Comp", with: service))
+        answer.signal()
+        #expect(await first.value)
         #expect(writes(base).count == 1)
         #expect(model.catalog?.canAdd == 0)
     }
@@ -165,15 +174,20 @@ struct WallCatalogTests {
     }
 
     @Test func coloursAreAskedForOnceAndWaitedFor() async {
+        let answer = DispatchSemaphore(value: 0)
         let (client, base) = client { _ in
-            (200, Data("{\"considered\":2,\"proposed\":2,\"fromLinked\":0,\"leftUnset\":0,\"changedMeanwhile\":0}".utf8))
+            _ = answer.wait(timeout: .now() + 10)
+            return (200, Data("{\"considered\":2,\"proposed\":2,\"fromLinked\":0,\"leftUnset\":0,\"changedMeanwhile\":0}".utf8))
         }
         let service = HTTPWallAdminService(client: client)
         let model = HoldColorsModel(wallId: wall)
-        async let first = model.find(with: service)
-        async let second = model.find(with: service)
-        let answers = await [first, second]
-        #expect(answers.filter { $0 }.count == 1)
+        let first = Task { await model.find(with: service) }
+        while !model.isBusy {
+            await Task.yield()
+        }
+        #expect(await !model.find(with: service))
+        answer.signal()
+        #expect(await first.value)
         #expect(model.done == "2 of 2 holds without a colour got a suggested one.")
         let sent = writes(base)
         #expect(sent.map { $0.url?.path() } == ["/api/walls/\(WallPaths.id(wall))/holds/suggest-colors"])
