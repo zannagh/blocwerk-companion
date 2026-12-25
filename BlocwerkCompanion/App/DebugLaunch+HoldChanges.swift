@@ -10,6 +10,15 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwPlainMember YES`: the fixtures are read by a member who may not edit holds.
+    static var isPlainMember: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwPlainMember")
+        #else
+        false
+        #endif
+    }
+
     /// 70 holds in rows over the whole photo, up to its edges; half of them changed, of every kind. Every tenth is
     /// large, and some are so small that they get no sign. The new ones have a proposed colour, every third has a name.
     /// Some have no colour, some a grip type.
