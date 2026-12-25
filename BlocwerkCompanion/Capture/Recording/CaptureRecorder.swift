@@ -137,7 +137,7 @@ actor CaptureRecorder: FrameRecording {
         plan = nil
         try await closeSegment()
         if failure == nil, !manifest.segments.isEmpty {
-            try await saveManifest()
+            try await saveManifestUnlessClosed()
         }
     }
 

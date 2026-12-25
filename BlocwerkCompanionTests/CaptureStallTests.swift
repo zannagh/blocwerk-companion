@@ -170,6 +170,41 @@ struct CaptureStallTests {
         #expect(await recorder.closingPieces.isEmpty)
     }
 
+    @Test func aFinishBesideAWaitingPauseLeavesACompletePackage() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = AsyncGate()
+        let recorder = makeRecorder(in: root, StubVideo { await gate.wait() })
+        try await record(recorder, at: 0)
+        let pausing = Task { try await recorder.pause() }
+        await gate.requested()
+        let finishing = Task { try await recorder.finish() }
+        try #require(await waits { await recorder.isClosed })
+
+        gate.release()
+        _ = try await finishing.value
+        try await pausing.value
+
+        #expect(try manifest(in: recorder.directory).isComplete)
+        let journal = recorder.directory.appending(path: FrameJournal.fileName)
+        #expect(!FileManager.default.fileExists(atPath: journal.path))
+    }
+
+    /// The pause encodes its copy off the actor; when it is ready, the finish may have written the last one.
+    @Test func aPausesManifestDoesNotReplaceTheFinishedOne() async throws {
+        let root = Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let recorder = makeRecorder(in: root, StubVideo())
+        try await record(recorder, at: 0)
+        _ = try await recorder.finish()
+        let last = recorder.directory.appending(path: CaptureManifest.fileName)
+        try Data("last".utf8).write(to: last)
+
+        try await recorder.saveManifestUnlessClosed()
+
+        #expect(try Data(contentsOf: last) == Data("last".utf8))
+    }
+
     @Test func anEncoderThatNeverClosesDoesNotHoldTheFinish() async throws {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
