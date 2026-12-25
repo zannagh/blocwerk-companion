@@ -4,6 +4,8 @@ import UIKit
 struct HoldStageState: Equatable {
     var holds: [EditedHold] = []
     var selectedId: UUID?
+    /// The holds that move along with a drag of the picked one; empty without a drag.
+    var carried: Set<UUID> = []
     var marked: [UUID] = []
     var showsOutlines = true
     var showsNames = false
@@ -62,8 +64,9 @@ struct HoldStageState: Equatable {
         showsNames ? others.filter { lit == nil || lit?[$0.id]?.isFaint == false } : []
     }
 
-    /// Every hold but the picked one: they share a layer that is redrawn only when one of them changes.
+    /// Every hold that stays where it is while the picked one is dragged: they share a layer that is redrawn only when one
+    /// of them changes.
     var others: [EditedHold] {
-        showsOutlines || showsNames || lit != nil ? holds.filter { $0.id != selectedId } : []
+        showsOutlines || showsNames || lit != nil ? holds.filter { $0.id != selectedId && !carried.contains($0.id) } : []
     }
 }

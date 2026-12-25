@@ -175,6 +175,11 @@ struct HoldUsageHighlightTests {
         #expect(uses.of(used) == 3)
         #expect(uses.of(twin) == 3)
         #expect(uses.of(archived) == 0)
+        // By name, drafts and historic ones told apart, the archived one left out; twins are one hold.
+        #expect(uses.boulders(of: used)?.map(\.isHistoric).filter { $0 }.count == 1)
+        #expect(uses.boulders(of: twin) == uses.boulders(of: used))
+        #expect(uses.boulders(of: archived) == [])
+        #expect(uses.boulders(of: UUID()) == nil)
         #expect(uses.of(other) == 0)
         for kickboard in holds where kickboard.onKickboard && kickboard.id != used && kickboard.id != twin {
             #expect(uses.of(kickboard.id) == 0)

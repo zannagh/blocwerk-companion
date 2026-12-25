@@ -149,6 +149,7 @@ struct HoldSuggestedTests {
         let session = await HoldSuggestedSupport.walking()
         session.choose(.remove)
         session.tap(Self.ids[0], at: .zero)
+        session.confirmRemoval()
         #expect(!session.model.holds.contains { $0.id == Self.ids[0] })
         #expect(!session.goOn(at: 10))
         #expect(session.walkLines == ("3 holds with a suggested colour", "Go through them one by one"))

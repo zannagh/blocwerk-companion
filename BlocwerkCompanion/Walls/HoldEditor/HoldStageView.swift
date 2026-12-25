@@ -15,6 +15,8 @@ final class HoldStageView: UIView {
     let pickedHeat = UIImageView()
     private let pickedMask = CAShapeLayer()
     private let pickedLayer = CAShapeLayer()
+    /// The holds that move along with the picked one, redrawn with it.
+    let carriedLayer = CAShapeLayer()
     let pickedName = UIImageView()
     /// The name `pickedName` was drawn for.
     var drawnName: String?
@@ -60,6 +62,7 @@ final class HoldStageView: UIView {
         layer.addSublayer(darkEdge)
         addSubview(holdsView)
         addSubview(pickedPhoto)
+        layer.addSublayer(carriedLayer)
         layer.addSublayer(pickedLayer)
         layer.addSublayer(toolLayer)
         addSubview(pickedName)
@@ -181,6 +184,7 @@ final class HoldStageView: UIView {
         followHeat(viewport)
         holdsView.transform = holdsView.drawn.map { viewport.transform(from: $0) } ?? .identity
         showDarkEdge(viewport)
+        showCarried(viewport)
         showPicked(viewport)
         showPickedName(viewport)
         showToolStrokes(viewport)
