@@ -6,6 +6,7 @@ struct HoldToolsPanel: View {
     let tools: HoldToolsModel
     /// Undo reads the panel again, which would drop them: it waits until they are saved or discarded.
     let hasUnsavedChanges: Bool
+    let editor: HoldEditorModel
     let changed: () async -> Void
 
     @State private var kept: UUID?
@@ -55,6 +56,8 @@ struct HoldToolsPanel: View {
             merge(first: first, second: second, preview)
         case .split(_, _, let preview):
             split(preview)
+        case .makingReal, .pickingVirtual, .joiningVirtual:
+            HoldVirtualPanel(tools: tools, editor: editor, changed: changed)
         }
     }
 

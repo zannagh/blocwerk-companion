@@ -195,7 +195,9 @@ struct HoldEditorWorkArea: View {
     private func cards(_ photo: UIImage) -> some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             if let tools {
-                HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges) { await session.toolMadeChange() }
+                HoldToolsPanel(tools: tools, hasUnsavedChanges: model.hasChanges, editor: model) {
+                    await session.toolMadeChange()
+                }
             }
             if session.pickingBase != nil {
                 HoldBasePrompt(session: session)

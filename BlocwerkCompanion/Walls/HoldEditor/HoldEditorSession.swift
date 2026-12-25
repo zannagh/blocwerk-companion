@@ -147,10 +147,13 @@ final class HoldEditorSession {
         }
     }
 
-    /// Reads the holds again after a merge or split. Of two joined holds the one that stays is picked, so that the
+    /// Reads the holds again after a tool changed them. Of two joined holds the one that stays is picked, so that the
     /// editor does not report the other as gone.
     func toolMadeChange() async {
-        if let last = tools?.last, last.otherHoldId == model.selectedId {
+        if let left = tools?.leftHoldId {
+            model.selectedId = left
+            tools?.leftHoldId = nil
+        } else if let last = tools?.last, last.otherHoldId == model.selectedId {
             model.selectedId = last.keptHoldId
         }
         await model.load()
@@ -169,9 +172,7 @@ final class HoldEditorSession {
             return
         }
         if let tools, tools.step != .idle {
-            if case .pickingSecond = tools.step, let holdId {
-                Task { await tools.pickSecond(holdId) }
-            }
+            holdId.map { pickForTool($0, tools) }
             return
         }
         if let upper = pickingBase {
@@ -208,6 +209,15 @@ final class HoldEditorSession {
                 model.toggleMarked(holdId)
                 lastMarkedId = holdId
             }
+        }
+    }
+
+    /// While a tool is under way a tap only answers its question.
+    private func pickForTool(_ holdId: UUID, _ tools: HoldToolsModel) {
+        if case .pickingSecond = tools.step {
+            Task { await tools.pickSecond(holdId) }
+        } else if let hold = model.holds.first(where: { $0.id == holdId }) {
+            tools.pick(hold)
         }
     }
 
