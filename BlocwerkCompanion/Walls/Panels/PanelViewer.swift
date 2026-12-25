@@ -141,8 +141,7 @@ struct PanelViewer: View {
                     if showsHeat, let usageCounts {
                         PanelHeatLayer(
                             holds: grid.holds(on: shown), counts: usageCounts, max: usageCounts.values.max() ?? 0,
-                            aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts)
-                            .frame(width: size.width, height: size.height)
+                            aspect: image.size.width / max(image.size.height, 1), showsCounts: showsHeatCounts, size: size)
                     }
                     if let pick {
                         HoldTapLayer(
