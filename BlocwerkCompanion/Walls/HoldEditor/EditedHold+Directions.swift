@@ -1,34 +1,41 @@
-/// A hold marked as changed is another one: the instance forgets the pull and squeeze it had, and keeps only those that are
-/// sent with the mark.
+/// A hold marked as changed is another one: the instance forgets the pull, squeeze and product it had, and keeps only those
+/// that are sent with the mark.
 extension EditedHold {
     /// Without what the instance forgets at the mark.
-    var withoutDirections: EditedHold {
+    var withoutForgotten: EditedHold {
         var copy = self
         copy.pull = nil
         copy.squeeze = nil
+        copy.productId = nil
         return copy
     }
 
-    /// Marked here: what it still has as `read` was the old hold's. A direction the reader gave it stays.
-    mutating func forgetDirections(of read: EditedHold) {
+    /// Marked here: what it still has as `read` was the old hold's. What the reader gave it stays.
+    mutating func forgetOldHold(_ read: EditedHold) {
         for key in HoldDirection.allCases.map(\.key) where self[keyPath: key] == read[keyPath: key] {
             self[keyPath: key] = nil
+        }
+        if productId == read.productId {
+            productId = nil
         }
     }
 
     /// The mark is let go: it is the old hold again.
-    mutating func recallDirections(of read: EditedHold) {
+    mutating func recallOldHold(_ read: EditedHold) {
         for key in HoldDirection.allCases.map(\.key) where self[keyPath: key] == nil {
             self[keyPath: key] = read[keyPath: key]
         }
+        productId = productId ?? read.productId
     }
 
-    /// This hold as read, to compare a marked one in `now` with: the instance has its directions still, or forgot them at
-    /// our mark.
+    /// This hold as read, to compare a marked one in `now` with: the instance has these still, or forgot them at our mark.
     func forgotten(asIn now: EditedHold) -> EditedHold {
-        var copy = withoutDirections
+        var copy = withoutForgotten
         for key in HoldDirection.allCases.map(\.key) where self[keyPath: key] == now[keyPath: key] {
             copy[keyPath: key] = now[keyPath: key]
+        }
+        if productId == now.productId {
+            copy.productId = now.productId
         }
         return copy
     }

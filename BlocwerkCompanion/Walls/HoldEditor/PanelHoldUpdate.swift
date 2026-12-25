@@ -23,10 +23,12 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     /// The pull direction and squeeze axis, when changed; nil inside clears.
     var pull: DocumentPoint??
     var squeeze: DocumentPoint??
+    /// The product, when changed; nil inside clears.
+    var productId: UUID??
 
     private enum CodingKeys: String, CodingKey {
         case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType, name
-        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack, pull, squeeze
+        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack, pull, squeeze, productId
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -67,6 +69,9 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
             try c.encode(true, forKey: .resetToCircle)
         }
         try encodeDirections(into: &c)
+        if let productId {
+            try c.encode(productId.map(WallPaths.id), forKey: .productId)
+        }
     }
 
     private func encodeDirections(into c: inout KeyedEncodingContainer<CodingKeys>) throws {
@@ -78,9 +83,14 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
         }
     }
 
+    /// Whether it sends something a "Changed" mark would make the instance forget.
+    var sendsForgettable: Bool {
+        pull != nil || squeeze != nil || productId != nil
+    }
+
     /// Whether this update writes nothing but its id (with keepAbsent).
     var isEmpty: Bool {
         keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
-            && outline == nil && name == nil && base == nil && pull == nil && squeeze == nil
+            && outline == nil && name == nil && base == nil && pull == nil && squeeze == nil && productId == nil
     }
 }

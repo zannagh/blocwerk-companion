@@ -1,6 +1,6 @@
 /// What "Copy look" can take from a hold, in the order of its menu.
 enum LookPart: CaseIterable, Sendable {
-    case size, colour, material, kind, gripType, kickboard
+    case size, colour, material, kind, gripType, kickboard, product
 
     var title: String {
         switch self {
@@ -10,6 +10,7 @@ enum LookPart: CaseIterable, Sendable {
         case .kind: "Kind (hand or foot)"
         case .gripType: "Grip type"
         case .kickboard: "Kickboard"
+        case .product: "Product"
         }
     }
 }

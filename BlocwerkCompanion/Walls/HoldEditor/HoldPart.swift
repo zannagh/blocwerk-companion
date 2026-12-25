@@ -16,6 +16,7 @@ struct HoldPart: Sendable {
         HoldPart(isSame: { $0.base == $1.base }, copy: { $1.base = $0.base }),
         HoldPart(isSame: { $0.pull == $1.pull }, copy: { $1.pull = $0.pull }),
         HoldPart(isSame: { $0.squeeze == $1.squeeze }, copy: { $1.squeeze = $0.squeeze }),
+        HoldPart(isSame: { $0.productId == $1.productId }, copy: { $1.productId = $0.productId }),
         HoldPart(isSame: { $0.isOnKickboard == $1.isOnKickboard }, copy: { $1.isOnKickboard = $0.isOnKickboard }),
     ]
 }

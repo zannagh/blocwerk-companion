@@ -14,7 +14,7 @@ final class HoldEditorModel {
     private(set) var holds: [EditedHold] = []
     private(set) var deleted: [UUID] = []
     private(set) var marked: [UUID] = []
-    /// The instance takes pull directions and squeeze axes; see `SaidHoles`.
+    /// The instance takes pull directions, squeeze axes and products; see `SaidHoles`.
     private(set) var takesDirections = false
     /// The added holds as they were sent, until the instance has answered for them.
     private var sentAdds: [UUID: SentAdd] = [:]
@@ -94,8 +94,8 @@ final class HoldEditorModel {
                 guard !hold.isNew, let asRead = original[hold.id] else {
                     return nil
                 }
-                // Of a marked hold the directions it had are forgotten: each it has now is sent, also one that is as before.
-                let known = losesDirections(hold.id) ? asRead.withoutDirections : asRead
+                // A marked hold's old directions and product are forgotten: each it has now is sent, also one that is as before.
+                let known = losesAtMark(hold.id) ? asRead.withoutForgotten : asRead
                 let read = unanswered[hold.id]?.unsettled(known, for: hold) ?? known
                 guard read != hold else {
                     return nil
@@ -235,16 +235,16 @@ final class HoldEditorModel {
         record {
             if marked.contains(id) {
                 marked.removeAll { $0 == id }
-                eachDirection(of: id) { $0.recallDirections(of: $1) }
+                eachForgetting(id) { $0.recallOldHold($1) }
             } else if original[id] != nil {
                 marked.append(id)
-                eachDirection(of: id) { $0.forgetDirections(of: $1) }
+                eachForgetting(id) { $0.forgetOldHold($1) }
             }
         }
     }
 
-    /// The hold and what was read of it, where the instance knows directions.
-    private func eachDirection(of id: UUID, _ edit: (inout EditedHold, EditedHold) -> Void) {
+    /// The hold and what was read of it, where a mark makes the instance forget.
+    private func eachForgetting(_ id: UUID, _ edit: (inout EditedHold, EditedHold) -> Void) {
         if takesDirections, let read = original[id], let index = holds.firstIndex(where: { $0.id == id }) {
             edit(&holds[index], read)
         }
@@ -386,7 +386,7 @@ final class HoldEditorModel {
             if !APIError.isRefusal(error) {
                 isUnsure = true
                 let sent = Set(batch.updated.map(\.id) + batch.markedChanged)
-                let directed = Set(batch.updated.filter { $0.pull != nil || $0.squeeze != nil }.map(\.id))
+                let directed = Set(batch.updated.filter(\.sendsForgettable).map(\.id))
                 for hold in holds where sent.contains(hold.id) {
                     unanswered[hold.id, default: UnansweredHold()].add(
                         hold, isMarked: batch.markedChanged.contains(hold.id), isDirected: directed.contains(hold.id))
@@ -513,8 +513,8 @@ final class HoldEditorModel {
         for id in progress.updated {
             original[id] = holds.first { $0.id == id }
         }
-        for id in progress.markedChanged where losesDirections(id) && !progress.updated.contains(id) {
-            original[id] = original[id]?.withoutDirections
+        for id in progress.markedChanged where losesAtMark(id) && !progress.updated.contains(id) {
+            original[id] = original[id]?.withoutForgotten
         }
         marked.removeAll { progress.markedChanged.contains($0) }
         let gone = Set(progress.deleted + progress.alreadyGone)
@@ -588,7 +588,7 @@ final class HoldEditorModel {
             guard !written.contains(hold.id), let asRead = original[hold.id] else {
                 return now
             }
-            let read = losesDirections(hold.id) ? asRead.forgotten(asIn: now) : asRead
+            let read = losesAtMark(hold.id) ? asRead.forgotten(asIn: now) : asRead
             var base = read
             var isPutBack = false
             if let sent = unanswered[hold.id] {
@@ -598,7 +598,7 @@ final class HoldEditorModel {
                 }
                 base = sent.base(accounted, read: read, for: hold)
                 isPutBack = sent.isPutBack(
-                    hold, read: losesDirections(hold.id) ? asRead.withoutDirections : asRead, now: now)
+                    hold, read: losesAtMark(hold.id) ? asRead.withoutForgotten : asRead, now: now)
             }
             let (replayed, clashed) = hold.replayed(from: base, onto: now)
             clashes += clashed || isPutBack ? 1 : 0
