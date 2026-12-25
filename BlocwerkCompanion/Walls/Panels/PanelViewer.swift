@@ -72,7 +72,7 @@ struct PanelViewer: View {
                     .padding(BWSpace.m)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
-                if offersEdit, let panelId = shown.id {
+                if mayEdit(shown), let panelId = shown.id {
                     PanelEditLink(
                         wallId: wallId, panelId: panelId,
                         inset: HoldTapButtons.pencilInset(height: height, right: hasRight(shown)))

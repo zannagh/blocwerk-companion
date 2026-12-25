@@ -43,7 +43,8 @@ final class FixturePublicProtocol: URLProtocol {
             + #"{"id":"6b1b0c2e-1111-4a6f-9c11-00000000c002","name":"Barn Wall"}"#
         let list = request.url?.query() == nil
             ? #"{"walls":[\#(walls)],"nextPage":1}"# : #"{"walls":[],"nextPage":null}"#
-        return path == PublicWallsAPI.path ? list : #"{"phase":"canRequest"}"#
+        let phase = DebugLaunch.tabSamples?.contains("joined") == true ? "alreadyMember" : "canRequest"
+        return path == PublicWallsAPI.path ? list : #"{"phase":"\#(phase)"}"#
     }
 
     override func stopLoading() {}

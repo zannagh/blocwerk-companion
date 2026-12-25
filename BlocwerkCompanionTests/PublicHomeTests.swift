@@ -59,6 +59,13 @@ struct PublicHomeTests {
         #expect(await WallStanding.read(home, access: offline, service: service) == .unknown)
     }
 
+    @Test func aMembersWallIsNotAskedAbout() async throws {
+        let (service, api, base) = instance(home: home, access: (429, ""), walls: (200, [other, home]))
+        #expect(try await TabBarState.readHome(from: service, access: api).standing == .member)
+        let asked = StubURLProtocol.recorded(for: base).compactMap { $0.url?.path() }
+        #expect(asked == [APIProfileService.path, WallPaths.meWalls])
+    }
+
     @Test func noQuestionWithoutAHomeWallOrAnInstanceToAsk() async throws {
         let (service, api, base) = instance(home: nil)
         let read = try await TabBarState.readHome(from: service, access: api)
@@ -175,8 +182,10 @@ struct PublicHomeTests {
         visits.keep([.wall(home), .boulder(wallId: home, boulderId: UUID())], sheet: nil)
         visits.keep([.boulder(wallId: home, boulderId: UUID())], sheet: nil)
         #expect(kept() == 1)
+        #expect(visits.ended == 0)
         visits.keep([], sheet: nil)
         #expect(kept() == 0)
+        #expect(visits.ended == 1, "the page is told")
         #expect(visits.visit(of: home, marked: nil) == nil)
         _ = visits.visit(of: home, marked: home)
         public_.http.store.save(Data("x".utf8), for: "a.json")

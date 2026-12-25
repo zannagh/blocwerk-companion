@@ -107,6 +107,19 @@ final class HomeBarUITests: XCTestCase {
         keep(app, "browse-public-wall")
     }
 
+    /// The stack is the same before and after, so the page has to be drawn anew.
+    func testHomeOpensAsAMembersOnceTheReaderIsOne() {
+        let app = launch("home,public,joined")
+        let home = app.buttons["Home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20))
+        home.tap()
+        XCTAssertTrue(app.staticTexts["You are a member of this wall."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Edit holds"].exists, "still the visitor's page")
+        home.tap()
+        XCTAssertTrue(app.buttons["Edit holds"].waitForExistence(timeout: 10), "the page stayed the visitor's")
+        XCTAssertFalse(app.staticTexts["You are a member of this wall."].exists)
+    }
+
     /// The same page as a member's has "New boulder"; a visitor's has not.
     func testOnlyAMemberGetsNewBoulder() {
         for (samples, isMember) in [("home", true), ("home,public", false)] {

@@ -1,7 +1,7 @@
 import Foundation
 
-/// `-bwTabSamples public`: the home wall is one the reader only visits, and Browse and the chooser have two public walls. Nothing
-/// is asked of the network.
+/// `-bwTabSamples public`: the home wall is one the reader only visits, and Browse and the chooser have two public
+/// walls. Nothing is asked of the network. With `joined` the reader became a member of it meanwhile.
 extension DebugLaunch {
     static var samplesPublic: Bool {
         tabSamples?.contains("public") == true
