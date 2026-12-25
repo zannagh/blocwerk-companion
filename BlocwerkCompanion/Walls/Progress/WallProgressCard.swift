@@ -11,7 +11,8 @@ struct WallProgressCard: View {
     var embedded = false
 
     var body: some View {
-        Group {
+        // A stack, not a Group: without a view the task below would never run.
+        VStack(alignment: .leading, spacing: BWSpace.xl) {
             if let progress = model?.progress {
                 if embedded {
                     rows(progress)
@@ -20,6 +21,8 @@ struct WallProgressCard: View {
                 }
             }
         }
+        // On the wall's page: the gap above, only with something to show (the page stacks this without spacing).
+        .padding(.top, model?.progress == nil || embedded ? 0 : BWSpace.xxl)
         // Another wall: the old wall's numbers go at once. Not in the foreground: nothing is asked.
         .task(id: PollKey(wallId: wallId, isActive: scenePhase == .active)) {
             if model?.wallId != wallId {

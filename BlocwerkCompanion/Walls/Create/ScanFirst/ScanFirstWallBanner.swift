@@ -10,9 +10,15 @@ struct ScanFirstWallBanner: View {
     @Environment(\.showWallRoutes) private var showWallRoutes
     @State private var pending: ScanFirstPending?
 
+    /// Once the scan is processed, the wall page's standing line tells of it and leads to its 3D model.
+    private var waiting: ScanFirstPending? {
+        pending?.proposalScanId == nil ? pending : nil
+    }
+
     var body: some View {
-        Group {
-            if let pending {
+        // A stack, not a Group: without a view the task below would never run.
+        VStack(spacing: 0) {
+            if let pending = waiting {
                 ScanFirstResumeCard(
                     pending: pending, setAsideTitle: "Set the scan aside",
                     onContinue: { showWallRoutes([.wall(wallId), .scanFirst(wallId)]) },
@@ -22,6 +28,8 @@ struct ScanFirstWallBanner: View {
                     })
             }
         }
+        // The gap above, only with something to show (the page stacks this without spacing).
+        .padding(.top, waiting == nil ? 0 : BWSpace.xxl)
         // Offered only while the wall is still the reader's to manage and still has no 3D model; else forgotten.
         .task(id: ScanFirstOwner(instance: instances.active, account: auth.readerId)) {
             guard let owner = ScanFirstOwner(instance: instances.active, account: auth.readerId),

@@ -6,6 +6,10 @@ struct WallUpdateBanner: View {
     let wallId: UUID
     let isAdmin: Bool
     let boulders: [BouldersDocumentBoulder]
+    /// A higher number reads the run again.
+    var news = 0
+    /// Told whether the failed update's card shows.
+    var showsFailure: (Bool) -> Void = { _ in }
 
     @Environment(InstanceStore.self) private var instances
     @State private var run: UpdateRunState?
@@ -40,7 +44,8 @@ struct WallUpdateBanner: View {
         .sheet(item: $reviews, onDismiss: { Task { await load() } }, content: { run in
             UpdateReviewPage(wallId: wallId, runId: run.id)
         })
-        .task(id: isAdmin) { await follow() }
+        .onChange(of: run?.hasFailed == true, initial: true) { _, failed in showsFailure(failed) }
+        .task(id: [isAdmin ? 1 : 0, news]) { await follow() }
     }
 
     /// While the instance works on the update, asks again, so its end is shown: ready for the review, or failed.
