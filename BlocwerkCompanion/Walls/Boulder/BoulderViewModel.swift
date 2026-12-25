@@ -13,6 +13,8 @@ final class BoulderViewModel {
     private(set) var grid: WallPanelGrid?
     private(set) var holds: BoulderHolds?
     private(set) var start: WallPanel?
+    /// On the wall, and not archived; nil until the wall was read.
+    private(set) var isThere: Bool?
     /// Its comments, newest first.
     private(set) var comments: [CommentsDocumentComment] = []
 
@@ -38,12 +40,14 @@ final class BoulderViewModel {
     func show(_ wall: WallData) {
         data = wall
         guard let found = wall.visibleBoulders.first(where: { $0.id == boulderId }) else {
+            isThere = false
             state = .failed("This boulder is not on the wall, or not for you to see.")
             return
         }
         let grid = WallPanelGrid(wall: wall.wall, holds: wall.holds)
         let holds = BoulderHolds(boulder: found, holds: wall.holds, grid: grid)
         boulder = found
+        isThere = !found.isArchived
         self.grid = grid
         self.holds = holds
         start = grid.start(for: holds.ids)

@@ -7,7 +7,9 @@ Details for people who build, test or release the app, or want to know exactly h
 `BlocwerkCompanion/Theme` holds the web app's design tokens (colours for light and dark, type,
 spacing, radii, shadows) and the shared buttons and components. The bottom bar is the web app's phone
 bar: Browse, Activity, Home, Tools and Profile (`AppTab`, `TabBarState`). Home opens the home wall, or asks for
-one while none is set; signed out it is not there. A live session's tab takes its place. `AppTab+Screen.swift` is the page
+one while none is set; signed out it is not there. A live session's tab takes its place. During a session on a wall
+or in a gym, Browse opens the boulder last looked at there (`LastBoulders`, only in memory), and tapped again the wall's boulder
+browser or the gym's page (`SessionBrowse`); a form or an editor left open stays. `AppTab+Screen.swift` is the page
 registry: every tab is a native view. Wall scan is a tool (Tools > Wall scan, with Saved scans); settings live under Profile.
 The fonts Bricolage Grotesque and Manrope are bundled under the SIL Open Font License 1.1, with
 their licences in `Theme/Fonts` and under *Settings > Acknowledgements*.

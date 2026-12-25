@@ -4,7 +4,7 @@ import SwiftUI
 struct SectionBoulderContent: View {
     private let place: BoulderPlace
     private let boulderId: UUID
-    private let webPath: String
+    private let route: WallRoute
     @State private var model: SectionBoulderModel
     @State private var votes: GradeVotesModel
     @State private var actions: SectionBoulderActionsModel
@@ -21,7 +21,7 @@ struct SectionBoulderContent: View {
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
         place = .section(gymId: gymId, sectionId: sectionId)
         self.boulderId = boulderId
-        webPath = WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId).webPath
+        route = .sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId)
         _model = State(initialValue: SectionBoulderModel(gymId: gymId, boulderId: boulderId, service: service))
         _actions = State(initialValue: SectionBoulderActionsModel(gymId: gymId, boulderId: boulderId, service: service))
         _votes = State(initialValue: GradeVotesModel(boulder: place.path(of: boulderId), offersTakeBack: true))
@@ -32,7 +32,7 @@ struct SectionBoulderContent: View {
             if let boulder = model.detail {
                 loaded(boulder)
             } else if model.isMissing {
-                SectionBoulderMissing(webPath: webPath)
+                SectionBoulderMissing(webPath: route.webPath)
             } else if let error = model.error {
                 BWEmptyState(title: "This boulder is not available", message: error) {
                     Button("Try again") { Task { await reload() } }
@@ -46,6 +46,7 @@ struct SectionBoulderContent: View {
         .bwTopBar()
         .bwToast($toast)
         .refreshable { await readAgain() }
+        .modifier(RemembersBoulder(route: route, isThere: model.isThere))
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await readAgain() } }
         // The queue raises the revision when a write of this section was applied.

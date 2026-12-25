@@ -14,6 +14,12 @@ final class SectionBoulderModel {
     let gymId: UUID
     let boulderId: UUID
     private let service: any GymService
+
+    /// In its section, and neither archived nor taken down; nil until it was read.
+    var isThere: Bool? {
+        isMissing ? false : detail.map { !$0.isArchived && !$0.isTakenDown }
+    }
+
     /// The newest read; an older one that ends later changes nothing.
     private var turn = 0
 

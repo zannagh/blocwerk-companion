@@ -28,6 +28,8 @@ final class TabBarState {
     var sessionNotice: String?
     /// The zone the instance counts this person's days in.
     var dayZone = TimeZone.gmt
+    /// Where Browse leads during a session.
+    let lastBoulders = LastBoulders()
 
     /// The zone this run told the instance, so a refusal is not repeated with every read.
     @ObservationIgnored var reportedZone: String?
@@ -189,5 +191,6 @@ final class TabBarState {
         sessionNotice = nil
         dayZone = .gmt
         reportedZone = nil
+        lastBoulders.forget()
     }
 }

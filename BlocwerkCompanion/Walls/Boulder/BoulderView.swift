@@ -45,6 +45,7 @@ struct BoulderView: View {
         .bwTopBar()
         .bwToast($toast)
         .moderationPresenter()
+        .modifier(RemembersBoulder(route: .boulder(wallId: model.wallId, boulderId: model.boulderId), isThere: model.isThere))
         .task(id: votesKey) {
             if votesKey != nil {
                 await votes.load(voteService)
