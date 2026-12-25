@@ -11,6 +11,15 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwMovedHolds <n>`: with `-bwMetaSample YES`, this many holds of the first boulder moved; nil: the instance did not say.
+    static var movedHolds: Int? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwMovedHolds").flatMap { Int($0) }
+        #else
+        nil
+        #endif
+    }
+
     /// `-bwThenSample YES`: the stub answers a boulder's older state (see `StubGenerationReadService`).
     static var thenSample: Bool {
         #if DEBUG

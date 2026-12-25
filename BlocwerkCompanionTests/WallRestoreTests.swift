@@ -64,6 +64,8 @@ private actor CountingRestoreService: BoulderActionService {
 
     func publish(_ wallId: UUID, boulderId: UUID) async throws {}
 
+    func confirmReview(_ wallId: UUID, boulderId: UUID) async throws {}
+
     func setTags(_ wallId: UUID, boulderId: UUID, styles: BoulderStyleChange?, holdTypes: BoulderHoldTypeChange?) async throws {}
 
     func proposal(_ wallId: UUID, boulderId: UUID) async throws -> GradeProposalState {

@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// The boulder page's action notices under the header: the draft notice, the historic notice and the grade
-/// proposal, with any refusal. A publish or archive reads the wall again so the page shows the new state.
+/// The boulder page's action notices under the header: the draft notice, the review notice, the archive's
+/// notices and the grade proposal, with any refusal. A publish, sign-off or archive reads the wall again so the page
+/// shows the new state.
 struct BoulderActionsSection: View {
     let boulder: BouldersDocumentBoulder
     /// `boulder-meta`'s `canEdit`; nil when the instance did not say (the buttons show, a refusal comes back here).
     let canEdit: Bool?
+    /// Why the boulder needs review; nil when it does not, or when the instance did not say.
+    let review: BoulderReviewState?
     /// The wall allows grades in between.
     let inBetween: Bool
     /// The instance has no grade votes: the grade proposal card stands for them.
@@ -16,11 +19,12 @@ struct BoulderActionsSection: View {
     @State private var model: BoulderActionsModel
 
     init(
-        boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, inBetween: Bool, offersProposal: Bool,
-        reload: @escaping () async -> Void
+        boulder: BouldersDocumentBoulder, wallId: UUID, canEdit: Bool?, review: BoulderReviewState?, inBetween: Bool,
+        offersProposal: Bool, reload: @escaping () async -> Void
     ) {
         self.boulder = boulder
         self.canEdit = canEdit
+        self.review = review
         self.inBetween = inBetween
         self.offersProposal = offersProposal
         self.reload = reload
@@ -37,10 +41,17 @@ struct BoulderActionsSection: View {
                     Task { if await model.publish(service) { await reload() } }
                 }
             }
+            if let review {
+                BoulderReviewNotice(
+                    state: review, boulderId: boulder.id, wallId: model.wallId, mayEdit: canEdit != false, isBusy: model.isBusy,
+                    confirm: { Task { if await model.confirmReview(service) { await reload() } } },
+                    archive: { setArchived(true) })
+            }
+            if boulder.isArchived && !boulder.isHistoric && canEdit != false {
+                BoulderArchivedNotice(isBusy: model.isBusy) { setArchived(false) }
+            }
             if boulder.isHistoric && canEdit != false {
-                BoulderHistoricNotice(boulder: boulder, wallId: model.wallId, isBusy: model.isBusy) { archived in
-                    Task { if await model.setArchived(service, archived) { await reload() } }
-                }
+                BoulderHistoricNotice(boulder: boulder, wallId: model.wallId, isBusy: model.isBusy, setArchived: setArchived)
             }
             if let state = model.proposal, offersProposal, !boulder.isDraft {
                 GradeProposalCard(
@@ -55,6 +66,10 @@ struct BoulderActionsSection: View {
                 await model.loadProposal(service)
             }
         }
+    }
+
+    private func setArchived(_ archived: Bool) {
+        Task { if await model.setArchived(service, archived) { await reload() } }
     }
 
     private var service: (any BoulderActionService)? {
