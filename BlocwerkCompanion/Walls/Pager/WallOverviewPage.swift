@@ -22,7 +22,9 @@ struct WallOverviewPage: View {
                 OfflineNotice(savedAt: savedAt)
             }
             if !(dataSource is PublicWallDataSource) {
-                WallUpdateBanner(wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures)
+                WallUpdateBanner(
+                    wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures,
+                    boulders: data.visibleBoulders)
                 ScanFirstWallBanner(wallId: model.wallId)
             }
             // Wall admins only, as the route is; the card shows nothing while no job is queued or running.

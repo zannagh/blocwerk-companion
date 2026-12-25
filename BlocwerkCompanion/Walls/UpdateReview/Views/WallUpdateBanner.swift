@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// For the wall's admins: a panel update waiting for its review and Apply, with the way in. Nothing for anyone else, or
-/// while no update waits.
+/// For the wall's admins: a panel update waiting for its review and Apply, with the way in, and for a day after Apply the
+/// boulders it put in the archive. Nothing for anyone else, or while nothing waits.
 struct WallUpdateBanner: View {
     let wallId: UUID
     let isAdmin: Bool
+    let boulders: [BouldersDocumentBoulder]
 
     @Environment(InstanceStore.self) private var instances
     @State private var run: UpdateRunState?
@@ -24,6 +25,8 @@ struct WallUpdateBanner: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(BWSpace.l)
                 .background(.bwInfoBg, in: .rect(cornerRadius: BWRadius.card))
+            } else if let run, !archived(by: run).isEmpty {
+                ArchivedByUpdateCard(wallId: wallId, boulders: archived(by: run))
             } else {
                 Color.clear.frame(height: 0)
             }
@@ -32,6 +35,11 @@ struct WallUpdateBanner: View {
             UpdateReviewPage(wallId: wallId, runId: run.id)
         })
         .task(id: isAdmin) { await load() }
+    }
+
+    private func archived(by run: UpdateRunState) -> [UpdateArchivedBoulder] {
+        // No sample wall has a boulder an update archived.
+        DebugLaunch.updateIsDone ? run.bouldersToArchive : run.waitingInArchive(of: boulders)
     }
 
     private func load() async {
