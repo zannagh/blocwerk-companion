@@ -14,6 +14,9 @@ struct HoldEditorWorkArea: View {
     @State private var cardHeight: CGFloat = 0
     @State private var highlightHeight: CGFloat = 0
     @State private var showsLayers = false
+    @State private var heat: UIImage?
+    /// What `heat` was painted from.
+    @State private var paintedHeat: HoldHeat?
 
     private var model: HoldEditorModel {
         session.model
@@ -33,6 +36,7 @@ struct HoldEditorWorkArea: View {
             GeometryReader { geo in
                 let covered = tools != nil || carded != nil ? min(cardHeight, cardRoom(in: geo.size.height)) : 0
                 HoldStage(session: session, photo: photo, state: state(covered: covered))
+                    .task(id: wantedHeat) { await paintHeat(on: photo.size) }
                     .overlay(alignment: .top) { top }
                     .overlay(alignment: .bottom) { dock(photo, height: covered) }
             }
@@ -42,6 +46,19 @@ struct HoldEditorWorkArea: View {
         // Every way of answering a hold shows here; one given during a drag or a save waits for its end.
         .onChange(of: session.proposedHolds) { goOn() }
         .onChange(of: session.isEditUnderWay) { goOn() }
+    }
+
+    /// While a hold is dragged the heat stays as it was: it is painted again when the finger is up.
+    private var wantedHeat: HoldHeat? {
+        model.history.isOpen ? paintedHeat : session.heat
+    }
+
+    private func paintHeat(on photo: CGSize) async {
+        let wanted = wantedHeat
+        let image = await wanted?.painted(on: photo)
+        if !Task.isCancelled {
+            (heat, paintedHeat) = (image, wanted)
+        }
     }
 
     private func goOn() {
@@ -64,6 +81,7 @@ struct HoldEditorWorkArea: View {
         return HoldStageState(
             holds: shown, selectedId: model.selectedId, marked: model.marked, showsOutlines: session.layers.outlines,
             showsNames: session.layers.names, lit: session.lit, numbers: session.numbers,
+            heat: heat,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,
             toolStep: session.tools?.step ?? .idle, showsPoints: session.isShaping, outlineTool: session.outlineTool,
@@ -102,7 +120,15 @@ struct HoldEditorWorkArea: View {
 
     private func dock(_ photo: UIImage, height: CGFloat) -> some View {
         VStack(alignment: .trailing, spacing: BWSpace.m) {
-            floatingButtons.padding(.horizontal, BWSpace.m)
+            HStack(alignment: .bottom, spacing: BWSpace.m) {
+                // It makes room for a card.
+                if session.layers.heat, height == 0 {
+                    HeatScale(max: model.uses?.most, isUnread: model.isUsesUnread).allowsHitTesting(false)
+                }
+                Spacer(minLength: 0)
+                floatingButtons
+            }
+            .padding(.horizontal, BWSpace.m)
             if tools != nil || carded != nil {
                 ScrollView {
                     cards(photo)

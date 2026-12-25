@@ -1,5 +1,4 @@
-import CoreGraphics
-import Foundation
+import UIKit
 
 /// What the stage draws, as the editor hands it over.
 struct HoldStageState: Equatable {
@@ -11,6 +10,8 @@ struct HoldStageState: Equatable {
     /// The holds a highlight draws, and how; nil without one.
     var lit: [UUID: HighlightLook]?
     var numbers: [UUID: Int] = [:]
+    /// The heat map to lie on the photo.
+    var heat: UIImage?
     var isEditingPicked = false
     /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
     var unsaved: Set<UUID> = []
