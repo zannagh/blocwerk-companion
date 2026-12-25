@@ -167,6 +167,22 @@ struct HoldSuggestedTests {
         #expect(session.walkLines.first == "Answered")
     }
 
+    /// The last waiting hold was removed, so nothing is bright and the walk's hold is gone.
+    @Test func afterTheLastOneWasRemovedTheWayBackLeadsToTheAnswered() async {
+        let session = await HoldSuggestedSupport.session([HoldSuggestedSupport.hold(0), HoldSuggestedSupport.hold(1)])
+        session.show(.suggested)
+        session.walk(1)
+        session.answerColour(Self.ids[0], "blue", at: 10)
+        #expect(session.goOn(at: 10))
+        session.pressCard(Self.ids[1], at: 20) { session.model.delete(Self.ids[1]) }
+        #expect(!session.goOn(at: 20))
+        #expect(!session.canStep(1))
+        #expect(session.canStep(-1))
+        session.walk(-1)
+        #expect(session.model.selectedId == Self.ids[0])
+        #expect(session.walkLines == ("Answered", "You can still change its colour"))
+    }
+
     @Test func anotherPhotoHighlightOrChipForgetsTheAnswered() async {
         let session = await HoldSuggestedSupport.walking()
         session.answerColour(Self.ids[0], "blue", at: 10)
