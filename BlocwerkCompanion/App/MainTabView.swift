@@ -3,8 +3,8 @@ import SwiftUI
 struct MainTabView: View {
     /// The tab shown first: Walls, as on the web app (signed out, the instance's demo wall).
     @State private var selection = DebugLaunch.tab ?? .walls
-    /// Home while it is what opened the Walls tab; nil otherwise.
-    @State private var opened: BarItem?
+    /// Home is what opened the Walls tab.
+    @State private var openedByHome = false
     @State private var bar = TabBarState()
     @State private var navigator = WallNavigator()
     @State private var resets = TabResets()
@@ -37,7 +37,7 @@ struct MainTabView: View {
             } else if isCollapsed {
                 showBarButton
             } else {
-                BWTabBar(items: bar.items, isSelected: isSelected, select: choose) {
+                BWTabBar(items: items, isSelected: isSelected, select: choose) {
                     withAnimation(.easeOut(duration: 0.2)) { isCollapsed = true }
                 }
             }
@@ -63,9 +63,12 @@ struct MainTabView: View {
             await bar.finish(shown: id, with: SessionServices.service(for: instances), refresh: refresh)
         }
         .environment(\.openOnWalls) { request in
-            opened = nil
-            selection = .walls
+            showWalls()
             navigator.request = request
+        }
+        .environment(\.openGym) { id in
+            showWalls()
+            navigator.pages = [.gym(id)]
         }
         // The attempts are asked in the rating sheet when there is one, else on their own; closing it skips them.
         .sheet(item: Binding(get: { bar.finished }, set: { finished in
@@ -91,16 +94,14 @@ struct MainTabView: View {
         .onChange(of: appLinks.wallRequest, initial: true) { _, request in
             if let request {
                 appLinks.wallRequest = nil
-                opened = nil
-                selection = .walls
+                showWalls()
                 navigator.request = request
             }
         }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {
-                opened = nil
-                selection = .walls
+                showWalls()
             }
         }
         .task(id: RefreshKey(instance: instances.active, signedIn: auth.state.isSignedIn, account: accountId, tab: selection, phase: scenePhase)) {
@@ -108,7 +109,7 @@ struct MainTabView: View {
         }
         .onChange(of: instances.active) { bar.reset() }
         .onChange(of: bar.session) { _, session in
-            // Ended here, elsewhere or by the instance: the first tab is Walls again.
+            // Ended here, elsewhere or by the instance: Home has its place again, and the Walls tab shows.
             if session == nil, selection == .session {
                 selection = .walls
             }
@@ -118,12 +119,12 @@ struct MainTabView: View {
         }
     }
 
-    /// Walls is selected unless Home opened it.
+    private var items: [BarItem] {
+        bar.items(signedIn: auth.state.isSignedIn)
+    }
+
     private func isSelected(_ item: BarItem) -> Bool {
-        switch item {
-        case .tab(let tab): tab == selection && (tab != .walls || opened == nil)
-        case .home: selection == .walls && opened == item
-        }
+        item.isSelected(tab: selection, openedByHome: openedByHome, in: items)
     }
 
     /// A tab selects it; Home opens its wall on the Walls tab. The Walls tab tapped again clears its stack, after asking
@@ -131,11 +132,7 @@ struct MainTabView: View {
     private func choose(_ item: BarItem) {
         // The Walls tab tapped again clears its stack, and Home replaces it: the Walls tab shows first, so the question of
         // a page with unsaved changes there is on screen, and Home is highlighted only once the user agreed.
-        var opensHome = false
-        if case .home = item {
-            opensHome = true
-        }
-        if (selection == .walls && item == .tab(.walls)) || opensHome {
+        if (selection == .walls && item == .tab(.walls)) || item == .home {
             WallsLeaveGuard.showWallsThenRun(showWalls) { select(item) }
         } else {
             select(item)
@@ -144,7 +141,7 @@ struct MainTabView: View {
 
     /// The Walls tab as it is, nothing highlighted over it.
     private func showWalls() {
-        opened = nil
+        openedByHome = false
         selection = .walls
     }
 
@@ -152,15 +149,20 @@ struct MainTabView: View {
         switch item {
         case .tab(let tab):
             // The tab already shown: back to its first page.
-            if tab == selection || (tab == .walls && opened != nil) {
+            if tab == selection || (tab == .walls && openedByHome) {
                 resets.reset(tab)
             }
-            opened = nil
+            openedByHome = false
             selection = tab
-        case .home(let wallId):
-            opened = item
+        case .home:
+            openedByHome = true
             selection = .walls
-            navigator.open(wallId)
+            // Without a wall to open, the page that asks for one (or says that it could not be read).
+            if let wallId = bar.homeWallId {
+                navigator.open(wallId)
+            } else {
+                navigator.pages = [.chooseHome]
+            }
         }
     }
 

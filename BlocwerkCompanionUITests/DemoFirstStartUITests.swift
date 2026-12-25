@@ -104,7 +104,7 @@ final class DemoFirstStartUITests: XCTestCase {
         proceed.tap()
         let alert = app.alerts["Join this wall?"]
         if !alert.waitForExistence(timeout: 3) {
-            app.buttons["Walls"].firstMatch.tap()
+            app.buttons["Browse"].firstMatch.tap()
         }
         XCTAssertTrue(alert.waitForExistence(timeout: 20), "the invite was not offered after the sign-in")
         XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "before signing in")).firstMatch.exists)
@@ -115,7 +115,7 @@ final class DemoFirstStartUITests: XCTestCase {
         XCTAssertTrue(app.alerts["Join this wall?"].waitForExistence(timeout: 20), "a signed-in reader was not asked to join")
     }
 
-    /// Starts on the default tab, so the test also checks that the app opens on Walls.
+    /// Starts on the default tab, so the test also checks that the app opens on Browse.
     private func launch(_ arguments: [String], instance: String = "https://demo.invalid") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-activeInstance", instance] + arguments

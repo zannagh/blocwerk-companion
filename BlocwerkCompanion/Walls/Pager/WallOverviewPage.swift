@@ -31,7 +31,7 @@ struct WallOverviewPage: View {
             }
             if gates.showsLookOverBanner {
                 WallLookOverBanner(
-                    wallId: model.wallId, mayEditHolds: model.facts.mayEditHolds == true || DebugLaunch.usesWallFixtures)
+                    wallId: model.wallId, mayEditHolds: mayEditHolds)
             }
             VStack(alignment: .leading, spacing: BWSpace.xl) {
                 if let description = data.wall.description, !description.isEmpty {
@@ -39,7 +39,7 @@ struct WallOverviewPage: View {
                 }
                 PanelViewer(
                     wallId: model.wallId, grid: grid, usageCounts: model.usageCounts, knowsUsage: model.knowsUsage,
-                    showsKeptHolds: showsKeptHolds)
+                    showsKeptHolds: showsKeptHolds, offersEdit: mayEditHolds)
             }
             .bwCard(padding: BWSpace.xl)
             WallStatsBar(
@@ -50,7 +50,7 @@ struct WallOverviewPage: View {
             } else {
                 SignInPrompt(action: "invite climbers")
             }
-            if model.facts.mayEditHolds == true || DebugLaunch.usesWallFixtures, let kept = model.keptHoldCount, kept > 0 {
+            if mayEditHolds, let kept = model.keptHoldCount, kept > 0 {
                 Toggle("Show holds the last update did not find (\(kept))", isOn: $showsKeptHolds)
                     .toggleStyle(.switch)
                     .bwFont(.secondary)
@@ -78,6 +78,11 @@ struct WallOverviewPage: View {
         }
         // Wall admins only, as on the web; the hint stays hidden where the instance has no suggestions for the app.
         .task(id: model.facts.isAdmin) { await loadSuggestions() }
+    }
+
+    /// As the instance says it; the captured fixtures are read as their owner.
+    private var mayEditHolds: Bool {
+        model.facts.mayEditHolds == true || (DebugLaunch.usesWallFixtures && !DebugLaunch.isPlainMember)
     }
 
     private var panelShas: [UUID: String] {

@@ -3,11 +3,13 @@ import Foundation
 /// A page pushed on the Walls tab.
 enum WallRoute: Hashable {
     case wall(UUID)
-    /// A wall opened on one of its pages (the bottom bar's Session item opens the boulder list).
+    /// A wall opened on one of its pages.
     case wallPage(wallId: UUID, page: WallPage)
     case boulder(wallId: UUID, boulderId: UUID)
     /// A person's profile; with the wall it was opened from, which their report names.
     case member(UUID, wallId: UUID? = nil)
+    /// "Choose your home wall", where Home leads while there is none to open.
+    case chooseHome
     /// "+ New Wall".
     case createWall
     /// A public gym.
@@ -33,8 +35,8 @@ enum WallRoute: Hashable {
     case scanFirst(UUID)
     case panelPhotos(UUID)
     case wallDangerZone(UUID)
-    /// The per-panel hold editor, for the wall's hold editors.
-    case holdEditor(UUID)
+    /// The per-panel hold editor, for the wall's hold editors; with a panel, opened on its photo.
+    case holdEditor(UUID, panelId: UUID? = nil)
     /// "Link holds across panels", for the wall's hold editors.
     case panelLinks(UUID)
     /// The wall's 3D view, or with a boulder, its holds in 3D.
@@ -53,6 +55,8 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))"
         case .member(let userId, _):
             "/profile/\(WallPaths.id(userId))"
+        case .chooseHome:
+            "/home/choose"
         case .createWall:
             "/walls/create"
         case .gym(let gymId):
@@ -71,7 +75,7 @@ enum WallRoute: Hashable {
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/revise"
         case .markVariants(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/boulders/\(WallPaths.id(boulderId))/variants"
-        case .holdEditor(let wallId), .panelLinks(let wallId):
+        case .holdEditor(let wallId, _), .panelLinks(let wallId):
             "/walls/\(WallPaths.id(wallId))"
         case .wallSettings(let wallId), .wallScan(let wallId), .scanFirst(let wallId), .panelPhotos(let wallId),
              .wallDangerZone(let wallId):
@@ -86,12 +90,12 @@ enum WallRoute: Hashable {
     var wallId: UUID? {
         switch self {
         case .wall(let id), .wallSettings(let id), .wallScan(let id), .scanFirst(let id), .panelPhotos(let id),
-             .wallDangerZone(let id), .holdEditor(let id), .panelLinks(let id), .holdInventory(let id):
+             .wallDangerZone(let id), .holdEditor(let id, _), .panelLinks(let id), .holdInventory(let id):
             id
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):
             id
-        case .member, .createWall, .gym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
+        case .member, .chooseHome, .createWall, .gym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
             nil
         }
     }
