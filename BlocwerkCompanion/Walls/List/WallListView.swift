@@ -23,33 +23,35 @@ struct WallListView: View {
                 SignInBanner()
             }
             title
-            if let shown = notice.notice(for: noticeOwner) {
-                PublicWallNoticeCard(notice: shown, model: notice, owner: noticeOwner)
+            if let shown = notice.notice(for: accountOwner) {
+                PublicWallNoticeCard(notice: shown, model: notice, owner: accountOwner)
             }
             if gyms.isOffered {
                 GymSwitch(showsGyms: $wantsGyms)
             }
             if showsGyms {
-                GymListSection(model: gyms, service: gymService)
+                GymListSection(model: gyms, service: gymService, owner: accountOwner)
             } else {
                 walls
             }
         }
         .refreshable {
             if showsGyms {
-                await gyms.load(from: gymService)
+                await gyms.load(from: gymService, owner: accountOwner)
             } else {
                 await model.load(from: source)
             }
             // Last: a slow notice must not hold back the walls.
             await loadNotice()
         }
-        .task(id: [gymService?.cacheIdentity, gyms.name, gyms.town]) { await gyms.load(from: gymService) }
+        .task(id: [gymService?.cacheIdentity, accountOwner, gyms.name, gyms.town]) {
+            await gyms.load(from: gymService, owner: accountOwner)
+        }
         .task(id: ReloadKey(identity: source?.cacheIdentity, revision: live.listRevision)) {
             await model.load(from: source)
         }
         .task(id: model.state) { await switchDemo() }
-        .task(id: noticeOwner) { await loadNotice() }
+        .task(id: accountOwner) { await loadNotice() }
         // "All gyms" elsewhere in the app; also when this tab was created by that very tap.
         .onChange(of: navigator.wantsGyms, initial: true) {
             if navigator.wantsGyms {
@@ -58,8 +60,8 @@ struct WallListView: View {
         }
     }
 
-    /// The instance and key the notice is read and answered with; nil signed out.
-    private var noticeOwner: String? {
+    /// The instance and key the notice and the gyms are read with; nil signed out.
+    private var accountOwner: String? {
         if DebugLaunch.usesProfileFixtures {
             return "fixture"
         }
@@ -70,7 +72,7 @@ struct WallListView: View {
     }
 
     private func loadNotice() async {
-        await notice.load(from: PublicWallNoticeServices.current(instances: instances), owner: noticeOwner)
+        await notice.load(from: PublicWallNoticeServices.current(instances: instances), owner: accountOwner)
     }
 
     private var showsGyms: Bool {

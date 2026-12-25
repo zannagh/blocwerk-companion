@@ -56,6 +56,8 @@ final class HoldCardUITests: XCTestCase {
         app.buttons["Next hold"].tap()
         let button = app.buttons["Keep proposed colour"]
         XCTAssertTrue(button.waitForExistence(timeout: 5), "the card has no Keep")
+        XCTAssertTrue(app.staticTexts["Suggested:"].exists, "the card does not say that the colour is suggested")
+        XCTAssertTrue(app.buttons["Colour of this hold"].exists, "the card has no menu of colours")
         keep("\(name)-proposed", of: app)
         button.tap()
         XCTAssertTrue(button.waitForNonExistence(timeout: 5), "the colour is still proposed")

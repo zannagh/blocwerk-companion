@@ -11,6 +11,8 @@ protocol GymService: SectionBoulderWriting, SectionManaging {
     func search(name: String, town: String) async throws -> [Gym]
     /// The gyms the reader climbs in, the latest first; nil from an instance without the route.
     func climbedIn(limit: Int) async throws -> [Gym]?
+    /// The gyms whose team the reader is on, hidden ones too, by name; nil from an instance without the route.
+    func mine() async throws -> [Gym]?
     /// Nil for a gym that is not there, or hidden from this reader.
     func gym(_ id: UUID) async throws -> Gym?
     func walls(of gymId: UUID) async throws -> [GymWall]
