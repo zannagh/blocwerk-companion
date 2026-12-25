@@ -3,12 +3,16 @@ import Foundation
 /// The 3D view for a visitor of a public wall: the web's own page, without a session or any credential. `frame=app` leaves
 /// out the site's bar and the ways to its other pages.
 struct PublicView3DService: View3DService {
+    /// Also when the wall stopped being public since its page was opened, which looks the same.
+    static let noAnswer = View3DError.refused(
+        "The 3D view could not be opened. Check the connection. If that is not it, the wall may not be public any more.")
+
     let visitor: PublicVisitorAPI
 
     /// An older instance has no answer, so it offers no 3D view.
     func status(_ wallId: UUID) async throws -> View3DStatus {
         guard wallId == visitor.wallId, let wall = await visitor.wall() else {
-            throw View3DError.offline
+            throw Self.noAnswer
         }
         return wall.view3D
     }

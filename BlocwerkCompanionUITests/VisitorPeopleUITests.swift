@@ -51,6 +51,7 @@ final class VisitorPeopleUITests: XCTestCase {
             let comment = text("The left foot is the key", in: app)
             XCTAssertTrue(comment.waitForExistence(timeout: 20), "no comment with its text")
             XCTAssertTrue(app.buttons["View in 3D"].firstMatch.exists)
+            XCTAssertTrue(text("by a setter", in: app).exists, "the byline is not the visitor's")
             for _ in 0..<14 where !comment.isHittable {
                 app.swipeUp(velocity: .slow)
             }

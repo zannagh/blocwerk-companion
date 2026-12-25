@@ -92,7 +92,8 @@ struct AccessRequestTests {
         let text = PublicSharingCard.explanation
         #expect(text.hasPrefix("Off: visitors of a public wall who are not members see what you set and climbed"))
         for claim in [
-            "comments you write after you have closed our notice on the website", "a made-up name that changes with every visit",
+            "comments you write after you have closed our notice, on the website or in this app, that a wall of yours is public",
+            "a made-up name that changes with every visit",
             "Your picture and your videos are not shown.",
             "your scores on it stay visible under the made-up name",
             "On: they see your name", "your comments (also old ones, and those you wrote before the wall was public)",
@@ -102,6 +103,6 @@ struct AccessRequestTests {
         ] {
             #expect(text.contains(claim), "\(claim)")
         }
-        #expect(!text.contains("blurred") && !text.contains("in this app"))
+        #expect(!text.contains("blurred") && !text.contains("not the text of your comments"))
     }
 }

@@ -63,6 +63,14 @@ struct VisitorPeopleTests {
             == "/api/walls/\(WallPaths.id(wall))/boulders/\(WallPaths.id(boulder))/visitor")
     }
 
+    /// The instance decides who is named, in the public document: the app asks nobody else who set a boulder.
+    @Test func theSetterIsWhoThePublicDocumentNames() async {
+        let (source, origin) = source { _ in (200, Data("[]".utf8)) }
+        let meta = await BoulderMetas.refresh(wall, in: source)?[boulder]
+        #expect(meta == nil && StubURLProtocol.recorded(for: origin).isEmpty)
+        #expect(BoulderByline.text(setBy: "a setter", meta: meta, members: nil) == "by a setter")
+    }
+
     /// A second read would give the same person another made-up name on the other page.
     @Test func twoPagesShareOneAnswer() async {
         let (source, origin) = source { _ in (200, Data(Self.wallJSON.utf8)) }
@@ -108,13 +116,13 @@ struct VisitorPeopleTests {
         #expect(try await service.session(wall, boulderId: nil) == View3DSession(url: try #require(URL(string: page)), expiresAt: nil))
         #expect(try await service.session(wall, boulderId: boulder).url.absoluteString == "\(page)&boulder=\(WallPaths.id(boulder))")
         #expect(StubURLProtocol.recorded(for: origin).allSatisfy { $0.httpMethod == "GET" && $0.url?.path().hasSuffix("/visitor") == true })
-        await #expect(throws: View3DError.offline) { try await service.session(UUID(), boulderId: nil) }
+        await #expect(throws: PublicView3DService.noAnswer) { try await service.session(UUID(), boulderId: nil) }
     }
 
     @Test func anOlderInstanceOrAWallWithoutAModelOpensNo3DPage() async throws {
         let (old, _) = source { _ in (404, Data()) }
         #expect(await View3DServices.status(of: wall, in: old) == nil)
-        await #expect(throws: View3DError.offline) { try await View3DServices.service(for: old).session(wall, boulderId: nil) }
+        await #expect(throws: PublicView3DService.noAnswer) { try await View3DServices.service(for: old).session(wall, boulderId: nil) }
         let (flat, _) = source { _ in (200, Data(#"{"activity":[],"members":[],"view3D":"NoGeometry"}"#.utf8)) }
         await #expect(throws: View3DError.unavailable(.noGeometry)) {
             try await View3DServices.service(for: flat).session(wall, boulderId: nil)
