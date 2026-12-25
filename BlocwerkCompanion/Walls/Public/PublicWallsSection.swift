@@ -14,7 +14,7 @@ struct PublicWallsSection: View {
     @Environment(\.openPublicWall) private var open
 
     var body: some View {
-        if let api = PublicWallsAPI(instance: instances.active), let open {
+        if let api = DebugLaunch.samplePublicWalls ?? PublicWallsAPI(instance: instances.active), let open {
             Directory(api: api, open: open)
         }
     }

@@ -6,7 +6,10 @@ struct ChooseHomePage: View {
 
     var body: some View {
         if let service = ProfileServices.current(instances: instances) {
-            ChooseHomeContent(service: service, publicWalls: PublicWallsAPI(instance: instances.active))
+            ChooseHomeContent(
+                service: service,
+                publicWalls: DebugLaunch.samplePublicWalls ?? PublicWallsAPI(instance: instances.active),
+                access: AccessRequestAPI.home(on: instances))
         }
     }
 }

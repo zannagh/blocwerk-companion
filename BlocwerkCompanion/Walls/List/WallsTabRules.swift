@@ -47,14 +47,27 @@ enum WallsTabRules {
         return walls.walls.isEmpty ? .offer : .forget
     }
 
-    /// The source a pushed page reads: the demo's own for the demo wall offered below an empty list, else the tab's.
+    /// The source a pushed page reads: the demo's own for the demo wall offered below an empty list, the public one
+    /// for a wall the reader only visits, else the tab's. `nil` for a page of that wall a visitor does not get.
     static func routeSource(
-        _ route: WallRoute, base: any WallDataSource, demo: (any WallDataSource)?, demoWallId: UUID?
-    ) -> any WallDataSource {
+        _ route: WallRoute, base: any WallDataSource, demo: (any WallDataSource)?, demoWallId: UUID?,
+        visited: (any WallDataSource)? = nil, visitedWallId: UUID? = nil
+    ) -> (any WallDataSource)? {
+        if let visitedWallId, route.namedWallId == visitedWallId {
+            return PublicWallBrowser.allows(route, on: visitedWallId) ? visited : nil
+        }
         guard let demo, let demoWallId, !base.isReadOnly, route.wallId == demoWallId else {
             return base
         }
         return demo
+    }
+
+    /// The pages without those a mere visitor of the wall does not get, so that the wall itself shows instead.
+    static func reachable(_ routes: [WallRoute], visitedWallId: UUID?) -> [WallRoute] {
+        guard let visitedWallId else {
+            return routes
+        }
+        return routes.filter { $0.namedWallId != visitedWallId || PublicWallBrowser.allows($0, on: visitedWallId) }
     }
 
     /// What the Walls tab shows signed out while the demo is not there to read.

@@ -9,8 +9,8 @@ import Observation
 final class AppLinkModel {
     /// The wall to open on the Walls tab.
     var wallRequest: WallRequest?
-    /// The gym's pages to open there.
-    var gymPages: [WallRoute]?
+    /// Other pages to open there.
+    var pages: [WallRoute]?
     var visit: VisitLink?
     var webPage: LinkedPage?
 
@@ -30,9 +30,9 @@ final class AppLinkModel {
             visit = VisitLink(token: token, origin: origin, instance: instance)
         case .wall(let wallId, let boulderId, _) where isActive && signedIn:
             wallRequest = WallRequest(wallId: wallId, boulderId: boulderId)
-        case .gym(let pages, _) where isActive && signedIn:
-            gymPages = pages
-        case .wall, .gym:
+        case .pages(let pages, _) where isActive && signedIn:
+            self.pages = pages
+        case .wall, .pages:
             webPage = LinkedPage(url: url)
         case .web(let page):
             webPage = LinkedPage(url: page)

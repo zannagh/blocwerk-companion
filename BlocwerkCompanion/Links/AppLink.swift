@@ -8,8 +8,9 @@ enum AppLink: Equatable {
     case visit(token: String, origin: URL)
     /// A wall, or one of its boulders: `/walls/{w}` and `/walls/{w}/boulders/{b}` (and their sub-pages).
     case wall(wallId: UUID, boulderId: UUID?, origin: URL)
-    /// A gym's page, `/gyms/{g}`, with the section or boulder the link names on top of it.
-    case gym(pages: [WallRoute], origin: URL)
+    /// Pages of the app over one another, the last one in front: a wall with its update's review or its reports,
+    /// `/walls/{w}/update` and `/walls/{w}/reports`, or a gym, `/gyms/{g}`, with the section or boulder the link names.
+    case pages([WallRoute], origin: URL)
     /// A page the app shows as the web does: share links and the web-only pages of walls and gyms.
     case web(URL)
 
@@ -22,7 +23,7 @@ enum AppLink: Equatable {
             return .visit(token: parts[1], origin: origin)
         }
         if parts.count >= 2, parts[0] == "gyms" {
-            return gymPages(parts, of: url).map { .gym(pages: $0, origin: origin) } ?? .web(url)
+            return gymPages(parts, of: url).map { .pages($0, origin: origin) } ?? .web(url)
         }
         guard parts.first == "walls", parts.count >= 2, let wallId = UUID(uuidString: parts[1]) else {
             return nil
@@ -36,6 +37,9 @@ enum AppLink: Equatable {
         }
         if parts.count == 4, parts[2] == "boulders", let boulderId = UUID(uuidString: parts[3]) {
             return .wall(wallId: wallId, boulderId: boulderId, origin: origin)
+        }
+        if parts.count == 3, let page = adminPage(parts[2], of: wallId) {
+            return .pages([.wall(wallId), page], origin: origin)
         }
         return .web(url)
     }
@@ -60,6 +64,15 @@ enum AppLink: Equatable {
             return [.gym(gymId), .sectionBoulder(gymId: gymId, sectionId: nil, boulderId: id)]
         default:
             return nil
+        }
+    }
+
+    /// The pages of a wall its admins are notified about.
+    private static func adminPage(_ name: String, of wallId: UUID) -> WallRoute? {
+        switch name {
+        case "update": .wallUpdate(wallId)
+        case "reports": .wallReports(wallId)
+        default: nil
         }
     }
 

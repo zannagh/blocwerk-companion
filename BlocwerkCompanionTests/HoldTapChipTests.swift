@@ -48,6 +48,22 @@ struct HoldTapChipTests {
         #expect(centre(306, 60, HoldTapButtons(offersEdit: true)) == CGPoint(x: 252, y: 91))
     }
 
+    @Test func onAFlatPhotoThePencilStandsBesideTheChevron() {
+        let pencil = HoldTapButtons(right: true, offersEdit: true)
+        let flat = pencil.frames(in: CGRect(x: 0, y: 0, width: 326, height: 130), notice: notice)
+        #expect(flat.contains(CGRect(x: 222, y: 8, width: 44, height: 44)))
+        #expect(flat.contains(CGRect(x: 274, y: 43, width: 44, height: 44)), "the chevron")
+        #expect(pencil.frames(in: photo, notice: notice).contains(CGRect(x: 274, y: 8, width: 44, height: 44)))
+        let alone = HoldTapButtons(offersEdit: true).frames(in: CGRect(x: 0, y: 0, width: 326, height: 130), notice: notice)
+        #expect(alone.contains(CGRect(x: 274, y: 8, width: 44, height: 44)))
+    }
+
+    @Test func aWideNoticeLeavesThePencilItsRoom() {
+        let wide = CGSize(width: 500, height: 40)
+        let frames = HoldTapButtons(isOutdated: true, offersEdit: true).frames(in: photo, notice: wide)
+        #expect(frames.contains(CGRect(x: 8, y: 8, width: 258, height: 40)))
+    }
+
     @Test(arguments: [
         HoldTapButtons(), HoldTapButtons(left: true, right: true), HoldTapButtons(left: true, right: true, up: true, down: true),
         HoldTapButtons(right: true, isOutdated: true), HoldTapButtons(right: true, showsHeat: true),

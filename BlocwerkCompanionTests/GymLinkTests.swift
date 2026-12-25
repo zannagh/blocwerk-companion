@@ -15,7 +15,7 @@ struct GymLinkTests {
     }
 
     private func pages(_ path: String) -> [WallRoute]? {
-        guard case .gym(let pages, let from) = AppLink.parse(link(path)), from == origin else {
+        guard case .pages(let pages, let from) = AppLink.parse(link(path)), from == origin else {
             return nil
         }
         return pages
@@ -38,7 +38,7 @@ struct GymLinkTests {
         for route in [WallRoute.gym(gym), .gymSection(gymId: gym, sectionId: section, isArchive: true),
                       .sectionBoulder(gymId: gym, sectionId: nil, boulderId: boulder)] {
             let url = URL(string: "https://blocwerk.app\(route.webPath)")!
-            guard case .gym(let pages, _) = AppLink.parse(url) else {
+            guard case .pages(let pages, _) = AppLink.parse(url) else {
                 Issue.record("\(url) is no gym link")
                 continue
             }
@@ -58,27 +58,27 @@ struct GymLinkTests {
         let url = link("\(gym)/boulders/\(boulder)")
         let model = AppLinkModel()
         #expect(model.receive(url, active: origin, known: [], signedIn: true))
-        #expect(model.gymPages == [.gym(gym), .sectionBoulder(gymId: gym, sectionId: nil, boulderId: boulder)])
+        #expect(model.pages == [.gym(gym), .sectionBoulder(gymId: gym, sectionId: nil, boulderId: boulder)])
         #expect(model.webPage == nil)
         let signedOut = AppLinkModel()
         #expect(signedOut.receive(url, active: origin, known: [], signedIn: false))
-        #expect(signedOut.gymPages == nil && signedOut.webPage?.url == url)
+        #expect(signedOut.pages == nil && signedOut.webPage?.url == url)
         let other = AppLinkModel()
         #expect(other.receive(url, active: URL(string: "https://self.example")!, known: [origin], signedIn: true))
-        #expect(other.gymPages == nil && other.webPage?.url == url)
+        #expect(other.pages == nil && other.webPage?.url == url)
     }
 
     @Test func aGymOfAnUnknownInstanceIsNotOpened() {
         let model = AppLinkModel()
         let url = URL(string: "https://blocwerk.app.evil.example/gyms/\(gym)")!
         #expect(!model.receive(url, active: origin, known: [], signedIn: true))
-        #expect(model.gymPages == nil && model.webPage == nil)
+        #expect(model.pages == nil && model.webPage == nil)
     }
 
     @Test func aTappedNotificationAboutAGymOpensItInTheApp() throws {
         let url = try #require(NotificationTap.url(path: "/gyms/\(gym)", instance: "https://blocwerk.app", active: origin, known: [origin]))
         let model = AppLinkModel()
         #expect(model.receive(url, active: origin, known: [origin], signedIn: true))
-        #expect(model.gymPages == [.gym(gym)])
+        #expect(model.pages == [.gym(gym)])
     }
 }

@@ -39,7 +39,7 @@ final class AccessRequestModel {
         load = .loading
         do {
             load = .loaded(try await api.phase(of: wallId))
-        } catch AccessRequestFailure.unavailable {
+        } catch AccessRequestFailure.unavailable, AccessRequestFailure.notFromThisDevice {
             load = .unavailable
         } catch {
             load = .failed
@@ -59,7 +59,7 @@ final class AccessRequestModel {
             return true
         } catch AccessRequestFailure.refused(let sentence) {
             message = sentence
-        } catch AccessRequestFailure.unavailable {
+        } catch AccessRequestFailure.unavailable, AccessRequestFailure.notFromThisDevice {
             load = .unavailable
         } catch {
             message = "The request could not be sent. Check your connection and try again."

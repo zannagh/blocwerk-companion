@@ -98,10 +98,10 @@ struct MainTabView: View {
                 navigator.request = request
             }
         }
-        // The same for a gym, its section or a boulder there.
-        .onChange(of: appLinks.gymPages, initial: true) { _, pages in
+        // The same for a page that is not the wall's own or a boulder's.
+        .onChange(of: appLinks.pages, initial: true) { _, pages in
             if let pages {
-                appLinks.gymPages = nil
+                appLinks.pages = nil
                 showWalls()
                 navigator.pages = pages
             }
@@ -120,6 +120,11 @@ struct MainTabView: View {
             // Ended here, elsewhere or by the instance: Home has its place again, and the Walls tab shows.
             if session == nil, selection == .session {
                 selection = .walls
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .wallJoined)) { note in
+            if let wallId = note.object as? UUID {
+                bar.joined(wallId)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
