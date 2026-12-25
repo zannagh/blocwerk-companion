@@ -7,11 +7,13 @@ enum HoldHighlightDrawing {
     /// A hold smaller than this on screen gets no sign: it would hide the hold.
     private static let smallestWithSign: CGFloat = 15
     /// A number needs a hold this large, and this much room around its middle.
-    private static let smallestWithNumber: CGFloat = 24
+    static let smallestWithNumber: CGFloat = 24
     private static let numberRoom: CGFloat = 18
     private static let numberFont = UIFont.systemFont(ofSize: 14, weight: .bold)
 
-    static func draw(_ marks: [HoldHighlightMark], photo: CGRect, in context: CGContext, rect: CGRect) {
+    static func draw(
+        _ marks: [HoldHighlightMark], photo: CGRect, in context: CGContext, rect: CGRect, numbersFrom: CGFloat = smallestWithNumber
+    ) {
         let seen = marks.filter { $0.box.intersects(rect) }
         context.setFillColor(HighlightLook.dark.cgColor)
         context.fill(photo.intersection(rect))
@@ -30,7 +32,20 @@ enum HoldHighlightDrawing {
             line(mark, in: context)
         }
         signed(bright).forEach { sign($0, in: context) }
-        numbered(bright).forEach(number)
+        numbered(bright, from: numbersFrom).forEach(number)
+    }
+
+    /// Holds too small for paint and outline: the full colour with one thin dark edge.
+    static func dots(_ marks: [HoldHighlightMark], in context: CGContext) {
+        context.setStrokeColor(HighlightLook.edge.cgColor)
+        context.setLineWidth(1)
+        for mark in marks {
+            context.setFillColor(mark.look.color.cgColor)
+            context.addPath(mark.path.cgPath)
+            context.fillPath(using: .evenOdd)
+            context.addPath(mark.path.cgPath)
+            context.strokePath()
+        }
     }
 
     /// The holds that get a sign, the largest first; one whose sign would touch another's gets none.
@@ -45,8 +60,8 @@ enum HoldHighlightDrawing {
     }
 
     /// The holds whose number is written, the largest first; one whose number would touch another's is left out.
-    static func numbered(_ marks: [HoldHighlightMark]) -> [HoldHighlightMark] {
-        marks.filter { $0.number != nil && $0.side >= smallestWithNumber }
+    static func numbered(_ marks: [HoldHighlightMark], from smallest: CGFloat = smallestWithNumber) -> [HoldHighlightMark] {
+        marks.filter { $0.number != nil && $0.side >= smallest }
             .sorted { $0.side > $1.side }
             .reduce(into: []) { placed, mark in
                 let touches = placed.contains {

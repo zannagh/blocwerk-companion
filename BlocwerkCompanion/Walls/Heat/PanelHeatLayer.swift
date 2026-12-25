@@ -1,18 +1,23 @@
 import SwiftUI
 
-/// The heat over one panel photo, and with "Show counts" or close up each hold's number of boulders.
+/// The heat over one panel photo, and with "Show counts" or close up each hold's number of boulders; or the usage
+/// colours in place of both.
 struct PanelHeatLayer: View {
     let holds: [HoldsDocumentHold]
     let counts: [UUID: Int]
     let max: Int
     let aspect: CGFloat
-    let showsCounts: Bool
+    @Binding var heat: PanelHeat
     let size: CGSize
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            HeatCloud(points: points, max: max, aspect: aspect).equatable()
-            HeatNumbersLayer(holds: holds, counts: counts, isOn: showsCounts, size: size)
+            if heat.showsColours {
+                PanelUsageLayer(holds: holds, counts: counts, size: size, drawsUnused: $heat.drawsUnused)
+            } else {
+                HeatCloud(points: points, max: max, aspect: aspect).equatable()
+                HeatNumbersLayer(holds: holds, counts: counts, isOn: heat.showsCounts, size: size)
+            }
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
