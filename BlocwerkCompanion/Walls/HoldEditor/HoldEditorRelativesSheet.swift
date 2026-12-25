@@ -38,21 +38,28 @@ struct HoldEditorRelativesSheet: View {
 
     @ViewBuilder
     private var otherTools: some View {
-        let selected = session.model.selected
-        // The instance refuses to cut or join a virtual hold.
-        let isVirtual = selected?.isVirtual == true
-        let hold = selected.flatMap { $0.isNew || $0.isVirtual || session.model.hasChanges ? nil : $0 }
-        row(HoldToolsText.splitLabel, "scissors") { hold.map { hold in session.beginJoinOrCut { $0.startSplit(hold.id) } } }
-            .disabled(hold == nil || session.tools == nil)
-        row(HoldToolsText.mergeLabel, "circle.circle") { hold.map { hold in session.beginJoinOrCut { $0.startMerge(hold.id) } } }
-            .disabled(hold == nil || session.tools == nil)
-        if session.tools == nil {
-            note("Cutting and joining need your instance.")
-        } else if isVirtual {
-            note("A virtual hold cannot be cut or joined here.")
-        } else if hold == nil {
-            note(session.model.hasChanges ? HoldToolsText.saveFirst : "Pick a saved hold first.")
+        let model = session.model
+        let rows = HoldShapeRows(
+            selected: model.selected, holds: model.holds, hasChanges: model.hasChanges, hasTools: session.tools != nil,
+            takesVirtual: model.takesDirections)
+        if rows.isForVirtual {
+            tool(HoldToolsText.makeRealLabel, "checkmark.circle", on: rows.holdId) { $0.startMakeReal($1) }
+            tool(HoldToolsText.joinVirtualLabel, "circle.dashed", on: rows.hasOtherVirtual ? rows.holdId : nil) {
+                $0.startVirtualJoin($1)
+            }
+        } else {
+            tool(HoldToolsText.splitLabel, "scissors", on: rows.holdId) { $0.startSplit($1) }
+            tool(HoldToolsText.mergeLabel, "circle.circle", on: rows.holdId) { $0.startMerge($1) }
         }
+        rows.note.map(note)
+    }
+
+    /// A row that begins a tool with the picked hold; disabled without one.
+    private func tool(
+        _ title: String, _ symbol: String, on holdId: UUID?, start: @escaping (HoldToolsModel, UUID) -> Void
+    ) -> some View {
+        row(title, symbol) { holdId.map { id in session.beginJoinOrCut { start($0, id) } } }
+            .disabled(holdId == nil)
     }
 
     private func title(_ text: String) -> some View {

@@ -40,15 +40,24 @@ struct HoldStageState: Equatable {
     var obscuredBottom: CGFloat = 0
     var label = ""
 
-    /// The holds a tap can mean: while the second of two is asked for, not the first again.
+    /// The holds a tap can mean: while the second of two is asked for, not the first again. A virtual hold is made real
+    /// with one that is not virtual, and joined with one that is.
     var tappable: [EditedHold] {
         if isPickingBase {
             return holds.filter { $0.id != selectedId }
         }
-        guard case .pickingSecond(let first) = toolStep else {
+        switch toolStep {
+        case .pickingSecond(let first):
+            return holds.filter { $0.id != first }
+        case .makingReal:
+            return holds.filter { !$0.isVirtual }
+        case .pickingVirtual(let first):
+            return holds.filter { $0.isVirtual && $0.id != first }
+        case .joiningVirtual:
+            return []
+        default:
             return holds
         }
-        return holds.filter { $0.id != first }
     }
 
     /// A picked hold smaller than this on the screen makes the photo come closer; between points there has to be room.
@@ -58,6 +67,25 @@ struct HoldStageState: Equatable {
 
     var picked: EditedHold? {
         holds.first { $0.id == selectedId }
+    }
+
+    /// The hold tapped to be one with the picked virtual one.
+    var second: EditedHold? {
+        switch toolStep {
+        case .makingReal(_, let id?), .joiningVirtual(_, let id):
+            holds.first { $0.id == id }
+        default:
+            nil
+        }
+    }
+
+    /// Where the photo goes for it when it was tapped just now or the card over the photo changed: what the question is
+    /// about has to be seen.
+    func secondSpot(after old: HoldStageState) -> CGPoint? {
+        guard let second, second.id != old.second?.id || obscuredBottom != old.obscuredBottom else {
+            return nil
+        }
+        return CGPoint(x: second.x, y: second.y)
     }
 
     /// What the picked hold sits on.

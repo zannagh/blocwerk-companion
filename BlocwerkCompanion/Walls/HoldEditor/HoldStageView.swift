@@ -116,7 +116,7 @@ final class HoldStageView: UIView {
             redrawHolds()
         }
         follow()
-        if next.step?.id != old.step?.id, let spot = next.step?.spot {
+        if let spot = next.step?.id != old.step?.id ? next.step?.spot : next.secondSpot(after: old) {
             soughtSpot = spot
             setNeedsLayout()
         }
@@ -125,7 +125,7 @@ final class HoldStageView: UIView {
             whole.obscuredTop = shown.obscuredTop
             whole.obscuredBottom = shown.obscuredBottom
             fly(to: whole)
-        } else if next.followsSelection, next.selectedId != nil,
+        } else if next.followsSelection, next.selectedId != nil, next.second == nil,
                   next.selectedId != old.selectedId || next.smallHold > old.smallHold
                     || (next.obscuredBottom > 0 && next.obscuredBottom != old.obscuredBottom) {
             wantsSight = true
@@ -283,7 +283,8 @@ final class HoldStageView: UIView {
 
     private func showToolStrokes(_ viewport: StageViewport) {
         let base = state.showsPoints ? nil : state.pickedBase
-        let strokes = HoldToolsDrawing.strokes(state.toolStep, size: viewport.size) + HoldToolsDrawing.base(base, size: viewport.size)
+        let strokes = HoldToolsDrawing.strokes(state.toolStep, holds: state.holds, size: viewport.size)
+            + HoldToolsDrawing.base(base, size: viewport.size)
         toolLayer.sublayers = strokes.map { stroke in
             let shape = CAShapeLayer()
             shape.path = stroke.path.offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath

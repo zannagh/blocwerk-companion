@@ -3,6 +3,7 @@ import Observation
 
 /// The hold editor's merge and split tools: pick the two holds (or draw the cut), see the preview, make it, and undo
 /// the last one by its batch. Each change is saved at once on the instance, so the panel's holds are read again after.
+/// The steps for virtual holds are in `HoldToolsModel+Virtual`.
 @MainActor
 @Observable
 final class HoldToolsModel {
@@ -14,18 +15,25 @@ final class HoldToolsModel {
         /// The cut is drawn across the hold.
         case drawing(UUID, [NormalizedPoint])
         case split(UUID, [NormalizedPoint], HoldSplitPreview)
+        /// The virtual hold is asked about; with `on`, it takes the place of that hold of the photo.
+        case makingReal(UUID, on: UUID?)
+        /// The first virtual hold is picked; a tap picks the one that is the same.
+        case pickingVirtual(UUID)
+        case joiningVirtual(first: UUID, second: UUID)
     }
 
     let wallId: UUID
-    private let client: APIClient
-    private(set) var step = Step.idle
+    let client: APIClient
+    var step = Step.idle
     /// The boulders picked to go to the smaller part of a split.
     var toSmaller: Set<UUID> = []
     /// Which part of a split the reader said keeps the links to the neighbouring photo; nil until they did.
     var linksToSmaller: Bool?
     /// The last merge or split, which Undo takes back.
-    private(set) var last: HoldToolResult?
-    private(set) var message: String?
+    var last: HoldToolResult?
+    var message: String?
+    /// The hold left by a change to virtual holds, until the editor has picked it.
+    var leftHoldId: UUID?
     private(set) var isBusy = false
     /// The last change's panel was closed; it stays undoable.
     private(set) var isPutAway = false
@@ -151,7 +159,7 @@ final class HoldToolsModel {
     }
 
     @discardableResult
-    private func run(_ work: () async throws -> Void) async -> Bool {
+    func run(_ work: () async throws -> Void) async -> Bool {
         guard !isBusy else {
             return false
         }

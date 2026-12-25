@@ -50,14 +50,14 @@ extension HoldEditorText {
         return lines.joined(separator: "\n")
     }
 
-    private static let boulderNamesUnknown = "Which boulders use it is not known here."
+    static let boulderNamesUnknown = "Which boulders use it is not known here."
 
     /// A hold inside a sentence, a name of its own in quotes.
     private static func quoted(_ hold: EditedHold) -> String {
         hold.name.map { "“\($0)”" } ?? label(hold)
     }
 
-    private static func counted(_ boulders: [HoldUse]) -> String {
+    static func counted(_ boulders: [HoldUse]) -> String {
         let count = boulders.count == 1 ? "1 boulder" : "\(boulders.count) boulders"
         guard boulders.count <= namedBoulders else {
             return count
