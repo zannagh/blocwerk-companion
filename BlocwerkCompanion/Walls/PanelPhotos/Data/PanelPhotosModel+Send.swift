@@ -2,9 +2,14 @@ import Foundation
 
 /// Sending the prepared photos.
 extension PanelPhotosModel {
-    /// Sends the photos and starts the update. They stay on this iPhone, marked as sent.
+    func canSend(_ plan: PanelPhotoPlan) -> Bool {
+        plan.blockers.isEmpty && savedAt == nil && addsRunning == 0
+    }
+
+    /// Sends the photos and starts the update. They stay on this iPhone, marked as sent. `startingOver`: the wall was
+    /// fully reset, which needs a new photo of every panel.
     func send(
-        _ source: (any WallDataSource)?, reader: PanelPhotoOwner,
+        _ source: (any WallDataSource)?, reader: PanelPhotoOwner, startingOver: Bool = false,
         sender make: (any WallDataSource, PanelPhotoStore, [PanelCell]) -> PanelUpdateSender
     ) async {
         guard let source, let store, !isSending else {
@@ -30,9 +35,13 @@ extension PanelPhotosModel {
             failure = plan.blockers.first
             return
         }
+        guard !startingOver || plan.keepingPhoto.isEmpty else {
+            failure = plan.startOverBlocker
+            return
+        }
         do {
             try await make(source, store, plan.livePlaces.map(\.cell)).send(
-                draft, progress: { sentCount = $0 }, changed: { try adopt($0) })
+                draft, startingOver: startingOver, progress: { sentCount = $0 }, changed: { try adopt($0) })
             var sent = draft
             sent.sentAt = .now
             try keep(sent)

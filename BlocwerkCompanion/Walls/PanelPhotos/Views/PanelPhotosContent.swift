@@ -80,7 +80,12 @@ struct PanelPhotosContent: View {
                 }
             }
         }
-        PanelSendCard(model: model, plan: plan, send: send) { model.deleteAll(reader: auth.panelPhotoOwner) }
+        PanelSendCard(model: model, plan: plan, send: { send() }, deleteAll: { model.deleteAll(reader: auth.panelPhotoOwner) })
+        if !model.draft.answers.isEmpty, !plan.livePlaces.isEmpty, let wallName = model.wall?.name {
+            PanelStartOverCard(
+                wallName: wallName, plan: plan, canSend: model.canSend(plan), sentAt: model.draft.sentAt,
+                failure: model.failure) { send(startingOver: true) }
+        }
     }
 
     private var waitingText: String {
@@ -98,9 +103,9 @@ struct PanelPhotosContent: View {
     }
 
     /// Goes on when the page is left; the model is shared, so a page opened again shows this send.
-    private func send() {
+    private func send(startingOver: Bool = false) {
         Task {
-            await model.send(source, reader: auth.panelPhotoOwner) { source, store, cells in
+            await model.send(source, reader: auth.panelPhotoOwner, startingOver: startingOver) { source, store, cells in
                 PanelUpdateSender(service: PanelUpdateServices.service(for: source, cells: cells), store: store)
             }
         }

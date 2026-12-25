@@ -12,6 +12,24 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwPanelFailsFirst YES`: the first send of the sample's photos does not reach the instance.
+    @MainActor
+    static func failsThisPanelSend() -> Bool {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "bwPanelFailsFirst"), !hasFailedPanelSend else {
+            return false
+        }
+        hasFailedPanelSend = true
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    #if DEBUG
+    @MainActor private static var hasFailedPanelSend = false
+    #endif
+
     /// `-bwPanelSample question|list|others|clear`: starts the fixtures' wall with its own panel photos as new ones, one
     /// waiting for its question, all but the last answered, or one of another account. True when the question should open.
     @MainActor

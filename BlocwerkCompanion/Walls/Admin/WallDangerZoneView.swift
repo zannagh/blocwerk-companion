@@ -72,14 +72,10 @@ struct WallDangerZoneView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Delete this wall for good") {
-                Task { await model.deleteWall(service, confirmingName: typedName) }
+                Task { await model.deleteWall(service, confirmingName: settings.name) }
             }
             .buttonStyle(BWDangerButtonStyle(fullWidth: true))
-            .disabled(typedName != settings.name)
+            .disabled(!typed.names(settings.name))
         }
-    }
-
-    private var typedName: String {
-        typed.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
