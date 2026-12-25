@@ -4,6 +4,8 @@ import SwiftUI
 /// holds, then save the panel's changes together. Leaving or switching photos with unsaved changes asks first.
 struct HoldEditorPage: View {
     let wallId: UUID
+    /// The photo to open first; the wall's first one without it, or when it cannot be edited.
+    var startPanelId: UUID?
 
     @Environment(\.wallDataSource) private var dataSource
     @Environment(InstanceStore.self) private var instances
@@ -201,7 +203,7 @@ struct HoldEditorPage: View {
             isUsesOld = false
             failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
-            if session == nil, let first = panels.first {
+            if session == nil, let first = panels.first(where: { $0.id == startPanelId }) ?? panels.first {
                 open(first)
             } else if panels.isEmpty {
                 failure = "This wall has no panel photo to edit holds on."

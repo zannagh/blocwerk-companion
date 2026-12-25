@@ -22,6 +22,8 @@ struct PanelViewer: View {
     var knowsUsage = true
     /// The wall view draws the holds the last update did not find (an editor's choice).
     var showsKeptHolds = false
+    /// The reader may edit the wall's holds: a pencil opens the shown photo in the hold editor.
+    var offersEdit = false
 
     @Environment(\.wallDataSource) private var source
     @State private var scanView: ScanViewDocument?
@@ -65,6 +67,9 @@ struct PanelViewer: View {
                     }
                     .padding(BWSpace.m)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
+                if offersEdit {
+                    PanelEditLink(wallId: wallId, panelId: shown.id)
                 }
                 if let usageCounts {
                     PanelHeatControls(isOn: $showsHeat, showsCounts: $showsHeatCounts, max: usageCounts.values.max() ?? 0)
