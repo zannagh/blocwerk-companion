@@ -16,11 +16,13 @@ final class ChooseHomeModel {
     private(set) var saveError: String?
     private let service: any ProfileService
     private let publicWalls: PublicWallsAPI?
+    private let access: AccessRequestAPI?
     private var isReadingPage = false
 
-    init(service: any ProfileService, publicWalls: PublicWallsAPI?) {
+    init(service: any ProfileService, publicWalls: PublicWallsAPI?, access: AccessRequestAPI? = nil) {
         self.service = service
         self.publicWalls = publicWalls
+        self.access = access
     }
 
     /// The wall to open instead of asking, when there is a home wall. Reads it first while the bar does not know it, so
@@ -29,15 +31,18 @@ final class ChooseHomeModel {
         couldNotRead = false
         if bar.home == nil {
             let era = bar.resets
-            let profile = try? await service.profile()
+            let read = try? await TabBarState.readHome(from: service, access: access)
             guard bar.resets == era else {
                 return nil
             }
-            guard let profile else {
-                couldNotRead = !Task.isCancelled
-                return nil
+            // A read of the bar's or a save may have set it meanwhile: that stands over this answer or failure.
+            if bar.home == nil {
+                guard let read else {
+                    couldNotRead = !Task.isCancelled
+                    return nil
+                }
+                bar.apply(home: .some(read.profile.homeWallId), standing: read.standing, session: nil)
             }
-            bar.apply(home: .some(profile.homeWallId), session: nil)
         }
         if let wallId = bar.homeWallId {
             return wallId
@@ -53,8 +58,9 @@ final class ChooseHomeModel {
         publicFailed = false
         do {
             let walls = try await service.walls()
-            await readPage(0, without: walls)
+            // The reader's own walls show at once; the public ones come in when they answer.
             mine = .loaded(walls)
+            await readPage(0, without: walls)
         } catch {
             if !Task.isCancelled {
                 mine = .failed
@@ -100,7 +106,8 @@ final class ChooseHomeModel {
         do {
             let saved = try await service.update(ProfilePatch(homeWall: .set(wallId)))
             if bar.resets == era {
-                bar.homeSaved(saved.homeWallId)
+                let own: [MeWall]? = if case .loaded(let walls) = mine { walls } else { nil }
+                bar.homeSaved(saved.homeWallId, standing: .choice(saved.homeWallId, own: own))
             }
         } catch {
             saveError = "Your home wall was not saved. Please try again."

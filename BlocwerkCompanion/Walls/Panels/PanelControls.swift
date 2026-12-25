@@ -5,6 +5,8 @@ import SwiftUI
 struct PanelControls: View {
     let panel: WallPanel
     let isWallView: Bool
+    /// Room at the trailing edge for the pencil to the hold editor.
+    var noticeRoom: CGFloat = 0
     @Binding var showsAllHolds: Bool
     let step: (Int, Int) -> WallPanel?
     let go: (WallPanel) -> Void
@@ -38,6 +40,7 @@ struct PanelControls: View {
                     .padding(.horizontal, BWSpace.l)
                     .background(.bwWarningBg, in: .capsule)
                     .padding(BWSpace.m)
+                    .padding(.trailing, noticeRoom)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             if isWallView {

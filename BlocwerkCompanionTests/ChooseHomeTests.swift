@@ -45,6 +45,55 @@ struct ChooseHomeTests {
         """.utf8)
     }
 
+    /// A profile read during which the bar learns something else.
+    private func start(status: Int, meanwhile: UUID?) async -> (ChooseHomeModel, TabBarState, UUID?) {
+        let bar = TabBarState()
+        let (session, base) = StubURLProtocol.session { request in
+            guard request.url?.path() == APIProfileService.path else {
+                return (404, Data())
+            }
+            DispatchQueue.main.sync { MainActor.assumeIsolated { bar.homeSaved(meanwhile) } }
+            return (status, Self.profile(UUID()))
+        }
+        let service = APIProfileService(client: APIClient(baseURL: base, session: session))
+        let model = ChooseHomeModel(service: service, publicWalls: nil)
+        return (model, bar, await model.start(bar))
+    }
+
+    @Test func aLateAnswerDoesNotWriteOverAHomeWallSetMeanwhile() async {
+        let (_, bar, opened) = await start(status: 200, meanwhile: own)
+        #expect(opened == own)
+        #expect(bar.homeWallId == own)
+    }
+
+    @Test func aFailedReadIsNotSaidWhenTheBarReadNoneMeanwhile() async {
+        let (model, bar, opened) = await start(status: 503, meanwhile: nil)
+        #expect(opened == nil)
+        #expect(!model.couldNotRead)
+        #expect(bar.home == .some(nil))
+    }
+
+    @Test func ownWallsShowWhileThePublicListHasNotAnswered() async {
+        let own = own
+        let (session, base) = StubURLProtocol.session { request in
+            request.url?.path() == WallPaths.meWalls
+                ? (200, Data(#"[{"id":"\#(own)","name":"Own","memberCount":1,"hasPhoto":false}]"#.utf8)) : (404, Data())
+        }
+        let publicWalls = PublicWallsAPI(
+            instance: PublicWallsAPI.origin, origin: URL(string: "https://silent.test")!,
+            session: SilentURLProtocol.session())
+        let model = ChooseHomeModel(
+            service: APIProfileService(client: APIClient(baseURL: base, session: session)), publicWalls: publicWalls)
+        let loading = Task { await model.load() }
+        for _ in 0..<200 where model.mine == .loading {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(model.mine == .loaded([MeWall(id: own, name: "Own", memberCount: 1, hasPhoto: false, photoSha: nil)]))
+        #expect(model.others.isEmpty)
+        loading.cancel()
+        await loading.value
+    }
+
     @Test func noHomeWallAsksWithOwnWallsThenPublicOnesWithoutThem() async {
         let (model, _) = model()
         let bar = TabBarState()
@@ -92,6 +141,9 @@ struct ChooseHomeTests {
         _ = await model.start(bar)
         await model.choose(open, bar: bar)
         #expect(bar.homeWallId == open)
+        #expect(bar.visitedWallId == open)
+        await model.choose(own, bar: bar)
+        #expect(bar.visitedWallId == nil)
     }
 
     @Test func aRefusedSaveIsSaidAndChangesNothing() async {
