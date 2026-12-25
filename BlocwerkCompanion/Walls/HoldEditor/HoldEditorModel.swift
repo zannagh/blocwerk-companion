@@ -85,7 +85,7 @@ final class HoldEditorModel {
     var batch: PanelHoldBatch {
         PanelHoldBatch(
             added: holds.filter(\.isNew).map(\.asAdd),
-            updated: holds.compactMap { hold in
+            updated: HoldPile.basesFirst(holds.compactMap { hold in
                 guard !hold.isNew, let known = original[hold.id] else {
                     return nil
                 }
@@ -95,7 +95,7 @@ final class HoldEditorModel {
                 }
                 let update = hold.update(from: read)
                 return update.isEmpty ? nil : update
-            },
+            }, among: holds),
             markedChanged: marked, deleted: deleted)
     }
 

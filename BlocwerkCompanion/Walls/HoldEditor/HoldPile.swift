@@ -55,6 +55,19 @@ struct HoldPile {
         }
     }
 
+    /// The updates in an order the instance takes one by one: each hold after what it sits on now, so that a pile turned
+    /// around never closes a loop halfway.
+    static func basesFirst(_ updates: [PanelHoldUpdate], among holds: [EditedHold]) -> [PanelHoldUpdate] {
+        guard updates.contains(where: { $0.base != nil }) else {
+            return updates
+        }
+        let pile = HoldPile(holds)
+        return updates.enumerated()
+            .map { (update: $0.element, depth: pile.below($0.element.id).count, place: $0.offset) }
+            .sorted { ($0.depth, $0.place) < ($1.depth, $1.place) }
+            .map(\.update)
+    }
+
     /// The holds without the bases that were chosen here and are gone on the instance: such a hold sits on what it sat on
     /// before, a new one on what the instance finds.
     static func withoutGoneBases(_ holds: [EditedHold], read: [UUID: EditedHold]) -> [EditedHold] {

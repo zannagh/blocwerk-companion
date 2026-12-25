@@ -139,6 +139,19 @@ struct HoldBaseTests {
         #expect(model.holds.count == (isNew ? 3 : 2) && model.holds.allSatisfy { $0.base == .wall })
     }
 
+    /// The instance takes the updates one by one and refuses a loop, whichever of the holds comes first in the list.
+    @Test(arguments: [[0, 1, 2], [2, 1, 0], [1, 2, 0]])
+    func aPileTurnedAroundIsSavedAtOnce(order: [Int]) async {
+        let pile = order.map { ids[$0] }
+        let instance = HoldBaseInstance(bases: [pile[0]: pile[1], pile[1]: pile[2]]), model = await instance.model()
+        model.change(pile[0]) { $0.base = .wall }
+        model.change(pile[1]) { $0.base = .on(pile[0]) }
+        model.change(pile[2]) { $0.base = .on(pile[1]) }
+        await model.save()
+        #expect(model.failure == nil && !model.hasChanges && instance.batches.withLock { $0.count } == 1)
+        #expect(instance.base(of: pile[0]) == nil && instance.base(of: pile[1]) == pile[0] && instance.base(of: pile[2]) == pile[1])
+    }
+
     @Test func whatWasPutOnARemovedHoldIsOnTheWall() async throws {
         let instance = HoldBaseInstance(bases: [ids[2]: ids[1]]), model = await instance.model()
         model.change(ids[0]) { $0.base = .on(ids[1]) }

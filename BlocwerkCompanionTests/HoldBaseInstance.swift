@@ -68,6 +68,11 @@ final class HoldBaseInstance: Sendable {
                 return .stopped(PanelHoldStopped(
                     message: "A hold can only sit on another hold of the same photo.", saved: PanelHoldProgress(savedIds: savedIds)))
             }
+            if let on, HoldPile(stored.map(EditedHold.init)).wouldLoop(update.id, on: on) {
+                return .stopped(PanelHoldStopped(
+                    message: "That hold already sits on this one, so this one cannot sit on it.",
+                    saved: PanelHoldProgress(savedIds: savedIds)))
+            }
             put(update.id, on: on)
         }
         batch.deleted.forEach(remove)
