@@ -8,4 +8,5 @@ struct WallSettingsChange: Codable, Hashable, Sendable {
     var underMaintenance: Bool?
     var allowAnonymousKiosk: Bool?
     var allowKioskKeyboardShortcuts: Bool?
+    var deploymentRunnerOptOut: Bool?
 }
