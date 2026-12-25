@@ -244,12 +244,17 @@ final class GymUITests: XCTestCase {
         }
         waitUntilStill(fold)
         fold.tap()
-        XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
+        // In the largest text the grades unfold below the screen, where they are not built yet.
+        let grade = app.buttons["6B"]
+        for _ in 0..<6 where !grade.waitForExistence(timeout: 1) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(grade.exists)
     }
 
     private func tapGrade(_ grade: String, in app: XCUIApplication) {
         let button = app.buttons[grade]
-        // A grade above the shown part counts as hittable too, but a tap that has to scroll first can miss it.
+        // A grade scrolled under the top bar counts as hittable too, but the tap lands on the bar.
         let top = app.frame.height * 0.15
         for _ in 0..<5 where button.frame.minY < top {
             app.swipeDown(velocity: .slow)
