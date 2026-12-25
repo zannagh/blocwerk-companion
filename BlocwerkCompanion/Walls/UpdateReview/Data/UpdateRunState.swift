@@ -28,6 +28,11 @@ struct UpdateRunState: Decodable, Equatable, Identifiable, Sendable {
         status == 1 || status == Self.running || status == Self.applying
     }
 
+    /// It stopped before anything went live: a failed Apply waits for its review again.
+    var hasFailed: Bool {
+        status == Self.failed
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, status, error, summaryUpdating, check3DPending, fullRevision, lookOver
     }

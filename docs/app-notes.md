@@ -329,6 +329,9 @@ repository), which waits for a confirm on the website. New panels can only be sh
 *The wall was fully reset* under *Send* starts the wall over (`fullRevision`): it needs a new photo of every panel and the
 wall's name typed, and applying it archives every boulder.
 
+When an update fails on the instance, the overview tells the wall's admins why and that the wall is unchanged, with *Try
+again* (the panel photos) and *Put away* (discards it), and the panel photos no longer say that they were sent.
+
 ## Scan zoom
 
 Where a wall has a scan view (`/api/walls/{w}/scan-view`), zooming into a panel photo past 1.5× fades in tiles of the

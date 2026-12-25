@@ -30,6 +30,11 @@ struct PanelPhotosContent: View {
         .defaultScrollAnchor(DebugLaunch.panelScrollAnchor)
         .bwTopBar()
         .task(id: auth.panelPhotoOwner) { await load() }
+        .task(id: model.draft.sentAt) {
+            if let source {
+                await model.followSent(PanelUpdateServices.service(for: source, cells: []))
+            }
+        }
         .onChange(of: model.asked) { askedAgain() }
         .sheet(isPresented: $showsQuestion, onDismiss: questionClosed) { question }
         .fullScreenCover(isPresented: $showsCamera) {

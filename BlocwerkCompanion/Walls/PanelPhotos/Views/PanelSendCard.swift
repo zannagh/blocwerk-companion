@@ -17,6 +17,8 @@ struct PanelSendCard: View {
             if let sentAt = model.draft.sentAt {
                 BWNotice(text: "Sent \(sentAt.formatted(.relative(presentation: .named))). Review and apply the update from the wall's "
                     + "overview within a day. The photos stay here until you delete them.", kind: .success)
+            } else if let failure = model.updateFailure {
+                BWNotice(text: failure, kind: .danger)
             }
             ForEach(plan.blockers, id: \.self) { text in
                 Label(text, systemImage: "exclamationmark.circle")

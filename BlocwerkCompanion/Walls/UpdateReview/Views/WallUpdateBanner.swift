@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// For the wall's admins: a panel update waiting for its review and Apply, with the way in. Nothing for anyone else, or
-/// while no update waits.
+/// For the wall's admins: a panel update waiting for its review and Apply, with the way in, or one that failed. Nothing
+/// for anyone else, or while there is no such update.
 struct WallUpdateBanner: View {
     let wallId: UUID
     let isAdmin: Bool
@@ -9,6 +9,8 @@ struct WallUpdateBanner: View {
     @Environment(InstanceStore.self) private var instances
     @State private var run: UpdateRunState?
     @State private var reviews: UpdateRunState?
+    @State private var isPuttingAway = false
+    @State private var failure: String?
 
     var body: some View {
         Group {
@@ -24,6 +26,10 @@ struct WallUpdateBanner: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(BWSpace.l)
                 .background(.bwInfoBg, in: .rect(cornerRadius: BWRadius.card))
+            } else if let run, run.hasFailed {
+                UpdateFailedCard(wallId: wallId, error: run.error, isPuttingAway: isPuttingAway, failure: failure) {
+                    Task { await putAway(run) }
+                }
             } else {
                 Color.clear.frame(height: 0)
             }
@@ -31,7 +37,33 @@ struct WallUpdateBanner: View {
         .sheet(item: $reviews, onDismiss: { Task { await load() } }, content: { run in
             UpdateReviewPage(wallId: wallId, runId: run.id)
         })
-        .task(id: isAdmin) { await load() }
+        .task(id: isAdmin) { await follow() }
+    }
+
+    /// While the instance works on the update, asks again, so its end is shown: ready for the review, or failed.
+    private func follow() async {
+        await load()
+        while run?.isWorking == true, (try? await Task.sleep(for: .seconds(5))) != nil {
+            await load()
+        }
+    }
+
+    private func putAway(_ failed: UpdateRunState) async {
+        guard let client, !isPuttingAway else {
+            return
+        }
+        isPuttingAway = true
+        defer { isPuttingAway = false }
+        failure = nil
+        do {
+            try await client.discardUpdate(wallId, runId: failed.id)
+        } catch APIError.status(404) {
+            // Put away on another device, or a new update has begun: the read below shows it.
+        } catch {
+            failure = "It could not be put away. Try again."
+            return
+        }
+        await load()
     }
 
     private func load() async {
