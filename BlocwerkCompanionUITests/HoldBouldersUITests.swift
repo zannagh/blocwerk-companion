@@ -18,7 +18,9 @@ final class HoldBouldersUITests: XCTestCase {
 
     private func lookAtBoth(_ app: XCUIApplication, _ name: String) {
         app.buttons["Layers and highlights"].firstMatch.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Usage,")).firstMatch.tap()
+        let usage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Usage,")).firstMatch
+        XCTAssertTrue(usage.waitForExistence(timeout: 10), "the sheet did not show")
+        usage.tap()
         XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")
         markAHoldOfFewBoulders(in: app)
         keep("\(name)-changed", of: app)
@@ -29,7 +31,9 @@ final class HoldBouldersUITests: XCTestCase {
     func testTheToolsNameTheBoulders() {
         let app = launch()
         app.buttons["Layers and highlights"].firstMatch.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Usage,")).firstMatch.tap()
+        let usage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Usage,")).firstMatch
+        XCTAssertTrue(usage.waitForExistence(timeout: 10), "the sheet did not show")
+        usage.tap()
         XCTAssertTrue(app.buttons["Next hold"].waitForExistence(timeout: 5), "the highlight did not show")
         app.buttons["Next hold"].tap()
         // The walk brings the hold to this place, and the photo stays there when a tool is taken.
@@ -65,7 +69,7 @@ final class HoldBouldersUITests: XCTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 5), "nothing is asked the second time")
         question.buttons["Remove"].tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5), "the question stays after the yes")
-        XCTAssertTrue(app.buttons["Undo"].firstMatch.isEnabled, "there is nothing to undo")
+        XCTAssertTrue(app.buttons["Let go of this hold"].waitForNonExistence(timeout: 5), "the hold is still there after the yes")
         keep("\(name)-removed", of: app)
     }
 
