@@ -145,7 +145,7 @@ struct PanelViewer: View {
                                 right: step(from: shown, dCol: 1, dRow: 0) != nil,
                                 up: step(from: shown, dCol: 0, dRow: -1) != nil,
                                 down: step(from: shown, dCol: 0, dRow: 1) != nil,
-                                showsHeat: showsHeat, isOutdated: shown.isOutdated))
+                                showsHeat: showsHeat, isOutdated: shown.isOutdated, offersEdit: offersEdit))
                     }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {

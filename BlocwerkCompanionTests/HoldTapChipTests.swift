@@ -43,9 +43,15 @@ struct HoldTapChipTests {
         #expect(centre(78, 60, HoldTapButtons(isOutdated: true)) == CGPoint(x: 78, y: 91))
     }
 
+    @Test func thePencilMovesIt() {
+        #expect(centre(306, 60, HoldTapButtons()) == CGPoint(x: 252, y: 29))
+        #expect(centre(306, 60, HoldTapButtons(offersEdit: true)) == CGPoint(x: 252, y: 91))
+    }
+
     @Test(arguments: [
         HoldTapButtons(), HoldTapButtons(left: true, right: true), HoldTapButtons(left: true, right: true, up: true, down: true),
         HoldTapButtons(right: true, isOutdated: true), HoldTapButtons(right: true, showsHeat: true),
+        HoldTapButtons(left: true, right: true, offersEdit: true), HoldTapButtons(right: true, isOutdated: true, offersEdit: true),
     ])
     func itIsInViewAndClearOfTheHoldAndEveryButtonWhereverTheHoldIs(buttons: HoldTapButtons) {
         let frames = buttons.frames(in: photo, notice: notice)
