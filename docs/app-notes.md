@@ -330,6 +330,9 @@ clearly the most similar (Vision, on the iPhone); nothing is stored before the t
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
 repository), which waits for a confirm on the website. New panels can only be shared as files so far.
 
+*The wall was fully reset* under *Send* starts the wall over (`fullRevision`): it needs a new photo of every panel and the
+wall's name typed, and applying it archives every boulder.
+
 For a day after Apply the wall's overview lists the boulders the update put in the archive, each with *Review now* (the
 run's `summary.bouldersToArchive`, less those no longer in the archive). Debug: `-bwUpdateDone YES` with `-bwWallFixtures YES`.
 

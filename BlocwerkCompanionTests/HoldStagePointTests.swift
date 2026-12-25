@@ -71,13 +71,11 @@ struct HoldStagePointTests {
         window.addSubview(above)
         press(stage, finger, .began, at: CGPoint(x: 120, y: 320))
         #expect(stage.lens.view.superview == nil)
-        try await Task.sleep(for: .milliseconds(600))
-        #expect(window.subviews.last === stage.lens.view)
+        #expect(await eventually(10) { window.subviews.last === stage.lens.view })
         // Straight above the finger, clear of the dot under it.
         #expect(stage.lens.view.center == CGPoint(x: 120, y: 320 - 12 - 24 - 70))
         press(stage, finger, .ended, at: CGPoint(x: 120, y: 320))
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(stage.lens.view.superview == nil)
+        #expect(await eventually(10) { stage.lens.view.superview == nil })
         window.isHidden = true
     }
 

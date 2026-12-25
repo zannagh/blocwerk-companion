@@ -9,8 +9,10 @@ struct PanelUpdateSender: Sendable {
     var polls = 60
 
     /// `progress` gets how many photos are sent; `changed` gets the draft after each step, to be kept on disk.
+    /// `startingOver`: the wall was fully reset, nothing old is carried over.
     func send(
         _ draft: PanelPhotoDraft,
+        startingOver: Bool = false,
         progress: @MainActor (Int) -> Void,
         changed: @MainActor (PanelPhotoDraft) throws -> Void
     ) async throws {
@@ -29,10 +31,12 @@ struct PanelUpdateSender: Sendable {
         run = try await waitForSort(run, wallId: draft.wallId)
         let choices = try choices(for: draft, run: run)
         if run.status == PanelUpdateRun.readyToStart {
-            try await service.start(draft.wallId, runId: run.id, PanelStartRequest(choices: choices))
+            try await service.start(draft.wallId, runId: run.id, PanelStartRequest(choices: choices, fullRevision: startingOver))
         } else if run.status >= PanelUpdateRun.failed || Set(choices) != Set(run.picks) {
             // Started before, but not with these answers.
             throw run.error.map(PanelUpdateError.refused) ?? PanelUpdateError.alreadyUsed
+        } else if run.fullRevision ?? false != startingOver {
+            throw PanelUpdateError.startedOtherwise
         }
     }
 

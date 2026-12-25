@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// Project and Favorite, as the web's mark toggles: outlined when off, accent when on.
+/// Project and Favorite, as the web's mark toggles: outlined when off, accent when on. With large text they stand
+/// below each other, where half the width has no room for the word.
 struct MarkToggles: View {
     let isProject: Bool
     let isFavourite: Bool
     let setProject: (Bool) -> Void
     let setFavourite: (Bool) -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
-        HStack(spacing: BWSpace.l) {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: BWSpace.m)) : AnyLayout(HStackLayout(spacing: BWSpace.l))
+        layout {
             toggle("Project", symbol: "flag", isOn: isProject, set: setProject)
             toggle("Favorite", symbol: "star", isOn: isFavourite, set: setFavourite)
         }

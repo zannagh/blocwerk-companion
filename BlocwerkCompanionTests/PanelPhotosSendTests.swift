@@ -86,6 +86,49 @@ struct PanelPhotosSendTests {
         #expect(await stub.uploads.isEmpty && model.draft.sentAt == nil)
     }
 
+    @Test func startingOverNeedsAPhotoOfEveryPanel() async {
+        defer { clean() }
+        let model = await prepared()
+        await model.send(source, reader: Support.reader, startingOver: true) { _, store, _ in
+            PanelUpdateSender(service: stub, store: store, pollDelay: .zero)
+        }
+        #expect(model.failure == "Starting over needs a new photo of every panel. Still without one: Right panel.")
+        #expect(await stub.uploads.isEmpty && model.draft.sentAt == nil)
+        await model.add(Support.jpeg(.green))
+        await model.askNext(source)
+        model.choose(Support.right)
+        model.confirm()
+        await model.send(source, reader: Support.reader, startingOver: true) { _, store, _ in
+            PanelUpdateSender(service: stub, store: store, pollDelay: .zero)
+        }
+        #expect(model.failure == nil)
+        #expect(await stub.started?.fullRevision == true)
+    }
+
+    @Test func aStartOverThatFailedIsRepeatedAsOne() async throws {
+        defer { clean() }
+        let model = await prepared()
+        await model.add(Support.jpeg(.green))
+        await model.askNext(source)
+        model.choose(Support.right)
+        model.confirm()
+        // The instance still compares the photos when the first send gives up.
+        let slow = StubPanelUpdateService(cells: [.centre, Support.right], sortsInstantly: false)
+        let send = {
+            await model.send(source, reader: Support.reader, startingOver: true) { _, store, _ in
+                PanelUpdateSender(service: slow, store: store, pollDelay: .zero, polls: 2)
+            }
+        }
+        await send()
+        #expect(model.failure == PanelUpdateError.stillSorting.errorDescription && model.draft.sentAt == nil)
+        #expect(await slow.started == nil)
+        await slow.finishSorting()
+        await send()
+        #expect(model.failure == nil && model.draft.sentAt != nil)
+        #expect(await slow.started?.fullRevision == true)
+        #expect(await slow.uploads.count == 2)
+    }
+
     @Test func aPhotoAddedWhileSendingIsKept() async throws {
         defer { clean() }
         let model = await prepared()
