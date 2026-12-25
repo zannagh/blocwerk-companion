@@ -24,7 +24,7 @@ struct HoldEditorLayersSheet: View {
                 section("Show on the photo") {
                     HoldLayerSwitch(title: "Outlines", isOn: $session.layers.outlines)
                     HoldLayerSwitch(title: "Hold names", isOn: $session.layers.names)
-                    if session.model.holds.contains(where: { $0.pull != nil }) {
+                    if session.model.holds.contains(where: { $0.pull != nil || $0.squeeze != nil }) {
                         HoldLayerSwitch(title: "Pull directions", isOn: $session.layers.pulls)
                     }
                     HoldLayerSwitch(title: "Heat map", isOn: Binding(get: { session.layers.heat }, set: { session.showHeat($0) }))

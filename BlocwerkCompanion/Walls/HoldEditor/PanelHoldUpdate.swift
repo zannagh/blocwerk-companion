@@ -20,10 +20,13 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     var name: String??
     /// What it sits on, when that was changed; left out, the instance keeps its own.
     var base: HoldBase?
+    /// The pull direction and squeeze axis, when changed; nil inside clears.
+    var pull: DocumentPoint??
+    var squeeze: DocumentPoint??
 
     private enum CodingKeys: String, CodingKey {
         case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType, name
-        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack
+        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack, pull, squeeze
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -63,11 +66,21 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
         } else if outline != nil {
             try c.encode(true, forKey: .resetToCircle)
         }
+        try encodeDirections(into: &c)
+    }
+
+    private func encodeDirections(into c: inout KeyedEncodingContainer<CodingKeys>) throws {
+        if let pull {
+            try c.encode(pull, forKey: .pull)
+        }
+        if let squeeze {
+            try c.encode(squeeze, forKey: .squeeze)
+        }
     }
 
     /// Whether this update writes nothing but its id (with keepAbsent).
     var isEmpty: Bool {
         keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
-            && outline == nil && name == nil && base == nil
+            && outline == nil && name == nil && base == nil && pull == nil && squeeze == nil
     }
 }

@@ -21,6 +21,8 @@ struct HoldStageState: Equatable {
     var toolStep = HoldToolsModel.Step.idle
     /// The picked hold waits for a tap on the one it sits on.
     var isPickingBase = false
+    /// The direction the picked hold waits for: its arrows show meanwhile.
+    var directing: HoldDirection?
     /// The picked hold's outline is edited, with this tool: its points show, or the brush does.
     var showsPoints = false
     var outlineTool = OutlineTool.points

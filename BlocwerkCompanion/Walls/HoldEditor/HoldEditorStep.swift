@@ -23,21 +23,20 @@ struct HoldEditorStep: Equatable {
         }
         let changes = after.holds.compactMap { now in old[now.id].flatMap { $0 == now ? nil : (was: $0, now: now) } }
         let moved = changes.filter { $0.was.x != $0.now.x || $0.was.y != $0.now.y }
+        let marks = Set(before.marked).symmetricDifference(after.marked)
         if !moved.isEmpty {
             // Of a pile the lowest one that moved is the one the finger took.
             let ids = Set(moved.map(\.now.id))
             let lead = moved.first { change in change.now.base.holdId.map { !ids.contains($0) } ?? true } ?? moved[0]
             self.init("moving \(moved.count > 1 ? "\(moved.count) holds" : Self.name(lead.was))", lead.was, lead.now)
+        } else if marks.count == 1, let id = marks.first {
+            // Before the hold's fields: a mark also takes its directions off.
+            self.init(after.marked.contains(id) ? "marking a hold as changed" : "taking back a mark", old[id], new[id])
         } else if let change = changes.first {
             let words = changes.count > 1 ? "an edit" : Self.changing(change.was, change.now)
             self.init(words, change.was, change.now)
         } else {
-            let marks = Set(before.marked).symmetricDifference(after.marked)
-            guard marks.count == 1, let id = marks.first else {
-                self.init("an edit", nil, nil)
-                return
-            }
-            self.init(after.marked.contains(id) ? "marking a hold as changed" : "taking back a mark", old[id], new[id])
+            self.init("an edit", nil, nil)
         }
     }
 
@@ -56,7 +55,8 @@ struct HoldEditorStep: Equatable {
         let fields = [
             ("name", was.name != now.name), ("material", was.material != now.material), ("colour", was.color != now.color),
             ("type", was.category != now.category), ("kickboard", was.isOnKickboard != now.isOnKickboard),
-            ("grip type", was.handType != now.handType), ("size", was.radius != now.radius), ("base", was.base != now.base),
+            ("grip type", was.handType != now.handType), ("pull direction", was.pull != now.pull),
+            ("squeeze", was.squeeze != now.squeeze), ("size", was.radius != now.radius), ("base", was.base != now.base),
         ].filter(\.1).map(\.0)
         let what = switch fields.count {
         case 0: unlisted(was, now)

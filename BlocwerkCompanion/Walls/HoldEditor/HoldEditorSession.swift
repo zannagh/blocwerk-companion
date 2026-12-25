@@ -81,7 +81,11 @@ final class HoldEditorSession {
     /// The photo's size on the screen, as the stage shows it.
     @ObservationIgnored var photoSize = CGSize.zero
     /// Where the picked hold, the finger and the holds that sit on the picked one were when its drag began.
-    private var drag: (hold: CGPoint, finger: CGPoint, carried: [UUID: CGPoint])?
+    @ObservationIgnored var drag: (hold: CGPoint, finger: CGPoint, carried: [UUID: CGPoint])?
+    /// The direction that is asked for, and `model.picks` when it was; see `pickingDirection`.
+    var directionPick: (direction: HoldDirection, picks: Int)?
+    /// The finger that gives it.
+    @ObservationIgnored var directionDrag: HoldDirectionDrag?
 
     /// `previous` is the session of the photo that was open before: what it showed stays on.
     init(
@@ -103,11 +107,6 @@ final class HoldEditorSession {
     /// The picked hold whose card shows; it takes the options' place.
     var carded: EditedHold? {
         tool == .select && !isToolBusy ? model.selected : nil
-    }
-
-    /// The holds that move along with the one being dragged.
-    var carried: Set<UUID> {
-        drag.map { Set($0.carried.keys) } ?? []
     }
 
     /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.
@@ -165,6 +164,10 @@ final class HoldEditorSession {
 
     func tap(_ holdId: UUID?, at point: CGPoint) {
         endStepNotice()
+        if pickingDirection != nil {
+            aimDirection(at: point)
+            return
+        }
         if let tools, tools.step != .idle {
             if case .pickingSecond = tools.step, let holdId {
                 Task { await tools.pickSecond(holdId) }
@@ -212,82 +215,10 @@ final class HoldEditorSession {
         model.change(id) { $0.paint(color) }
     }
 
-    /// Whether the finger's drag is the tool's: drawing a cut, or moving the picked hold it starts on. Else it moves the
-    /// photo.
-    func beginDrag(at point: CGPoint, onPicked: Bool) -> Bool {
-        if isToolBusy {
-            // The finger's first points come before the drag is known as one: the cut starts where the finger did.
-            if isDrawing {
-                tools?.clearStroke()
-                tools?.draw(NormalizedPoint(x: point.x, y: point.y))
-            }
-            return isDrawing
-        }
-        guard tool == .select, onPicked, pickingBase == nil, let hold = model.selected else {
-            return false
-        }
-        model.beginStep()
-        let above = Set(HoldPile(model.holds).above(hold.id))
-        let carried = model.holds.filter { above.contains($0.id) }.map { ($0.id, CGPoint(x: $0.x, y: $0.y)) }
-        drag = (CGPoint(x: hold.x, y: hold.y), point, Dictionary(carried) { first, _ in first })
-        return true
-    }
-
-    func drag(to point: CGPoint) {
-        if isDrawing {
-            tools?.draw(NormalizedPoint(x: point.x, y: point.y))
-        } else if let drag, let id = model.selectedId {
-            let shift = CGVector(dx: point.x - drag.finger.x, dy: point.y - drag.finger.y)
-            let moved = move(id, from: drag.hold, by: shift)
-            // What sits on it goes as far as it really went, not as far as the finger.
-            for (other, start) in drag.carried {
-                move(other, from: start, by: moved)
-            }
-        }
-    }
-
-    /// Puts a hold that far from where it was, but not off the photo; returns how far that is.
-    @discardableResult
-    private func move(_ id: UUID, from start: CGPoint, by shift: CGVector) -> CGVector {
-        let x = min(max(start.x + shift.dx, 0), 1)
-        let y = min(max(start.y + shift.dy, 0), 1)
-        model.change(id) { ($0.x, $0.y) = (x, y) }
-        return CGVector(dx: x - start.x, dy: y - start.y)
-    }
-
-    func endDrag() {
-        if let tools, isDrawing {
-            Task { await tools.endStroke() }
-        }
-        endMove()
-    }
-
     /// What the last tool had to say is not about the next one. What a save did stays until it is tapped away.
     private func dropHint() {
         if let notice = model.notice, !HoldEditorText.isSaved(notice) {
             model.notice = nil
         }
-    }
-
-    private func endMove() {
-        endReshaping()
-        drag = nil
-        model.endStep()
-    }
-
-    /// A second finger came: the hold goes back, the cut is dropped.
-    func cancelDrag() {
-        if isDrawing {
-            tools?.clearStroke()
-        }
-        drag = nil
-        model.cancelStep()
-    }
-
-    private var isDrawing: Bool {
-        if case .drawing = tools?.step {
-            return true
-        }
-        return false
     }
 }

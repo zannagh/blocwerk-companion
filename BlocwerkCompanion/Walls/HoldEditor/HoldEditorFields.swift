@@ -25,6 +25,9 @@ struct HoldEditorFields: View {
             if !hold.isFoot {
                 choice("Grip type", Self.gripTypes, binding(\.handType))
             }
+            if model.takesDirections, !hold.isNew {
+                HoldDirectionRows(hold: hold, session: session)
+            }
             FlowRow(spacing: BWSpace.xs) {
                 HoldSwatches(selected: HoldPaint(color: hold.color)) { session.paintHold(hold.id, $0) }
             }

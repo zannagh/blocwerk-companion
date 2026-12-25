@@ -125,6 +125,14 @@ struct HoldNameToolTests {
         instance.meanwhile = { model.rename(self.first, to: "Jug") }
         await session.readAfterLinks()
         #expect(model.holds.first?.color == "red" && model.holds.first?.name == "Jug" && model.hasChanges)
+        // Edited and settled before the read is back: nothing is unsaved, but the read is the older one.
+        instance.meanwhile = {
+            model.rename(self.first, to: "Jugs")
+            model.discard()
+        }
+        model.discard()
+        await session.readAfterLinks()
+        #expect(model.holds.first?.color == "red" && !model.hasChanges)
     }
 
     @Test func linkingNeedsASecondPhotoAndNothingUnsaved() async {

@@ -139,8 +139,9 @@ extension HoldStageView: UIGestureRecognizerDelegate {
             return
         }
         let hit = HoldHitTest.hold(at: point, in: state.tappable, viewport: viewport)
-        // A double tap on empty photo comes closer (not while adding, where each tap is a hold).
-        if hit == nil, session.tool != .add, !session.isToolBusy, Date.now.timeIntervalSince(lastTap) < 0.3 {
+        // A double tap on empty photo comes closer (not while adding or aiming a pull, where each tap counts).
+        let isAiming = session.tool == .add || session.pickingDirection == .pull
+        if hit == nil, !isAiming, !session.isToolBusy, Date.now.timeIntervalSince(lastTap) < 0.3 {
             lastTap = .distantPast
             var closer = viewport
             closer.zoom(to: viewport.zoom * 2.2, about: point)

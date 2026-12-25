@@ -28,9 +28,9 @@ extension HoldStageView {
     }
 
     /// Not where a finger already does something else: it drags the picked hold, works on its outline, or draws a cut.
-    /// Nor under VoiceOver, whose touches go to the photo as they did.
+    /// Nor while a direction is asked for, nor under VoiceOver, whose touches go to the photo as they did.
     func takesLoupe(at point: CGPoint) -> Bool {
-        guard let viewport, isStill, !UIAccessibility.isVoiceOverRunning else {
+        guard let viewport, isStill, session.pickingDirection == nil, !UIAccessibility.isVoiceOverRunning else {
             return false
         }
         let onPicked = state.picked.map { HoldHitTest.hold(at: point, in: [$0], viewport: viewport) != nil } ?? false

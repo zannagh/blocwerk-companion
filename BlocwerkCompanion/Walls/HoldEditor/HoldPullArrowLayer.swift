@@ -1,6 +1,6 @@
 import UIKit
 
-/// The picked hold's pull arrow: white and thin on a dark casing.
+/// The picked hold's arrows: white and thin on a dark casing.
 final class HoldPullArrowLayer: CALayer {
     private let casing = CAShapeLayer()
     private let line = CAShapeLayer()
@@ -27,14 +27,13 @@ final class HoldPullArrowLayer: CALayer {
         fatalError("not used")
     }
 
-    /// `origin` is the photo's corner in the stage; no arrow shows none.
-    func show(_ arrow: HoldArrow?, at origin: CGPoint) {
-        let path = arrow.map { arrow in
-            let path = CGMutablePath()
-            let place = CGAffineTransform(translationX: origin.x, y: origin.y)
+    /// `origin` is the photo's corner in the stage.
+    func show(_ arrows: [HoldArrow], at origin: CGPoint) {
+        let path = CGMutablePath()
+        let place = CGAffineTransform(translationX: origin.x, y: origin.y)
+        for arrow in arrows {
             path.addLines(between: [arrow.start, arrow.tip], transform: place)
             path.addLines(between: [arrow.left, arrow.tip, arrow.right], transform: place)
-            return path
         }
         casing.path = path
         line.path = path
