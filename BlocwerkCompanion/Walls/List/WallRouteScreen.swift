@@ -46,6 +46,10 @@ struct WallRouteScreen: View {
             PanelPhotosPage(wallId: wallId)
         case .wallDangerZone(let wallId):
             WallDangerZoneView(wallId: wallId) { showWallList() }
+        case .wallUpdate(let wallId):
+            WallUpdatePage(wallId: wallId)
+        case .wallReports(let wallId):
+            LinkedWallReports(wallId: wallId)
         case .holdEditor(let wallId, let panelId):
             HoldEditorPage(wallId: wallId, startPanelId: panelId)
         case .panelLinks(let wallId):

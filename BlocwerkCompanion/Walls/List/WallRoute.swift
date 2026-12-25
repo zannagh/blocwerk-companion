@@ -35,6 +35,9 @@ enum WallRoute: Hashable {
     case scanFirst(UUID)
     case panelPhotos(UUID)
     case wallDangerZone(UUID)
+    /// The review of the wall's update, and its reports, as pages a notification opens.
+    case wallUpdate(UUID)
+    case wallReports(UUID)
     /// The per-panel hold editor, for the wall's hold editors; with a panel, opened on its photo.
     case holdEditor(UUID, panelId: UUID? = nil)
     /// "Link holds across panels", for the wall's hold editors.
@@ -80,6 +83,10 @@ enum WallRoute: Hashable {
         case .wallSettings(let wallId), .wallScan(let wallId), .scanFirst(let wallId), .panelPhotos(let wallId),
              .wallDangerZone(let wallId):
             "/walls/\(WallPaths.id(wallId))?view=settings"
+        case .wallUpdate(let wallId):
+            "/walls/\(WallPaths.id(wallId))/update"
+        case .wallReports(let wallId):
+            "/walls/\(WallPaths.id(wallId))/reports"
         case .view3D(let wallId, let boulderId):
             "/walls/\(WallPaths.id(wallId))/3d" + (boulderId.map { "?boulder=\(WallPaths.id($0))" } ?? "")
         case .holdInventory(let wallId):
@@ -106,7 +113,8 @@ enum WallRoute: Hashable {
     var wallId: UUID? {
         switch self {
         case .wall(let id), .wallSettings(let id), .wallScan(let id), .scanFirst(let id), .panelPhotos(let id),
-             .wallDangerZone(let id), .holdEditor(let id, _), .panelLinks(let id), .holdInventory(let id):
+             .wallDangerZone(let id), .wallUpdate(let id), .wallReports(let id), .holdEditor(let id, _),
+             .panelLinks(let id), .holdInventory(let id):
             id
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):
