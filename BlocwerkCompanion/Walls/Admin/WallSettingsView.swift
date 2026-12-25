@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// "Wall Settings" for a wall admin, as on the web: name and description, the photo, the fallback angle, update
-/// mode, the kiosk tablet and the 3D runners. The panel photos and the marker work stay on the web.
+/// mode, the grades, the kiosk tablet and the 3D runners. The panel photos and the marker work stay on the web. A
+/// moderator gets the grades only.
 struct WallSettingsView: View {
     private enum ChangingCard { case undo, startAgain }
 
@@ -39,16 +40,39 @@ struct WallSettingsView: View {
         if model.isAdmin {
             WallReportsCard(wallId: model.wallId)
             JoinRequestsCard(wallId: model.wallId)
+            wallCards(settings)
+            UpdateUndoCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .undo, proxy) }
+                .id(ChangingCard.undo)
+            StartAgainCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .startAgain, proxy) }
+                .id(ChangingCard.startAgain)
+            LinkedHoldWinnerCard(wallId: model.wallId)
         }
+        if model.mayChangeGrades {
+            WallGradesCard(isAllowed: settings.inBetweenGrades) { allowed in Task { await allowGrades(allowed) } }
+        }
+        if model.isAdmin {
+            WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
+            WallRunnersCard(wallId: model.wallId, neverUsesServersOwn: settings.deploymentRunnerOptOut) { never in
+                Task { await model.change(service, WallSettingsChange(deploymentRunnerOptOut: never)) }
+            }
+            PublicWallCard(wallId: model.wallId)
+        } else {
+            Text("Only the wall's admins can change its other settings.")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+        }
+    }
+
+    /// The wall itself: its name, photos, angle and update mode.
+    @ViewBuilder
+    private func wallCards(_ settings: WallSettings) -> some View {
         WallDetailsCard(settings: settings) { name, description in
             Task { await model.change(service, WallSettingsChange(name: name, description: description ?? "")) }
         }
         WallPhotoCard(wallId: model.wallId, settings: settings) { data, type, autoDetect in
             Task { await model.uploadPhoto(service, data: data, contentType: type, autoDetect: autoDetect) }
         }
-        if model.isAdmin {
-            EarlierPhotosCard(wallId: model.wallId, reread: rereads)
-        }
+        EarlierPhotosCard(wallId: model.wallId, reread: rereads)
         WallAngleCard(angle: settings.angle) { angle in
             Task { await model.change(service, WallSettingsChange(angle: angle)) }
         }
@@ -60,18 +84,13 @@ struct WallSettingsView: View {
                 isOn: settings.underMaintenance
             ) { on in Task { await model.change(service, WallSettingsChange(underMaintenance: on)) } }
         }
-        if model.isAdmin {
-            UpdateUndoCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .undo, proxy) }
-                .id(ChangingCard.undo)
-            StartAgainCard(wallId: model.wallId, reread: rereads) { await readAgain(from: .startAgain, proxy) }
-                .id(ChangingCard.startAgain)
+    }
+
+    /// The grade pickers go by the wall document, so it is read again.
+    private func allowGrades(_ allowed: Bool) async {
+        if await model.setInBetweenGrades(service, allowed: allowed) {
+            _ = try? await source?.wall(model.wallId)
         }
-        LinkedHoldWinnerCard(wallId: model.wallId)
-        WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
-        WallRunnersCard(wallId: model.wallId, neverUsesServersOwn: settings.deploymentRunnerOptOut) { never in
-            Task { await model.change(service, WallSettingsChange(deploymentRunnerOptOut: never)) }
-        }
-        PublicWallCard(wallId: model.wallId)
     }
 
     /// After an undo or an emptied wall: the other cards, its settings (the angle changes too) and its documents.

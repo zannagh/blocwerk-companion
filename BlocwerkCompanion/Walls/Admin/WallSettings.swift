@@ -8,7 +8,7 @@ struct WallSettings: Codable, Hashable, Sendable {
     var angle: Int
     /// Update mode: everyone but the admin sees a "being updated" notice.
     var underMaintenance: Bool
-    /// The reader's role; only an admin sees the settings.
+    /// The reader's role; an admin sees the settings, a moderator the grades one.
     var myRole: WallRole
     var ownerId: UUID
     /// The single wall photo's sha; nil on a wall without one.
@@ -21,6 +21,8 @@ struct WallSettings: Codable, Hashable, Sendable {
     var underMaintenanceByMe: Bool?
     /// The server's own runner never works for this wall; absent from an older server and for a reader who is no admin.
     var deploymentRunnerOptOut: Bool?
+    /// Boulders can have a grade between two neighbours ("6B+/6C"); absent from an older server.
+    var inBetweenGrades: Bool?
 
     /// Only the owner may delete the wall; everyone else may leave it.
     func isOwned(by reader: UUID?) -> Bool {
