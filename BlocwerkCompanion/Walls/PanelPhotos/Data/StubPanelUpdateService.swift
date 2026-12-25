@@ -37,5 +37,6 @@ actor StubPanelUpdateService: PanelUpdateService {
         started = request
         current.status = 3
         current.picks = request.choices
+        current.fullRevision = request.fullRevision
     }
 }

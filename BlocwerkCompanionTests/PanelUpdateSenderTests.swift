@@ -103,6 +103,37 @@ struct PanelUpdateSenderTests {
         }
     }
 
+    @Test func startingOverIsSaidToTheInstance() async throws {
+        let usual = StubPanelUpdateService(cells: [.centre])
+        let (draft, sender) = try prepared(usual)
+        try await sender.send(draft, progress: { _ in }, changed: { _ in })
+        #expect(await usual.started?.fullRevision == false)
+        let reset = StubPanelUpdateService(cells: [.centre])
+        let (whole, resetting) = try prepared(reset)
+        try await resetting.send(whole, startingOver: true, progress: { _ in }, changed: { _ in })
+        #expect(await reset.started?.fullRevision == true)
+        let json = try JSONEncoder().encode(try #require(await reset.started))
+        #expect(String(decoding: json, as: UTF8.self).contains("\"fullRevision\":true"))
+    }
+
+    @Test(arguments: [true, false])
+    func anUpdateStartedTheOtherWayDoesNotCountAsSent(_ startingOver: Bool) async throws {
+        let id = UUID()
+        let photo = UUID()
+        var (draft, _) = try prepared(StubPanelUpdateService(cells: cells))
+        draft.runId = id
+        var started = run(
+            3, id: id, photos: [PanelRunPhoto(photoId: photo, fileName: draft.answers[0].file)],
+            picks: [PanelChoice(col: 0, row: 0, photoId: photo)])
+        started.fullRevision = !startingOver
+        let stub = StubPanelUpdateService(cells: cells, run: started)
+        let own = draft
+        await #expect(throws: PanelUpdateError.startedOtherwise) {
+            try await PanelUpdateSender(service: stub, store: Support.store())
+                .send(own, startingOver: startingOver, progress: { _ in }, changed: { _ in })
+        }
+    }
+
     @Test func aPanelTheWallLostIsNotDroppedSilently() async throws {
         let stub = StubPanelUpdateService(cells: [Support.right])
         let (draft, sender) = try prepared(stub)

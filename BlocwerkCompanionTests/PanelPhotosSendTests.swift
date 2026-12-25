@@ -86,6 +86,25 @@ struct PanelPhotosSendTests {
         #expect(await stub.uploads.isEmpty && model.draft.sentAt == nil)
     }
 
+    @Test func startingOverNeedsAPhotoOfEveryPanel() async {
+        defer { clean() }
+        let model = await prepared()
+        await model.send(source, reader: Support.reader, startingOver: true) { _, store, _ in
+            PanelUpdateSender(service: stub, store: store, pollDelay: .zero)
+        }
+        #expect(model.failure == "Starting over needs a new photo of every panel. Still without one: Right panel.")
+        #expect(await stub.uploads.isEmpty && model.draft.sentAt == nil)
+        await model.add(Support.jpeg(.green))
+        await model.askNext(source)
+        model.choose(Support.right)
+        model.confirm()
+        await model.send(source, reader: Support.reader, startingOver: true) { _, store, _ in
+            PanelUpdateSender(service: stub, store: store, pollDelay: .zero)
+        }
+        #expect(model.failure == nil)
+        #expect(await stub.started?.fullRevision == true)
+    }
+
     @Test func aPhotoAddedWhileSendingIsKept() async throws {
         defer { clean() }
         let model = await prepared()

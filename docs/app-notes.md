@@ -326,6 +326,9 @@ clearly the most similar (Vision, on the iPhone); nothing is stored before the t
 iPhone (also offline) until *Send* hands them to the instance's panel update (`docs/automation-api.md` in the server's
 repository), which waits for a confirm on the website. New panels can only be shared as files so far.
 
+*The wall was fully reset* under *Send* starts the wall over (`fullRevision`): it needs a new photo of every panel and the
+wall's name typed, and applying it archives every boulder.
+
 ## Scan zoom
 
 Where a wall has a scan view (`/api/walls/{w}/scan-view`), zooming into a panel photo past 1.5× fades in tiles of the
