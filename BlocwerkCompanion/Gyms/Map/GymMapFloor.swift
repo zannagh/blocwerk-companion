@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// One floor in its own units: x to the right, y down, 0,0 at the top left.
-struct GymMapFloor: Decodable, Equatable, Identifiable, Sendable {
+struct GymMapFloor: Codable, Equatable, Identifiable, Sendable {
     let id: UUID
     let name: String
     let width: Double

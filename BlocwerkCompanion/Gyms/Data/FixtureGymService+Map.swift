@@ -42,11 +42,14 @@ extension FixtureGymService {
         guard Self.showsMap, gymId == Self.gymId else {
             return nil
         }
-        let floors = [
-            Self.floor(Self.groundFloor, "Ground floor", isUp: false, outline: [1, 1, 25, 1, 25, 33, 9, 33, 9, 29, 1, 29]),
-            Self.floor(Self.id("f1", 2), "Upstairs", isUp: true, outline: [1, 1, 25, 1, 25, 23, 1, 23]),
-        ]
-        return GymMapResponse(map: GymMapDocument(floors: floors), boulders: Self.mapBoulders)
+        return GymMapResponse(map: Self.mapDocument, boulders: Self.mapBoulders)
+    }
+
+    static var mapDocument: GymMapDocument {
+        GymMapDocument(floors: [
+            floor(groundFloor, "Ground floor", isUp: false, outline: [1, 1, 25, 1, 25, 33, 9, 33, 9, 29, 1, 29]),
+            floor(id("f1", 2), "Upstairs", isUp: true, outline: [1, 1, 25, 1, 25, 23, 1, 23]),
+        ])
     }
 
     private static func id(_ kind: String, _ number: Int) -> UUID {
@@ -85,7 +88,7 @@ extension FixtureGymService {
     }
 
     /// Spread over each shape. The second of the Mushroom lies outside it, as after a map that was drawn anew.
-    private static var mapBoulders: [GymMapBoulder] {
+    static var mapBoulders: [GymMapBoulder] {
         parts.indices.flatMap { index -> [GymMapBoulder] in
             let shape = parts[index].shape.map { points($0).map(\.cg) }
             let box = shape.map(GymMapGeometry.box) ?? .zero

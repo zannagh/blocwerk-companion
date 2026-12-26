@@ -122,7 +122,7 @@ struct GymContent: View {
             }
             rest(of: gym, reveal: reveal) {
                 mapNotice
-                GymSectionsList(model: model)
+                GymSectionsList(gymId: model.gymId, sections: model.sections, error: model.sectionsError)
             }
         } else if model.isMissing {
             BWPageTitle("Gym")

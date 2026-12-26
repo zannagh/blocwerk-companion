@@ -53,11 +53,14 @@ final class GymMapModel {
     var isBeside = false
 
     let gymId: UUID
+    /// A visitor gets the boulders of one section at a time: dots for the open one only, and no filter.
+    let isVisitor: Bool
     private let service: any GymService
 
-    init(gymId: UUID, service: any GymService) {
+    init(gymId: UUID, service: any GymService, isVisitor: Bool = false) {
         self.gymId = gymId
         self.service = service
+        self.isVisitor = isVisitor
     }
 
     /// Without a map that has something drawn the gym's page is as it is without maps.
@@ -89,6 +92,13 @@ final class GymMapModel {
     func show(_ map: GymMapDocument?) {
         (floors, failed, hasRead) = (map?.floors ?? [], false, true)
         settle()
+    }
+
+    /// What a visitor's read of a section found; late for a section that was left, it changes nothing.
+    func take(_ standing: [GymMapBoulder], of sectionId: UUID) {
+        if openId == sectionId {
+            boulders = standing
+        }
     }
 
     func open(_ sectionId: UUID) {
@@ -135,6 +145,7 @@ final class GymMapModel {
         if let openId, !sections.contains(where: { $0.id == openId }) {
             self.openId = nil
             level = isFiltering ? .half : .low
+            dropOthers()
             moved = true
         } else if let openId, let there = floorOf(openId), there.id != floorId {
             (floorId, moved) = (there.id, true)
@@ -146,7 +157,14 @@ final class GymMapModel {
         }
     }
 
+    private func dropOthers() {
+        if isVisitor {
+            boulders.removeAll { $0.sectionId != openId }
+        }
+    }
+
     private func changed(animated: Bool = true) {
+        dropOthers()
         level = openId != nil || isFiltering ? .half : .low
         frame(animated: animated)
     }

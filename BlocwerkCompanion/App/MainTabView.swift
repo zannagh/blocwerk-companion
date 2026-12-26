@@ -106,6 +106,14 @@ struct MainTabView: View {
                 navigator.pages = pages
             }
         }
+        // Signed out, a linked gym opens as a visitor's sheet on the Walls tab.
+        .onChange(of: appLinks.gymVisit, initial: true) { _, gym in
+            if let gym {
+                appLinks.gymVisit = nil
+                showWalls()
+                navigator.publicGym = gym
+            }
+        }
         // An invite link opened in the app: the Walls tab asks whether to join.
         .onChange(of: joinWall.pending) { _, pending in
             if pending != nil {

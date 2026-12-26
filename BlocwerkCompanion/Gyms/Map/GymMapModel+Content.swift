@@ -18,7 +18,7 @@ extension GymMapModel {
         GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont)
     }
 
-    var isFilterable: Bool { !colors.isEmpty || !grades.isEmpty }
+    var isFilterable: Bool { !isVisitor && (!colors.isEmpty || !grades.isEmpty) }
 
     var open: GymSection? {
         sections.first { $0.id == openId }

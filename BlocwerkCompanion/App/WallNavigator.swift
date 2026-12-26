@@ -14,6 +14,8 @@ final class WallNavigator {
     private(set) var openings = 0
     /// The list is to show the gyms.
     var wantsGyms = false
+    /// A linked gym for somebody who is signed out.
+    var publicGym: PublicGymVisit?
 
     func opened() {
         openings += 1

@@ -67,6 +67,8 @@ struct GymMapPage<Head: View, Rest: View>: View {
                 GymMapStage(model: model)
                 GymMapPanel(model: model) { content }
             }
+            // In a visitor's sheet no tab bar hides the shadow under the panel.
+            .clipped()
         }
     }
 

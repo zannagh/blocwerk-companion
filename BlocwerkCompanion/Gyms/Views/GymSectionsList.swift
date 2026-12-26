@@ -2,20 +2,22 @@ import SwiftUI
 
 /// A gym's sections, each opening its boulders.
 struct GymSectionsList: View {
-    let model: GymPageModel
+    let gymId: UUID
+    let sections: [GymSection]
+    let error: String?
 
     var body: some View {
-        if let error = model.sectionsError {
+        if let error {
             BWNotice(text: error, kind: .danger)
         }
-        if !model.sections.isEmpty {
+        if !sections.isEmpty {
             VStack(alignment: .leading, spacing: BWSpace.m) {
                 Text("Sections")
                     .bwFont(.sectionTitle)
                     .foregroundStyle(.bwTextHeading)
                     .accessibilityAddTraits(.isHeader)
-                ForEach(model.sections) { section in
-                    NavigationLink(value: WallRoute.gymSection(gymId: model.gymId, sectionId: section.id)) { row(section) }
+                ForEach(sections) { section in
+                    NavigationLink(value: WallRoute.gymSection(gymId: gymId, sectionId: section.id)) { row(section) }
                         .buttonStyle(.plain)
                 }
             }

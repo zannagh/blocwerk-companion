@@ -13,6 +13,8 @@ struct WallsTab: View {
     @State private var publicWall: PublicWall?
     /// The wall of the last public sheet, to forget its cache once the sheet has closed (the item is nil by then).
     @State private var closedPublicWall: UUID?
+    /// Counts the closed public sheets, for the gym's sheet that waits for one.
+    @State private var publicWallsClosed = 0
     @State private var live = WallLiveCenter()
     @State private var visits = VisitedWalls()
     @Environment(TabBarState.self) private var bar
@@ -32,6 +34,7 @@ struct WallsTab: View {
             publicWall = $0
             closedPublicWall = $0.id
         }
+        .modifier(PublicGymSheet(wall: $publicWall, wallsClosed: publicWallsClosed))
         .sheet(item: $publicWall, onDismiss: forgetPublicWall) { wall in
             if let sample = DebugLaunch.sampleVisitorSource(wall.id) {
                 PublicWallBrowser(source: sample)
@@ -102,6 +105,7 @@ struct WallsTab: View {
     }
 
     private func forgetPublicWall() {
+        publicWallsClosed += 1
         if let id = closedPublicWall {
             closedPublicWall = nil
             if !visits.isOpen(id) {

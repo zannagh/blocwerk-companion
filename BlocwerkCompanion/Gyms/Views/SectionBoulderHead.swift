@@ -6,6 +6,8 @@ struct SectionBoulderHead: View {
     let note: SectionBoulderNote?
     /// The mark on a disputed grade.
     var marks = GradeMarks()
+    /// A visitor cannot report.
+    var offersReport = true
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.dynamicTypeSize) private var textSize
@@ -52,7 +54,7 @@ struct SectionBoulderHead: View {
             BWGradePill(grade: shown)
                 .disputeMark(marks.on(shown, boulder: boulder.id, lapGrades: nil))
         }
-        if !boulder.addedByMe, !boulder.isTakenDown {
+        if offersReport, !boulder.addedByMe, !boulder.isTakenDown {
             ModerationMenu(target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: nil, isInGym: true))
         }
     }

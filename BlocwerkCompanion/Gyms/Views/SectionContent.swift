@@ -80,27 +80,8 @@ struct SectionContent: View {
         } else if shown.isEmpty {
             BWEmptyState(message: "No boulder matches.")
         }
-        ForEach(SectionSet.sets(of: shown)) { set in
-            VStack(alignment: .leading, spacing: BWSpace.m) {
-                Text(set.day.map { "Set \(SectionSet.text($0))" } ?? "No date")
-                    .bwFont(.overline)
-                    .foregroundStyle(.bwTextSecondary)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(set.boulders) { row($0) }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func row(_ boulder: SectionBoulder) -> some View {
-        if model.opensBoulders {
-            NavigationLink(value: WallRoute.sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulder.id)) {
-                SectionBoulderRow(boulder: boulder, opens: true, marks: model.marks)
-            }
-            .buttonStyle(.plain)
-        } else {
-            SectionBoulderRow(boulder: boulder, marks: model.marks)
-        }
+        SectionBouldersList(
+            gymId: gymId, sectionId: sectionId, boulders: shown, opens: model.opensBoulders, marks: model.marks)
     }
 
     @ViewBuilder
