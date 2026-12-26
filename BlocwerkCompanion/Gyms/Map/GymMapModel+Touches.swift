@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-extension GymMapModel {
+extension GymMapModel: GymMapMovable {
     private var floorSize: CGSize {
         CGSize(width: floor?.width ?? 0, height: floor?.height ?? 0)
     }

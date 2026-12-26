@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// A point of a floor.
-struct GymMapPoint: Codable, Equatable, Sendable {
+struct GymMapPoint: Codable, Hashable, Sendable {
     let x: Double
     let y: Double
 

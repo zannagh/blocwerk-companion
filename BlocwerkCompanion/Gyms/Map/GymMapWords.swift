@@ -6,10 +6,15 @@ struct GymMapWords {
     let viewport: GymMapViewport
     /// The width of a line as it will be drawn.
     let width: (GymMapText) -> CGFloat
+    /// The part of the floor that shows, where a section's words have to stay inside it.
+    var shown: CGRect?
 
     /// The name on one line, on two, then alone, then small, each with what may stand under it; last a number alone.
     static func versions(name: String, more: [[String]]) -> [[GymMapText]] {
         let words = name.split(separator: " ").map(String.init)
+        guard !words.isEmpty else {
+            return []
+        }
         let half = (words.count + 1) / 2
         var names = [[name]]
         if words.count > 1 {
@@ -51,8 +56,12 @@ struct GymMapWords {
     /// The sections' words, then the floor's labels where they are still free.
     func search(_ picture: GymMapPicture, taken: [CGRect]) -> [GymMapWord] {
         var taken = taken
-        var found = picture.patches.compactMap { patch in
-            place(Self.versions(name: patch.name, more: patch.more), inside: patch.points, taken: &taken)
+        var found = picture.patches.compactMap { patch -> GymMapWord? in
+            let points = shown.map { GymMapGeometry.cut(patch.points, to: $0) } ?? patch.points
+            guard !patch.name.isEmpty, points.count > 2 else {
+                return nil
+            }
+            return place(Self.versions(name: patch.name, more: patch.more), inside: points, taken: &taken)
         }
         for label in picture.labels {
             let line = GymMapText(text: label.text, size: 12.5, weight: 600, tone: .soft)
@@ -104,7 +113,7 @@ struct GymMapWords {
     /// Whether the outline or a wall runs through this box.
     private func isCrossed(_ box: CGRect, in picture: GymMapPicture) -> Bool {
         let lines = GymMapGeometry.edges(picture.outline ?? [], closed: true)
-            + picture.walls.flatMap { GymMapGeometry.edges($0, closed: false) }
+            + picture.walls.flatMap { GymMapGeometry.edges($0.points.map(\.cg), closed: false) }
         return lines.contains { line in
             let (a, b) = (viewport.screen(line.0), viewport.screen(line.1))
             let steps = max(1, Int((hypot(b.x - a.x, b.y - a.y) / 5).rounded(.up)))

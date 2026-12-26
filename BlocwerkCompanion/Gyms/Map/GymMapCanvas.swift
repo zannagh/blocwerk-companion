@@ -15,8 +15,8 @@ struct GymMapCanvas: View, @preconcurrency Animatable {
     }
 
     var body: some View {
-        Canvas { context, _ in
-            GymMapPainter(picture: picture, viewport: viewport)
+        Canvas { context, size in
+            GymMapPainter(picture: picture, viewport: viewport, size: size)
                 .draw(in: context, isMoving: isHeld || viewport != target, memo: memo)
         }
     }
