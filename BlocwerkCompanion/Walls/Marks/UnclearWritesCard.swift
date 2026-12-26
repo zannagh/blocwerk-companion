@@ -8,34 +8,34 @@ struct UnclearWritesCard: View {
     @Environment(AuthStore.self) private var auth
     @Environment(InstanceStore.self) private var instances
     @Environment(UploadCenter.self) private var uploads
-    @State private var sessions: [StoredTrainingDraft] = []
+    /// Counted up when the kept sessions were claimed or deleted here.
+    @State private var answers = 0
     @State private var asksToDelete = false
 
     var body: some View {
+        // Read here and not in a task: a card that is not there runs none, so with only sessions it would never come.
+        let sessions = sessions(after: answers)
         let items = queue.unclear.map(UnclearItem.init) + sessions.map(UnclearItem.init)
             + uploads.unclear(on: instance, reader: auth.markReader).map(UnclearItem.init)
-        Group {
-            // While another instance is being opened, the key is still the one of the instance before.
-            if !items.isEmpty, auth.keyReadFor == instances.active {
-                card(items)
-            }
+        // While another instance is being opened, the key is still the one of the instance before.
+        if !items.isEmpty, auth.keyReadFor == instances.active {
+            card(items)
         }
-        .onChange(of: TrainingSeat(instance: instance, reader: auth.markReader), initial: true) { readSessions() }
     }
 
     private var instance: String {
         queue.partition ?? ""
     }
 
-    private func readSessions() {
-        sessions = TrainingDraftStore().unclear(instance: instance, reader: auth.markReader)
+    private func sessions(after answers: Int) -> [StoredTrainingDraft] {
+        TrainingDraftStore().unclear(instance: instance, reader: auth.markReader)
     }
 
     private func send() {
         let reader = auth.markReader
         queue.claimUnclear()
         TrainingDraftStore().claimUnclear(instance: instance, reader: reader)
-        readSessions()
+        answers += 1
         if let client = auth.client {
             Task { await uploads.claimUnclear(on: instance, reader: reader, client: client) }
         }
@@ -45,7 +45,7 @@ struct UnclearWritesCard: View {
         queue.deleteUnclear()
         TrainingDraftStore().deleteUnclear(instance: instance, reader: auth.markReader)
         uploads.deleteUnclear(on: instance, reader: auth.markReader)
-        readSessions()
+        answers += 1
     }
 
     private func card(_ items: [UnclearItem]) -> some View {

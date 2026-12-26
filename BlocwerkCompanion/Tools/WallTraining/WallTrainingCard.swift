@@ -25,16 +25,16 @@ struct WallTrainingCard: View {
 
     /// Whether the account sees the card, into `visible`. The page asks, not the card: a card that is not there runs no task.
     @MainActor
-    static func read(_ client: APIClient?, into visible: Binding<Bool>) async {
-        guard let client else {
+    static func read(_ service: (any WallTrainingService)?, on instance: URL?, into visible: Binding<Bool>) async {
+        guard let service, let instance else {
             visible.wrappedValue = false
             return
         }
         // The last answer for this instance shows at once; the read then confirms or hides it.
-        visible.wrappedValue = known[client.baseURL] ?? false
-        if let overview = try? await HTTPWallTrainingService(client: client).overview() {
+        visible.wrappedValue = known[instance] ?? false
+        if let overview = try? await service.overview() {
             visible.wrappedValue = overview.visible
-            known[client.baseURL] = overview.visible
+            known[instance] = overview.visible
         }
     }
 }

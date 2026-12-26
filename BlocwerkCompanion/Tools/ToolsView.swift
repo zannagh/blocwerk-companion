@@ -19,7 +19,7 @@ struct ToolsView: View {
                 }
                 ForEach(ToolSection.guides) { ToolSectionCard(section: $0) }
             }
-            .task(id: signedInClient?.baseURL) { await WallTrainingCard.read(signedInClient, into: $seesTraining) }
+            .task(id: signedInInstance) { await WallTrainingCard.read(training, on: signedInInstance, into: $seesTraining) }
             .bwTopBar()
             .toolbarVisibility(.hidden, for: .navigationBar)
             .systemSwipeBack()
@@ -32,8 +32,12 @@ struct ToolsView: View {
         .onChange(of: resets.count(.tools)) { ToolsLeaveGuard.run { path = [] } }
     }
 
-    private var signedInClient: APIClient? {
-        instances.auth.state.isSignedIn ? instances.client : nil
+    private var signedInInstance: URL? {
+        instances.auth.state.isSignedIn ? instances.active : nil
+    }
+
+    private var training: (any WallTrainingService)? {
+        DebugLaunch.trainingSample ? FixtureWallTrainingService() : instances.client.map(HTTPWallTrainingService.init)
     }
 
     /// Native tools only; web tools never get pushed.
@@ -44,10 +48,8 @@ struct ToolsView: View {
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
         case .wallTraining:
-            if DebugLaunch.trainingSample {
-                WallTrainingListView(service: FixtureWallTrainingService())
-            } else if let client = instances.client {
-                WallTrainingListView(service: HTTPWallTrainingService(client: client))
+            if let training {
+                WallTrainingListView(service: training)
             } else {
                 BWPage { BWNotice(text: "Sign in to use Wall Training.", kind: .info) }
             }
