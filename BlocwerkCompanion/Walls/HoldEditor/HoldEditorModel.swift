@@ -24,6 +24,8 @@ final class HoldEditorModel {
     private var unanswered: [UUID: UnansweredHold] = [:]
     /// Holds this save had changes for and that somebody else removed: told once the save is over.
     private var gone: [EditedHold] = []
+    /// How many historic boulders this save brought back, over all its rounds.
+    private var restored = 0
     /// A hold that another one was put on here is among those somebody else removed.
     private var isBaseGone = false
     /// A save got no answer, so the instance may have more than `original` says.
@@ -54,7 +56,8 @@ final class HoldEditorModel {
     private(set) var history = HoldEditorHistory()
     /// How many boulders use each hold; nil while that is not known.
     private(set) var uses: HoldUses?
-    /// Boulders may use other holds since the wall was read: after a cut, a join, a re-detect, or a save that retired some.
+    /// Boulders may use other holds since the wall was read: after a cut, a join, a re-detect, or a save that retired some or
+    /// brought some back.
     private(set) var isUsesOld = false {
         didSet {
             if isUsesOld {
@@ -282,7 +285,7 @@ final class HoldEditorModel {
             guard canReadAgain, !isBusy() else {
                 return
             }
-            // The save may have retired boulders.
+            // The save may have retired boulders or brought some back.
             isUsesOld = true
             take(loaded)
             failure = nil
@@ -309,10 +312,14 @@ final class HoldEditorModel {
         isSaving = true
         // What the save before this one did says nothing about this one.
         notice = nil
+        restored = 0
         // Whatever the instance wrote cannot be undone here, so a save ends the history.
         defer {
             isSaving = false
             history.clear()
+            if restored > 0, notice == nil {
+                notice = HoldEditorText.savedSoFar(restored: restored)
+            }
             if !gone.isEmpty {
                 failure = [HoldEditorText.gone(gone), failure].compactMap(\.self).joined(separator: " ")
                 gone = []
@@ -330,9 +337,9 @@ final class HoldEditorModel {
             guard let saved = try await send(batch) else {
                 return
             }
-            // Said even if the second save below fails: the boulders are retired.
-            if !saved.retired.isEmpty {
-                notice = HoldEditorText.saved(retired: saved.retired)
+            // Said even if the second save below fails: the boulders are retired or back.
+            if !saved.retired.isEmpty || restored > 0 {
+                notice = HoldEditorText.saved(retired: saved.retired, restored: restored)
             }
             // An older instance leaves out part of an added hold, and one that had it already the changes since. If this
             // fails, that part stays an unsaved change.
@@ -340,7 +347,7 @@ final class HoldEditorModel {
             if hasChanges, try await send(self.batch) == nil {
                 return
             }
-            notice = HoldEditorText.saved(retired: saved.retired)
+            notice = HoldEditorText.saved(retired: saved.retired, restored: restored)
             failure = clashes == 0 ? nil : HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)
         } catch {
             failure = HoldEditorText.message(for: error)
@@ -365,12 +372,12 @@ final class HoldEditorModel {
         case .saved(let saved):
             takeSaved(saved)
             settle()
-            isUsesOld = isUsesOld || !saved.retired.isEmpty
+            knowBoulders(retired: saved.retired, restored: saved.restoredBoulders)
             return saved
         case .stopped(let stopped):
             let added = holds.filter(\.isNew)
             takeProgress(stopped.saved)
-            isUsesOld = isUsesOld || !stopped.saved.retired.isEmpty
+            knowBoulders(retired: stopped.saved.retired, restored: stopped.saved.restoredBoulders)
             failure = stopped.message
             let canGoOn = await takeKept(stopped)
             let clashes = complete(added, savedIds: stopped.saved.savedIds)
@@ -385,6 +392,11 @@ final class HoldEditorModel {
             }
             return PanelHoldSaved(savedIds: rest.savedIds, retired: stopped.saved.retired + rest.retired, holds: rest.holds)
         }
+    }
+
+    private func knowBoulders(retired: [RetiredBoulder], restored count: Int?) {
+        restored += count ?? 0
+        isUsesOld = isUsesOld || !retired.isEmpty || (count ?? 0) > 0
     }
 
     private func outcome(of batch: PanelHoldBatch) async throws -> PanelHoldOutcome {

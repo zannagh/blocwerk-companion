@@ -15,6 +15,8 @@ struct PanelHoldProgress: Decodable, Equatable, Sendable {
     var deleted: [UUID] = []
     var alreadyGone: [UUID] = []
     var retired: [RetiredBoulder] = []
+    /// How many historic boulders the marks taken back brought back; nil from an instance that does not say.
+    var restoredBoulders: Int?
 
     /// The saved id of an added hold, by its clientId.
     func savedId(of clientId: UUID) -> UUID? {

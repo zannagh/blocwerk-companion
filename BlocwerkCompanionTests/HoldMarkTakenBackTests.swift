@@ -91,6 +91,50 @@ struct HoldMarkTakenBackTests {
         #expect(model.unmarked.isEmpty && !model.hasChanges && model.holds.first?.isMarkedChanged == false)
     }
 
+    @Test func bothAnswersSayHowManyBouldersAreBack() throws {
+        func saved(_ more: String) throws -> PanelHoldSaved {
+            try DocumentDecoder.decode(PanelHoldSaved.self, from: Data(#"{"savedIds":{},"retired":[],"holds":[]\#(more)}"#.utf8))
+        }
+        func progress(_ more: String) throws -> PanelHoldProgress {
+            try DocumentDecoder.decode(PanelHoldProgress.self, from: Data("""
+                {"savedIds":{},"updated":[],"markedChanged":[],"deleted":[],"alreadyGone":[],"retired":[]\(more)}
+                """.utf8))
+        }
+        #expect(try saved(#","restoredBoulders":2"#).restoredBoulders == 2 && saved("").restoredBoulders == nil)
+        #expect(try progress(#","restoredBoulders":2"#).restoredBoulders == 2 && progress("").restoredBoulders == nil)
+        #expect(HoldEditorText.saved(retired: [RetiredBoulder(id: id, name: "Edge")], restored: 1)
+            == "Hold changes saved. 1 boulder lost a hold and is historic now: Edge. 1 boulder is no longer historic.")
+    }
+
+    @Test(arguments: [nil, 0, 2]) func theSaveSaysWhichBouldersAreBack(restored: Int?) async {
+        let model = await open { _, _ in
+            .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [], restoredBoulders: restored))
+        }.model
+        model.toggleMarked(id)
+        await model.save()
+        #expect(model.notice == (restored == 2 ? "Hold changes saved. 2 boulders are no longer historic." : "Hold changes saved."))
+        #expect(model.isUsesOld == (restored == 2))
+    }
+
+    /// Whether the save ends at the stop or goes on after it, the boulders that came back are told, and once.
+    @Test(arguments: [true, false]) func aSaveThatStoppedLaterSaysItToo(goesOn: Bool) async {
+        let taken = id
+        let landed = Panel.hold(needsReview: false, pull: down, revision: 5, markedChanged: false)
+        let model = await open { count, _ in
+            if count > 1 {
+                return .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: []))
+            }
+            let done = PanelHoldProgress(stale: goesOn ? [taken] : nil, markedUnchanged: [taken], restoredBoulders: 1)
+            return .stopped(PanelHoldStopped(message: "Stopped", saved: done, current: goesOn ? [landed] : nil))
+        }.model
+        model.toggleMarked(id)
+        model.rename(id, to: "Jug")
+        await model.save()
+        #expect(model.notice?.hasSuffix("1 boulder is no longer historic.") == true && model.isUsesOld)
+        #expect(model.notice.map(HoldEditorText.isSaved) == true)
+        #expect(goesOn || (model.failure == "Stopped" && model.notice?.hasPrefix("Saved so far:") == true))
+    }
+
     /// It landed without its answer: the revision it counted is ours, and it is not asked for once more.
     @Test func aLostAnswerIsNobodyElsesChange() async throws {
         let taken = id

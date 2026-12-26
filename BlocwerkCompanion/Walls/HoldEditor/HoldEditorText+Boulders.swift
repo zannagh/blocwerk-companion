@@ -33,9 +33,10 @@ extension HoldEditorText {
         return "\(counted(boulders)) \(boulders.count == 1 ? "is" : "are") flagged for review when you save."
     }
 
-    /// What taking a mark back does not undo.
-    static let takenBack = "The mark is taken back when you save. Boulders it flagged stay flagged for review, and a pull, squeeze "
-        + "or product it removed does not come back."
+    /// What taking a mark back does to the boulders, and what it does not undo.
+    static let takenBack = "The mark is taken back when you save. Historic boulders that use the hold come back if all their "
+        + "holds are there and none is up for review. Other boulders it flagged stay flagged, and a pull, squeeze or product it "
+        + "removed does not come back."
 
     static func markNotice(_ hold: EditedHold, says text: String) -> String {
         let name = quoted(hold)
