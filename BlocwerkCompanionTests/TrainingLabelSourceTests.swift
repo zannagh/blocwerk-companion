@@ -100,6 +100,21 @@ struct TrainingLabelSourceTests {
         #expect(opened.sent.map(\.stamp) == [1, 1] && opened.editing.holder?.isStale == true)
     }
 
+    @Test func rule4AnAddedHoldWhoseSaveLandedIsThereOnceAfterTheNewestAreLoaded() async throws {
+        let opened = await open()
+        opened.service.state.withLock { $0.losesSaves = 1 }
+        opened.model.add(x: 0.5, y: 0.8)
+        let id = try #require(opened.model.selectedId)
+        await opened.model.save()
+        #expect(opened.model.hasChanges && opened.editing.holder?.isStale == false)
+
+        await opened.model.save()
+        #expect(opened.editing.holder?.isStale == true && opened.model.failure == TrainingText.savedMeanwhile)
+
+        await opened.editing.loadNewest()
+        #expect(opened.model.holds.filter { $0.id == id }.count == 1 && opened.model.holds.count == 4 && !opened.model.hasChanges)
+    }
+
     @Test func rule4DiscardingAfterSuchASaveReadsTheNewestLabels() async {
         let opened = await open()
         let id = opened.model.holds[1].id
@@ -124,8 +139,22 @@ struct TrainingLabelSourceTests {
         await opened.model.save()
         opened.model.discard()
         opened.model.change(opened.model.holds[0].id) { $0.color = "blue" }
-        await opened.editing.readAfterDiscard()
-        #expect(opened.editing.holder?.stamp == 1 && opened.model.hasChanges)
+        let reads = opened.reads
+        #expect(await opened.editing.readAfterDiscard())
+        #expect(opened.editing.holder?.stamp == 1 && opened.model.hasChanges && opened.reads == reads)
+    }
+
+    @Test func rule4TheReadAfterADiscardStopsAtARefusal() async {
+        let opened = await open()
+        opened.service.state.withLock { $0.losesSaves = 1 }
+        opened.model.change(opened.model.holds[1].id) { $0.color = "red" }
+        await opened.model.save()
+        opened.model.discard()
+        opened.service.state.withLock { $0.draftRefusal = .rateLimited(retryAfter: nil) }
+        #expect(await opened.editing.readAfterDiscard())
+        opened.service.state.withLock { $0.draftRefusal = .status(404) }
+        #expect(await opened.editing.readAfterDiscard() == false)
+        #expect(opened.model.failure == TrainingText.message(for: APIError.status(404)))
     }
 
     @Test func rule5AnUpdateKeepsWhatItLeavesOut() async throws {

@@ -21,8 +21,10 @@ enum TrainingText {
     /// The instance's 409: only reading the newest labels goes on.
     static let savedMeanwhile = "The labels were saved meanwhile from another page. Load the newest labels first."
 
+    /// Also the refusal of an added hold that is there already: the instance looks at that before the stamp, so it is the
+    /// answer when a save landed, its own answer was lost, and it is sent again.
     static func isSavedMeanwhile(_ message: String) -> Bool {
-        message.hasPrefix("The labels were saved meanwhile")
+        message.hasPrefix("The labels were saved meanwhile") || message.hasPrefix("A new hold has the id of a hold already labelled")
     }
 
     static func message(for error: any Error) -> String {

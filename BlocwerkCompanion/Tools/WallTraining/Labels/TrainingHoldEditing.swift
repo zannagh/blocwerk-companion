@@ -32,18 +32,27 @@ final class TrainingHoldEditing {
     }
 
     /// After a discard that could not know what the instance has: the newest labels, unless an edit was begun meanwhile.
-    func readAfterDiscard() async {
-        guard let session, session.model.needsReading else {
-            return
+    /// False when the instance refused, so that asking again would not help.
+    @discardableResult
+    func readAfterDiscard() async -> Bool {
+        guard let session, session.model.canReadAgain else {
+            return true
         }
         let model = session.model
-        await read { self.session === session && !model.hasChanges && !model.history.isOpen && !model.isSaving }
-        if failure != nil {
-            model.failure = HoldEditorText.mayHaveArrived
+        guard let error = await read(isWanted: { self.session === session && model.canReadAgain }) else {
+            return true
         }
+        if case APIError.rateLimited = error {
+            return true
+        }
+        let isRefused = APIError.isRefusal(error)
+        model.failure = isRefused ? TrainingText.message(for: error) : HoldEditorText.mayHaveArrived
+        return !isRefused
     }
 
-    private func read(isWanted: () -> Bool) async {
+    /// Answers with why it failed.
+    @discardableResult
+    private func read(isWanted: () -> Bool) async -> (any Error)? {
         do {
             let draft = try await service.draft(projectId)
             let next = TrainingLabelHolder(projectId: projectId, service: service, draft: draft)
@@ -51,16 +60,18 @@ final class TrainingHoldEditing {
             await model.load()
             failure = nil
             guard isWanted() else {
-                return
+                return nil
             }
             holder = next
             let opened = HoldEditorSession(model: model, tools: nil, after: session, store: store)
             opened.labels = next
             session = opened
+            return nil
         } catch is CancellationError {
-            return
+            return nil
         } catch {
             failure = TrainingText.message(for: error)
+            return error
         }
     }
 }

@@ -302,7 +302,7 @@ final class HoldEditorModel {
         }
     }
 
-    private var canReadAgain: Bool {
+    var canReadAgain: Bool {
         needsReading && !hasChanges && !history.isOpen && !isSaving
     }
 

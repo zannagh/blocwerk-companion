@@ -4,10 +4,12 @@ import Foundation
 /// The fake instance's labelling: saves against the stamp, as the instance does.
 extension FakeWallTrainingService {
     static let stale = "The labels were saved meanwhile from another page. Load the newest labels first."
+    static let addedIdTaken = "A new hold has the id of a hold already labelled. Give it a new id."
 
     func draft(_ id: UUID) async throws -> TrainingDraft {
         try state.withLock { s in
             s.drafts += 1
+            if let refusal = s.draftRefusal { throw refusal }
             guard !s.failsDrafts else { throw URLError(.notConnectedToInternet) }
             guard let labels = s.labels[id] else { throw APIError.status(404) }
             return labels.draft
@@ -18,7 +20,12 @@ extension FakeWallTrainingService {
         if let gate {
             await gate.wait()
         }
-        state.withLock { $0.sent.append(save) }
+        try state.withLock { s in
+            s.sent.append(save)
+            // Before the stamp, as the instance does.
+            let stored = Set((s.labels[id]?.holds ?? []).map(\.id))
+            guard save.added.allSatisfy({ !stored.contains($0.id) }) else { throw APIError.rejected(message: Self.addedIdTaken) }
+        }
         let saved = try change(id, stamp: save.stamp) { labels in
             let updated = Dictionary(uniqueKeysWithValues: save.updated.map { ($0.id, $0) })
             labels.holds = labels.holds.filter { !save.deleted.contains($0.id) }.map { hold in

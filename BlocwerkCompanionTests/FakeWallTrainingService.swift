@@ -20,6 +20,8 @@ final class FakeWallTrainingService: WallTrainingService {
         /// The next saves arrive, and the answer is lost.
         var losesSaves = 0
         var failsDrafts = false
+        /// Reading the labels is refused with it.
+        var draftRefusal: APIError?
         /// Somebody else saves right after each of ours.
         var savedElsewhereAfterSaves = false
     }

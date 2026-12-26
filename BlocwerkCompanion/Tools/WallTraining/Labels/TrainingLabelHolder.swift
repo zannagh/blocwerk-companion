@@ -73,7 +73,7 @@ final class TrainingLabelHolder {
             throw APIError.rejected(message: TrainingText.message(for: APIError.status(code)))
         } catch APIError.rejected(let message) {
             isStale = TrainingText.isSavedMeanwhile(message)
-            throw APIError.rejected(message: message)
+            throw APIError.rejected(message: isStale ? TrainingText.savedMeanwhile : message)
         }
     }
 

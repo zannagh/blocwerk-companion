@@ -55,8 +55,7 @@ struct TrainingHoldEditorPage: View {
         }
         // Discarded after a save without an answer: the newest labels are read, until the instance answers.
         .task(id: model?.needsReading) {
-            while model?.needsReading == true, !Task.isCancelled {
-                await editing.readAfterDiscard()
+            while model?.needsReading == true, !Task.isCancelled, await editing.readAfterDiscard() {
                 try? await Task.sleep(for: .seconds(model?.needsReading == true ? 10 : 0))
             }
         }
