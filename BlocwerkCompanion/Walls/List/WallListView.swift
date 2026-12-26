@@ -110,6 +110,9 @@ struct WallListView: View {
             DemoWallOffer()
         }
         PublicWallsSection()
+        if gates.isReadOnly {
+            PublicGymsSection()
+        }
     }
 
     /// Offers the demo below an empty list, and forgets it once the reader has a wall of their own.

@@ -52,6 +52,6 @@ struct HoldVirtualTests {
         let dash = HoldOutline.dash(hold, in: CGSize(width: 300, height: 500))
         #expect(abs(dash[0] - 2.4) < 0.0001 && abs(dash[1] - 1.6) < 0.0001)
         #expect(HoldOutline.dash(model.holds[1], in: CGSize(width: 300, height: 500)).isEmpty)
-        #expect(HoldEditorText.about(hold, uses: 1, isMarked: false) == "Virtual · Used by 1 boulder")
+        #expect(HoldEditorText.about(hold, uses: 1) == "Virtual · Used by 1 boulder")
     }
 }

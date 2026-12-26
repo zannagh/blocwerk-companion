@@ -22,6 +22,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     var isOnKickboard: Bool
     var base: HoldBase
     var needsReview = false
+    /// The mark as the instance has it; nil when it does not say.
+    var isMarkedChanged: Bool?
     /// The revision the hold was read at; nil for an added hold or an instance without revisions.
     var revision: Int?
     /// The way it is pulled and a pinch's axis, sent when changed.
@@ -50,6 +52,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         isOnKickboard = hold.isOnKickboard
         base = HoldBase(read: hold.stackedOnHoldId)
         needsReview = hold.needsReview
+        isMarkedChanged = hold.markedChanged
         revision = hold.revision
         pull = hold.pull
         productId = hold.productId

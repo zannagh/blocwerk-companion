@@ -13,18 +13,21 @@ struct GymPageRest<Sections: View>: View {
     let isReady: Bool
     /// The grade pad under the sections is unfolded.
     @Binding var showsPad: Bool
+    /// False where the page says them above its map.
+    var showsNotices = true
     let reveal: () -> Void
     @ViewBuilder let sections: Sections
 
     @Environment(\.openSession) private var openSession
 
     var body: some View {
-        if let error = model.error {
+        if showsNotices, let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
-        if gym.isHidden {
-            BWNotice(text: "This gym is hidden: only the people who run it see it, and nothing can be logged in it.")
-        } else if isOpenHere {
+        if showsNotices, gym.isHidden {
+            BWNotice(text: GymMapNotice.hidden)
+        }
+        if isOpenHere, !gym.isHidden {
             sessionHere
         }
         GymTeamRow(gym: gym)

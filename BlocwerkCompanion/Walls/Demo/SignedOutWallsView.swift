@@ -31,6 +31,7 @@ struct SignedOutWallsView: View {
                 SignInCard()
             }
             PublicWallsSection()
+            PublicGymsSection()
         }
         .bwTopBar()
         .modifier(DemoAutoRetry())

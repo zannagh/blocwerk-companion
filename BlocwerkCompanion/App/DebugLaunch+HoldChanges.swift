@@ -46,6 +46,7 @@ extension DebugLaunch {
                 x: 0.04 + Double(index % 10) * 0.1, y: 0.02 + Double(index / 10) * 0.16, radius: radius, shapePoints: index == 53 ? ring(0.05) : nil,
                 color: color, hasProposedColor: color != nil && (index % 8 == 0 || index % 5 == 1), category: "Hand", material: nil,
                 handType: index % 3 == 1 ? "Crimp" : nil, isOnKickboard: false, needsReview: index % 8 == 5, isVirtual: index == 2,
+                markedChanged: index % 8 == 5,
                 pull: index % 5 == 0 || index == 53 ? DocumentPoint(dx: index % 4 == 1 ? 0.03 : -0.02, dy: 0.04) : nil,
                 change: change(at: index),
                 name: index == 8 ? "The long yellow jug under the left end of the roof" : name,

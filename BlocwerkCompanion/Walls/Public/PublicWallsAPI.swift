@@ -79,13 +79,20 @@ struct PublicWallAuthorizer: RequestAuthorizing {
     enum Scope: Sendable {
         case directory
         case wall(UUID)
+        /// A visitor's gyms: the list, one gym, a section of it and a boulder.
+        case gyms
 
-        /// The list takes only `page`, a number; a wall read takes no query.
-        func permits(query: String?) -> Bool {
+        /// Only the lists take a query, and only `page`, a number.
+        func permits(query: String?, path: String) -> Bool {
             guard let query else {
                 return true
             }
-            guard case .directory = self, query.hasPrefix("page=") else {
+            let isList = switch self {
+            case .directory: true
+            case .gyms: path == "\(VisitorGymAPI.path)/visitor"
+            case .wall: false
+            }
+            guard isList, query.hasPrefix("page=") else {
                 return false
             }
             let digits = query.dropFirst("page=".count)
@@ -103,6 +110,28 @@ struct PublicWallAuthorizer: RequestAuthorizing {
                 }
                 return path.hasPrefix(prefix) && path.count > prefix.count
                     && !path.split(separator: "/").contains("..")
+            case .gyms:
+                return Self.isGymRead(path)
+            }
+        }
+
+        /// Matched part by part, empty ones kept, so that nothing but the four reads fits.
+        private static func isGymRead(_ path: String) -> Bool {
+            let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count >= 4, parts.prefix(3) == ["", "api", "gyms"], parts.last == "visitor" else {
+                return false
+            }
+            let middle = Array(parts.dropFirst(3).dropLast())
+            switch middle.count {
+            case 0:
+                return true
+            case 1:
+                return UUID(uuidString: middle[0]) != nil
+            case 3:
+                return UUID(uuidString: middle[0]) != nil && ["sections", "boulders"].contains(middle[1])
+                    && UUID(uuidString: middle[2]) != nil
+            default:
+                return false
             }
         }
     }
@@ -118,7 +147,7 @@ struct PublicWallAuthorizer: RequestAuthorizing {
         }
         guard let url = request.url, SameOriginRedirects.allows(from: origin, to: url),
               url.user == nil, url.password == nil, scope.permits(url.path(percentEncoded: false), videos: videos),
-              scope.permits(query: url.query)
+              scope.permits(query: url.query, path: url.path(percentEncoded: false))
         else {
             throw APIError.status(403)
         }

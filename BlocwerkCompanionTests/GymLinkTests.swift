@@ -54,7 +54,7 @@ struct GymLinkTests {
         #expect(AppLink.parse(URL(string: "https://blocwerk.app/gyms")!) == nil)
     }
 
-    @Test func aGymOpensInTheAppOnlyWhenSignedInThere() {
+    @Test func aGymOpensAsTheAccountsPagesOnlyWhenSignedInThere() {
         let url = link("\(gym)/boulders/\(boulder)")
         let model = AppLinkModel()
         #expect(model.receive(url, active: origin, known: [], signedIn: true))
@@ -62,7 +62,8 @@ struct GymLinkTests {
         #expect(model.webPage == nil)
         let signedOut = AppLinkModel()
         #expect(signedOut.receive(url, active: origin, known: [], signedIn: false))
-        #expect(signedOut.pages == nil && signedOut.webPage?.url == url)
+        #expect(signedOut.pages == nil && signedOut.webPage == nil)
+        #expect(signedOut.gymVisit?.gymId == gym)
         let other = AppLinkModel()
         #expect(other.receive(url, active: URL(string: "https://self.example")!, known: [origin], signedIn: true))
         #expect(other.pages == nil && other.webPage?.url == url)

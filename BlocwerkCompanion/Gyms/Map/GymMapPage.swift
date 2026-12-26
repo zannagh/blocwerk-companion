@@ -6,6 +6,7 @@ struct GymMapPage<Head: View, Rest: View>: View {
     let service: any GymService
     let loads: Int
     let isLoggable: Bool
+    var notices: [GymMapNotice] = []
     @ViewBuilder let head: Head
     /// The gym's page below its sections.
     @ViewBuilder let rest: Rest
@@ -66,6 +67,8 @@ struct GymMapPage<Head: View, Rest: View>: View {
                 GymMapStage(model: model)
                 GymMapPanel(model: model) { content }
             }
+            // In a visitor's sheet no tab bar hides the shadow under the panel.
+            .clipped()
         }
     }
 
@@ -88,6 +91,7 @@ struct GymMapPage<Head: View, Rest: View>: View {
             if model.floors.count > 1 || model.isFilterable {
                 GymMapFloorRow(model: model)
             }
+            ForEach(notices, id: \.text) { BWNotice(text: $0.text, kind: $0.isError ? .danger : .info) }
         }
     }
 

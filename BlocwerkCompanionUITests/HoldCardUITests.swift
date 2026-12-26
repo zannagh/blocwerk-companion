@@ -26,7 +26,7 @@ final class HoldCardUITests: XCTestCase {
         lookAtChanged(launch(Self.largestText), "card-largest")
     }
 
-    /// Marked as changed before; "Changed" says it again, with the next save.
+    /// Marked as changed before; "Changed" takes that back with the next save, and a second press leaves it.
     private func lookAtChanged(_ app: XCUIApplication, _ name: String) {
         showChanges(in: app)
         for _ in 0..<3 {
@@ -35,8 +35,16 @@ final class HoldCardUITests: XCTestCase {
         XCTAssertTrue(line("Marked as changed", in: app).waitForExistence(timeout: 5), "the card does not say it")
         keep("\(name)-marked", of: app)
         app.buttons["Changed"].firstMatch.tap()
-        XCTAssertTrue(line("Changed on save", in: app).waitForExistence(timeout: 5), "the mark is not told")
-        keep("\(name)-on-save", of: app)
+        XCTAssertTrue(line("Mark taken back on save", in: app).waitForExistence(timeout: 5), "it is not told")
+        keep("\(name)-taken-back", of: app)
+        // In the largest text the buttons are below the card's edge now.
+        let button = app.buttons["Changed"].firstMatch
+        for _ in 0..<8 where !(button.exists && button.isHittable) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+        }
+        button.tap()
+        XCTAssertTrue(line("Marked as changed", in: app).waitForExistence(timeout: 5), "the mark does not stay")
     }
 
     private func showChanges(in app: XCUIApplication) {

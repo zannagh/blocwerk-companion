@@ -18,6 +18,8 @@ final class GymPageModel {
     private(set) var sectionsError: String?
     /// The read of the sections has ended, also with none or an error: only then does the page know where its grade pad goes.
     private(set) var hasReadSections = false
+    /// Their read failed and there are none: a map with nothing to open would hide that.
+    var lacksSections: Bool { sectionsError != nil && sections.isEmpty }
     private(set) var climbs: [GymClimb]?
     private(set) var climbsError: String?
     private(set) var isDeleting = false

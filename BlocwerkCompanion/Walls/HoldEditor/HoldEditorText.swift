@@ -7,18 +7,33 @@ enum HoldEditorText {
 
     private static let savedStart = "Hold changes saved."
 
-    /// Of the notices only this one says that something went well; the others say why nothing happened.
+    private static let savedSoFarStart = "Saved so far:"
+
+    /// Of the notices only these say that something went well; the others say why nothing happened.
     static func isSaved(_ notice: String) -> Bool {
-        notice.hasPrefix(savedStart)
+        notice.hasPrefix(savedStart) || notice.hasPrefix(savedSoFarStart)
     }
 
-    static func saved(retired: [RetiredBoulder]) -> String {
+    static func saved(retired: [RetiredBoulder], restored: Int = 0) -> String {
+        [savedStart, lost(retired), restored > 0 ? back(restored) : nil].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// After a save that stopped later: the boulders its marks taken back brought back.
+    static func savedSoFar(restored: Int) -> String {
+        "\(savedSoFarStart) \(back(restored))"
+    }
+
+    private static func back(_ restored: Int) -> String {
+        restored == 1 ? "1 boulder is no longer historic." : "\(restored) boulders are no longer historic."
+    }
+
+    private static func lost(_ retired: [RetiredBoulder]) -> String? {
         guard !retired.isEmpty else {
-            return savedStart
+            return nil
         }
         let names = retired.map(\.name).joined(separator: ", ")
         let who = retired.count == 1 ? "1 boulder lost a hold and is" : "\(retired.count) boulders lost a hold and are"
-        return "\(savedStart) \(who) historic now: \(names)."
+        return "\(who) historic now: \(names)."
     }
 
     /// After a discard, when the save before it got no answer and the panel cannot be read.
@@ -73,11 +88,10 @@ enum HoldEditorText {
     }
 
     /// The card's line: what a named hold is, that it is virtual, how many boulders use it, and that it was changed on the
-    /// wall: with the next save, or said before; and the hold it sits on.
-    static func about(_ hold: EditedHold, uses count: Int?, isMarked: Bool, on lower: EditedHold? = nil) -> String? {
-        let changed = isMarked ? "Changed on save" : hold.needsReview ? "Marked as changed" : nil
+    /// wall (with the next save, or said before) or that this is taken back; and the hold it sits on.
+    static func about(_ hold: EditedHold, uses count: Int?, mark: HoldMark = .none, on lower: EditedHold? = nil) -> String? {
         let parts = [
-            hold.name == nil ? nil : title(hold), hold.isVirtual ? "Virtual" : nil, count.map(uses), changed,
+            hold.name == nil ? nil : title(hold), hold.isVirtual ? "Virtual" : nil, count.map(uses), mark.words,
             lower.map { "Sits on \(label($0))" },
         ].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")

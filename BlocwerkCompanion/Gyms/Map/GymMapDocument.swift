@@ -1,4 +1,4 @@
 /// A gym's published map.
-struct GymMapDocument: Decodable, Equatable, Sendable {
+struct GymMapDocument: Codable, Equatable, Sendable {
     let floors: [GymMapFloor]
 }
