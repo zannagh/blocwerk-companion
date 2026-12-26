@@ -1,0 +1,160 @@
+import XCTest
+
+/// A gym's page with its published map (`-bwTabSamples gyms,map`).
+@MainActor
+final class GymMapUITests: XCTestCase {
+    private static let gym = "https://blocwerk.invalid/gyms/6b1b0c2e-1111-4a6f-9c11-00000000a001"
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testASectionOpensByATapAndClosesAgain() {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["4 sections on this floor"].exists)
+        keep(app, "map-first")
+
+        tapMushroom(in: app)
+        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5), "the section did not open")
+        XCTAssertTrue(app.staticTexts["Mushroom"].exists)
+        XCTAssertTrue(app.buttons["Show the whole floor"].isHittable)
+        keep(app, "map-section")
+
+        app.buttons["Close Mushroom"].tap()
+        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+    }
+
+    func testTheMapZoomsMovesAndComesBack() {
+        let app = launch()
+        let map = map(in: app)
+        map.pinch(withScale: 3, velocity: 3)
+        keep(app, "map-zoomed")
+        map.swipeLeft(velocity: .slow)
+        keep(app, "map-moved")
+        app.buttons["Show the whole floor"].tap()
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
+        // A drag to the right moves the map; only one from the screen's edge leaves the page.
+        map.swipeRight()
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the drag left the page")
+        swipeBack(in: app)
+        XCTAssertTrue(map.waitForNonExistence(timeout: 5), "the swipe from the edge does not go back")
+    }
+
+    func testThePanelsThreeHeightsAndABouldersWayBack() {
+        let app = launch()
+        let grip = app.buttons["Show more or less"]
+        grip.tap()
+        keep(app, "panel-half")
+        grip.tap()
+        keep(app, "panel-full")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Not on the map")).firstMatch.exists)
+        grip.tap()
+
+        tapMushroom(in: app)
+        let boulder = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green")).firstMatch
+        XCTAssertTrue(boulder.waitForExistence(timeout: 5))
+        boulder.tap()
+        XCTAssertTrue(app.buttons["Open its page"].waitForNonExistence(timeout: 5))
+        keep(app, "boulder-page")
+        swipeBack(in: app)
+        XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "its section is not open any more")
+    }
+
+    func testTheFilterLeavesWhatMatches() {
+        let app = launch()
+        app.buttons["Filter"].tap()
+        let red = app.buttons["Red"]
+        XCTAssertTrue(red.waitForExistence(timeout: 5))
+        keep(app, "filter-open")
+        red.tap()
+        keep(app, "filter-picked")
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Show [0-9]+ boulders?")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 5))
+        keep(app, "filter-map")
+        app.buttons["Clear"].tap()
+        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+    }
+
+    func testTheListAndTheSecondFloor() {
+        let app = launch()
+        app.buttons["List"].tap()
+        keep(app, "list")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mushroom")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Show on the map"].waitForExistence(timeout: 5))
+        keep(app, "list-section")
+        app.buttons["Show on the map"].tap()
+        XCTAssertTrue(map(in: app).waitForExistence(timeout: 5))
+        keep(app, "list-to-map")
+        app.buttons["Upstairs"].tap()
+        XCTAssertTrue(app.buttons["Upstairs"].isSelected)
+        keep(app, "upstairs")
+    }
+
+    func testDark() {
+        XCUIDevice.shared.appearance = .dark
+        let app = launch()
+        keep(app, "dark-first")
+        tapMushroom(in: app)
+        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5))
+        keep(app, "dark-section")
+    }
+
+    func testTheLargestText() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        keep(app, "largest-first")
+        app.buttons["Filter"].tap()
+        XCTAssertTrue(app.buttons["Red"].waitForExistence(timeout: 5))
+        keep(app, "largest-filter")
+    }
+
+    func testOnItsSide() {
+        let app = launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+        keep(app, "side-first")
+        XCTAssertTrue(map(in: app).exists)
+    }
+
+    private func launch(_ more: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "walls",
+            "-bwWallFixtures", "YES", "-bwTabSamples", "gyms,map", "-bwOpenLink", Self.gym,
+        ] + more
+        app.launch()
+        XCTAssertTrue(map(in: app).waitForExistence(timeout: 20), "the map did not come up")
+        return app
+    }
+
+    private func swipeBack(in app: XCUIApplication) {
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    }
+
+    private func map(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["gym-map"]
+    }
+
+    /// Its middle while the whole ground floor shows: 24 by 32 units from 1,1, laid out as `GymMapViewport.fit` does.
+    private func tapMushroom(in app: XCUIApplication) {
+        let map = map(in: app)
+        let (width, height) = (map.frame.width - 20, map.frame.height - 38 - 84)
+        let scale = min(width / 24, height / 32)
+        let x = 10 + (width - 24 * scale) / 2 + 11.9 * scale
+        let y = 38 + (height - 32 * scale) / 2 + 15.2 * scale
+        map.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}
