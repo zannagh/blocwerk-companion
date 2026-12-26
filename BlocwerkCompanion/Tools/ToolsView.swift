@@ -3,6 +3,7 @@ import SwiftUI
 /// The Tools tab: the web's Tools and Guides pages, with the native tools opening in the app.
 struct ToolsView: View {
     @State private var path: [AppTool] = DebugLaunch.tool.map { [$0] } ?? []
+    @State private var seesTraining = false
     @Environment(TabResets.self) private var resets
     @Environment(InstanceStore.self) private var instances
 
@@ -13,9 +14,12 @@ struct ToolsView: View {
                 ForEach(ToolSection.tools) { ToolSectionCard(section: $0) }
                 BWPageTitle("Guides")
                 // Only for an account that sees Wall Training, as on the web.
-                WallTrainingCard()
+                if seesTraining {
+                    WallTrainingCard()
+                }
                 ForEach(ToolSection.guides) { ToolSectionCard(section: $0) }
             }
+            .task(id: signedInClient?.baseURL) { await WallTrainingCard.read(signedInClient, into: $seesTraining) }
             .bwTopBar()
             .toolbarVisibility(.hidden, for: .navigationBar)
             .systemSwipeBack()
@@ -26,6 +30,10 @@ struct ToolsView: View {
             }
         }
         .onChange(of: resets.count(.tools)) { ToolsLeaveGuard.run { path = [] } }
+    }
+
+    private var signedInClient: APIClient? {
+        instances.auth.state.isSignedIn ? instances.client : nil
     }
 
     /// Native tools only; web tools never get pushed.
