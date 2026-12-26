@@ -27,7 +27,7 @@ struct HoldBaseTests {
         session.tap(ids[1], at: .zero)
         #expect(session.pickingBase == nil && model.selectedId == ids[0] && model.selected?.base == .on(ids[1]))
         let hold = try #require(model.selected)
-        #expect(HoldEditorText.about(hold, uses: nil, isMarked: false, on: model.base(of: hold)) == "Sits on the red hold")
+        #expect(HoldEditorText.about(hold, uses: nil, on: model.base(of: hold)) == "Sits on the red hold")
         let update = try json(model.batch, "updated")
         #expect(update["stackedOnHoldId"] as? String == WallPaths.id(ids[1]) && update["unstack"] == nil && update["x"] == nil)
         await model.save()

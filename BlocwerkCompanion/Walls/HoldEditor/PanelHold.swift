@@ -19,6 +19,9 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     let isOnKickboard: Bool
     let needsReview: Bool
     let isVirtual: Bool
+    /// Somebody marked it as changed, which can be taken back; nil from an instance older than 1.18.0. `needsReview` does
+    /// not say that: detection and a wall update set it too.
+    var markedChanged: Bool? = nil
     /// The hold's revision, sent back as an update's `expectedRevision`; nil from an instance without revisions.
     var revision: Int? = nil
     /// The pull direction, product and squeeze axis.

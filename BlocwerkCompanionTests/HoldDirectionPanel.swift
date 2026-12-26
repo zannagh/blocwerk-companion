@@ -18,11 +18,12 @@ struct HoldDirectionPanel {
 
     nonisolated static func hold(
         _ id: UUID = first, x: Double = 0.5, needsReview: Bool = false, name: String? = nil, pull: DocumentPoint? = nil,
-        squeeze: DocumentPoint? = nil, revision: Int? = 3, change: PanelHoldChange? = nil, productId: UUID? = nil
+        squeeze: DocumentPoint? = nil, revision: Int? = 3, change: PanelHoldChange? = nil, productId: UUID? = nil,
+        markedChanged: Bool? = nil
     ) -> PanelHold {
         PanelHold(
             id: id, x: x, y: 0.5, radius: 0.05, shapePoints: nil, color: "blue", hasProposedColor: false, category: "Hand",
-            material: nil, handType: nil, isOnKickboard: false, needsReview: needsReview, isVirtual: false, revision: revision,
+            material: nil, handType: nil, isOnKickboard: false, needsReview: needsReview, isVirtual: false, markedChanged: markedChanged, revision: revision,
             pull: pull, productId: productId, squeeze: squeeze, change: change, name: name)
     }
 

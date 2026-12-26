@@ -2,15 +2,17 @@
 struct UnansweredHold: Equatable, Sendable {
     private var forms: [EditedHold] = []
     private var isMarked = false
+    private var isUnmarked = false
     /// Directions or a product were sent with the mark: the instance writes them once more after it.
     private var isDirected = false
     private var isDiscarded = false
 
-    mutating func add(_ hold: EditedHold, isMarked: Bool, isDirected: Bool = false) {
+    mutating func add(_ hold: EditedHold, isMarked: Bool, isUnmarked: Bool = false, isDirected: Bool = false) {
         if !forms.contains(hold) {
             forms.append(hold)
         }
         self.isMarked = self.isMarked || isMarked
+        self.isUnmarked = self.isUnmarked || isUnmarked
         self.isDirected = self.isDirected || (isMarked && isDirected)
         isDiscarded = false
     }
@@ -86,6 +88,11 @@ struct UnansweredHold: Equatable, Sendable {
             return false
         }
         let before = known + (isDirected ? 1 : 0)
-        return after > before + (isMarked && !read.needsReview ? 2 : 1)
+        return after > before + (countsMark(on: read) ? 2 : 1)
+    }
+
+    /// A mark set or taken back changes the hold once; one it has already, or before 1.18.0 one on a hold to be reviewed, does not.
+    private func countsMark(on read: EditedHold) -> Bool {
+        isUnmarked || (isMarked && !(read.isMarkedChanged ?? read.needsReview))
     }
 }

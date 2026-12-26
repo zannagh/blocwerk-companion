@@ -205,13 +205,13 @@ struct HoldEditorSessionTests {
 
     @Test func theCardsLineSaysThatAHoldWasChanged() {
         var hold = EditedHold(x: 0, y: 0)
-        #expect(HoldEditorText.about(hold, uses: nil, isMarked: false) == nil)
-        #expect(HoldEditorText.about(hold, uses: nil, isMarked: true) == "Changed on save")
-        hold.needsReview = true
-        #expect(HoldEditorText.about(hold, uses: nil, isMarked: false) == "Marked as changed")
-        #expect(HoldEditorText.about(hold, uses: 1, isMarked: true) == "Used by 1 boulder · Changed on save")
+        #expect(HoldEditorText.about(hold, uses: nil) == nil)
+        #expect(HoldEditorText.about(hold, uses: nil, mark: .new) == "Changed on save")
+        #expect(HoldEditorText.about(hold, uses: nil, mark: .saved) == "Marked as changed")
+        #expect(HoldEditorText.about(hold, uses: nil, mark: .takenBack) == "Mark taken back on save")
+        #expect(HoldEditorText.about(hold, uses: 1, mark: .new) == "Used by 1 boulder · Changed on save")
         hold.name = "Big"
-        #expect(HoldEditorText.about(hold, uses: 2, isMarked: false) == "Hand hold · Used by 2 boulders · Marked as changed")
+        #expect(HoldEditorText.about(hold, uses: 2, mark: .saved) == "Hand hold · Used by 2 boulders · Marked as changed")
     }
 
     @Test func theTitleNamesColourAndKind() {

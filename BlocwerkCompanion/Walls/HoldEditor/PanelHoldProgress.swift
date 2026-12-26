@@ -10,9 +10,13 @@ struct PanelHoldProgress: Decodable, Equatable, Sendable {
     /// updated one by its id. Nil from an instance that does not say.
     var refused: [String: String]?
     var markedChanged: [UUID] = []
+    /// Nil from an instance that does not say.
+    var markedUnchanged: [UUID]?
     var deleted: [UUID] = []
     var alreadyGone: [UUID] = []
     var retired: [RetiredBoulder] = []
+    /// How many historic boulders the marks taken back brought back; nil from an instance that does not say.
+    var restoredBoulders: Int?
 
     /// The saved id of an added hold, by its clientId.
     func savedId(of clientId: UUID) -> UUID? {
