@@ -47,12 +47,21 @@ struct PastSessionForm: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xxl)
         .disabled(model.isAdding)
-        Button(model.isAdding ? "Adding..." : "Next: add climbs") {
+        .task(id: model.day) { await model.boulders?.read(model.day) }
+        if let boulders = model.boulders {
+            PastBoulderPicker(model: boulders)
+                .disabled(model.isAdding)
+        }
+        Button(model.isAdding ? "Adding..." : buttonTitle) {
             isTyping = false
             Task { await model.add() }
         }
         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-        .disabled(model.isAdding)
+        .disabled(model.isAdding || model.boulders?.isHolding == true)
+    }
+
+    private var buttonTitle: String {
+        model.picks.isEmpty ? "Next: add climbs" : "Save with \(PastBoulderPicker.boulders(model.picks.count))"
     }
 
     private static func title(of minutes: Int) -> String {

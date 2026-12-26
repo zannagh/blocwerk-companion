@@ -20,6 +20,8 @@ protocol GymService: SectionBoulderWriting, SectionManaging {
     func sections(of gymId: UUID) async throws -> [GymSection]?
     /// The published map and its boulders; nil from an instance without maps.
     func map(of gymId: UUID) async throws -> GymMapResponse?
+    /// The boulders that hung there on `day`; nil from an instance without the route, or for a gym that is hidden.
+    func day(_ day: CalendarDay, of gymId: UUID) async throws -> GymDay?
     /// The boulders there now, or those that stood there before; nil for a section that is not there.
     func boulders(of sectionId: UUID, in gymId: UUID, archived: Bool) async throws -> SectionBoulders?
     /// The disputed grades of the section's boulders, archived ones too; nil from an instance without the route.
@@ -30,4 +32,8 @@ protocol GymService: SectionBoulderWriting, SectionManaging {
     func comments(on boulderId: UUID, in gymId: UUID) async throws -> [CommentsDocumentComment]?
     /// The reader's newest climbs there.
     func climbs(in gymId: UUID) async throws -> [GymClimb]
+}
+
+extension GymService {
+    func day(_ day: CalendarDay, of gymId: UUID) async throws -> GymDay? { nil }
 }

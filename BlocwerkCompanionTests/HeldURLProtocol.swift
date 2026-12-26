@@ -32,6 +32,19 @@ final class HeldURLProtocol: URLProtocol {
         }
     }
 
+    /// Answers the waiting requests to `base` with this query, with a body of their own; the others wait on.
+    static func release(_ base: URL, query: String, answering body: Data) {
+        let host = base.host() ?? ""
+        let chosen = lock.withLock {
+            let all = held[host] ?? []
+            held[host] = all.filter { $0.request.url?.query() != query }
+            return all.filter { $0.request.url?.query() == query }
+        }
+        for request in chosen {
+            request.answer(body)
+        }
+    }
+
     override class func canInit(with request: URLRequest) -> Bool {
         true
     }

@@ -16,6 +16,7 @@ struct GymPageRest<Sections: View>: View {
     /// False where the page says them above its map.
     var showsNotices = true
     let reveal: () -> Void
+    let logPast: () -> Void
     @ViewBuilder let sections: Sections
 
     @Environment(\.openSession) private var openSession
@@ -38,6 +39,8 @@ struct GymPageRest<Sections: View>: View {
             }
             if !gym.isHidden {
                 logging
+                Button("Log a past session", action: logPast)
+                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
             GymClimbsCard(model: model)
             GymWallsSection(model: model, gym: gym)

@@ -84,7 +84,9 @@ struct GymContent: View {
             }
         }
         .sheet(isPresented: $showsPast, onDismiss: pastSheetClosed) {
-            PastSessionSheet(service: log, gymId: model.gymId, place: model.gym?.name, pick: pastPick, queue: queue) { closed in
+            PastSessionSheet(
+                service: log, gymId: model.gymId, place: model.gym?.name, pick: pastPick, queue: queue, gyms: gyms
+            ) { closed in
                 past = closed
                 showsPast = false
             }
@@ -161,7 +163,13 @@ struct GymContent: View {
         GymPageRest(
             gym: gym, model: model, addition: addition, pad: pad, isOpenHere: isOpenHere,
             isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad, showsNotices: showsNotices,
-            reveal: reveal, sections: sections)
+            reveal: reveal, logPast: logPast, sections: sections)
+    }
+
+    /// Without a grade tapped first.
+    private func logPast() {
+        pastPick = nil
+        showsPast = true
     }
 
     private func sessionSheetClosed() {

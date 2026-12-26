@@ -7,14 +7,15 @@ struct PastSessionSheet: View {
     /// The gym's name; nil in no place.
     private let place: String?
     @State private var model: PastSessionModel
+    @Environment(\.prefersFontGrades) private var prefersFont
 
     init(
         service: any ActivityService, gymId: UUID? = nil, place: String? = nil, pick: String? = nil, queue: MarkQueue? = nil,
-        close: @escaping (PastSessionModel) -> Void
+        gyms: (any GymService)? = nil, close: @escaping (PastSessionModel) -> Void
     ) {
         self.close = close
         self.place = place
-        _model = State(initialValue: PastSessionModel(service: service, gymId: gymId, pick: pick, queue: queue))
+        _model = State(initialValue: PastSessionModel(service: service, gymId: gymId, pick: pick, queue: queue, gyms: gyms))
     }
 
     var body: some View {
@@ -23,7 +24,8 @@ struct PastSessionSheet: View {
         }
         .presentationDetents([.large])
         .presentationBackground(.bwBg)
-        .interactiveDismissDisabled(model.added != nil || model.isAdding)
+        // What is picked is not swiped away: Cancel drops it.
+        .interactiveDismissDisabled(model.added != nil || model.isAdding || !model.picks.isEmpty)
     }
 
     private func page(reveal: @escaping () -> Void) -> some View {
@@ -59,9 +61,11 @@ struct PastSessionSheet: View {
                 .bwFont(.overline)
                 .foregroundStyle(.bwTextSecondary)
                 .accessibilityAddTraits(.isHeader)
-            if pad.climbs.isEmpty {
+            let picked = model.picks.summaries(usesFont: prefersFont)
+            if pad.climbs.isEmpty && picked.isEmpty {
                 Text("Nothing yet.").bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
+            ForEach(Array(picked.enumerated()), id: \.offset) { BoulderSummaryRow(boulder: $0.element) }
             ForEach(GradeClimb.summaries(of: pad.climbs), id: \.boulderName) { BoulderSummaryRow(boulder: $0) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

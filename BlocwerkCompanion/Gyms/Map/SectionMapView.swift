@@ -8,6 +8,8 @@ struct SectionMapView: View {
     let shown: [SectionBoulder]
     /// The boulders have a page of their own.
     let opens: Bool
+    /// Takes the place of opening the tapped boulder's page.
+    var tapped: ((UUID) -> Void)? = nil
 
     @State private var memo = GymMapWordMemo()
     @State private var isHeld = false
@@ -84,7 +86,12 @@ struct SectionMapView: View {
 
     private func tap(_ point: CGPoint) {
         let dots = model.dots(of: shown, usesFont: prefersFont)
-        if opens, let dot = GymMapDot.nearest(dots, to: point, in: model.viewport) {
+        guard opens || tapped != nil, let dot = GymMapDot.nearest(dots, to: point, in: model.viewport) else {
+            return
+        }
+        if let tapped {
+            tapped(dot.id)
+        } else {
             push(.sectionBoulder(gymId: model.gymId, sectionId: model.sectionId, boulderId: dot.id))
         }
     }

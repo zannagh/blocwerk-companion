@@ -23,7 +23,7 @@ extension FixtureActivityService {
         if isFailing {
             throw URLError(.notConnectedToInternet)
         }
-        let start = try Date(session.startedAt, strategy: .iso8601)
+        let start = try Date(session.startedAt, strategy: Date.ISO8601FormatStyle(timeZoneSeparator: .colon))
         return Self.finish(of: ClimbingSession(
             id: UUID(), wallId: nil, startedAt: start, endedAt: start.addingTimeInterval(Double(session.minutes) * 60),
             gymId: session.gymId))

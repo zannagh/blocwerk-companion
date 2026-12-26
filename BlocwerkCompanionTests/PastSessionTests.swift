@@ -19,7 +19,8 @@ struct PastSessionTests {
     private func model(_ answers: @escaping @Sendable (String) -> (Int, Data)) -> (PastSessionModel, URL) {
         let (session, base) = StubURLProtocol.session { answers($0.url?.path() ?? "") }
         let time = now
-        return (PastSessionModel(service: APIActivityService(client: APIClient(baseURL: base, session: session)), now: { time }), base)
+        let service = APIActivityService(client: APIClient(baseURL: base, session: session))
+        return (PastSessionModel(service: service, timeZone: .gmt, now: { time }), base)
     }
 
     private func bodies(_ base: URL) throws -> [PastSessionRequest] {
@@ -57,7 +58,8 @@ struct PastSessionTests {
         let isDown = Mutex(true)
         let (session, base) = StubURLProtocol.session { _ in isDown.withLock { $0 } ? (502, Data()) : (200, Self.answer) }
         var time = now
-        let model = PastSessionModel(service: APIActivityService(client: APIClient(baseURL: base, session: session)), now: { time })
+        let service = APIActivityService(client: APIClient(baseURL: base, session: session))
+        let model = PastSessionModel(service: service, timeZone: .gmt, now: { time })
         await model.add()
         // The clock goes on, the start does not: the instance may have a session with it.
         time += 60

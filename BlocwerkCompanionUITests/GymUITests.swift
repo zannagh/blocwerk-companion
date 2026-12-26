@@ -57,7 +57,8 @@ final class GymUITests: XCTestCase {
         keep(app, "gym-here")
         tapGrade("6B", in: app)
         XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Log a past session"].exists)
+        // The page has its own "Log a past session" button: the sheet's question is told by its start.
+        XCTAssertFalse(app.buttons["Climbing now"].exists)
     }
 
     /// The rating comes alone, and the next grade asks again.
@@ -110,9 +111,11 @@ final class GymUITests: XCTestCase {
         let app = launch("gyms")
         openGym(in: app)
         tapGrade("6B", in: app)
-        let past = app.buttons["Log a past session"]
-        XCTAssertTrue(past.waitForExistence(timeout: 5))
-        past.tap()
+        XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5))
+        // The page behind has a button of the same name: the sheet's is the one in front.
+        let past = app.buttons.matching(identifier: "Log a past session").allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(past)
+        past?.tap()
         let next = app.buttons["Next: add climbs"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         keep(app, "gym-past-form")
