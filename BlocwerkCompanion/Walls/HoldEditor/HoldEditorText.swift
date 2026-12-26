@@ -73,11 +73,10 @@ enum HoldEditorText {
     }
 
     /// The card's line: what a named hold is, that it is virtual, how many boulders use it, and that it was changed on the
-    /// wall: with the next save, or said before; and the hold it sits on.
-    static func about(_ hold: EditedHold, uses count: Int?, isMarked: Bool, on lower: EditedHold? = nil) -> String? {
-        let changed = isMarked ? "Changed on save" : hold.needsReview ? "Marked as changed" : nil
+    /// wall (with the next save, or said before) or that this is taken back; and the hold it sits on.
+    static func about(_ hold: EditedHold, uses count: Int?, mark: HoldMark = .none, on lower: EditedHold? = nil) -> String? {
         let parts = [
-            hold.name == nil ? nil : title(hold), hold.isVirtual ? "Virtual" : nil, count.map(uses), changed,
+            hold.name == nil ? nil : title(hold), hold.isVirtual ? "Virtual" : nil, count.map(uses), mark.words,
             lower.map { "Sits on \(label($0))" },
         ].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")

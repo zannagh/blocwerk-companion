@@ -10,6 +10,8 @@ struct PanelHoldProgress: Decodable, Equatable, Sendable {
     /// updated one by its id. Nil from an instance that does not say.
     var refused: [String: String]?
     var markedChanged: [UUID] = []
+    /// Nil from an instance that does not say.
+    var markedUnchanged: [UUID]?
     var deleted: [UUID] = []
     var alreadyGone: [UUID] = []
     var retired: [RetiredBoulder] = []

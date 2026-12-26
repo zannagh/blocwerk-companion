@@ -93,7 +93,7 @@ struct HoldEditorWorkArea: View {
     private func state(covered: CGFloat) -> HoldStageState {
         let shown = session.shownHolds
         return HoldStageState(
-            holds: shown, selectedId: model.selectedId, carried: session.carried, marked: model.marked,
+            holds: shown, selectedId: model.selectedId, carried: session.carried, marked: session.tool == .mark ? model.allMarked : model.marked,
             showsOutlines: session.layers.outlines, showsNames: session.showsNames,
             showsPulls: session.layers.pulls, lit: session.lit, numbers: session.numbers,
             heat: heat,

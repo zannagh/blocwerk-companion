@@ -15,8 +15,8 @@ struct HoldEditorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             header
-            if model.marked.contains(hold.id) {
-                Text(HoldEditorText.review(hold.boulders(in: model.uses))).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            if let markText {
+                Text(markText).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             if hold.colorStillProposed || session.isSuggesting {
                 HoldColourRow(hold: hold, session: session, isLargeText: isLargeText)
@@ -52,7 +52,15 @@ struct HoldEditorCard: View {
     }
 
     private var about: String? {
-        HoldEditorText.about(hold, uses: hold.uses(in: model.uses), isMarked: model.marked.contains(hold.id), on: model.base(of: hold))
+        HoldEditorText.about(hold, uses: hold.uses(in: model.uses), mark: model.mark(of: hold), on: model.base(of: hold))
+    }
+
+    private var markText: String? {
+        switch model.mark(of: hold) {
+        case .new: HoldEditorText.review(hold.boulders(in: model.uses))
+        case .takenBack: HoldEditorText.takenBack
+        case .none, .saved: nil
+        }
     }
 
     /// One row; two from the large text sizes on.
@@ -62,7 +70,7 @@ struct HoldEditorCard: View {
             Button("Shape") { session.choose(.shape) }
                 .buttonStyle(HoldCardButtonStyle())
             if !hold.isNew {
-                let isMarked = model.marked.contains(hold.id)
+                let isMarked = model.isMarked(hold)
                 Button("Changed") { session.pressCard(hold.id) { model.toggleMarked(hold.id) } }
                     .buttonStyle(HoldCardButtonStyle(isOn: isMarked))
                     .accessibilityAddTraits(isMarked ? .isSelected : [])
