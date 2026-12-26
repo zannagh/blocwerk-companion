@@ -19,14 +19,23 @@ final class PastBouldersModel {
         self.service = service
     }
 
+    /// The gym has boulders to tick off, or may have: only an instance without the route says no.
+    var isOffered: Bool { !isUnsupported }
+
     /// The day is being read and something is picked, which may not have hung then.
     var isHolding: Bool {
         state == .reading && !picks.isEmpty
     }
 
-    /// Reads a day that was not asked for yet. An answer for a day that is no longer picked is dropped.
+    func readAgain() async {
+        if let day {
+            await read(day)
+        }
+    }
+
+    /// Reads a day that was not asked for yet, or whose read failed. An answer for a day that is no longer picked is dropped.
     func read(_ day: CalendarDay) async {
-        guard !isUnsupported, day != self.day else {
+        guard !isUnsupported, day != self.day || state == .failed else {
             return
         }
         self.day = day

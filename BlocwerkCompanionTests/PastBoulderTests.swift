@@ -123,6 +123,34 @@ struct PastBoulderTests {
         #expect(boulders.state == .failed && boulders.picks.isEmpty)
     }
 
+    @Test func aFailedDayIsReadAgainWhenAsked() async throws {
+        let isDown = Mutex(true)
+        let (model, base) = model { _ in isDown.withLock { $0 } ? (502, Data()) : (200, Self.day()) }
+        let boulders = try #require(model.boulders)
+        await boulders.read(model.day)
+        #expect(boulders.state == .failed)
+        isDown.withLock { $0 = false }
+        await boulders.readAgain()
+        guard case .read = boulders.state else {
+            Issue.record("not read")
+            return
+        }
+        await boulders.readAgain()
+        #expect(asked(base) == ["day=2026-12-23", "day=2026-12-23"])
+    }
+
+    /// The day can arrive after the lost try, and what is picked then makes it another session.
+    @Test func aTryLostWithoutPicksAsksForTheSameBouldersToo() async throws {
+        let (model, base) = model { $0.httpMethod == "GET" ? (200, Self.day()) : (502, Data()) }
+        await model.add()
+        #expect(model.error?.contains("the same times and boulders:") == true)
+        let (boulders, list) = try await read(model)
+        boulders.picks.set(list[0], .send)
+        await model.add()
+        let sent = try saved(base)
+        #expect(sent.count == 2 && sent[0].boulders == nil && sent[1].clientRequestId != sent[0].clientRequestId)
+    }
+
     @Test func keepOnlyDropsWhatDidNotHangAndWhatIsDone() async throws {
         let (model, _) = model { _ in (200, Self.day()) }
         let (_, list) = try await read(model)

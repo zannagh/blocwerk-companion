@@ -14,6 +14,8 @@ struct PastBoulderPicker: View {
             BWLoadingText()
         case .failed:
             BWNotice(text: "The boulders could not be read. You can still save the session without them.", kind: .danger)
+            Button("Try again") { Task { await model.readAgain() } }
+                .buttonStyle(BWSecondaryButtonStyle())
         case .read(let day) where day.sections.isEmpty:
             Text("No boulders are known for that day. You can add climbs by grade next.")
                 .bwFont(.secondary)

@@ -108,7 +108,7 @@ final class PastSessionModel {
             unsaved.append(session)
             isStartPicked = isStartPicked || session.mayHaveArrived
             self.error = Self.message(
-                for: error, mayHaveArrived: session.mayHaveArrived, hasBoulders: session.request.boulders != nil)
+                for: error, mayHaveArrived: session.mayHaveArrived, hasBoulders: boulders?.isOffered == true)
         }
     }
 
