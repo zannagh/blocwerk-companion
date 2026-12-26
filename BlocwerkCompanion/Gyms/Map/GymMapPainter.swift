@@ -41,43 +41,6 @@ struct GymMapPainter {
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
     }
 
-    private func dot(_ dot: GymMapDot, in context: GraphicsContext) {
-        let at = viewport.screen(dot.at)
-        let radius = GymMapDot.radius(scale: viewport.scale, isLarge: picture.hasLargeDots)
-        for (index, key) in dot.colors.enumerated() {
-            let turn = 360 / Double(dot.colors.count)
-            let slice = Path { path in
-                if dot.colors.count > 1 {
-                    path.move(to: at)
-                }
-                path.addArc(
-                    center: at, radius: radius, startAngle: .degrees(Double(index) * turn - 90),
-                    endAngle: .degrees(Double(index + 1) * turn - 90), clockwise: false)
-            }
-            context.fill(slice, with: .color(HoldPalette.rgb(HoldPalette.color(key).hex)))
-        }
-        let rim = Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2))
-        stroke(rim, .bwTextHeading, 1.6, in: context)
-        if radius > 7, let grade = dot.grade {
-            letters(grade, on: dot.colors, at: at, in: context)
-        }
-    }
-
-    private func letters(_ grade: String, on colors: [String], at: CGPoint, in context: GraphicsContext) {
-        let font = Font(Self.font(size: grade.count > 2 ? 10 : 11.5, weight: 750))
-        let isWhite = colors.count > 1 || GymMapDot.takesWhiteLetters(on: HoldPalette.color(colors.first).hex)
-        let dark = Color(red: 0.08, green: 0.08, blue: 0.12)
-        let text = { (color: Color) in Text(grade).font(font).foregroundStyle(color) }
-        // No one colour stands out on four: a dark edge round the letters.
-        if colors.count > 1 {
-            for step in 0..<8 {
-                let angle = Double(step) * .pi / 4
-                context.draw(text(dark), at: CGPoint(x: at.x + cos(angle) * 1.5, y: at.y + sin(angle) * 1.5))
-            }
-        }
-        context.draw(text(isWhite ? .white : dark), at: at)
-    }
-
     private func words(in context: GraphicsContext, over dots: [GymMapDot], isMoving: Bool, memo: GymMapWordMemo) {
         let radius = GymMapDot.radius(scale: viewport.scale, isLarge: picture.hasLargeDots)
         let taken = dots.map { dot in
@@ -122,7 +85,7 @@ struct GymMapPainter {
     }
 
     /// The default text size whatever the reader's: the shapes do not grow with it.
-    private static func font(size: CGFloat, weight: CGFloat) -> UIFont {
+    static func font(size: CGFloat, weight: CGFloat) -> UIFont {
         BWFontFactory.font(
             for: BWTextStyle(face: .manrope, size: size, weight: weight),
             traits: UITraitCollection(preferredContentSizeCategory: .large))
