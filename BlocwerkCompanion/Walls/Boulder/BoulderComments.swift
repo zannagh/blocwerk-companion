@@ -22,6 +22,8 @@ struct BoulderComments: View {
     var isWallAdmin = false
     /// Reads the comments again after an admin delete.
     var reload: () async -> Void = {}
+    /// A draft gives a visitor no button to comment.
+    var isDraft = false
 
     /// How many are shown; "Load more" adds a page (the web's `CommentList`).
     @State private var window = Self.pageSize
@@ -45,7 +47,7 @@ struct BoulderComments: View {
             } else if let post {
                 CommentComposer(post: post)
             } else if gates.offersCommentSignIn {
-                SignInPrompt(action: "comment")
+                VisitorBoulderButtons(part: .comment, isDraft: isDraft)
             }
             if let removeFailure {
                 BWNotice(text: removeFailure, kind: .warning)

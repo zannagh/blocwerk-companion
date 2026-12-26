@@ -5,6 +5,8 @@ import SwiftUI
 struct AttemptBar: View {
     /// What the go is logged on, for VoiceOver.
     var climb = "this boulder"
+    /// VoiceOver's hint in place of "Logs a … on …", where a tap logs nothing.
+    var hint: String?
     let log: (AscentType) -> Void
 
     @Environment(\.dynamicTypeSize) private var textSize
@@ -47,6 +49,6 @@ struct AttemptBar: View {
         }
         // Fires on a tap only: a swipe across the bar (or back from the screen's edge) logs nothing.
         .buttonStyle(.steadyTap)
-        .accessibilityHint("Logs a \(title.lowercased()) on \(climb)")
+        .accessibilityHint(hint ?? "Logs a \(title.lowercased()) on \(climb)")
     }
 }

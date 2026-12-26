@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A boulder's page, read-only, in the web page's order: name, grade and badges; the rule banners; the photo with the
 /// boulder's holds; the rule chips; the reader's marks; rating and ascents; comments; variants; styles.
-/// A read-only reader (the demo wall) gets "Sign in to …" in place of every write control.
+/// A read-only reader (the demo wall) writes nothing: a signed-out visitor's buttons only ask for an account.
 struct BoulderView: View {
     @Environment(\.wallDataSource) private var source
     @Environment(MarkQueue.self) private var queue
@@ -44,6 +44,7 @@ struct BoulderView: View {
         .defaultScrollAnchor(DebugLaunch.pageAnchor)
         .bwTopBar()
         .bwToast($toast)
+        .visitorPill(onWall: source is PublicWallDataSource)
         .moderationPresenter()
         .modifier(RemembersBoulder(route: .boulder(wallId: model.wallId, boulderId: model.boulderId), isThere: model.isThere))
         .task(id: votesKey) {
@@ -111,7 +112,7 @@ struct BoulderView: View {
         _ boulder: BouldersDocumentBoulder, data: WallData, holds: BoulderHolds, pending: [QueuedMark]
     ) -> some View {
         if let visitorSource = source as? PublicWallDataSource {
-            PublicVisitorSections(boulderId: boulder.id, source: visitorSource)
+            PublicVisitorSections(boulderId: boulder.id, isDraft: boulder.isDraft, source: visitorSource)
         } else {
             BoulderComments(
                 place: .wall(model.wallId), comments: model.comments, isSaved: data.comments != nil, pending: pending,
@@ -120,7 +121,7 @@ struct BoulderView: View {
                     ? { enqueue(.addComment(text: $0, requestId: UUID()), on: boulder) } : nil,
                 readerId: readerId, delete: { enqueue(.deleteComment(id: $0.id), on: boulder) },
                 refusal: queue.refusals.first { $0.boulderId == boulder.id && $0.kind == QueuedRefusal.commentKind }?.message,
-                isWallAdmin: isWallAdmin, reload: { await model.load(from: source) })
+                isWallAdmin: isWallAdmin, reload: { await model.load(from: source) }, isDraft: boulder.isDraft)
         }
         BoulderVariantsCard(wallId: model.wallId, family: model.family, parentId: model.parentId)
         variantLinks(boulder)
