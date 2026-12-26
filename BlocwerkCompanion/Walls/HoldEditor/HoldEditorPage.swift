@@ -174,7 +174,7 @@ struct HoldEditorPage: View {
     @ViewBuilder
     private var workArea: some View {
         if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
-            HoldEditorWorkArea(wallId: wallId, sha: panel.sha, session: session)
+            HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
                 .disabled(session.model.isSaving)
                 // A panel opened anew starts over: its own stage and zoom.
                 .id(ObjectIdentifier(session))

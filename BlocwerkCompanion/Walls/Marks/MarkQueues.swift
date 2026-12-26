@@ -18,6 +18,7 @@ enum MarkQueues {
         if partition == "fixtures" {
             made.discard()
             (DebugLaunch.queueSample + DebugLaunch.unclearSample).forEach(made.add)
+            DebugLaunch.keepUnclearTraining(instance: partition)
         }
         // Before the first send: nothing of the stored queue may go for nobody in particular.
         made.signIn(reader)

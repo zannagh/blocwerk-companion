@@ -6,8 +6,7 @@ struct HoldEditorWorkArea: View {
     /// The floating buttons and the room around them.
     private static let floatingHeight: CGFloat = 2 * 48 + 2 * BWSpace.m
 
-    let wallId: UUID
-    let sha: String?
+    let source: HoldEditorPhoto
     let session: HoldEditorSession
 
     /// The cards' full height; they scroll when the stage has less for them.
@@ -32,13 +31,12 @@ struct HoldEditorWorkArea: View {
     }
 
     var body: some View {
-        WallPhoto(wallId: wallId, sha: sha, widths: WallPhotoWidths.zoomed + WallPhotoWidths.card) { photo in
-            GeometryReader { geo in
-                let covered = tools != nil || carded != nil ? min(cardHeight, cardRoom(in: geo.size.height)) : 0
-                HoldStage(session: session, photo: photo, state: state(covered: covered))
-                    .task(id: wantedHeat) { await paintHeat(on: photo.size) }
-                    .overlay(alignment: .top) { top }
-                    .overlay(alignment: .bottom) { dock(photo, height: covered) }
+        Group {
+            switch source {
+            case .wall(let wallId, let sha):
+                WallPhoto(wallId: wallId, sha: sha, widths: WallPhotoWidths.zoomed + WallPhotoWidths.card) { stage($0) }
+            case .given(let photo):
+                stage(photo)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -48,6 +46,16 @@ struct HoldEditorWorkArea: View {
         .onChange(of: session.proposedHolds) { goOn() }
         .onChange(of: session.isEditUnderWay) { goOn() }
         .task(id: session.stepNotice?.id) { await tellStep() }
+    }
+
+    private func stage(_ photo: UIImage) -> some View {
+        GeometryReader { geo in
+            let covered = tools != nil || carded != nil ? min(cardHeight, cardRoom(in: geo.size.height)) : 0
+            HoldStage(session: session, photo: photo, state: state(covered: covered))
+                .task(id: wantedHeat) { await paintHeat(on: photo.size) }
+                .overlay(alignment: .top) { top }
+                .overlay(alignment: .bottom) { dock(photo, height: covered) }
+        }
     }
 
     /// While a hold is dragged the heat stays as it was: it is painted again when the finger is up.
@@ -106,7 +114,8 @@ struct HoldEditorWorkArea: View {
             wholePhotoRequests: session.wholePhotoRequests, step: session.lastStep,
             obscuredTop: session.isHighlighting ? highlightHeight : 0,
             obscuredBottom: covered,
-            label: session.tool == .add ? "Panel photo: tap where the new hold is" : "Panel photo with \(shown.count) holds")
+            label: session.tool == .add
+                ? "\(model.offers.photoName): tap where the new hold is" : "\(model.offers.photoName) with \(shown.count) holds")
     }
 
     private var top: some View {
@@ -145,7 +154,7 @@ struct HoldEditorWorkArea: View {
         VStack(alignment: .trailing, spacing: BWSpace.m) {
             HStack(alignment: .bottom, spacing: BWSpace.m) {
                 // It makes room for a card.
-                if session.layers.heat, height == 0 {
+                if session.showsHeat, height == 0 {
                     HeatScale(max: model.uses?.most, isUnread: model.isUsesUnread).allowsHitTesting(false)
                 }
                 Spacer(minLength: 0)

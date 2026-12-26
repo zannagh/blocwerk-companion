@@ -6,12 +6,4 @@ struct TrainingDraftSave: Codable, Hashable, Sendable {
     let added: [TrainingLabelHold]
     let updated: [TrainingLabelHold]
     let deleted: [UUID]
-
-    var isEmpty: Bool {
-        added.isEmpty && updated.isEmpty && deleted.isEmpty
-    }
-
-    var count: Int {
-        added.count + updated.count + deleted.count
-    }
 }

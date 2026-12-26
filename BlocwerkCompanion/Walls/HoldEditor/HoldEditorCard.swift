@@ -52,7 +52,10 @@ struct HoldEditorCard: View {
     }
 
     private var about: String? {
-        HoldEditorText.about(hold, uses: hold.uses(in: model.uses), mark: model.mark(of: hold), on: model.base(of: hold))
+        let count = model.offers.boulders ? hold.uses(in: model.uses) : nil
+        let words = HoldEditorText.about(hold, uses: count, mark: model.mark(of: hold), on: model.base(of: hold))
+        let parts = [words, session.labels?.detection(of: hold.id)].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var markText: String? {
@@ -65,11 +68,12 @@ struct HoldEditorCard: View {
 
     /// One row; two from the large text sizes on.
     private var actions: some View {
-        let columns = isLargeText ? 2 : hold.isNew ? 3 : 4
+        let canMark = model.offers.marks && !hold.isNew
+        let columns = isLargeText ? 2 : canMark ? 4 : 3
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: BWSpace.m), count: columns), spacing: BWSpace.m) {
             Button("Shape") { session.choose(.shape) }
                 .buttonStyle(HoldCardButtonStyle())
-            if !hold.isNew {
+            if canMark {
                 let isMarked = model.isMarked(hold)
                 Button("Changed") { session.pressCard(hold.id) { model.toggleMarked(hold.id) } }
                     .buttonStyle(HoldCardButtonStyle(isOn: isMarked))

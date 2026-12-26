@@ -8,6 +8,7 @@ struct TrainingLabelEditor: View {
     let confirmed: () async -> Void
 
     @State private var tab = TrainingEditorTab.holds
+    @State private var opening: TrainingEditorOpening?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
@@ -25,6 +26,10 @@ struct TrainingLabelEditor: View {
             }
         }
         .task(id: model.projectId) { await model.load() }
+        // The editor saved on its own: the canvas, the areas' stamp and Confirm are read again.
+        .fullScreenCover(item: $opening, onDismiss: { Task { await model.load() } }) { opening in
+            TrainingHoldEditorPage(projectId: model.projectId, service: model.service, highlight: opening.highlight)
+        }
         .task(id: model.draft?.isDetecting == true) {
             while model.draft?.isDetecting == true, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
@@ -81,36 +86,26 @@ struct TrainingLabelEditor: View {
         Text("\(model.holds.count) holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.")
             .bwFont(.small).foregroundStyle(.bwTextSecondary)
         if model.editable {
-            FlowRow(spacing: BWSpace.m) {
-                Button(model.isAdding ? "Cancel adding" : "Add a hold", systemImage: model.isAdding ? "xmark" : "plus.circle") {
-                    model.isAdding.toggle()
-                    model.selectedId = nil
-                }
-                .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                Button("Previous") { model.step(-1) }
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                Button("Next not checked") { model.step(1) }
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            notChecked
+            Button("Edit the holds") { opening = .edit }
+                .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                .disabled(model.areasChanged)
+            if model.areasChanged {
+                Text("Save or remove the drawn areas first.").bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
-            if let hold = model.selected {
-                TrainingHoldInspector(hold: hold, model: model)
-            } else {
-                Text(model.isAdding ? "Tap the photo where the new hold is." : "Tap a hold to change it.")
-                    .bwFont(.small).foregroundStyle(.bwTextSecondary)
-            }
-            saveBar
         }
     }
 
     @ViewBuilder
-    private var saveBar: some View {
-        let count = model.changes.count
+    private var notChecked: some View {
+        let count = model.draft?.unchecked.count ?? 0
         if count > 0 {
             HStack(spacing: BWSpace.m) {
-                Button("Discard") { model.discard() }
-                    .buttonStyle(BWSecondaryButtonStyle())
-                Button(model.isSaving ? "Saving..." : count == 1 ? "Save 1 change" : "Save \(count) changes") { Task { await model.save() } }
-                    .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+                Text("\(count) not checked yet").bwFont(.secondary).foregroundStyle(.bwText)
+                Spacer()
+                Button("Show them") { opening = .unchecked }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .disabled(model.areasChanged)
             }
         }
     }

@@ -27,7 +27,9 @@ struct HoldEditorLayersSheet: View {
                     if session.model.holds.contains(where: { $0.pull != nil || $0.squeeze != nil }) {
                         HoldLayerSwitch(title: "Pull directions", isOn: $session.layers.pulls)
                     }
-                    HoldLayerSwitch(title: "Heat map", isOn: Binding(get: { session.layers.heat }, set: { session.showHeat($0) }))
+                    if session.model.offers.boulders {
+                        HoldLayerSwitch(title: "Heat map", isOn: Binding(get: { session.layers.heat }, set: { session.showHeat($0) }))
+                    }
                     if session.notFoundCount > 0 {
                         HoldLayerSwitch(title: "Holds not found again", count: session.notFoundCount, isOn: $session.layers.notFound)
                     }

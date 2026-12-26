@@ -8,6 +8,7 @@ import Observation
 @Observable
 final class HoldEditorModel {
     let panelId: UUID
+    let offers: HoldEditorOffers
     private let source: PanelHoldSource
     /// The saved holds as the instance has them.
     private(set) var original: [UUID: EditedHold] = [:]
@@ -73,8 +74,9 @@ final class HoldEditorModel {
     /// The boulders could not be read.
     private(set) var isUsesUnread = false
 
-    init(panelId: UUID, source: PanelHoldSource) {
+    init(panelId: UUID, source: PanelHoldSource, offers: HoldEditorOffers = .wall) {
         self.panelId = panelId
+        self.offers = offers
         self.source = source
     }
 
@@ -300,7 +302,7 @@ final class HoldEditorModel {
         }
     }
 
-    private var canReadAgain: Bool {
+    var canReadAgain: Bool {
         needsReading && !hasChanges && !history.isOpen && !isSaving
     }
 
@@ -497,7 +499,7 @@ final class HoldEditorModel {
         let edited = loaded.map(EditedHold.init)
         original = Dictionary(uniqueKeysWithValues: edited.map { ($0.id, $0) })
         holds = edited
-        takesDirections = !loaded.isEmpty && loaded.allSatisfy(\.$shapeHoles)
+        takesDirections = offers.directions && !loaded.isEmpty && loaded.allSatisfy(\.$shapeHoles)
         settle()
         deleted = []
         (marked, unmarked) = ([], [])

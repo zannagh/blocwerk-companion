@@ -18,35 +18,21 @@ struct TrainingLabelSafetyTests {
         return (service, model)
     }
 
-    @Test func savingHoldsKeepsAreasDrawnButNotSaved() async {
-        let (_, model) = await setUp()
-        model.addArea(from: .init(x: 0.1, y: 0.1), to: .init(x: 0.4, y: 0.3))
-        model.change(model.holds[0].id) { $0.color = "blue" }
-
-        await model.save()
-
-        #expect(model.areas.count == 1 && model.areasChanged && !model.hasChanges && model.stamp == 2)
-        await model.saveAreas()
-        #expect(model.notice == "Areas saved." && !model.areasChanged && model.areas.count == 1)
-    }
-
-    @Test func anEditWhileASaveIsUnderWayIsNotTaken() async {
+    @Test func anAreaEditWhileASaveIsUnderWayIsNotTaken() async {
         let gate = AsyncGate()
         let (service, model) = await setUp(gate: gate)
-        let first = model.holds[0].id
-        model.change(first) { $0.color = "red" }
-        let saving = Task { await model.save() }
+        model.addArea(from: .init(x: 0.1, y: 0.1), to: .init(x: 0.4, y: 0.3))
+        let saving = Task { await model.saveAreas() }
         await gate.requested()
 
         #expect(model.isSaving && !model.mayEdit)
-        model.change(first) { $0.color = "green" }
-        model.add(x: 0.5, y: 0.5)
-        model.delete(model.holds[1].id)
-        #expect(model.holds.count == 2 && model.holds[0].color == "red")
+        model.addArea(from: .init(x: 0.5, y: 0.5), to: .init(x: 0.8, y: 0.8))
+        model.removeArea(model.areas[0].id)
+        #expect(model.areas.count == 1)
 
         gate.release()
         await saving.value
-        #expect(model.holds.first?.color == "red" && !model.hasChanges && service.state.withLock { $0.saves } == 1)
+        #expect(model.areas.count == 1 && !model.areasChanged && service.state.withLock { $0.saves } == 1)
     }
 
     @Test func aSecondTapOnSaveAreasSendsNothing() async {

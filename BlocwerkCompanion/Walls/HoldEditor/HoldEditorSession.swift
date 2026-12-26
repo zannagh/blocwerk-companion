@@ -10,6 +10,8 @@ final class HoldEditorSession {
     let model: HoldEditorModel
     /// The merge and split tools; nil where they cannot be used (the fixtures).
     let tools: HoldToolsModel?
+    /// Of a training photo, what its labels say beyond what a hold says; nil on a wall.
+    var labels: TrainingLabelHolder?
     private static let pickColour = "Pick a colour first, then tap holds."
     private(set) var tool = HoldEditorTool.select
     /// What the Add tool gives a new hold.

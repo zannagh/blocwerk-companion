@@ -3,6 +3,7 @@ import SwiftUI
 /// The Tools tab: the web's Tools and Guides pages, with the native tools opening in the app.
 struct ToolsView: View {
     @State private var path: [AppTool] = DebugLaunch.tool.map { [$0] } ?? []
+    @State private var seesTraining = false
     @Environment(TabResets.self) private var resets
     @Environment(InstanceStore.self) private var instances
 
@@ -13,9 +14,12 @@ struct ToolsView: View {
                 ForEach(ToolSection.tools) { ToolSectionCard(section: $0) }
                 BWPageTitle("Guides")
                 // Only for an account that sees Wall Training, as on the web.
-                WallTrainingCard()
+                if seesTraining {
+                    WallTrainingCard()
+                }
                 ForEach(ToolSection.guides) { ToolSectionCard(section: $0) }
             }
+            .task(id: signedInInstance) { await WallTrainingCard.read(training, on: signedInInstance, into: $seesTraining) }
             .bwTopBar()
             .toolbarVisibility(.hidden, for: .navigationBar)
             .systemSwipeBack()
@@ -28,6 +32,14 @@ struct ToolsView: View {
         .onChange(of: resets.count(.tools)) { ToolsLeaveGuard.run { path = [] } }
     }
 
+    private var signedInInstance: URL? {
+        instances.auth.state.isSignedIn ? instances.active : nil
+    }
+
+    private var training: (any WallTrainingService)? {
+        DebugLaunch.trainingSample ? FixtureWallTrainingService() : instances.client.map(HTTPWallTrainingService.init)
+    }
+
     /// Native tools only; web tools never get pushed.
     @ViewBuilder
     private func destination(for tool: AppTool) -> some View {
@@ -36,10 +48,8 @@ struct ToolsView: View {
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
         case .wallTraining:
-            if DebugLaunch.trainingSample {
-                WallTrainingListView(service: FixtureWallTrainingService())
-            } else if let client = instances.client {
-                WallTrainingListView(service: HTTPWallTrainingService(client: client))
+            if let training {
+                WallTrainingListView(service: training)
             } else {
                 BWPage { BWNotice(text: "Sign in to use Wall Training.", kind: .info) }
             }

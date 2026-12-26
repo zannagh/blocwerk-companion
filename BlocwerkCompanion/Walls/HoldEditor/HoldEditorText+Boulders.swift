@@ -11,6 +11,14 @@ extension HoldEditorText {
         "Remove \(quoted(hold))?"
     }
 
+    static let removalUntilSaved = "Undo or Discard takes it back until you save."
+
+    /// What the question before removing says; where there are no boulders, only how to take it back.
+    @MainActor
+    static func removalMessage(_ hold: EditedHold, in model: HoldEditorModel) -> String {
+        model.offers.boulders ? removalMessage(hold.copyBoulders(in: model.uses)) : removalUntilSaved
+    }
+
     static func removalMessage(_ boulders: [HoldUse]?) -> String {
         let lost: String
         if let boulders {

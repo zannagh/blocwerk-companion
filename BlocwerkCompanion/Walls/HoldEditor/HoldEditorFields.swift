@@ -42,8 +42,12 @@ struct HoldEditorFields: View {
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             Toggle("On the kickboard", isOn: binding(\.isOnKickboard)).bwFont(.secondary)
-            HoldBaseRow(hold: hold, session: session)
-            HoldBouldersRow(boulders: hold.boulders(in: model.uses))
+            if model.offers.stacking {
+                HoldBaseRow(hold: hold, session: session)
+            }
+            if model.offers.boulders {
+                HoldBouldersRow(boulders: hold.boulders(in: model.uses))
+            }
         }
     }
 

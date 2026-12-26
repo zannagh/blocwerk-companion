@@ -11,7 +11,9 @@ struct HoldEditorRelativesSheet: View {
             VStack(alignment: .leading, spacing: BWSpace.m) {
                 if session.tool == .shape {
                     outline
-                    otherTools
+                    if session.model.offers.joins {
+                        otherTools
+                    }
                 } else {
                     ForEach(session.tool.relatives, id: \.self) { tool in
                         row(tool.title, tool.symbol) { session.choose(tool) }
@@ -32,7 +34,9 @@ struct HoldEditorRelativesSheet: View {
                 .disabled(!hold.outline.hasOutline)
             row("Back to a circle", "circle") { session.backToCircle() }
                 .disabled(!hold.outline.hasOutline)
-            title("Other tools")
+            if session.model.offers.joins {
+                title("Other tools")
+            }
         }
     }
 

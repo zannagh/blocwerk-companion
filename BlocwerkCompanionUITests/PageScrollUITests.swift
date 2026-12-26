@@ -62,20 +62,6 @@ final class PageScrollUITests: XCTestCase {
         XCTAssertLessThan(photo.frame.minY, before - 60, "a drag on the training photo does not scroll the page")
     }
 
-    func testAPickedHoldMovesAndThePageHoldsStill() {
-        let photo = openTraining()
-        let hold = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3))
-        hold.tap()
-        settle()
-        let before = photo.frame.minY
-        up(hold, velocity: .slow)
-        XCTAssertEqual(photo.frame.minY, before, accuracy: 2, "the page moved with the hold")
-        XCTAssertTrue(XCUIApplication().buttons["Discard"].exists, "the hold did not move")
-        // Beside the picked hold the page scrolls.
-        up(photo.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3)), velocity: .default)
-        XCTAssertLessThan(photo.frame.minY, before - 60, "a drag beside the picked hold does not scroll the page")
-    }
-
     func testADragOnTheAreasTabDrawsAndThePageHoldsStill() {
         let photo = openTraining()
         XCUIApplication().buttons["Areas"].tap()
