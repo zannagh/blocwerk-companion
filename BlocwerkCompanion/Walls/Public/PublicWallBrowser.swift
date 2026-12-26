@@ -5,6 +5,7 @@ import SwiftUI
 struct PublicWallBrowser: View {
     let source: PublicWallDataSource
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSignIn) private var openSignIn
     @State private var live = WallLiveCenter()
     @State private var queue = MarkQueue(writer: UnsentMarkWriter(), file: nil)
 
@@ -30,6 +31,17 @@ struct PublicWallBrowser: View {
         .environment(queue)
         .environment(\.goToWalls) { dismiss() }
         .environment(\.showWallList) { dismiss() }
+        .environment(\.openSignIn, signIn)
+    }
+
+    /// The sign-in is behind the sheet, which therefore closes first.
+    private var signIn: (() -> Void)? {
+        openSignIn.map { open in
+            {
+                dismiss()
+                open()
+            }
+        }
     }
 
     /// Keep links to member profiles, editors and administration out of the visitor stack.

@@ -30,6 +30,7 @@ struct VisitorBoulderPage: View {
             }
         }
         .bwTopBar()
+        .visitorPill(onWall: false)
         .refreshable { await model.load() }
         .task { await model.load() }
     }
@@ -40,7 +41,11 @@ struct VisitorBoulderPage: View {
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
-        SignInPrompt(action: "log this boulder")
+        VisitorBoulderButtons(part: .ascent)
+        VisitorBoulderButtons(part: .vote)
+        VisitorBoulderButtons(part: .rating)
+        VisitorBoulderButtons(part: .comment)
+        VisitorBoulderButtons(part: .video)
         if isLinked {
             NavigationLink(value: WallRoute.gymSection(gymId: gymId, sectionId: boulder.sectionId)) {
                 PlaceRow(symbol: "square.grid.2x2", name: boulder.sectionName)

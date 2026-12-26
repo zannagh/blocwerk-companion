@@ -33,21 +33,54 @@ final class VisitorGymUITests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no boulder to open")
         row.tap()
-        XCTAssertTrue(app.buttons["Sign in to log this boulder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5), "no buttons for the visitor")
         keep(app, "visitor-boulder")
-
-        app.buttons["Sign in to log this boulder"].tap()
-        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5), "the sheet is still up")
-        keep(app, "visitor-sign-in")
     }
 
     func testALinkToABoulderLeadsOnToItsSection() {
         let app = launch(["-bwOpenLink", "\(Self.gym)/boulders/\(Self.boulder)"])
-        XCTAssertTrue(app.buttons["Sign in to log this boulder"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 20))
         keep(app, "visitor-linked-boulder")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sawtooth")).firstMatch.tap()
         XCTAssertTrue(app.buttons["Sign in to log"].waitForExistence(timeout: 5))
         keep(app, "visitor-linked-section")
+    }
+
+    func testAVisitorsTapShowsThePill() {
+        let app = launch(["-bwOpenLink", "\(Self.gym)/boulders/\(Self.boulder)"])
+        let send = app.buttons["Send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 20))
+        send.tap()
+        let pill = app.staticTexts["visitor-pill"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "no pill")
+        XCTAssertEqual(pill.label, "Create an account or sign in to log this climb.")
+        keep(app, "visitor-pill")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 5), "the pill stayed")
+
+        let star = app.buttons["3 stars"]
+        reach(star, in: app)
+        star.tap()
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "no pill for a star")
+        XCTAssertEqual(pill.label, "Create an account or sign in to rate this boulder.")
+        app.buttons["visitor-pill-sign-in"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5), "the sheet is still up")
+        keep(app, "visitor-sign-in")
+    }
+
+    func testThePillAtTheLargestText() {
+        let app = launch([
+            "-bwOpenLink", "\(Self.gym)/boulders/\(Self.boulder)",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let send = app.buttons["Send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 20))
+        reach(send, in: app)
+        send.tap()
+        XCTAssertTrue(app.staticTexts["visitor-pill"].waitForExistence(timeout: 5), "no pill")
+        XCTAssertTrue(app.buttons["visitor-pill-sign-in"].isHittable, "no way to sign in")
+        XCTAssertTrue(app.buttons["Close"].isHittable, "no way to close")
+        keep(app, "visitor-pill-largest")
     }
 
     func testDark() {
@@ -83,6 +116,12 @@ final class VisitorGymUITests: XCTestCase {
         keep(app, picture)
         row.tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), "the gym did not open")
+    }
+
+    private func reach(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<8 where !element.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

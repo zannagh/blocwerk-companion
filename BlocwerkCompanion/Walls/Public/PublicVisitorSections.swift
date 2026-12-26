@@ -3,17 +3,20 @@ import SwiftUI
 /// The comments, clips and activity of a public boulder. Comments and activity come in one answer, so a made-up name is
 /// the same in both; an instance without it gives the comments of a visit, mostly without their text. The clips are read
 /// through that visit, which is made when the boulder is opened. A section whose read gets no answer (not public now,
-/// public walls off, too busy) is not shown at all. There is nothing to write, report or follow here.
+/// public walls off, too busy) is not shown at all. Nothing is written from here: a signed-out visitor's buttons only
+/// ask for an account.
 struct PublicVisitorSections: View {
     let boulderId: UUID
+    private let isDraft: Bool
     @State private var visitor: PublicVisitorAPI
     /// Nil while loading and when the read got no answer: either way the section is not shown.
     @State private var comments: [VisitorComment]?
     @State private var clips: [VisitorClip]?
     @State private var people: VisitorBoulder?
 
-    init(boulderId: UUID, source: PublicWallDataSource) {
+    init(boulderId: UUID, isDraft: Bool, source: PublicWallDataSource) {
         self.boulderId = boulderId
+        self.isDraft = isDraft
         _visitor = State(initialValue: source.makeVisitor())
     }
 
@@ -22,6 +25,7 @@ struct PublicVisitorSections: View {
             if let clips {
                 PublicClipsSection(clips: clips, boulderId: boulderId, visitor: visitor)
             }
+            VisitorBoulderButtons(part: .video, isDraft: isDraft)
             if let people {
                 commentsSection(isEmpty: people.comments.isEmpty, note: VisitorNote.madeUpNames) {
                     ForEach(Array(people.comments.enumerated()), id: \.offset) { _, remark in
@@ -35,6 +39,8 @@ struct PublicVisitorSections: View {
                         VisitorCommentRow(comment: comment, visitor: visitor, boulderId: boulderId)
                     }
                 }
+            } else {
+                VisitorBoulderButtons(part: .comment, isDraft: isDraft)
             }
             ReportProblemRow()
         }
@@ -73,6 +79,7 @@ struct PublicVisitorSections: View {
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
+            VisitorBoulderButtons(part: .comment, isDraft: isDraft)
             if isEmpty {
                 Text(note == nil ? "No comments yet." : "No comments to show yet.")
                     .bwFont(.small)
