@@ -8,8 +8,11 @@ struct HoldPickerView: View {
     let grid: WallPanelGrid
     var isFullScreen = false
 
+    @Environment(\.wallDataSource) private var source
+    @State private var scanView: ScanViewDocument?
+    @State private var scanReload = ScanViewReload()
     @State private var tapped: (hold: HoldsDocumentHold, at: CGPoint)?
-    @State private var zoom: CGFloat = 1
+    @State private var zoom = DebugLaunch.panelZoom
     @State private var showsFullScreen = false
     @State private var opensFullScreen = DebugLaunch.opensFullScreen
 
@@ -47,6 +50,11 @@ struct HoldPickerView: View {
                 showsFullScreen = true
             }
         }
+        .task(id: model.wallId) {
+            scanReload.reset()
+            scanView = ScanViewAPI.savedDocument(model.wallId, source: source)
+            scanView = await ScanViewAPI.document(model.wallId, source: source)
+        }
         .fullScreenCover(isPresented: $showsFullScreen) {
             HoldPickerFullScreen(model: model, grid: grid)
         }
@@ -79,6 +87,11 @@ struct HoldPickerView: View {
                 let holds = grid.pickable(on: shown, keeping: Set(model.picks.keys))
                 ZStack {
                     Image(uiImage: image).resizable()
+                    if let scan = scanView?.panel(for: shown) {
+                        // As in the panel viewer: zoomed in, the scan's sharper picture lies over the photo.
+                        ScanZoomLayer(wallId: model.wallId, panel: scan, size: size, onMissingTile: { reloadScanView() })
+                            .id(scan)
+                    }
                     PickerOverlay(
                         holds: holds, picks: model.picks, footColour: model.footColorOnly, tapped: tapped?.hold.id,
                         guessed: model.guessed)
@@ -101,6 +114,14 @@ struct HoldPickerView: View {
         }
         .frame(minHeight: 160)
         .accessibilityLabel("Wall panel \(shown.col),\(shown.row)")
+    }
+
+    /// A tile is gone: the scan view is out of date, so it is asked for again (once per visit).
+    private func reloadScanView() {
+        let wallId = model.wallId, source = source
+        scanReload.tileMissing {
+            scanView = await ScanViewAPI.document(wallId, source: source)
+        }
     }
 
     private func menu(for hold: HoldsDocumentHold, at point: CGPoint, in size: CGSize) -> some View {
