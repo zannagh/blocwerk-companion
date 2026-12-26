@@ -46,6 +46,8 @@ struct SectionMapView: View {
             }
         }
         .onGeometryChange(for: CGSize.self, of: \.size) { model.resize($0) }
+        // Taken down under two fingers, it would stay held and search no names again.
+        .onDisappear { isHeld = false }
     }
 
     private func label(_ name: String) -> String {

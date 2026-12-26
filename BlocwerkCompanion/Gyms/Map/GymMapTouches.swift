@@ -48,6 +48,10 @@ struct GymMapTouches: UIViewRepresentable {
         return all
     }
 
+    static func dismantleUIView(_ view: UIView, coordinator: GymMapTouchTarget) {
+        coordinator.letGo()
+    }
+
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.touches = self
     }

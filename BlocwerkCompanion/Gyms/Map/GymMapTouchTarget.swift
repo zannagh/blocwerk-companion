@@ -39,7 +39,7 @@ final class GymMapTouchTarget: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// While two fingers are on a map inside a page, the page does not scroll with them, also when it already did.
-    private func stopPage(_ isStopped: Bool, above map: UIView?) {
+    func stopPage(_ isStopped: Bool, above map: UIView?) {
         if isStopped, page == nil {
             var above = map?.superview
             while let view = above, !(view is UIScrollView) {
@@ -51,6 +51,12 @@ final class GymMapTouchTarget: NSObject, UIGestureRecognizerDelegate {
             page?.panGestureRecognizer.isEnabled = true
             page = nil
         }
+    }
+
+    /// The map is taken down, maybe with fingers on it: no recogniser will say that they lifted.
+    func letGo() {
+        moving.removeAll()
+        stopPage(false, above: nil)
     }
 
     private func hold(_ recognizer: UIGestureRecognizer) {
