@@ -18,6 +18,8 @@ protocol GymService: SectionBoulderWriting, SectionManaging {
     func walls(of gymId: UUID) async throws -> [GymWall]
     /// The gym's open sections, by name; nil from an instance without them.
     func sections(of gymId: UUID) async throws -> [GymSection]?
+    /// The published map and its boulders; nil from an instance without maps.
+    func map(of gymId: UUID) async throws -> GymMapResponse?
     /// The boulders there now, or those that stood there before; nil for a section that is not there.
     func boulders(of sectionId: UUID, in gymId: UUID, archived: Bool) async throws -> SectionBoulders?
     /// The disputed grades of the section's boulders, archived ones too; nil from an instance without the route.

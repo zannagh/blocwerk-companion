@@ -6,7 +6,7 @@ extension FixtureGymService {
     private static let me = UUID(uuidString: "00000000-0000-0000-0000-00000000B10C")!
 
     func boulder(_ id: UUID, in gymId: UUID) async throws -> SectionBoulderDetail? {
-        guard let boulder = Self.now.first(where: { $0.id == id }), boulder.name != "Red" else {
+        guard let boulder = (Self.now + Self.mapStanding).first(where: { $0.id == id }), boulder.name != "Red" else {
             return nil
         }
         let isYellow = boulder.name == "Yellow"

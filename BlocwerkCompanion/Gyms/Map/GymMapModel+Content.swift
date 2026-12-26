@@ -1,0 +1,127 @@
+import CoreGraphics
+import Foundation
+
+/// The sections, boulders and words of what is shown.
+extension GymMapModel {
+    /// The boulders of the sections that are listed.
+    private var hanging: [GymMapBoulder] {
+        let listed = Set(sections.map(\.id))
+        return boulders.filter { listed.contains($0.sectionId) }
+    }
+
+    var colors: [String] {
+        let there = Set(hanging.compactMap(\.holdColor))
+        return SectionColor.keys.filter(there.contains)
+    }
+
+    var grades: [String] {
+        GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont)
+    }
+
+    var isFilterable: Bool { !colors.isEmpty || !grades.isEmpty }
+
+    var open: GymSection? {
+        sections.first { $0.id == openId }
+    }
+
+    func matches(_ boulder: GymMapBoulder) -> Bool {
+        filter.matches(color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont)
+    }
+
+    func standing(in sectionId: UUID) -> [GymMapBoulder] {
+        boulders.filter { $0.sectionId == sectionId }
+    }
+
+    var matching: Int {
+        hanging.count(where: matches)
+    }
+
+    func matching(on floor: GymMapFloor) -> Int {
+        let here = Set(floor.sections.map(\.id))
+        return hanging.count { here.contains($0.sectionId) && matches($0) }
+    }
+
+    /// The floor's sections, the latest set first.
+    var onFloor: [GymSection] {
+        let here = Set(floor?.sections.map(\.id) ?? [])
+        return Self.sorted(sections.filter { here.contains($0.id) })
+    }
+
+    /// Those on no floor at all.
+    var offMap: [GymSection] {
+        Self.sorted(sections.filter { floorOf($0.id) == nil })
+    }
+
+    /// Whether the open section can be shown on a floor.
+    var isOpenDrawn: Bool {
+        floors.contains { $0.sections.contains { $0.id == openId && $0.points != nil } }
+    }
+
+    /// Only boulders whose place lies inside their section as it is drawn now.
+    func dots(of floor: GymMapFloor) -> [GymMapDot] {
+        let listed = Set(sections.map(\.id))
+        return floor.sections.filter { listed.contains($0.id) }.flatMap { area -> [GymMapDot] in
+            let ring = area.points?.map(\.cg) ?? []
+            return standing(in: area.id).filter(matches).compactMap { boulder in
+                guard let at = boulder.place?.cg, GymMapGeometry.contains(ring, at) else {
+                    return nil
+                }
+                let several = boulder.holdColor == SectionColor.several
+                return GymMapDot(
+                    id: boulder.id, sectionId: area.id, at: at,
+                    colors: several ? ["red", "yellow", "green", "blue"] : [boulder.holdColor ?? ""],
+                    grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) })
+            }
+        }
+    }
+
+    func picture(today: CalendarDay = .today()) -> GymMapPicture? {
+        guard let floor else {
+            return nil
+        }
+        let patches = floor.sections.compactMap { area -> GymMapPatch? in
+            guard let section = sections.first(where: { $0.id == area.id }), let points = area.points else {
+                return nil
+            }
+            let total = standing(in: area.id)
+            let left = total.count(where: matches)
+            return GymMapPatch(
+                id: area.id, name: section.name, points: points.map(\.cg),
+                age: GymMapAge(days: GymMapAge.days(section.lastSet, today: today)), isPale: filter.isSet && left == 0,
+                more: filter.isSet ? [["\(left) of \(total.count)"]] : GymMapAge.lines(section, today: today))
+        }
+        return GymMapPicture(
+            floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls.map { $0.points.map(\.cg) },
+            labels: floor.labels, patches: patches, dots: dots(of: floor), open: openId, isFiltered: filter.isSet)
+    }
+
+    func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {
+        let total = standing(in: section.id)
+        return GymMapAge.meta(section, today: today, matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
+    }
+
+    /// The panel's head: what it is about, and a line under it.
+    var heading: (title: String, detail: String) {
+        let here = floor.map { matching(on: $0) } ?? 0
+        if isFiltering {
+            return ("Filter", filter.isSet ? "\(SectionSet.count(matching)) in the gym, \(here) on this floor"
+                : "Shows on the map where they hang")
+        }
+        if let open {
+            return (open.name, meta(open))
+        }
+        if filter.isSet {
+            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filter.words)
+        }
+        let count = onFloor.count
+        return (SectionSet.count(onFloor.reduce(0) { $0 + $1.boulderCount }),
+                count == 0 ? "No sections on this floor yet" : count == 1 ? "1 section on this floor" : "\(count) sections on this floor")
+    }
+
+    private static func sorted(_ sections: [GymSection]) -> [GymSection] {
+        sections.sorted { a, b in
+            let (x, y) = (a.lastSet ?? CalendarDay(year: 0, month: 1, day: 1), b.lastSet ?? CalendarDay(year: 0, month: 1, day: 1))
+            return x != y ? x > y : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+        }
+    }
+}
