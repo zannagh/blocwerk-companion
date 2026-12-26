@@ -19,7 +19,7 @@ struct VisitorBoulderPage: View {
                 loaded(boulder)
             } else if model.isMissing {
                 BWPageTitle("Boulder")
-                BWEmptyState(message: "Boulder not found.")
+                BWEmptyState(message: "Boulder not found.") { SignInPrompt(action: "see more", compact: true) }
             } else if model.error != nil {
                 BWEmptyState(message: VisitorGymModel.unavailable) {
                     Button("Try again") { Task { await model.load() } }

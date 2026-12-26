@@ -140,13 +140,10 @@ struct GymContent: View {
     private func mapPage(of gym: Gym, reveal: @escaping () -> Void) -> some View {
         GymMapPage(
             model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden,
-            notices: GymMapNotice.of(gym: gym, error: model.error, mapFailed: map.failed)
+            notices: GymMapNotice.of(gym: gym, error: model.error, sectionsError: model.sectionsError, mapFailed: map.failed)
         ) {
             GymPageHead(gym: gym)
         } rest: {
-            if let error = model.sectionsError {
-                BWNotice(text: error, kind: .danger)
-            }
             rest(of: gym, showsNotices: false, reveal: reveal) { EmptyView() }
         }
     }

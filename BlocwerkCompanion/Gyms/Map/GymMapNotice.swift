@@ -8,8 +8,8 @@ struct GymMapNotice: Equatable, Sendable {
 
 extension GymMapNotice {
     /// What the signed-in gym's page has to say there.
-    static func of(gym: Gym, error: String?, mapFailed: Bool) -> [GymMapNotice] {
-        var notices = error.map { [GymMapNotice(text: $0)] } ?? []
+    static func of(gym: Gym, error: String?, sectionsError: String? = nil, mapFailed: Bool) -> [GymMapNotice] {
+        var notices = [error, sectionsError].compactMap { $0.map { GymMapNotice(text: $0) } }
         if mapFailed {
             notices.append(GymMapNotice(text: "The map could not be loaded."))
         }

@@ -19,7 +19,7 @@ struct VisitorSectionPage: View {
                 loaded(section)
             } else if model.isMissing {
                 BWPageTitle("Section")
-                BWEmptyState(message: "Section not found.")
+                BWEmptyState(message: "Section not found.") { SignInPrompt(action: "see more", compact: true) }
             } else if model.error != nil {
                 BWEmptyState(message: VisitorGymModel.unavailable) {
                     Button("Try again") { Task { await model.load() } }

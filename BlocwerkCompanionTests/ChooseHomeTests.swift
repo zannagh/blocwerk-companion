@@ -180,4 +180,26 @@ struct ChooseHomeTests {
         await first.value
         #expect(model.gyms.map(\.name) == ["Hall"] && !model.gymsFailed)
     }
+
+    @Test func askedAgainWhileThePublicWallsAreReadTheyAreReadAnew() async throws {
+        let (session, base) = StubURLProtocol.session { request in
+            guard request.url?.path() == PublicWallsAPI.path else {
+                return (200, Data("[]".utf8))
+            }
+            // Long enough for the second load to come while this one runs.
+            Thread.sleep(forTimeInterval: 0.3)
+            return (200, Data(#"{"walls":[{"id":"\#(UUID())","name":"Barn"}],"nextPage":null}"#.utf8))
+        }
+        let api = try #require(PublicWallsAPI(instance: PublicWallsAPI.origin, origin: base, session: session))
+        let model = ChooseHomeModel(
+            service: APIProfileService(client: APIClient(baseURL: base, session: session)), publicWalls: api)
+        let first = Task { await model.load() }
+        for _ in 0..<200 where !StubURLProtocol.recorded(for: base).contains(where: { $0.url?.path() == PublicWallsAPI.path }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        first.cancel()
+        await model.load()
+        await first.value
+        #expect(model.others.map(\.name) == ["Barn"] && model.nextPage == nil && !model.publicFailed)
+    }
 }

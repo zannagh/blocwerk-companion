@@ -26,7 +26,7 @@ final class ChooseHomeModel {
     private let gymService: (any GymService)?
     private var isReadingPage = false
     private var isReadingGyms = false
-    /// The newest load; the gyms read of an older one is dropped.
+    /// The newest load; what an older one still reads is dropped.
     private var turn = 0
     private var asksGyms = false
 
@@ -73,7 +73,7 @@ final class ChooseHomeModel {
         asksGyms = wanted ?? asksGyms
         turn += 1
         let asked = turn
-        isReadingGyms = false
+        (isReadingGyms, isReadingPage) = (false, false)
         mine = .loading
         (others, nextPage, publicFailed) = ([], nil, false)
         (gyms, nextGyms, gymsFailed) = ([], nil, false)
@@ -139,15 +139,26 @@ final class ChooseHomeModel {
         guard let publicWalls, !isReadingPage else {
             return
         }
+        let asked = turn
         isReadingPage = true
-        defer { isReadingPage = false }
+        defer {
+            if asked == turn {
+                isReadingPage = false
+            }
+        }
         do {
             let page = try await publicWalls.page(wanted)
+            guard asked == turn else {
+                return
+            }
             let own = Set(walls.map(\.id))
             others += (page?.walls ?? []).filter { !own.contains($0.id) }
             nextPage = page?.nextPage
             publicFailed = false
         } catch {
+            guard asked == turn else {
+                return
+            }
             publicFailed = !Task.isCancelled
             nextPage = wanted
         }

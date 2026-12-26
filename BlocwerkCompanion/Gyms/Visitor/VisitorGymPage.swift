@@ -39,7 +39,7 @@ struct VisitorGymPage: View {
             prompt
         } else if model.isMissing {
             BWPageTitle("Gym")
-            BWEmptyState(message: "Gym not found.")
+            BWEmptyState(message: "Gym not found.") { SignInPrompt(action: "see more", compact: true) }
         } else if let error = model.error {
             BWEmptyState(message: error) {
                 Button("Try again") { Task { await model.load() } }

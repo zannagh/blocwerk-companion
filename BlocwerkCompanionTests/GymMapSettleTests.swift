@@ -46,8 +46,8 @@ struct GymMapSettleTests {
         var gym = Gym(id: Samples.gym, name: "Hall", address: "")
         #expect(GymMapNotice.of(gym: gym, error: nil, mapFailed: false).isEmpty)
         gym.isHidden = true
-        #expect(GymMapNotice.of(gym: gym, error: "No.", mapFailed: true) == [
-            GymMapNotice(text: "No."), GymMapNotice(text: "The map could not be loaded."),
+        #expect(GymMapNotice.of(gym: gym, error: "No.", sectionsError: "No sections.", mapFailed: true) == [
+            GymMapNotice(text: "No."), GymMapNotice(text: "No sections."), GymMapNotice(text: "The map could not be loaded."),
             GymMapNotice(text: GymMapNotice.hidden, isError: false),
         ])
     }
