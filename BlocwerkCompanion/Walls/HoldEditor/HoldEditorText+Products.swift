@@ -18,7 +18,7 @@ extension HoldEditorText {
     static func note(_ approval: HoldProductApproval) -> String? {
         switch approval {
         case .approved: nil
-        case .waiting: "Waiting for approval: only you see its picture and link."
+        case .waiting: "Waiting for approval: its picture and link are shown only to who added it."
         case .rejected: "Rejected."
         }
     }

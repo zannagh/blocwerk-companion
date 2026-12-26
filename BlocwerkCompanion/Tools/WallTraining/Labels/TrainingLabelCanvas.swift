@@ -1,21 +1,19 @@
 import SwiftUI
 
-/// The training photo with its labels: holds outlined (the picked one in the accent, detections not checked yet dashed)
-/// and areas shaded by kind. On the Holds tab a tap picks a hold (or, while adding, puts one there) and a drag moves the
-/// picked hold; on the Areas tab a drag draws a box. Pinch to zoom; a drag pans only while zoomed out of the way.
+/// The training photo with its labels: holds outlined (detections not checked yet dashed) and areas shaded by kind. Holds
+/// are changed in the hold editor; on the Areas tab a drag draws a box. Pinch to zoom.
 struct TrainingLabelCanvas: View {
     let model: TrainingLabelModel
     let tab: TrainingEditorTab
 
     @State private var photo: UIImage?
     @State private var zoom: CGFloat = 1
-    @State private var dragStart: CGPoint?
     @State private var drawing: (TrainingAreaPoint, TrainingAreaPoint)?
 
     var body: some View {
         Group {
             if let photo {
-                ZoomableArea(aspect: photo.size.width / max(photo.size.height, 1), zoom: $zoom, locksPan: tab == .areas || model.selectedId != nil) { size in
+                ZoomableArea(aspect: photo.size.width / max(photo.size.height, 1), zoom: $zoom, locksPan: tab == .areas) { size in
                     Image(uiImage: photo).resizable().overlay { overlay(in: size) }
                 }
             } else {
@@ -43,49 +41,24 @@ struct TrainingLabelCanvas: View {
             }
             for hold in model.holds {
                 let path = Self.path(hold, in: size)
-                let picked = hold.id == model.selectedId
-                let stroke = picked ? Color.bwAccent : HoldPalette.stroke(hold.color)
-                context.fill(path, with: .color(HoldPalette.fill(hold.color, alpha: picked ? 0.35 : 0.15)))
-                context.stroke(path, with: .color(stroke), style: StrokeStyle(lineWidth: picked ? 3 : 1.5, dash: unchecked.contains(hold.id) ? [5, 3] : []))
+                context.fill(path, with: .color(HoldPalette.fill(hold.color, alpha: 0.15)))
+                let style = StrokeStyle(lineWidth: 1.5, dash: unchecked.contains(hold.id) ? [5, 3] : [])
+                context.stroke(path, with: .color(HoldPalette.stroke(hold.color)), style: style)
             }
         }
         .contentShape(.rect)
-        .gesture(SpatialTapGesture().onEnded { tap($0.location, in: size) })
         .gesture(drag(in: size))
         .accessibilityLabel(tab == .holds ? "Training photo with \(model.holds.count) holds" : "Training photo: drag to draw a box")
-        .accessibilityAddTraits(.allowsDirectInteraction)
+        .accessibilityAddTraits(tab == .areas ? .allowsDirectInteraction : [])
     }
 
-    private func tap(_ point: CGPoint, in size: CGSize) {
-        guard tab == .holds, model.mayEdit else {
-            return
-        }
-        let spot = Self.fraction(point, in: size)
-        if model.isAdding {
-            model.add(x: spot.x, y: spot.y)
-        } else {
-            model.selectedId = model.hold(atX: spot.x, y: spot.y)?.id
-        }
-    }
-
-    /// Holds tab: moves the picked hold when the drag starts on it. Areas tab: draws a box. Any other drag is the page's.
+    /// Areas tab: draws a box. On the Holds tab every drag is the page's.
     private func drag(in size: CGSize) -> GatedDragGesture {
         GatedDragGesture(
-            mayBegin: { start in
-                guard model.mayEdit else {
-                    return false
-                }
-                let spot = Self.fraction(start, in: size)
-                return tab == .areas || model.selected?.contains(x: spot.x, y: spot.y, slack: 1.6) == true
-            },
+            mayBegin: { _ in tab == .areas && model.mayEdit },
             changed: { start, now in
-                guard model.mayEdit else {
-                    return
-                }
-                if tab == .areas {
+                if model.mayEdit {
                     drawing = (Self.fraction(start, in: size), Self.fraction(now, in: size))
-                } else {
-                    move(by: CGSize(width: now.x - start.x, height: now.y - start.y), in: size)
                 }
             },
             ended: { finished in
@@ -97,20 +70,7 @@ struct TrainingLabelCanvas: View {
                     }
                 }
                 drawing = nil
-                dragStart = nil
             })
-    }
-
-    private func move(by translation: CGSize, in size: CGSize) {
-        guard let picked = model.selected else {
-            return
-        }
-        let origin = dragStart ?? CGPoint(x: picked.x, y: picked.y)
-        dragStart = origin
-        model.change(picked.id) {
-            $0.x = min(max(origin.x + translation.width / max(size.width, 1), 0), 1)
-            $0.y = min(max(origin.y + translation.height / max(size.height, 1), 0), 1)
-        }
     }
 
     static func color(_ kind: TrainingAreaKind) -> Color {

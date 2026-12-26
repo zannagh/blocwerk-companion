@@ -82,7 +82,7 @@ struct HoldProductRoutesTests {
         samples.failure.withLock { $0 = .status(500) }
         #expect(HoldEditorText.product(jug.id, read: await HoldProductRead.of(jug.id, from: samples.source))
             == "Set, but its name could not be read.")
-        #expect(HoldEditorText.note(.waiting) == "Waiting for approval: only you see its picture and link.")
+        #expect(HoldEditorText.note(.waiting) == "Waiting for approval: its picture and link are shown only to who added it.")
         #expect(HoldEditorText.note(.rejected) == "Rejected." && HoldEditorText.note(.approved) == nil)
     }
 

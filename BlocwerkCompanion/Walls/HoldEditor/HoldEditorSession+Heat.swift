@@ -2,9 +2,14 @@ import Foundation
 
 /// The heat map as a layer of the editor.
 extension HoldEditorSession {
+    /// The layer is remembered across editors; where there are no boulders it shows nothing.
+    var showsHeat: Bool {
+        layers.heat && model.offers.boulders
+    }
+
     /// Nil while it is off, and while the boulders are not known.
     var heat: HoldHeat? {
-        guard layers.heat, let uses = model.uses else {
+        guard showsHeat, let uses = model.uses else {
             return nil
         }
         let points = countedHolds.compactMap { hold -> HoldHeat.Point? in

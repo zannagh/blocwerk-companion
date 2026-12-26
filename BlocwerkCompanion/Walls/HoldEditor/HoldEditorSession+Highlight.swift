@@ -4,7 +4,7 @@ import Foundation
 extension HoldEditorSession {
     /// What can be highlighted, in the order of the Layers sheet.
     var highlights: [EditorHighlight] {
-        HighlightKey.allCases.map(build)
+        model.offers.highlights.map(build)
     }
 
     /// The highlight that is on. Only this one is built: it is asked for on every frame of a drag.
@@ -18,6 +18,7 @@ extension HoldEditorSession {
         case .usage: .usage(countedHolds, uses: model.uses, isUnread: model.isUsesUnread)
         case .missing: .missing(countedHolds)
         case .suggested: .suggested(countedHolds)
+        case .unchecked: .unchecked(countedHolds, ids: labels?.unchecked ?? [])
         }
     }
 

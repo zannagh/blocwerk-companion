@@ -8,6 +8,7 @@ extension FakeWallTrainingService {
     func draft(_ id: UUID) async throws -> TrainingDraft {
         try state.withLock { s in
             s.drafts += 1
+            guard !s.failsDrafts else { throw URLError(.notConnectedToInternet) }
             guard let labels = s.labels[id] else { throw APIError.status(404) }
             return labels.draft
         }
@@ -17,7 +18,8 @@ extension FakeWallTrainingService {
         if let gate {
             await gate.wait()
         }
-        return try change(id, stamp: save.stamp) { labels in
+        state.withLock { $0.sent.append(save) }
+        let saved = try change(id, stamp: save.stamp) { labels in
             let updated = Dictionary(uniqueKeysWithValues: save.updated.map { ($0.id, $0) })
             labels.holds = labels.holds.filter { !save.deleted.contains($0.id) }.map { hold in
                 guard var edit = updated[hold.id] else { return hold }
@@ -25,6 +27,16 @@ extension FakeWallTrainingService {
                 return edit
             } + save.added
         }
+        try state.withLock { s in
+            if s.savedElsewhereAfterSaves {
+                s.labels[id]?.stamp += 1
+            }
+            if s.losesSaves > 0 {
+                s.losesSaves -= 1
+                throw URLError(.timedOut)
+            }
+        }
+        return saved
     }
 
     func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved {

@@ -37,13 +37,9 @@ extension TrainingLabelModel {
         areasChanged = true
     }
 
-    /// Saves the areas and the statement; hold changes have to be saved or undone first, as on the web.
+    /// Saves the areas and the statement.
     func saveAreas() async {
         guard areasChanged, !isSaving else {
-            return
-        }
-        guard !hasChanges else {
-            failure = "Save or undo the hold changes first."
             return
         }
         isSaving = true
@@ -70,11 +66,8 @@ extension TrainingLabelModel {
         }
     }
 
-    /// Why Confirm cannot start now: unsaved holds or areas, as the web says it; nil when it may.
+    /// Why Confirm cannot start now: unsaved areas, as the web says it; nil when it may.
     var confirmBlocked: String? {
-        if hasChanges {
-            return "Save or undo the hold changes first."
-        }
-        return areasChanged ? "Save or remove the drawn areas first." : nil
+        areasChanged ? "Save or remove the drawn areas first." : nil
     }
 }

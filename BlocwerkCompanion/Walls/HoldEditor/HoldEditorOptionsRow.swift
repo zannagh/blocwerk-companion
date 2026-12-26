@@ -83,7 +83,7 @@ struct HoldEditorOptionsRow: View {
         if session.isToolBusy {
             EmptyView()
         } else if !session.isShaping {
-            hint("Tap the hold to reshape, cut or join.")
+            hint(model.offers.joins ? "Tap the hold to reshape, cut or join." : "Tap the hold to reshape it.")
         } else {
             Picker("What a finger does to the outline", selection: $session.outlineTool) {
                 ForEach(OutlineTool.allCases, id: \.self) { Text($0.title) }
