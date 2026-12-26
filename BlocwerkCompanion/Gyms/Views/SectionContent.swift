@@ -7,6 +7,7 @@ struct SectionContent: View {
     private let isArchive: Bool
     @State private var model: SectionPageModel
     @State private var manage: SectionManageModel
+    @State private var map: SectionMapModel
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.openURL) private var openURL
@@ -21,6 +22,8 @@ struct SectionContent: View {
         _model = State(initialValue: SectionPageModel(
             gymId: gymId, sectionId: sectionId, isArchive: isArchive, service: service))
         _manage = State(initialValue: SectionManageModel(gymId: gymId, sectionId: sectionId, service: service))
+        _map = State(initialValue: SectionMapModel(
+            gymId: gymId, sectionId: sectionId, isArchive: isArchive, service: service))
     }
 
     var body: some View {
@@ -41,7 +44,7 @@ struct SectionContent: View {
                 BWEmptyState(message: "Section not found.")
             } else if let error = model.error {
                 BWEmptyState(title: "The section is not available", message: error) {
-                    Button("Try again") { Task { await model.load() } }
+                    Button("Try again") { Task { await load() } }
                         .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 }
             } else {
@@ -49,11 +52,16 @@ struct SectionContent: View {
             }
         }
         .bwTopBar()
-        .refreshable { await model.load() }
+        .refreshable { await load() }
         // A log sent from a boulder's page shows in the list behind it.
-        .task(id: live.revision(of: sectionId)) { await model.load() }
+        .task(id: live.revision(of: sectionId)) { await load() }
         // Opened again by a link while it is in front.
-        .onChange(of: navigator.openings) { Task { await model.load() } }
+        .onChange(of: navigator.openings) { Task { await load() } }
+    }
+
+    private func load() async {
+        await model.load()
+        await map.load(for: model.section)
     }
 
     @ViewBuilder
@@ -72,6 +80,7 @@ struct SectionContent: View {
     @ViewBuilder
     private func boulders(_ section: SectionBoulders) -> some View {
         let shown = model.filter.matches(in: section.boulders, usesFont: prefersFont)
+        SectionMapView(model: map, section: section, shown: shown, opens: model.opensBoulders)
         if section.boulders.count > 1 {
             SectionFilterCard(boulders: section.boulders, filter: Bindable(model).filter)
         }

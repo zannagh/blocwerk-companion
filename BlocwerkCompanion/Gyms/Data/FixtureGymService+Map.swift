@@ -67,11 +67,29 @@ extension FixtureGymService {
         let walls = isUp ? [[19, 16, 19, 23]] : [[17, 21, 25, 21], [17, 21, 17, 26], [17, 29, 17, 33]]
         let words: [(String, Double, Double)] = isUp
             ? [("Stretching", 12, 13), ("Stairs", 22, 19)] : [("Entrance", 12.5, 31), ("Bar", 21, 24), ("Changing", 21, 30)]
+        let thick: [GymMapThickness] = isUp ? [.normal] : [.thick, .normal, .thin]
         return GymMapFloor(
             id: floorId, name: name, width: 26, height: isUp ? 24 : 34, outline: points(outline),
-            walls: walls.enumerated().map { GymMapWall(id: id("a1", $0.offset), points: points($0.element.map(Double.init))) },
+            walls: walls.enumerated().map {
+                GymMapWall(id: id("a1", $0.offset), points: points($0.element.map(Double.init)), thickness: thick[$0.offset])
+            },
             sections: areas,
-            labels: words.enumerated().map { GymMapLabel(id: id("a2", $0.offset), text: $0.element.0, x: $0.element.1, y: $0.element.2) })
+            labels: words.enumerated().map { GymMapLabel(id: id("a2", $0.offset), text: $0.element.0, x: $0.element.1, y: $0.element.2) },
+            climbing: isUp ? [] : zones("a3", climbing), mats: isUp ? [] : zones("a4", mats),
+            stairs: (isUp ? [(22, 19, 3, 4, 0)] : [(5, 24, 3, 5, 0), (14.5, 25, 2.4, 4.4, 30)]).enumerated().map {
+                let (x, y, width, height, turn): (Double, Double, Double, Double, Double) = $0.element
+                return GymMapStairs(id: id("a5", $0.offset), x: x, y: y, width: width, height: height, turn: turn)
+            })
+    }
+
+    /// Along the lower edge of the Sawtooth and the right one of the Comp wall.
+    private static let climbing: [[Double]] = [
+        [1, 5.4, 6, 6.8, 11, 3.4, 14, 4.2, 14, 5.4, 11, 4.6, 6, 8, 1, 6.6], [23.4, 1, 25, 1, 25, 14, 23.4, 14],
+    ]
+    private static let mats: [[Double]] = [[4, 8.8, 9.6, 8.2, 13, 7, 13, 10.8, 4, 11.4], [17.8, 14.8, 24.6, 14.8, 24.6, 19.6, 17.8, 19.6]]
+
+    private static func zones(_ kind: String, _ shapes: [[Double]]) -> [GymMapZone] {
+        shapes.enumerated().map { GymMapZone(id: id(kind, $0.offset), points: points($0.element)) }
     }
 
     /// The colours and grades go round; the first of a section is its latest.

@@ -13,8 +13,21 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
     let colors: [String]
     let grade: String?
 
-    static func radius(scale: CGFloat) -> CGFloat {
-        scale >= largeFrom ? 13 : 7
+    static func radius(scale: CGFloat, isLarge: Bool = false) -> CGFloat {
+        isLarge || scale >= largeFrom ? 13 : 7
+    }
+
+    /// A boulder's dot; none without a place inside its section's `ring`. `grade` is in the reader's scale.
+    static func hung(
+        _ id: UUID, in sectionId: UUID, at place: GymMapPoint?, inside ring: [CGPoint], holdColor: String?, grade: String?
+    ) -> GymMapDot? {
+        guard let at = place?.cg, GymMapGeometry.contains(ring, at) else {
+            return nil
+        }
+        let several = holdColor == SectionColor.several
+        return GymMapDot(
+            id: id, sectionId: sectionId, at: at,
+            colors: several ? ["red", "yellow", "green", "blue"] : [holdColor ?? ""], grade: grade)
     }
 
     /// All of them once zoomed in or filtered (a filtered floor is given its matches only), else the open section's.

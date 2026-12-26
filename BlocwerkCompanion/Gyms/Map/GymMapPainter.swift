@@ -1,20 +1,34 @@
 import SwiftUI
 import UIKit
 
-/// Draws a floor: the sections by age, the outline and walls, the dots, then the words.
+/// Draws a floor, layer by layer as `GymMapLayer` lists them.
 @MainActor
 struct GymMapPainter {
     let picture: GymMapPicture
     let viewport: GymMapViewport
 
+    /// The canvas, for names that have to stay on it.
+    var size: CGSize?
+
     func draw(in context: GraphicsContext, isMoving: Bool, memo: GymMapWordMemo) {
-        shapes(in: context)
         let shown = GymMapDot.shown(picture.dots, scale: viewport.scale, open: picture.open, isFiltered: picture.isFiltered)
-        shown.forEach { dot($0, in: context) }
-        words(in: context, over: shown, isMoving: isMoving, memo: memo)
+        for layer in GymMapLayer.allCases {
+            switch layer {
+            case .floor: floor(in: context)
+            case .mats: zones(picture.mats, fill: .bwMapMats, edge: .bwMapMatsEdge, in: context)
+            case .sections: sections(in: context)
+            case .climbing: zones(picture.climbing, fill: .bwMapClimb, edge: .bwMapClimbEdge, in: context)
+            case .stairs: stairs(in: context)
+            case .outline: outline(in: context)
+            case .walls: walls(in: context)
+            case .open: openLine(in: context)
+            case .dots: shown.forEach { dot($0, in: context) }
+            case .words: words(in: context, over: shown, isMoving: isMoving, memo: memo)
+            }
+        }
     }
 
-    private func path(_ points: [CGPoint], closed: Bool) -> Path {
+    func path(_ points: [CGPoint], closed: Bool) -> Path {
         Path { path in
             path.addLines(points.map(viewport.screen))
             if closed {
@@ -23,36 +37,13 @@ struct GymMapPainter {
         }
     }
 
-    private func stroke(_ path: Path, _ color: Color, _ width: CGFloat, in context: GraphicsContext) {
+    func stroke(_ path: Path, _ color: Color, _ width: CGFloat, in context: GraphicsContext) {
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
-    }
-
-    private func shapes(in context: GraphicsContext) {
-        let outline = picture.outline.map { path($0, closed: true) }
-        if let outline {
-            context.fill(outline, with: .color(.bwMapFloor))
-        }
-        for patch in picture.patches {
-            let shape = path(patch.points, closed: true)
-            var fill = context
-            fill.opacity = patch.isPale ? 0.4 : 1
-            fill.fill(shape, with: .color(patch.isPale ? .bwMapOlder : GymMapAgeSquare.color(patch.age)))
-            stroke(shape, .bwMapLine, 1.4, in: context)
-        }
-        if let outline {
-            stroke(outline, .bwTextHeading, 2.6, in: context)
-        }
-        for wall in picture.walls {
-            stroke(path(wall, closed: false), .bwTextHeading, max(3.5, viewport.scale * 0.34), in: context)
-        }
-        if let open = picture.patches.first(where: { $0.id == picture.open }) {
-            stroke(path(open.points, closed: true), .bwAccent, 3.4, in: context)
-        }
     }
 
     private func dot(_ dot: GymMapDot, in context: GraphicsContext) {
         let at = viewport.screen(dot.at)
-        let radius = GymMapDot.radius(scale: viewport.scale)
+        let radius = GymMapDot.radius(scale: viewport.scale, isLarge: picture.hasLargeDots)
         for (index, key) in dot.colors.enumerated() {
             let turn = 360 / Double(dot.colors.count)
             let slice = Path { path in
@@ -88,13 +79,18 @@ struct GymMapPainter {
     }
 
     private func words(in context: GraphicsContext, over dots: [GymMapDot], isMoving: Bool, memo: GymMapWordMemo) {
-        let radius = GymMapDot.radius(scale: viewport.scale)
+        let radius = GymMapDot.radius(scale: viewport.scale, isLarge: picture.hasLargeDots)
         let taken = dots.map { dot in
             let at = viewport.screen(dot.at)
             return CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2)
         }
-        let finder = GymMapWords(viewport: viewport) { line in
+        var finder = GymMapWords(viewport: viewport) { line in
             (line.text as NSString).size(withAttributes: [.font: Self.font(size: line.size, weight: line.weight)]).width
+        }
+        if picture.cutsNames, let size {
+            let canvas = CGRect(origin: .zero, size: size).insetBy(dx: -2, dy: -2)
+            let (from, to) = (viewport.floor(canvas.origin), viewport.floor(CGPoint(x: canvas.maxX, y: canvas.maxY)))
+            finder.shown = CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y)
         }
         let again = !isMoving || memo.floorId != picture.floorId
         if again {
