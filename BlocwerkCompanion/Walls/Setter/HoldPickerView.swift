@@ -21,16 +21,22 @@ struct HoldPickerView: View {
             if let shown = model.shownPanel ?? model.start ?? grid.first {
                 ZStack {
                     photo(of: shown)
-                    PanelControls(
-                        panel: shown, isWallView: false, showsAllHolds: .constant(false),
-                        step: { grid.neighbour(of: shown, dCol: $0, dRow: $1) },
-                        go: { next in
-                            model.show(next)
-                            tapped = nil
-                            zoom = 1
-                        })
-                    if !isFullScreen {
-                        fullScreenButton
+                    if tapped == nil {
+                        PanelControls(
+                            panel: shown, isWallView: false, showsAllHolds: .constant(false),
+                            step: { grid.neighbour(of: shown, dCol: $0, dRow: $1) },
+                            go: { next in
+                                model.show(next)
+                                tapped = nil
+                                zoom = 1
+                            })
+                        if !isFullScreen {
+                            fullScreenButton
+                        }
+                    } else {
+                        // The menu may reach under the buttons, which would take its taps: they are away while it is open.
+                        // Their room stays, so nothing around the photo moves.
+                        Color.clear.allowsHitTesting(false)
                     }
                 }
                 .clipShape(.rect(cornerRadius: isFullScreen ? 0 : BWRadius.card))
@@ -126,6 +132,7 @@ struct HoldPickerView: View {
 
     private func menu(for hold: HoldsDocumentHold, at point: CGPoint, in size: CGSize) -> some View {
         ClassifyMenu(
+            point: point, size: size,
             current: model.picks[hold.id].map(HoldQuadrant.init),
             choose: { quadrant in
                 model.choose(quadrant, for: hold.id)
@@ -136,8 +143,5 @@ struct HoldPickerView: View {
                 tapped = nil
             },
             cancel: { tapped = nil })
-        .position(
-            x: min(max(point.x, 92), max(size.width - 92, 92)),
-            y: min(max(point.y, 92), max(size.height - 92, 92)))
     }
 }
