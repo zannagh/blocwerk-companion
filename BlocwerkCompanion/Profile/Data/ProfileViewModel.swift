@@ -66,9 +66,8 @@ final class ProfileViewModel {
         }
     }
 
-    func setHomeWall(_ id: UUID?) async {
-        let patch = ProfilePatch(homeWall: id.map { .set($0) } ?? .clear)
-        await save(patch, field: .homeWall, failure: "Couldn't update your main wall. Please try again.")
+    func setHome(_ place: HomePlace?) async {
+        await save(.home(place, instead: profile?.homePlace), field: .home, failure: "Couldn't update your home. Please try again.")
     }
 
     func setGradeScale(preferFont: Bool) async {

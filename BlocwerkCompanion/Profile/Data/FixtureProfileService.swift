@@ -9,7 +9,8 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         customDisplayName: nil, role: "User", memberSince: Date(timeIntervalSince1970: 1_735_689_600), avatarUrl: nil,
         homeWallId: wallId, gradeScale: "font",
         notifications: Dictionary(uniqueKeysWithValues: NotificationOption.allCases.map { ($0.rawValue, $0 != .appOnline) }),
-        appleLinked: false, shownOnPublicWalls: .madeUp, shownInGyms: .nothing)
+        appleLinked: false, shownOnPublicWalls: .madeUp, shownInGyms: .nothing,
+        homeGym: DebugLaunch.tabSamples?.contains("gyms") == true ? .none : .unsupported)
 
     var cacheIdentity: String { "fixture" }
 
@@ -23,18 +24,15 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
         case .clear: nil
         case .set(let name): name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : name
         }
-        let home: UUID? = switch patch.homeWall {
-        case .absent: current.homeWallId
-        case .clear: nil
-        case .set(let id): id
-        }
+        let home = current.home(after: patch)
         var next = MeProfile(
             id: current.id, name: custom ?? current.accountName, accountName: current.accountName,
             customDisplayName: custom, role: current.role, memberSince: current.memberSince, avatarUrl: current.avatarUrl,
-            homeWallId: home, gradeScale: patch.gradeScale ?? current.gradeScale,
+            homeWallId: home.wallId, gradeScale: patch.gradeScale ?? current.gradeScale,
             notifications: current.notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: current.appleLinked)
         next.shownOnPublicWalls = patch.shownOnPublicWalls ?? current.shownOnPublicWalls
         next.shownInGyms = patch.shownInGyms ?? current.shownInGyms
+        next.homeGym = home.gym
         current = next
         return current
     }
@@ -72,6 +70,7 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
             gradeScale: current.gradeScale, notifications: current.notifications, appleLinked: current.appleLinked)
         next.shownOnPublicWalls = current.shownOnPublicWalls
         next.shownInGyms = current.shownInGyms
+        next.homeGym = current.homeGym
         current = next
         return current
     }

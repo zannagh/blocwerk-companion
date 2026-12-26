@@ -9,8 +9,12 @@ import Observation
 final class TabBarState {
     /// A page that fills the screen hides the bar while it shows.
     var isHidden = false
-    /// The home wall as last read or saved: `nil` while it was not read, an inner `nil` for "none".
+    /// The home wall as last read or saved: `nil` while it was not read, an inner `nil` for "none", also with a gym as home.
     private(set) var home: UUID??
+    /// The gym that is home instead of a wall.
+    private(set) var homeGymId: UUID?
+    /// The instance lets a gym be home.
+    var takesHomeGym = false
     /// The reader is known to only visit the home wall: a public one they are no member of.
     private(set) var visitsHome = false
     /// Public walls opened by a link that the reader is known to only visit.
@@ -46,6 +50,10 @@ final class TabBarState {
         home ?? nil
     }
 
+    var homePlace: HomePlace? {
+        homeGymId.map(HomePlace.gym) ?? homeWallId.map(HomePlace.wall)
+    }
+
     var visitedWallId: UUID? {
         visitsHome ? homeWallId : nil
     }
@@ -68,7 +76,10 @@ final class TabBarState {
         if let samples = DebugLaunch.tabSamples {
             // Without the word, what was chosen in this run stays.
             let isHome = samples.contains("home")
-            take(isHome ? DebugLaunch.sampleWallId : homeWallId, isHome && samples.contains("public") ? .visitor : .unknown)
+            take(
+                isHome ? DebugLaunch.sampleWallId : homeWallId, isHome && samples.contains("public") ? .visitor : .unknown,
+                gym: isHome ? nil : homeGymId)
+            takesHomeGym = samples.contains("gyms")
             session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
             finished = finished ?? (samples.contains("ended") ? DebugLaunch.sampleFinish : nil)
             return
@@ -89,8 +100,11 @@ final class TabBarState {
         guard seen == changes else {
             return
         }
-        apply(home: home.map(\.profile.homeWallId), standing: home?.standing ?? .unknown, session: answer)
+        apply(
+            home: home.map(\.profile.homeWallId), gym: home?.profile.homeGym.id, standing: home?.standing ?? .unknown,
+            session: answer)
         if let profile = home?.profile {
+            takesHomeGym = profile.homeGym != .unsupported
             GradeScalePreference.remember(profile.gradeScale, instance: profiles.cacheIdentity)
             await takeZone(of: profile) { try await profiles.update($0) }
         }
@@ -107,9 +121,9 @@ final class TabBarState {
     }
 
     /// Takes what a read answered: `nil` for a read that failed (kept), an inner `nil` for "none".
-    func apply(home: UUID??, standing: WallStanding = .unknown, session: ClimbingSession??) {
+    func apply(home: UUID??, gym: UUID? = nil, standing: WallStanding = .unknown, session: ClimbingSession??) {
         if let home {
-            take(home, standing)
+            take(home, standing, gym: gym)
         }
         if let session {
             self.session = session
@@ -135,10 +149,10 @@ final class TabBarState {
         self.session = session
     }
 
-    /// Takes the home wall as a save left it, over any read still under way.
-    func homeSaved(_ wallId: UUID?, standing: WallStanding = .unknown) {
+    /// Takes the home as a save left it, over any read still under way.
+    func homeSaved(_ wallId: UUID?, standing: WallStanding = .unknown, gym: UUID? = nil) {
         changes += 1
-        take(wallId, standing)
+        take(wallId, standing, gym: gym)
     }
 
     /// The reader became a member of this wall: the visitor's mark goes at once.
@@ -161,7 +175,8 @@ final class TabBarState {
     }
 
     /// A home wall that is gone counts as none, so Home asks for another.
-    private func take(_ wallId: UUID?, _ standing: WallStanding) {
+    private func take(_ wallId: UUID?, _ standing: WallStanding, gym: UUID?) {
+        homeGymId = gym
         let known = visitsHome && home == .some(wallId)
         let next = standing == .gone ? nil : wallId
         visitsHome = next != nil && standing.isVisit(keeping: known)
@@ -183,6 +198,7 @@ final class TabBarState {
         resets += 1
         store = nil
         home = nil
+        (homeGymId, takesHomeGym) = (nil, false)
         visitsHome = false
         linkedVisits = []
         session = nil

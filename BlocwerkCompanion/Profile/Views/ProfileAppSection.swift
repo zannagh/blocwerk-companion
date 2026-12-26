@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The App tab: the home wall, the grading system, notifications, and this iPhone's saved walls,
+/// The App tab: the home, the grading system, notifications, and this iPhone's saved walls,
 /// theme and zoom lens.
 struct ProfileAppSection: View {
     let profile: MeProfile
@@ -14,7 +14,7 @@ struct ProfileAppSection: View {
                         title: "Administration", hint: "The installation-wide dashboard", path: "/administration")
                 }
             }
-            HomeWallCard(profile: profile, model: model)
+            HomeCard(profile: profile, model: model)
             gradeScale
             NotificationsCard(profile: profile, model: model)
             // An instance that says the answer itself has its card on the Account tab.

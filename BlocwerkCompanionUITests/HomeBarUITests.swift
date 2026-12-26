@@ -1,6 +1,6 @@
 import XCTest
 
-/// The bottom bar's Home and Session items (`-bwTabSamples`) and "Choose your home wall".
+/// The bottom bar's Home and Session items (`-bwTabSamples`) and "Choose your home".
 @MainActor
 final class HomeBarUITests: XCTestCase {
     override func setUp() async throws {
@@ -18,7 +18,7 @@ final class HomeBarUITests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 20))
         keep(app, "bar-light")
         home.tap()
-        let title = app.staticTexts["Choose your home wall"]
+        let title = app.staticTexts["Choose your home"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the chooser is not shown")
         XCTAssertTrue(home.isSelected)
         let wall = app.buttons["Gym Boulder Room"]
@@ -73,7 +73,7 @@ final class HomeBarUITests: XCTestCase {
         let home = app.buttons["Home"].firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 20))
         home.tap()
-        XCTAssertTrue(app.staticTexts["Choose your home wall"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Choose your home"].waitForExistence(timeout: 10))
         keep(app, "choose-largest")
         let wall = app.buttons["Gym Boulder Room"]
         for _ in 0..<4 where !wall.isHittable {
@@ -184,7 +184,7 @@ final class HomeBarUITests: XCTestCase {
         let home = app.buttons["Home"].firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 20))
         home.tap()
-        XCTAssertTrue(app.staticTexts["Choose your home wall"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Choose your home"].waitForExistence(timeout: 10))
         let next = app.buttons["More public walls"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))
         // All of the button above the bar, not only enough of it to be tapped.
@@ -195,6 +195,47 @@ final class HomeBarUITests: XCTestCase {
         XCTAssertTrue(next.isHittable)
         XCTAssertTrue(app.buttons["Barn Wall"].exists)
         keep(app, picture)
+    }
+
+    func testAGymIsChosenAndHomeOpensIt() {
+        let app = launch("none,gyms")
+        let home = app.buttons["Home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20))
+        home.tap()
+        let gym = app.buttons["Boulder Gym"]
+        XCTAssertTrue(gym.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !gym.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        keep(app, "choose-gyms")
+        gym.tap()
+        let address = app.staticTexts["Hallenstraße 4, 80331 Munich"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10), "the gym did not open")
+        XCTAssertTrue(home.isSelected)
+        keep(app, "gym-home")
+        app.buttons["Browse"].firstMatch.tap()
+        XCTAssertTrue(address.waitForNonExistence(timeout: 10))
+        home.tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 10), "Home did not open the gym again")
+        XCTAssertTrue(home.isSelected)
+    }
+
+    func testAGymIsPickedInTheProfile() {
+        let app = launch("none,gyms", ["-bwInitialTab", "profile", "-bwProfileSection", "app"])
+        let pick = app.buttons["Pick a public wall or a gym"]
+        XCTAssertTrue(pick.waitForExistence(timeout: 20))
+        pick.tap()
+        let gym = app.buttons["Blockhaus"]
+        XCTAssertTrue(gym.waitForExistence(timeout: 10))
+        keep(app, "profile-pick")
+        for _ in 0..<6 where !gym.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        gym.tap()
+        XCTAssertTrue(gym.waitForNonExistence(timeout: 10), "the sheet did not close")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Blockhaus", "Blockhaus"))
+            .firstMatch.waitForExistence(timeout: 10), "the card does not say it")
+        keep(app, "profile-gym")
     }
 
     func testTheProfileCard() {

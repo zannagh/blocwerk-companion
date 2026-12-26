@@ -172,11 +172,11 @@ struct MainTabView: View {
         case .home:
             openedByHome = true
             selection = .walls
-            // Without a wall to open, the page that asks for one (or says that it could not be read).
-            if let wallId = bar.homeWallId {
-                navigator.open(wallId)
-            } else {
-                navigator.pages = [.chooseHome]
+            // Without a home to open, the page that asks for one (or says that it could not be read).
+            switch bar.homePlace {
+            case .wall(let id): navigator.open(id)
+            case .gym(let id): navigator.pages = [.gym(id)]
+            case nil: navigator.pages = [.chooseHome]
             }
         }
     }

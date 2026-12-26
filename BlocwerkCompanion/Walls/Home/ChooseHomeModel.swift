@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// "Choose your home wall": the reader's walls, then public ones, and the save of the one tapped.
+/// "Choose your home": the reader's walls, then public ones and gyms, and the save of the one tapped.
 @MainActor
 @Observable
 final class ChooseHomeModel {
@@ -10,24 +10,37 @@ final class ChooseHomeModel {
     private(set) var others: [PublicWall] = []
     private(set) var nextPage: Int?
     private(set) var publicFailed = false
-    /// The bar did not know the home wall, and it could not be read either.
+    /// The gyms by name, of the pages read so far; none where the instance lets only a wall be home.
+    private(set) var gyms: [Gym] = []
+    private(set) var nextGyms: Int?
+    private(set) var gymsFailed = false
+    /// The bar did not know the home, and it could not be read either.
     private(set) var couldNotRead = false
     private(set) var isSaving = false
     private(set) var saveError: String?
+    /// Counts what was saved, for the sheet that closes with it.
+    private(set) var saves = 0
     private let service: any ProfileService
     private let publicWalls: PublicWallsAPI?
     private let access: AccessRequestAPI?
+    private let gymService: (any GymService)?
     private var isReadingPage = false
+    private var isReadingGyms = false
+    private var asksGyms = false
 
-    init(service: any ProfileService, publicWalls: PublicWallsAPI?, access: AccessRequestAPI? = nil) {
+    init(
+        service: any ProfileService, publicWalls: PublicWallsAPI?, access: AccessRequestAPI? = nil,
+        gyms: (any GymService)? = nil
+    ) {
         self.service = service
+        gymService = gyms
         self.publicWalls = publicWalls
         self.access = access
     }
 
-    /// The wall to open instead of asking, when there is a home wall. Reads it first while the bar does not know it, so
+    /// The place to open instead of asking, when there is a home. Reads it first while the bar does not know it, so
     /// "not read" is never taken for "none".
-    func start(_ bar: TabBarState) async -> UUID? {
+    func start(_ bar: TabBarState) async -> HomePlace? {
         couldNotRead = false
         if bar.home == nil {
             let era = bar.resets
@@ -41,30 +54,57 @@ final class ChooseHomeModel {
                     couldNotRead = !Task.isCancelled
                     return nil
                 }
-                bar.apply(home: .some(read.profile.homeWallId), standing: read.standing, session: nil)
+                bar.apply(
+                    home: .some(read.profile.homeWallId), gym: read.profile.homeGym.id, standing: read.standing, session: nil)
+                bar.takesHomeGym = read.profile.homeGym != .unsupported
             }
         }
-        if let wallId = bar.homeWallId {
-            return wallId
+        if let place = bar.homePlace {
+            return place
         }
-        await load()
+        await load(withGyms: bar.takesHomeGym)
         return nil
     }
 
-    func load() async {
+    /// "Try again" asks for what was asked for before.
+    func load(withGyms wanted: Bool? = nil) async {
+        asksGyms = wanted ?? asksGyms
         mine = .loading
-        others = []
-        nextPage = nil
-        publicFailed = false
+        (others, nextPage, publicFailed) = ([], nil, false)
+        (gyms, nextGyms, gymsFailed) = ([], nil, false)
         do {
             let walls = try await service.walls()
             // The reader's own walls show at once; the public ones come in when they answer.
             mine = .loaded(walls)
+            async let gyms: Void = asksGyms ? readGyms(0) : ()
             await readPage(0, without: walls)
+            await gyms
         } catch {
             if !Task.isCancelled {
                 mine = .failed
             }
+        }
+    }
+
+    /// "More gyms", also after a page that failed.
+    func loadMoreGyms() async {
+        if let nextGyms {
+            await readGyms(nextGyms)
+        }
+    }
+
+    private func readGyms(_ wanted: Int) async {
+        guard let gymService, !isReadingGyms else {
+            return
+        }
+        isReadingGyms = true
+        defer { isReadingGyms = false }
+        do {
+            let page = try await gymService.gyms(page: wanted)
+            gyms += page?.gyms ?? []
+            (nextGyms, gymsFailed) = (page?.nextPage, false)
+        } catch {
+            (nextGyms, gymsFailed) = (wanted, !Task.isCancelled)
         }
     }
 
@@ -94,8 +134,8 @@ final class ChooseHomeModel {
         }
     }
 
-    /// Saves the tapped wall and tells the bar, which the page watches to open it.
-    func choose(_ wallId: UUID, bar: TabBarState) async {
+    /// Saves the tapped place and tells the bar, which the page watches to open it.
+    func choose(_ place: HomePlace, bar: TabBarState) async {
         guard !isSaving else {
             return
         }
@@ -104,13 +144,15 @@ final class ChooseHomeModel {
         defer { isSaving = false }
         let era = bar.resets
         do {
-            let saved = try await service.update(ProfilePatch(homeWall: .set(wallId)))
+            let saved = try await service.update(.home(place, instead: nil))
             if bar.resets == era {
                 let own: [MeWall]? = if case .loaded(let walls) = mine { walls } else { nil }
-                bar.homeSaved(saved.homeWallId, standing: .choice(saved.homeWallId, own: own))
+                bar.homeSaved(saved.homeWallId, standing: .choice(saved.homeWallId, own: own), gym: saved.homeGym.id)
             }
+            saves += 1
         } catch {
-            saveError = "Your home wall was not saved. Please try again."
+            let kind = if case .gym = place { "gym" } else { "wall" }
+            saveError = "Your home \(kind) was not saved. Please try again."
         }
     }
 }

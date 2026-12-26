@@ -69,7 +69,7 @@ struct ProfileTests {
         await model.load()
         await model.setGradeScale(preferFont: false)
         await model.setNotification(.boulderAdded, enabled: false)
-        await model.setHomeWall(nil)
+        await model.setHome(nil)
         let profile = try #require(model.profile)
         #expect(profile.gradeScale == "v")
         #expect(!profile.receives(.boulderAdded))
