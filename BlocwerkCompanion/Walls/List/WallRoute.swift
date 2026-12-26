@@ -8,7 +8,7 @@ enum WallRoute: Hashable {
     case boulder(wallId: UUID, boulderId: UUID)
     /// A person's profile; with the wall it was opened from, which their report names.
     case member(UUID, wallId: UUID? = nil)
-    /// "Choose your home wall", where Home leads while there is none to open.
+    /// "Choose your home", where Home leads while there is none to open.
     case chooseHome
     /// "+ New Wall".
     case createWall

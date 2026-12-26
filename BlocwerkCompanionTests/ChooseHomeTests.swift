@@ -46,7 +46,7 @@ struct ChooseHomeTests {
     }
 
     /// A profile read during which the bar learns something else.
-    private func start(status: Int, meanwhile: UUID?) async -> (ChooseHomeModel, TabBarState, UUID?) {
+    private func start(status: Int, meanwhile: UUID?) async -> (ChooseHomeModel, TabBarState, HomePlace?) {
         let bar = TabBarState()
         let (session, base) = StubURLProtocol.session { request in
             guard request.url?.path() == APIProfileService.path else {
@@ -62,7 +62,7 @@ struct ChooseHomeTests {
 
     @Test func aLateAnswerDoesNotWriteOverAHomeWallSetMeanwhile() async {
         let (_, bar, opened) = await start(status: 200, meanwhile: own)
-        #expect(opened == own)
+        #expect(opened == .wall(own))
         #expect(bar.homeWallId == own)
     }
 
@@ -109,7 +109,7 @@ struct ChooseHomeTests {
     @Test func aHomeWallNotReadYetIsReadAndOpenedNotAskedFor() async {
         let (model, _) = model(home: own)
         let bar = TabBarState()
-        #expect(await model.start(bar) == own)
+        #expect(await model.start(bar) == .wall(own))
         #expect(bar.homeWallId == own)
         #expect(model.mine == .loading)
     }
@@ -127,10 +127,10 @@ struct ChooseHomeTests {
         let (model, base) = model()
         let bar = TabBarState()
         _ = await model.start(bar)
-        await model.choose(own, bar: bar)
+        await model.choose(.wall(own), bar: bar)
         #expect(bar.homeWallId == own)
         #expect(model.saveError == nil)
-        #expect(await model.start(bar) == own)
+        #expect(await model.start(bar) == .wall(own))
         let patch = try #require(StubURLProtocol.recorded(for: base).first { $0.httpMethod == "PATCH" })
         #expect(Self.sent(in: patch) == own)
     }
@@ -139,10 +139,10 @@ struct ChooseHomeTests {
         let (model, _) = model()
         let bar = TabBarState()
         _ = await model.start(bar)
-        await model.choose(open, bar: bar)
+        await model.choose(.wall(open), bar: bar)
         #expect(bar.homeWallId == open)
         #expect(bar.visitedWallId == open)
-        await model.choose(own, bar: bar)
+        await model.choose(.wall(own), bar: bar)
         #expect(bar.visitedWallId == nil)
     }
 
@@ -150,7 +150,7 @@ struct ChooseHomeTests {
         let (model, _) = model(saveStatus: 400)
         let bar = TabBarState()
         _ = await model.start(bar)
-        await model.choose(own, bar: bar)
+        await model.choose(.wall(own), bar: bar)
         #expect(model.saveError == "Your home wall was not saved. Please try again.")
         #expect(bar.home == .some(nil))
     }

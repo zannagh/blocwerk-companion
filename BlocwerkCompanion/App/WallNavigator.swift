@@ -6,7 +6,7 @@ import Observation
 @Observable
 final class WallNavigator {
     var request: WallRequest?
-    /// Pages to show that are not just a wall: a gym, "Choose your home wall", or what a notification is about.
+    /// Pages to show that are not just a wall: a gym, "Choose your home", or what a notification is about.
     var pages: [WallRoute]?
     /// What the Walls tab shows above its list, as that tab says it.
     @ObservationIgnored var shown: [WallRoute] = []

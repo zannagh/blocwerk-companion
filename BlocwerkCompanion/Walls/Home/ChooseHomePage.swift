@@ -9,7 +9,8 @@ struct ChooseHomePage: View {
             ChooseHomeContent(
                 service: service,
                 publicWalls: DebugLaunch.samplePublicWalls ?? PublicWallsAPI(instance: instances.active),
-                access: AccessRequestAPI.home(on: instances))
+                access: AccessRequestAPI.home(on: instances),
+                gyms: GymServices.service(for: instances))
         }
     }
 }

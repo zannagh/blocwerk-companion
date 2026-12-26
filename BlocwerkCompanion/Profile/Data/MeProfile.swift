@@ -28,6 +28,15 @@ struct MeProfile: Codable, Equatable, Sendable {
     var shownInGyms: ShownAs? = nil
     /// The zone the instance counts this person's days in.
     var timeZone = ProfileTimeZone.unsupported
+    /// The gym that is home; never set together with a wall.
+    var homeGym = ProfileHomeGym.unsupported
+
+    /// The names on the wire; `homeGym` keeps "no field" apart from "none".
+    private enum CodingKeys: String, CodingKey {
+        case id, name, accountName, customDisplayName, role, memberSince, avatarUrl, homeWallId, gradeScale, notifications
+        case appleLinked, sharesInfoOnPublicWalls, shownOnPublicWalls, shownInGyms, timeZone
+        case homeGym = "homeGymId"
+    }
 
     var isAdmin: Bool {
         role == "Admin"
@@ -58,18 +67,14 @@ struct MeProfile: Codable, Equatable, Sendable {
         case .clear: nil
         case .set(let name): name
         }
-        let home: UUID? = switch patch.homeWall {
-        case .absent: homeWallId
-        case .clear: nil
-        case .set(let id): id
-        }
+        let home = home(after: patch)
         return MeProfile(
             id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
-            memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home, gradeScale: patch.gradeScale ?? gradeScale,
+            memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home.wallId, gradeScale: patch.gradeScale ?? gradeScale,
             notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked,
             sharesInfoOnPublicWalls: patch.sharesInfoOnPublicWalls ?? sharesInfoOnPublicWalls,
             // Never the patch's answers: what others see changes only once the instance said so.
             shownOnPublicWalls: shownOnPublicWalls, shownInGyms: shownInGyms,
-            timeZone: patch.timeZone.map(ProfileTimeZone.known) ?? timeZone)
+            timeZone: patch.timeZone.map(ProfileTimeZone.known) ?? timeZone, homeGym: home.gym)
     }
 }
