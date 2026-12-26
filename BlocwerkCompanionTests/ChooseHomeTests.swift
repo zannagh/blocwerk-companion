@@ -154,4 +154,30 @@ struct ChooseHomeTests {
         #expect(model.saveError == "Your home wall was not saved. Please try again.")
         #expect(bar.home == .some(nil))
     }
+
+    @Test func askedAgainWhileTheGymsAreReadTheyAreReadAnew() async {
+        let (session, base) = StubURLProtocol.session { request in
+            switch request.url?.path() ?? "" {
+            case WallPaths.meWalls:
+                return (200, Data("[]".utf8))
+            case GymPaths.gyms:
+                // Long enough for the second load to come while this one runs.
+                Thread.sleep(forTimeInterval: 0.3)
+                return (200, Data(#"{"gyms":[{"id":"\#(UUID())","name":"Hall","address":"a","isHidden":false}],"nextPage":null}"#.utf8))
+            default:
+                return (404, Data())
+            }
+        }
+        let client = APIClient(baseURL: base, session: session)
+        let model = ChooseHomeModel(
+            service: APIProfileService(client: client), publicWalls: nil, gyms: APIGymService(client: client))
+        let first = Task { await model.load(withGyms: true) }
+        for _ in 0..<200 where !StubURLProtocol.recorded(for: base).contains(where: { $0.url?.path() == GymPaths.gyms }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        first.cancel()
+        await model.load(withGyms: true)
+        await first.value
+        #expect(model.gyms.map(\.name) == ["Hall"] && !model.gymsFailed)
+    }
 }

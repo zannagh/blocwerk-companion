@@ -26,6 +26,8 @@ final class ChooseHomeModel {
     private let gymService: (any GymService)?
     private var isReadingPage = false
     private var isReadingGyms = false
+    /// The newest load; the gyms read of an older one is dropped.
+    private var turn = 0
     private var asksGyms = false
 
     init(
@@ -69,18 +71,24 @@ final class ChooseHomeModel {
     /// "Try again" asks for what was asked for before.
     func load(withGyms wanted: Bool? = nil) async {
         asksGyms = wanted ?? asksGyms
+        turn += 1
+        let asked = turn
+        isReadingGyms = false
         mine = .loading
         (others, nextPage, publicFailed) = ([], nil, false)
         (gyms, nextGyms, gymsFailed) = ([], nil, false)
         do {
             let walls = try await service.walls()
+            guard asked == turn else {
+                return
+            }
             // The reader's own walls show at once; the public ones come in when they answer.
             mine = .loaded(walls)
             async let gyms: Void = asksGyms ? readGyms(0) : ()
             await readPage(0, without: walls)
             await gyms
         } catch {
-            if !Task.isCancelled {
+            if !Task.isCancelled, asked == turn {
                 mine = .failed
             }
         }
@@ -97,13 +105,24 @@ final class ChooseHomeModel {
         guard let gymService, !isReadingGyms else {
             return
         }
+        let asked = turn
         isReadingGyms = true
-        defer { isReadingGyms = false }
+        defer {
+            if asked == turn {
+                isReadingGyms = false
+            }
+        }
         do {
             let page = try await gymService.gyms(page: wanted)
+            guard asked == turn else {
+                return
+            }
             gyms += page?.gyms ?? []
             (nextGyms, gymsFailed) = (page?.nextPage, false)
         } catch {
+            guard asked == turn else {
+                return
+            }
             (nextGyms, gymsFailed) = (wanted, !Task.isCancelled)
         }
     }

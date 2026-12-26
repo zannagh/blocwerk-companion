@@ -74,14 +74,20 @@ final class GymMapModel {
     func load() async {
         do {
             let response = try await service.map(of: gymId)
-            (floors, boulders, failed) = (response?.map?.floors ?? [], response?.boulders ?? [], false)
+            boulders = response?.boulders ?? []
+            show(response?.map)
         } catch {
             guard !Task.isCancelled else {
                 return
             }
-            failed = true
+            (failed, hasRead) = (true, true)
+            settle()
         }
-        hasRead = true
+    }
+
+    /// The map as it was read.
+    func show(_ map: GymMapDocument?) {
+        (floors, failed, hasRead) = (map?.floors ?? [], false, true)
         settle()
     }
 
@@ -122,13 +128,16 @@ final class GymMapModel {
         guard !floors.isEmpty else {
             return
         }
-        let moved = !floors.contains { $0.id == floorId }
+        var moved = !floors.contains { $0.id == floorId }
         if moved {
             floorId = floors.first(where: \.isDrawn)?.id
         }
         if let openId, !sections.contains(where: { $0.id == openId }) {
             self.openId = nil
             level = isFiltering ? .half : .low
+            moved = true
+        } else if let openId, let there = floorOf(openId), there.id != floorId {
+            (floorId, moved) = (there.id, true)
         }
         filter.dropGone(colors: colors, grades: grades)
         isFiltering = isFiltering && isFilterable

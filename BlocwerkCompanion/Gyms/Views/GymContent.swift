@@ -42,7 +42,7 @@ struct GymContent: View {
             let reveal = { proxy.scrollTo(GradeLogCard.answer) }
             // One view whichever page shows, so what hangs on it is not set up twice.
             ZStack {
-                if map.isShown, map.hasRead, model.hasReadSections, let gym = model.gym {
+                if map.isShown, map.hasRead, model.hasReadSections, !model.lacksSections, let gym = model.gym {
                     mapPage(of: gym, reveal: reveal)
                 } else {
                     BWPage { page(reveal: reveal) }
@@ -138,14 +138,16 @@ struct GymContent: View {
     }
 
     private func mapPage(of gym: Gym, reveal: @escaping () -> Void) -> some View {
-        GymMapPage(model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden) {
+        GymMapPage(
+            model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden,
+            notices: GymMapNotice.of(gym: gym, error: model.error, mapFailed: map.failed)
+        ) {
             GymPageHead(gym: gym)
         } rest: {
-            mapNotice
             if let error = model.sectionsError {
                 BWNotice(text: error, kind: .danger)
             }
-            rest(of: gym, reveal: reveal) { EmptyView() }
+            rest(of: gym, showsNotices: false, reveal: reveal) { EmptyView() }
         }
     }
 
@@ -157,11 +159,12 @@ struct GymContent: View {
     }
 
     private func rest<Sections: View>(
-        of gym: Gym, reveal: @escaping () -> Void, @ViewBuilder sections: () -> Sections
+        of gym: Gym, showsNotices: Bool = true, reveal: @escaping () -> Void, @ViewBuilder sections: () -> Sections
     ) -> some View {
         GymPageRest(
             gym: gym, model: model, addition: addition, pad: pad, isOpenHere: isOpenHere,
-            isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad, reveal: reveal, sections: sections)
+            isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad, showsNotices: showsNotices,
+            reveal: reveal, sections: sections)
     }
 
     private func sessionSheetClosed() {
