@@ -12,6 +12,25 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
     /// Keys of `HoldPalette`; more than one for a boulder of several colours.
     let colors: [String]
     let grade: String?
+    /// The check marks on it: see `checks(for:)`.
+    var checks = 0
+
+    /// Two for a flash, one for a send, none for an attempt or nothing.
+    static func checks(for best: AscentType?) -> Int {
+        switch best {
+        case .flash: 2
+        case .send: 1
+        case .attempt, nil: 0
+        }
+    }
+
+    /// The fill of a dot that is done: 60 % of its 0xRRGGBB and 40 % of the floor's.
+    static func dimmed(_ fill: UInt32, on floor: UInt32) -> UInt32 {
+        [16, 8, 0].reduce(0) { mixed, shift in
+            let part = Double((fill >> shift) & 0xFF) * 0.6 + Double((floor >> shift) & 0xFF) * 0.4
+            return mixed | UInt32(part.rounded()) << shift
+        }
+    }
 
     static func radius(scale: CGFloat, isLarge: Bool = false) -> CGFloat {
         isLarge || scale >= largeFrom ? 13 : 7
@@ -19,7 +38,8 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
 
     /// A boulder's dot; none without a place inside its section's `ring`. `grade` is in the reader's scale.
     static func hung(
-        _ id: UUID, in sectionId: UUID, at place: GymMapPoint?, inside ring: [CGPoint], holdColor: String?, grade: String?
+        _ id: UUID, in sectionId: UUID, at place: GymMapPoint?, inside ring: [CGPoint], holdColor: String?, grade: String?,
+        best: AscentType? = nil
     ) -> GymMapDot? {
         guard let at = place?.cg, GymMapGeometry.contains(ring, at) else {
             return nil
@@ -27,7 +47,8 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
         let several = holdColor == SectionColor.several
         return GymMapDot(
             id: id, sectionId: sectionId, at: at,
-            colors: several ? ["red", "yellow", "green", "blue"] : [holdColor ?? ""], grade: grade)
+            colors: several ? ["red", "yellow", "green", "blue"] : [holdColor ?? ""], grade: grade,
+            checks: checks(for: best))
     }
 
     /// All of them once zoomed in or filtered (a filtered floor is given its matches only), else the open section's.

@@ -65,7 +65,7 @@ extension GymMapModel {
             return standing(in: area.id).filter(matches).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
-                    grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) })
+                    grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) }, best: boulder.myBest)
             }
         }
     }

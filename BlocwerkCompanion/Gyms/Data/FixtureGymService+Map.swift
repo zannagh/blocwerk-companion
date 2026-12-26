@@ -101,7 +101,7 @@ extension FixtureGymService {
             let color = colors[(index + number) % colors.count]
             return SectionBoulder(
                 id: id("d\(index)", number), name: SectionColor.name(color), grade: grades[(index * 2 + number) % grades.count],
-                holdColor: color, setOn: latest, rule: nil, isTakenDown: false, myBest: number == 1 ? .send : nil)
+                holdColor: color, setOn: latest, rule: nil, isTakenDown: false, myBest: number == 1 ? .send : number == 2 ? .flash : nil)
         }
     }
 
@@ -127,7 +127,7 @@ extension FixtureGymService {
                 return GymMapBoulder(
                     id: boulder.id, sectionId: id("e1", index), name: boulder.name, grade: boulder.grade,
                     holdColor: boulder.holdColor, setOn: boulder.setOn,
-                    place: place.map { GymMapPoint(x: $0.x, y: $0.y) })
+                    place: place.map { GymMapPoint(x: $0.x, y: $0.y) }, myBest: boulder.myBest)
             }
         }
     }

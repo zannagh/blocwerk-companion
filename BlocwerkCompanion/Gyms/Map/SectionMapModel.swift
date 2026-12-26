@@ -115,7 +115,8 @@ extension SectionMapModel {
         return boulders.compactMap { boulder in
             GymMapDot.hung(
                 boulder.id, in: sectionId, at: hung[boulder.id]?.place ?? boulder.place, inside: spot.ring,
-                holdColor: boulder.holdColor, grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) })
+                holdColor: boulder.holdColor, grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) },
+                best: boulder.myBest)
         }
     }
 
