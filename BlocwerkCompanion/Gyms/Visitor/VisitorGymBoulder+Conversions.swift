@@ -4,7 +4,7 @@ extension VisitorGymBoulder {
     var sectionBoulder: SectionBoulder {
         SectionBoulder(
             id: id, name: name, grade: grade, holdColor: holdColor, setOn: setOn, rule: rule, isTakenDown: false,
-            myBest: nil)
+            myBest: nil, place: place)
     }
 
     func mapBoulder(in sectionId: UUID) -> GymMapBoulder {

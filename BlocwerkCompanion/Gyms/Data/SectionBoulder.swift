@@ -15,4 +15,6 @@ struct SectionBoulder: Codable, Hashable, Identifiable, Sendable {
     let isTakenDown: Bool
     /// The reader's own best result there.
     let myBest: AscentType?
+    /// Its place on the gym's map; only a visitor's read says it here, the account's comes with the map.
+    var place: GymMapPoint? = nil
 }

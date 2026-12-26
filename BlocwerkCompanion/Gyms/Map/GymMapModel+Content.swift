@@ -63,13 +63,8 @@ extension GymMapModel {
         return floor.sections.filter { listed.contains($0.id) }.flatMap { area -> [GymMapDot] in
             let ring = area.points?.map(\.cg) ?? []
             return standing(in: area.id).filter(matches).compactMap { boulder in
-                guard let at = boulder.place?.cg, GymMapGeometry.contains(ring, at) else {
-                    return nil
-                }
-                let several = boulder.holdColor == SectionColor.several
-                return GymMapDot(
-                    id: boulder.id, sectionId: area.id, at: at,
-                    colors: several ? ["red", "yellow", "green", "blue"] : [boulder.holdColor ?? ""],
+                GymMapDot.hung(
+                    boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
                     grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) })
             }
         }
@@ -91,8 +86,9 @@ extension GymMapModel {
                 more: filter.isSet ? [["\(left) of \(total.count)"]] : GymMapAge.lines(section, today: today))
         }
         return GymMapPicture(
-            floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls.map { $0.points.map(\.cg) },
-            labels: floor.labels, patches: patches, dots: dots(of: floor), open: openId, isFiltered: filter.isSet)
+            floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls,
+            labels: floor.labels, patches: patches, dots: dots(of: floor), open: openId, isFiltered: filter.isSet,
+            mats: floor.mats, climbing: floor.climbing, stairs: floor.stairs)
     }
 
     func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {

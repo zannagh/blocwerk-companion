@@ -13,6 +13,25 @@ enum GymMapGeometry {
         return (0..<count).map { (points[$0], points[($0 + 1) % points.count]) }
     }
 
+    /// The part of a closed shape inside `rect`.
+    static func cut(_ points: [CGPoint], to rect: CGRect) -> [CGPoint] {
+        let sides: [(CGPoint) -> CGFloat] = [
+            { $0.x - rect.minX }, { $0.y - rect.minY }, { rect.maxX - $0.x }, { rect.maxY - $0.y },
+        ]
+        return sides.reduce(points) { ring, within in
+            ring.indices.flatMap { index -> [CGPoint] in
+                let (p, q) = (ring[index], ring[(index + 1) % ring.count])
+                let (a, b) = (within(p), within(q))
+                let kept = a >= 0 ? [p] : []
+                guard a * b < 0 else {
+                    return kept
+                }
+                let t = a / (a - b)
+                return kept + [CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t)]
+            }
+        }
+    }
+
     static func contains(_ points: [CGPoint], _ p: CGPoint) -> Bool {
         var within = false
         for (a, b) in edges(points, closed: true) where (b.y > p.y) != (a.y > p.y) {

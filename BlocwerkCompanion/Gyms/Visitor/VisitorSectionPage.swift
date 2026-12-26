@@ -5,12 +5,14 @@ struct VisitorSectionPage: View {
     private let gymId: UUID
     private let sectionId: UUID
     @State private var model: SectionPageModel
+    @State private var map: SectionMapModel
 
     init(gymId: UUID, sectionId: UUID, service: any GymService) {
         self.gymId = gymId
         self.sectionId = sectionId
         _model = State(initialValue: SectionPageModel(
             gymId: gymId, sectionId: sectionId, isArchive: false, service: service))
+        _map = State(initialValue: SectionMapModel(gymId: gymId, sectionId: sectionId, service: service))
     }
 
     var body: some View {
@@ -22,7 +24,7 @@ struct VisitorSectionPage: View {
                 BWEmptyState(message: "Section not found.") { SignInPrompt(action: "see more", compact: true) }
             } else if model.error != nil {
                 BWEmptyState(message: VisitorGymModel.unavailable) {
-                    Button("Try again") { Task { await model.load() } }
+                    Button("Try again") { Task { await load() } }
                         .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 }
             } else {
@@ -30,8 +32,13 @@ struct VisitorSectionPage: View {
             }
         }
         .bwTopBar()
-        .refreshable { await model.load() }
-        .task { await model.load() }
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    private func load() async {
+        await model.load()
+        await map.load(for: model.section)
     }
 
     @ViewBuilder
@@ -45,6 +52,7 @@ struct VisitorSectionPage: View {
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
+        SectionMapView(model: map, section: section, shown: section.boulders, opens: model.opensBoulders)
         if section.boulders.isEmpty {
             BWEmptyState(message: "No boulders here right now.")
         }

@@ -100,11 +100,11 @@ struct GymMapRuleTests {
         let box = word.box(in: GymMapViewport(scale: 20, x: 0, y: 0))
         #expect(!box.intersects(dot) && CGRect(x: 0, y: 0, width: 200, height: 200).contains(box))
         let label = GymMapLabel(id: GymMapSamples.id("b001"), text: "Bar", x: 5, y: 5)
-        let picture = { (walls: [[CGPoint]]) in
+        let picture = { (walls: [GymMapWall]) in
             GymMapPicture(floorId: GymMapSamples.ground, outline: nil, walls: walls, labels: [label], patches: [], dots: [])
         }
         #expect(words(20).search(picture([]), taken: []).count == 1 && words(20).search(picture([]), taken: [dot]).isEmpty)
-        #expect(words(20).search(picture([[CGPoint(x: 0, y: 5), CGPoint(x: 10, y: 5)]]), taken: []).isEmpty, "a wall runs through")
+        #expect(words(20).search(picture([GymMapWall(id: GymMapSamples.id("b003"), points: [GymMapPoint(x: 0, y: 5), GymMapPoint(x: 10, y: 5)])]), taken: []).isEmpty, "a wall runs through")
     }
 
     @Test func aWordGoesWithTheMapWhileItStillFits() {
