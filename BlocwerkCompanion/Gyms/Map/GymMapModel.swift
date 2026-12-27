@@ -150,7 +150,7 @@ final class GymMapModel {
         } else if let openId, let there = floorOf(openId), there.id != floorId {
             (floorId, moved) = (there.id, true)
         }
-        filter.dropGone(colors: colors, grades: grades)
+        filter.dropGone(colors: colors, grades: grades, tags: tags)
         isFiltering = isFiltering && isFilterable
         if moved || home == nil {
             frame(animated: false)

@@ -18,14 +18,18 @@ extension GymMapModel {
         GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont)
     }
 
-    var isFilterable: Bool { !isVisitor && (!colors.isEmpty || !grades.isEmpty) }
+    var tags: [SectionTag] {
+        SectionTag.offered(hanging.map(\.tags))
+    }
+
+    var isFilterable: Bool { !isVisitor && (!colors.isEmpty || !grades.isEmpty || !tags.isEmpty) }
 
     var open: GymSection? {
         sections.first { $0.id == openId }
     }
 
     func matches(_ boulder: GymMapBoulder) -> Bool {
-        filter.matches(color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont)
+        filter.matches(color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags)
     }
 
     func standing(in sectionId: UUID) -> [GymMapBoulder] {
@@ -65,7 +69,8 @@ extension GymMapModel {
             return standing(in: area.id).filter(matches).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
-                    grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) }, best: boulder.myBest)
+                    grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) }, best: boulder.myBest,
+                    isPale: GymMapDot.isPale(for: filter.like, on: boulder.tags))
             }
         }
     }
@@ -107,11 +112,17 @@ extension GymMapModel {
             return (open.name, meta(open))
         }
         if filter.isSet {
-            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filter.words)
+            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filter.words + paleNote)
         }
         let count = onFloor.count
         return (SectionSet.count(onFloor.reduce(0) { $0 + $1.boulderCount }),
                 count == 0 ? "No sections on this floor yet" : count == 1 ? "1 section on this floor" : "\(count) sections on this floor")
+    }
+
+    /// Said while a pale dot is on the map.
+    private var paleNote: String {
+        let isPale = !isListed && floor.map { dots(of: $0).contains(where: \.isPale) } == true
+        return isPale ? ". Pale dots are what climbers say." : ""
     }
 
     private static func sorted(_ sections: [GymSection]) -> [GymSection] {

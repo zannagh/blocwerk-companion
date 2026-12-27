@@ -11,4 +11,6 @@ protocol SectionBoulderWriting: Sendable {
     func setArchived(_ boulderId: UUID, in gymId: UUID, archived: Bool) async throws
     /// Brings back all that is gone because of whoever marked this one as gone.
     func bringBackAll(with boulderId: UUID, in gymId: UUID) async throws -> SectionBringBack
+    /// Sets the reader's whole vote on what the boulder is like; an empty one takes it back.
+    func say(_ choice: SectionStyleChoice, about boulderId: UUID, in gymId: UUID) async throws -> SectionStyleAnswer
 }

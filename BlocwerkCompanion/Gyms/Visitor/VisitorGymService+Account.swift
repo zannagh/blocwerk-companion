@@ -31,6 +31,10 @@ extension VisitorGymService {
         throw APIError.unauthorized
     }
 
+    func say(_ choice: SectionStyleChoice, about boulderId: UUID, in gymId: UUID) async throws -> SectionStyleAnswer {
+        throw APIError.unauthorized
+    }
+
     func addSection(_ name: String, to gymId: UUID) async throws -> SectionName {
         throw APIError.unauthorized
     }

@@ -20,4 +20,8 @@ extension APIGymService {
     func bringBackAll(with boulderId: UUID, in gymId: UUID) async throws -> SectionBringBack {
         try await client.worded("POST", GymPaths.boulder(boulderId, in: gymId) + "/bring-back-all")
     }
+
+    func say(_ choice: SectionStyleChoice, about boulderId: UUID, in gymId: UUID) async throws -> SectionStyleAnswer {
+        try await client.worded("PUT", GymPaths.boulder(boulderId, in: gymId) + "/styles", body: choice)
+    }
 }

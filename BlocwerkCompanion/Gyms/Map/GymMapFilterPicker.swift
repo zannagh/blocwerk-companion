@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The filter's pickers. They offer only the colours and grades that hang in the gym.
+/// The filter's pickers. They offer only what hangs in the gym.
 struct GymMapFilterPicker: View {
     let model: GymMapModel
 
@@ -20,6 +20,9 @@ struct GymMapFilterPicker: View {
                 VStack(alignment: .leading, spacing: BWSpace.m) { bounds(grades) }
             }
         }
+        SectionTagPicker(
+            tags: model.tags,
+            value: Binding(get: { model.filter.like }, set: { like in change { $0.like = like } }), isBoxed: true)
         HStack(spacing: BWSpace.m) {
             Button("Clear") { model.narrow(GymMapFilter()) }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))

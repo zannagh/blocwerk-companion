@@ -11,6 +11,7 @@ struct VisitorActionTests {
         (.rate, "rate this boulder"),
         (.video, "add a beta video"),
         (.save, "save this boulder"),
+        (.style, "say what it is like"),
     ]
 
     @Test func everyActionHasItsWords() {

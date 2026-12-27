@@ -8,6 +8,7 @@ struct SectionBoulderContent: View {
     @State private var model: SectionBoulderModel
     @State private var votes: GradeVotesModel
     @State private var actions: SectionBoulderActionsModel
+    @State private var styles: SectionStylesModel
     @State private var toast: String?
     /// Counts the pulls to refresh, which read the beta videos again too.
     @State private var pulls = 0
@@ -24,6 +25,7 @@ struct SectionBoulderContent: View {
         route = .sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId)
         _model = State(initialValue: SectionBoulderModel(gymId: gymId, boulderId: boulderId, service: service))
         _actions = State(initialValue: SectionBoulderActionsModel(gymId: gymId, boulderId: boulderId, service: service))
+        _styles = State(initialValue: SectionStylesModel(gymId: gymId, boulderId: boulderId, service: service))
         _votes = State(initialValue: GradeVotesModel(boulder: place.path(of: boulderId), offersTakeBack: true))
     }
 
@@ -85,6 +87,9 @@ struct SectionBoulderContent: View {
         }
         // A section has no grades in between.
         GradeVoteCard(model: votes, inBetween: false, showsMarks: true) { await reload() }
+        if styles.shows(boulder) {
+            SectionStylesCard(detail: boulder, model: styles, take: { model.take($0) }, changed: { live.bump(place.wallId) })
+        }
         SectionBoulderStars(boulder: boulder, stars: stars(boulder)) { enqueue(.setRating(stars: $0)) }
         QueueStatus(
             waiting: queue.pending(for: boulderId).count,

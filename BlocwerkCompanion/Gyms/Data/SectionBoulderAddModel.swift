@@ -53,10 +53,29 @@ final class SectionBoulderAddModel {
             if dayIsKnown {
                 form.setOn = today
             }
+            await askForTags(found)
         } catch {
             if !Task.isCancelled {
                 loadError = ActivityError.message(for: error, doing: "load the section")
             }
+        }
+    }
+
+    /// The form asks what a boulder is like only where the instance is known to have styles. An empty section does not
+    /// say, so its archive is asked, quietly.
+    private func askForTags(_ found: SectionBoulders?) async {
+        note(found?.boulders ?? [])
+        guard form.tagger == nil, found?.hasArchive == true else {
+            return
+        }
+        let archive = try? await service.boulders(of: sectionId, in: gymId, archived: true)
+        note(archive?.boulders ?? [])
+    }
+
+    private func note(_ boulders: [SectionBoulder]) {
+        SectionTagSupport.note(boulders.map(\.tags), from: service.cacheIdentity)
+        if section != nil, SectionTagSupport.isKnown(service.cacheIdentity) {
+            form.tagger = dayIsKnown ? .gym : .climber
         }
     }
 
@@ -84,6 +103,7 @@ final class SectionBoulderAddModel {
         } else {
             mayHaveArrived = false
         }
+        let said = form.said
         (unsent, isBusy, error) = (boulder, true, nil)
         defer { isBusy = false }
         do {
@@ -92,6 +112,8 @@ final class SectionBoulderAddModel {
             asked += 1
             (unsent, mayHaveArrived, similar) = (nil, false, [])
             form.next()
+            note([done])
+            await say(said, about: done.id)
             return done
         } catch {
             mayHaveArrived = GradeLogError.mayHaveArrived(error, before: mayHaveArrived)
@@ -99,6 +121,18 @@ final class SectionBoulderAddModel {
                 ? "No answer came, so the boulder may not be added. Please try again and change nothing here: then it won't be added twice."
                 : SectionChangeError.message(for: error, failed: "The boulder was not added")
             return nil
+        }
+    }
+
+    /// The boulder is added by now: a vote that fails is said, and the next one goes on.
+    private func say(_ said: SectionStyleChoice?, about boulderId: UUID) async {
+        guard let said else {
+            return
+        }
+        do {
+            _ = try await service.say(said, about: boulderId, in: gymId)
+        } catch {
+            self.error = "Added, but what it is like was not saved. You can say it on its page."
         }
     }
 }

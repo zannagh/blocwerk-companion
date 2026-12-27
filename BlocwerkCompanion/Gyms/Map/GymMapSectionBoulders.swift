@@ -38,19 +38,24 @@ struct GymMapSectionBoulders: View {
 
     @ViewBuilder
     private func boulders(_ all: [SectionBoulder]) -> some View {
-        let shown = all.filter { model.filter.matches(color: $0.holdColor, grade: $0.grade, usesFont: model.usesFont) }
+        let shown = all.filter {
+            model.filter.matches(color: $0.holdColor, grade: $0.grade, usesFont: model.usesFont, tags: $0.tags)
+        }
         if all.isEmpty {
             note("No boulders here right now.")
         } else if shown.isEmpty {
             note("No boulder here matches the filter.")
         }
-        ForEach(SectionSet.sets(of: shown)) { set in
-            Text(set.day.map { "Set \(SectionSet.text($0))" } ?? "No date")
-                .bwFont(.overline)
-                .foregroundStyle(.bwTextSecondary)
-                .padding(.top, BWSpace.m)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(set.boulders) { row($0) }
+        if let like = model.filter.like {
+            ForEach(SectionTagGroup.groups(of: shown, like: like)) { group in
+                heading(group.heading)
+                ForEach(group.boulders) { row($0, climbers: group.climbers(of: $0, like: like)) }
+            }
+        } else {
+            ForEach(SectionSet.sets(of: shown)) { set in
+                heading(set.day.map { "Set \(SectionSet.text($0))" } ?? "No date")
+                ForEach(set.boulders) { row($0) }
+            }
         }
         if shown.count < all.count {
             Button("Show all \(all.count)") { model.narrow(GymMapFilter()) }
@@ -58,15 +63,23 @@ struct GymMapSectionBoulders: View {
         }
     }
 
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .bwFont(.overline)
+            .foregroundStyle(.bwTextSecondary)
+            .padding(.top, BWSpace.m)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder
-    private func row(_ boulder: SectionBoulder) -> some View {
+    private func row(_ boulder: SectionBoulder, climbers: Int = 0) -> some View {
         if list.opensBoulders {
             NavigationLink(value: WallRoute.sectionBoulder(gymId: model.gymId, sectionId: sectionId, boulderId: boulder.id)) {
-                SectionBoulderRow(boulder: boulder, opens: true, marks: list.marks)
+                SectionBoulderRow(boulder: boulder, opens: true, marks: list.marks, climbers: climbers)
             }
             .buttonStyle(.plain)
         } else {
-            SectionBoulderRow(boulder: boulder, marks: list.marks)
+            SectionBoulderRow(boulder: boulder, marks: list.marks, climbers: climbers)
         }
     }
 

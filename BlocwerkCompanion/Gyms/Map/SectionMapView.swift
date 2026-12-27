@@ -10,6 +10,8 @@ struct SectionMapView: View {
     let opens: Bool
     /// Takes the place of opening the tapped boulder's page.
     var tapped: ((UUID) -> Void)? = nil
+    /// The style or hold type the list is filtered to.
+    var like: SectionTag?
 
     @State private var memo = GymMapWordMemo()
     @State private var isHeld = false
@@ -20,12 +22,18 @@ struct SectionMapView: View {
     @Environment(\.pushWallRoute) private var push
 
     var body: some View {
-        if let spot = model.spot(for: section), let picture = model.picture(of: shown, usesFont: prefersFont) {
+        if let spot = model.spot(for: section),
+           let picture = model.picture(of: shown, usesFont: prefersFont, like: like) {
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 stage(picture, name: section.name)
                     .frame(height: spot.height(width: width, page: page))
                     .clipShape(.rect(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.bwBorder, lineWidth: 1))
+                if picture.dots.contains(where: \.isPale) {
+                    Text("Pale dots are what climbers say.")
+                        .bwFont(.secondary)
+                        .foregroundStyle(.bwTextSecondary)
+                }
                 unplaced
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

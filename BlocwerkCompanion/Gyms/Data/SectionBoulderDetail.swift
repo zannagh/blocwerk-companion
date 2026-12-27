@@ -38,4 +38,9 @@ struct SectionBoulderDetail: Codable, Equatable, Sendable {
     /// For the people who run the gym: how many are gone because of the climber who marked this one as gone, this one
     /// included; else 0.
     var goneBySamePerson: Int? = nil
+    /// Nil from an instance without styles.
+    var tags: SectionTags? = nil
+    /// The reader's vote on them.
+    var myStyles: SectionStyleChoice? = nil
+    var maySayStyles: Bool? = nil
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A boulder's dot, as the website's `drawDot`: one that is done is dimmed and checked.
+/// A boulder's dot, as the website's `drawDot`: one that is done is dimmed and checked, a pale one has a dashed rim.
 extension GymMapPainter {
     private static let darkInk = Color(red: 0.08, green: 0.08, blue: 0.12)
 
@@ -21,7 +21,11 @@ extension GymMapPainter {
             context.fill(slice, with: .color(HoldPalette.rgb(fill)))
         }
         let rim = Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2))
-        stroke(rim, .bwTextHeading, 1.6, in: context)
+        if dot.isPale {
+            context.stroke(rim, with: .color(.bwTextHeading), style: StrokeStyle(lineWidth: 1.6, dash: [3, 3]))
+        } else {
+            stroke(rim, .bwTextHeading, 1.6, in: context)
+        }
         let isSeveral = fills.count > 1
         let ink: Color = isSeveral || GymMapDot.takesWhiteLetters(on: fills[0]) ? .white : Self.darkInk
         let grade = radius > 7 ? dot.grade : nil
@@ -43,7 +47,7 @@ extension GymMapPainter {
         let floor = isDark ? BWDynamicColor.mapFloor.dark : BWDynamicColor.mapFloor.light
         return dot.colors.map { key in
             let hex = HoldPalette.color(key).hex
-            return dot.checks > 0 ? GymMapDot.dimmed(hex, on: floor) : hex
+            return dot.share < 1 ? GymMapDot.dimmed(hex, on: floor, share: dot.share) : hex
         }
     }
 

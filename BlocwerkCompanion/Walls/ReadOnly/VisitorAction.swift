@@ -1,6 +1,6 @@
 /// What a signed-out visitor tapped that needs an account.
 enum VisitorAction: CaseIterable, Sendable {
-    case log, comment, vote, rate, video, save
+    case log, comment, vote, rate, video, save, style
 
     /// What the account is for, after "Create an account or sign in to".
     var words: String {
@@ -11,6 +11,7 @@ enum VisitorAction: CaseIterable, Sendable {
         case .rate: "rate this boulder"
         case .video: "add a beta video"
         case .save: "save this boulder"
+        case .style: "say what it is like"
         }
     }
 

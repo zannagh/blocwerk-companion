@@ -30,18 +30,7 @@ struct StyleChips: View {
         let isOn = value & option.flag != 0
         let isInferred = !isOn && value == 0 && inferred & option.flag != 0
         return Button { value ^= option.flag } label: {
-            Label { Text(option.label) } icon: { BrowseIconImage(name: option.icon, size: 16) }
-                .bwFont(.chip)
-                .foregroundStyle(isOn || isInferred ? Color.bwAccent : .bwText)
-                .padding(.vertical, BWSpace.m)
-                .padding(.horizontal, BWSpace.xl)
-                .background(isOn ? Color.bwAccentSoft : .bwBgSurface, in: .capsule)
-                .overlay {
-                    Capsule().strokeBorder(
-                        isOn || isInferred ? Color.bwAccent : .bwBorder,
-                        style: StrokeStyle(lineWidth: 1, dash: isInferred ? [4, 3] : []))
-                }
-                .frame(minHeight: 44)
+            StyleChipFace(text: option.label, icon: option.icon, look: isOn ? .on : isInferred ? .inferred : .off)
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)

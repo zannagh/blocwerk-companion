@@ -7,6 +7,8 @@ struct SectionFilter: Equatable, Sendable {
     /// The easiest and the hardest grade, in the scale shown.
     var from: String?
     var to: String?
+    /// One style or hold type, by the gym's word or a vote.
+    var like: SectionTag?
 
     /// The colours there, in the order of the palette.
     static func colors(of boulders: [SectionBoulder]) -> [String] {
@@ -19,12 +21,18 @@ struct SectionFilter: Equatable, Sendable {
         return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
     }
 
+    /// The styles and hold types there; one is enough to filter by.
+    static func tags(of boulders: [SectionBoulder]) -> [SectionTag] {
+        SectionTag.offered(boulders.map(\.tags))
+    }
+
     /// Drops what the card offers no more once the boulders were read again: nothing would switch it off.
     mutating func dropGone(from boulders: [SectionBoulder]) {
         func offered(_ values: [String], _ value: String) -> Bool {
             values.count > 1 && values.contains(value)
         }
         let scales = [true, false].map { Self.grades(of: boulders, usesFont: $0) }
+        like = like.flatMap { Self.tags(of: boulders).contains($0) ? $0 : nil }
         color = color.flatMap { offered(Self.colors(of: boulders), $0) ? $0 : nil }
         from = from.flatMap { bound in scales.contains { offered($0, bound) } ? bound : nil }
         to = to.flatMap { bound in scales.contains { offered($0, bound) } ? bound : nil }
@@ -35,7 +43,7 @@ struct SectionFilter: Equatable, Sendable {
         let low = from.flatMap(scale.firstIndex(of:))
         let high = to.flatMap(scale.firstIndex(of:))
         return boulders.filter { boulder in
-            guard color == nil || boulder.holdColor == color else {
+            guard color == nil || boulder.holdColor == color, like.map({ boulder.tags?.has($0) == true }) ?? true else {
                 return false
             }
             if low == nil, high == nil {

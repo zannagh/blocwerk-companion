@@ -30,6 +30,15 @@ extension DebugLaunch {
         #endif
     }
 
+    /// `-bwStyles YES`: the gyms' sample boulders have styles and hold types.
+    static var showsStyles: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwStyles")
+        #else
+        false
+        #endif
+    }
+
     /// `-bwGradeVotes climber|ask|setter`: the fixtures' instance has grade votes (see `StubGradeVoteService`).
     static var gradeVoteSample: String? {
         #if DEBUG

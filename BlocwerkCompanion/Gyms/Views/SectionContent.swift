@@ -80,8 +80,9 @@ struct SectionContent: View {
     @ViewBuilder
     private func boulders(_ section: SectionBoulders) -> some View {
         let shown = model.filter.matches(in: section.boulders, usesFont: prefersFont)
-        SectionMapView(model: map, section: section, shown: shown, opens: model.opensBoulders)
-        if section.boulders.count > 1 {
+        SectionMapView(
+            model: map, section: section, shown: shown, opens: model.opensBoulders, like: model.filter.like)
+        if section.boulders.count > 1 || !SectionFilter.tags(of: section.boulders).isEmpty {
             SectionFilterCard(boulders: section.boulders, filter: Bindable(model).filter)
         }
         if section.boulders.isEmpty {
@@ -90,7 +91,8 @@ struct SectionContent: View {
             BWEmptyState(message: "No boulder matches.")
         }
         SectionBouldersList(
-            gymId: gymId, sectionId: sectionId, boulders: shown, opens: model.opensBoulders, marks: model.marks)
+            gymId: gymId, sectionId: sectionId, boulders: shown, opens: model.opensBoulders, marks: model.marks,
+            like: model.filter.like)
     }
 
     @ViewBuilder

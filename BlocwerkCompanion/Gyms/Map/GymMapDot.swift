@@ -14,6 +14,8 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
     let grade: String?
     /// The check marks on it: see `checks(for:)`.
     var checks = 0
+    /// Only climbers call it what the map is filtered to, not the gym.
+    var isPale = false
 
     /// Two for a flash, one for a send, none for an attempt or nothing.
     static func checks(for best: AscentType?) -> Int {
@@ -24,10 +26,19 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// The fill of a dot that is done: 60 % of its 0xRRGGBB and 40 % of the floor's.
-    static func dimmed(_ fill: UInt32, on floor: UInt32) -> UInt32 {
+    static func isPale(for like: SectionTag?, on tags: SectionTags?) -> Bool {
+        like.map { tags?.namedByGym($0) != true } ?? false
+    }
+
+    /// How much of its colour a dot keeps; pale wins over done.
+    var share: Double {
+        isPale ? 0.4 : checks > 0 ? 0.6 : 1
+    }
+
+    /// The fill of a dot that is done or pale: `share` of its 0xRRGGBB and the rest of the floor's.
+    static func dimmed(_ fill: UInt32, on floor: UInt32, share: Double = 0.6) -> UInt32 {
         [16, 8, 0].reduce(0) { mixed, shift in
-            let part = Double((fill >> shift) & 0xFF) * 0.6 + Double((floor >> shift) & 0xFF) * 0.4
+            let part = Double((fill >> shift) & 0xFF) * share + Double((floor >> shift) & 0xFF) * (1 - share)
             return mixed | UInt32(part.rounded()) << shift
         }
     }
@@ -39,7 +50,7 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
     /// A boulder's dot; none without a place inside its section's `ring`. `grade` is in the reader's scale.
     static func hung(
         _ id: UUID, in sectionId: UUID, at place: GymMapPoint?, inside ring: [CGPoint], holdColor: String?, grade: String?,
-        best: AscentType? = nil
+        best: AscentType? = nil, isPale: Bool = false
     ) -> GymMapDot? {
         guard let at = place?.cg, GymMapGeometry.contains(ring, at) else {
             return nil
@@ -48,7 +59,7 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
         return GymMapDot(
             id: id, sectionId: sectionId, at: at,
             colors: several ? ["red", "yellow", "green", "blue"] : [holdColor ?? ""], grade: grade,
-            checks: checks(for: best))
+            checks: checks(for: best), isPale: isPale)
     }
 
     /// All of them once zoomed in or filtered (a filtered floor is given its matches only), else the open section's.

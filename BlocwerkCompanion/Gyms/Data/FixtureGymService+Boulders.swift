@@ -21,7 +21,9 @@ extension FixtureGymService {
             logs: isYellow ? Self.logs : [], mayEdit: role.map { $0 == "team" || isYellow },
             mayGrade: role.map { $0 == "team" }, mayArchive: role.map { _ in boulder.name != "Project" },
             mayBringBack: role.map { $0 == "team" && boulder.name == "Project" },
-            goneBySamePerson: role.map { $0 == "team" && boulder.name == "Project" ? 3 : 0 })
+            goneBySamePerson: role.map { $0 == "team" && boulder.name == "Project" ? 3 : 0 },
+            tags: Self.sampleTags(id), myStyles: Self.myStyles(id),
+            maySayStyles: DebugLaunch.showsStyles ? boulder.name != "Black" : nil)
     }
 
     func comments(on boulderId: UUID, in gymId: UUID) async throws -> [CommentsDocumentComment]? {

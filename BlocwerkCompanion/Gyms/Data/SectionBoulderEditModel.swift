@@ -42,7 +42,12 @@ final class SectionBoulderEditModel {
                 return
             }
             (isMissing, loadError, gradeIsOpen) = (false, nil, found.mayGrade == true)
-            form = SectionBoulderForm(of: found, usesFont: usesFont)
+            SectionTagSupport.note([found.tags], from: service.cacheIdentity)
+            var opened = SectionBoulderForm(of: found, usesFont: usesFont)
+            if gradeIsOpen, SectionTagSupport.isKnown(service.cacheIdentity) {
+                opened.tagger = .gym
+            }
+            form = opened
         } catch {
             if !Task.isCancelled {
                 loadError = ActivityError.message(for: error, doing: "load the boulder")

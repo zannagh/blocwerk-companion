@@ -35,7 +35,8 @@ extension FixtureGymService {
             return nil
         }
         return SectionBoulders(
-            id: sectionId, name: parts[index].name, isClosed: false, hasArchive: false, boulders: standing(index))
+            id: sectionId, name: parts[index].name, isClosed: false, hasArchive: false,
+            boulders: standing(index).map(tagged))
     }
 
     func map(of gymId: UUID) async throws -> GymMapResponse? {
@@ -127,7 +128,8 @@ extension FixtureGymService {
                 return GymMapBoulder(
                     id: boulder.id, sectionId: id("e1", index), name: boulder.name, grade: boulder.grade,
                     holdColor: boulder.holdColor, setOn: boulder.setOn,
-                    place: place.map { GymMapPoint(x: $0.x, y: $0.y) }, myBest: boulder.myBest)
+                    place: place.map { GymMapPoint(x: $0.x, y: $0.y) }, myBest: boulder.myBest,
+                    tags: sampleTags(boulder.id))
             }
         }
     }

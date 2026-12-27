@@ -1,12 +1,14 @@
 import Foundation
 
-/// What the map is narrowed to: any of some hold colours, and an easiest and a hardest grade as shown.
+/// What the map is narrowed to: any of some hold colours, an easiest and a hardest grade as shown, and one style
+/// or hold type.
 struct GymMapFilter: Equatable, Sendable {
     var colors: [String] = []
     var from: String?
     var to: String?
+    var like: SectionTag?
 
-    var isSet: Bool { !colors.isEmpty || from != nil || to != nil }
+    var isSet: Bool { !colors.isEmpty || from != nil || to != nil || like != nil }
 
     /// The grades that hang there, the easiest first, in the reader's scale.
     static func grades(of grades: [String?], usesFont: Bool) -> [String] {
@@ -38,14 +40,15 @@ struct GymMapFilter: Equatable, Sendable {
     }
 
     /// Drops what is offered no more: nothing would switch it off.
-    mutating func dropGone(colors offered: [String], grades: [String]) {
+    mutating func dropGone(colors offered: [String], grades: [String], tags: [SectionTag] = []) {
+        like = like.flatMap { tags.contains($0) ? $0 : nil }
         colors.removeAll { !offered.contains($0) }
         from = from.flatMap { grades.contains($0) ? $0 : nil }
         to = to.flatMap { grades.contains($0) ? $0 : nil }
     }
 
-    func matches(color: String?, grade: String?, usesFont: Bool) -> Bool {
-        guard colors.isEmpty || color.map(colors.contains) == true else {
+    func matches(color: String?, grade: String?, usesFont: Bool, tags: SectionTags? = nil) -> Bool {
+        guard colors.isEmpty || color.map(colors.contains) == true, like.map({ tags?.has($0) == true }) ?? true else {
             return false
         }
         if from == nil, to == nil {
@@ -58,7 +61,7 @@ struct GymMapFilter: Equatable, Sendable {
         return place >= from.flatMap(scale.firstIndex(of:)) ?? 0 && place <= to.flatMap(scale.firstIndex(of:)) ?? scale.count
     }
 
-    /// "Red, Blue · 6A and up".
+    /// "Red, Blue · 6A and up · Dynamic".
     var words: String {
         let range: String? = switch (from, to) {
         case (nil, nil): nil
@@ -66,7 +69,8 @@ struct GymMapFilter: Equatable, Sendable {
         case (let from?, nil): "\(from) and up"
         case (let from?, let to?): from == to ? from : "\(from) to \(to)"
         }
-        return [colors.map(SectionColor.name).joined(separator: ", "), range ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        let parts = [colors.map(SectionColor.name).joined(separator: ", "), range ?? "", like?.name ?? ""]
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func isPast(in grades: [String]) -> Bool {

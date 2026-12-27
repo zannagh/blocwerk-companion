@@ -10,7 +10,8 @@ struct SectionFilterCard: View {
     var body: some View {
         let colors = SectionFilter.colors(of: boulders)
         let grades = SectionFilter.grades(of: boulders, usesFont: prefersFont)
-        if colors.count > 1 || grades.count > 1 {
+        let tags = SectionFilter.tags(of: boulders)
+        if colors.count > 1 || grades.count > 1 || !tags.isEmpty {
             VStack(alignment: .leading, spacing: BWSpace.m) {
                 if colors.count > 1 {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 0)], alignment: .leading, spacing: 0) {
@@ -34,6 +35,7 @@ struct SectionFilterCard: View {
                         }
                     }
                 }
+                SectionTagPicker(tags: tags, value: $filter.like)
             }
             .bwCard(padding: BWSpace.xl)
             // The bounds are labels of the scale they were picked in.

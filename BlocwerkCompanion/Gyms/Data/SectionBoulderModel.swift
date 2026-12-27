@@ -42,6 +42,7 @@ final class SectionBoulderModel {
                 return .nothing
             }
             (detail, isMissing, error) = (found, found == nil, nil)
+            SectionTagSupport.note([found?.tags], from: service.cacheIdentity)
             guard found != nil else {
                 return .nothing
             }
@@ -58,6 +59,15 @@ final class SectionBoulderModel {
                 self.error = ActivityError.message(for: error, doing: "load the boulder")
             }
             return .nothing
+        }
+    }
+
+    /// The answer to a vote. A read begun before it must not put the old one back.
+    func take(_ answer: SectionStyleAnswer) {
+        turn += 1
+        detail?.myStyles = answer.mine
+        if let tags = answer.tags {
+            detail?.tags = tags
         }
     }
 
