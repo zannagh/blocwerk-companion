@@ -43,11 +43,12 @@ struct GymMapPillNumberTests {
         #expect(model.picture(today: Samples.today)?.patches.first?.isPale == true)
     }
 
-    @Test func aVisitorGetsTheNumberOfBouldersFromTheFloorsFieldElseFromTheList() async throws {
+    /// All standing boulders of the section, placed or not, as the web's card: the floor's field does not move it.
+    @Test func aVisitorsNumberIsTheSectionsOwnCountWhateverTheFloorsFieldHolds() async throws {
         let some = try DocumentDecoder.decode(GymMapResponse.self, from: Data(Samples.json.utf8)).boulders
         let two = some.filter { $0.sectionId == Samples.cave }.prefix(2)
-        #expect(count(try await model(isVisitor: true, overview: Array(two))) == "2")
-        #expect(count(try await model(isVisitor: true)) == "3", "an older server: the section's own count")
+        #expect(count(try await model(isVisitor: true, overview: Array(two))) == "3")
+        #expect(count(try await model(isVisitor: true)) == "3", "an older server: the same")
     }
 
     @Test func aVisitorsDotsAreThoseOfTheFloorInsideADrawnSectionOnly() async throws {
