@@ -44,7 +44,8 @@ struct ActivityOverviewPage: View {
                     Task {
                         await end()
                     }
-                }, logByGrade: model.takesGrades == true ? { showsLogByGrade = true } : nil)
+                }, logByGrade: model.takesGrades == true ? { showsLogByGrade = true } : nil,
+                logPastSession: model.takesGrades == true ? { showsPastSession = true } : nil)
             }
             UnsentTrainingNotice()
             if let session = content.session {
