@@ -11,7 +11,7 @@ struct GymMapPainter {
     var size: CGSize?
 
     func draw(in context: GraphicsContext, isMoving: Bool, memo: GymMapWordMemo) {
-        let shown = GymMapDot.shown(picture.dots, scale: viewport.scale, open: picture.open, isFiltered: picture.isFiltered)
+        let shown = GymMapDot.tappable(picture.dots, scale: viewport.scale, open: picture.open, isFiltered: picture.isFiltered)
         for layer in GymMapLayer.allCases {
             switch layer {
             case .floor: floor(in: context)
@@ -22,10 +22,16 @@ struct GymMapPainter {
             case .outline: outline(in: context)
             case .walls: walls(in: context)
             case .open: openLine(in: context)
-            case .dots: shown.forEach { dot($0, in: context) }
+            case .dots: picture.dots.forEach { dot($0, in: context) }
             case .words: words(in: context, over: shown, isMoving: isMoving, memo: memo)
             }
         }
+    }
+
+    /// The dot's radius on the screen: the chosen section's and a filtered floor's are never tiny.
+    func dotRadius(_ dot: GymMapDot) -> CGFloat {
+        GymMapDot.radius(
+            scale: viewport.scale, isLarge: picture.hasLargeDots, isChosen: picture.isFiltered || dot.sectionId == picture.open)
     }
 
     func path(_ points: [CGPoint], closed: Bool) -> Path {
@@ -42,10 +48,10 @@ struct GymMapPainter {
     }
 
     private func words(in context: GraphicsContext, over dots: [GymMapDot], isMoving: Bool, memo: GymMapWordMemo) {
-        let radius = GymMapDot.radius(scale: viewport.scale, isLarge: picture.hasLargeDots)
         let taken = dots.map { dot in
             let at = viewport.screen(dot.at)
-            return CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2)
+            let reach = dotRadius(dot)
+            return CGRect(x: at.x - reach, y: at.y - reach, width: reach * 2, height: reach * 2)
         }
         var finder = GymMapWords(viewport: viewport) { line in
             (line.text as NSString).size(withAttributes: [.font: Self.font(size: line.size, weight: line.weight)]).width
