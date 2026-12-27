@@ -45,6 +45,50 @@ final class GymListModel {
         return gyms?.filter { !above.contains($0.id) }
     }
 
+    /// What the instance said when a star was refused.
+    private(set) var starError: String?
+    @ObservationIgnored private var starring: Set<UUID> = []
+
+    /// The listed gyms the reader stars, the home gym first, the others by name.
+    func favourites(home: UUID?) -> [Gym] {
+        GymOrder.favourites(in: listed ?? [], home: home)
+    }
+
+    /// The listed gyms that are not starred.
+    func others(home: UUID?) -> [Gym] {
+        GymOrder.others(in: listed ?? [], home: home)
+    }
+
+    /// Stars the gym, or takes the star back, at once; put back when the instance does not take it. An instance without
+    /// stars is noted, and shows none from then on.
+    func toggleStar(_ gym: Gym, from service: any GymService) async {
+        guard starring.insert(gym.id).inserted else {
+            return
+        }
+        defer { starring.remove(gym.id) }
+        let favourite = !gym.isStarred
+        starError = nil
+        mark(gym.id, favourite)
+        switch await service.star(gym.id, favourite) {
+        case .done:
+            break
+        case .unsupported:
+            mark(gym.id, !favourite)
+        case .failed(let words):
+            mark(gym.id, !favourite)
+            starError = words
+        }
+    }
+
+    private func mark(_ id: UUID, _ favourite: Bool) {
+        for index in (gyms ?? []).indices where gyms?[index].id == id {
+            gyms?[index].isFavourite = favourite
+        }
+        for index in own.indices where own[index].id == id {
+            own[index].isFavourite = favourite
+        }
+    }
+
     /// Reads what is typed now: the matches, or the first page. The caller cancels it when something else is typed.
     /// Another `owner` (account) starts anew: the own gyms, hidden ones by name, are nobody else's to see.
     func load(from service: (any GymService)?, owner: String? = nil) async {

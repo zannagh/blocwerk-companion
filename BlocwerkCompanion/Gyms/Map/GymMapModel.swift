@@ -42,6 +42,8 @@ final class GymMapModel {
     var isList = false
     private(set) var isFiltering = false
     private(set) var filter = GymMapFilter()
+    /// The kept filter's words while part of it is no longer in this gym: it was left out, and the page says so.
+    private(set) var goneWords: String?
     var level = GymMapLevel.low
 
     var viewport = GymMapViewport()
@@ -67,11 +69,24 @@ final class GymMapModel {
     /// A visitor gets the boulders of one section at a time, and those of the floor as dots only: no filter.
     let isVisitor: Bool
     private let service: any GymService
+    let keeper: GymFilterKeeper
+    let saveDelay: Duration
+    /// What the reader left on this map: read once, and put on the map when the boulders it narrows are there.
+    private var pending: GymMapFilter?
+    private var hasReadFilter = false
+    @ObservationIgnored var saving: Task<Void, Never>?
+    /// What the sleeping save will keep; nil while none is waiting.
+    @ObservationIgnored var unsaved: GymFilterMemory?
 
-    init(gymId: UUID, service: any GymService, isVisitor: Bool = false) {
+    init(
+        gymId: UUID, service: any GymService, isVisitor: Bool = false, defaults: UserDefaults = .standard,
+        saveDelay: Duration = .milliseconds(600)
+    ) {
         self.gymId = gymId
         self.service = service
         self.isVisitor = isVisitor
+        self.saveDelay = saveDelay
+        keeper = GymFilterKeeper(gymId: gymId, service: service, defaults: defaults)
     }
 
     /// Without a map that has something drawn the gym's page is as it is without maps.
@@ -143,8 +158,36 @@ final class GymMapModel {
         changed()
     }
 
+    /// The reader changed the filter: it is kept for the next visit once the picking rests.
     func narrow(_ to: GymMapFilter) {
         filter = to
+        (pending, goneWords) = (nil, nil)
+        remember()
+    }
+
+    /// When the page opens: the filter the reader left on this gym's map. Once; a filter picked meanwhile wins.
+    func loadFilter() async {
+        guard !isVisitor, !hasReadFilter else {
+            return
+        }
+        hasReadFilter = true
+        let kept = await keeper.read()
+        if let kept, !kept.isEmpty, saving == nil {
+            pending = GymMapFilter(kept)
+            applyPending()
+        }
+    }
+
+    /// Without the colours and grades the gym no longer has, which are said: nothing would switch them off.
+    private func applyPending() {
+        guard let wanted = pending, hasRead, !sections.isEmpty else {
+            return
+        }
+        pending = nil
+        var kept = wanted
+        kept.dropGone(colors: colors, grades: grades, tags: tags)
+        filter = kept
+        goneWords = kept == wanted ? nil : wanted.words
     }
 
     func floorOf(_ sectionId: UUID) -> GymMapFloor? {
@@ -169,6 +212,7 @@ final class GymMapModel {
             (floorId, moved) = (there.id, true)
         }
         filter.dropGone(colors: colors, grades: grades, tags: tags)
+        applyPending()
         isFiltering = isFiltering && isFilterable
         if moved || home == nil {
             frame(animated: false)

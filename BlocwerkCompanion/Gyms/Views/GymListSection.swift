@@ -8,6 +8,7 @@ struct GymListSection: View {
     let owner: String?
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(TabBarState.self) private var bar
 
     var body: some View {
         fields {
@@ -23,6 +24,9 @@ struct GymListSection: View {
         }
         if !model.ownShown.isEmpty {
             group(title: "Your gyms", gyms: model.ownShown)
+        }
+        if let words = model.starError {
+            BWNotice(text: words, kind: .danger)
         }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
@@ -46,13 +50,27 @@ struct GymListSection: View {
         if gyms.isEmpty && model.ownShown.isEmpty {
             BWEmptyState(message: model.isSearching ? "No gym matches. You can suggest it." : "No gyms yet. Suggest the first one!")
         }
-        let followsOwn = !model.ownShown.isEmpty && (!gyms.isEmpty || model.nextPage != nil)
-        group(title: followsOwn ? "Other gyms" : nil, gyms: gyms)
+        let home = bar.homeGymId
+        let favourites = model.favourites(home: home)
+        if !favourites.isEmpty {
+            group(title: "Favourites", gyms: favourites)
+        }
+        let followsAbove = !model.ownShown.isEmpty || !favourites.isEmpty
+        let others = model.others(home: home)
+        group(title: followsAbove && (!others.isEmpty || model.nextPage != nil) ? "Other gyms" : nil, gyms: others)
         if model.nextPage != nil {
             Button(model.isReadingMore ? "Loading..." : "Show more") { Task { await model.more(from: service) } }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 .disabled(model.isReadingMore)
         }
+    }
+
+    /// The star beside the card; at accessibility sizes under it, so that the name keeps its words whole.
+    private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: BWSpace.xs))
+            : AnyLayout(HStackLayout(spacing: BWSpace.xs))
+        return layout { content() }
     }
 
     private func group(title: String?, gyms: [Gym]) -> some View {
@@ -64,10 +82,15 @@ struct GymListSection: View {
                     .accessibilityAddTraits(.isHeader)
             }
             ForEach(gyms) { gym in
-                NavigationLink(value: WallRoute.gym(gym.id)) {
-                    PlaceRow(symbol: "building.2", name: gym.name, detail: gym.isHidden ? "\(gym.address) · hidden" : gym.address)
+                row {
+                    NavigationLink(value: WallRoute.gym(gym.id)) {
+                        PlaceRow(symbol: "building.2", name: gym.name, detail: gym.isHidden ? "\(gym.address) · hidden" : gym.address)
+                    }
+                    .buttonStyle(.plain)
+                    if let service, gym.hasStar, GymRouteSupport.shared.isOffered(.favourite, by: service) {
+                        GymStarButton(gym: gym) { Task { await model.toggleStar(gym, from: service) } }
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
