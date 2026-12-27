@@ -14,12 +14,18 @@ extension GymMapModel: GymMapMovable {
         return isPart || hypot(viewport.x - home.x, viewport.y - home.y) + abs(viewport.scale - home.scale) * 20 > 6
     }
 
+    /// A floor that is smaller than the free part of the canvas stands in the middle of it, never under the panel.
+    private var centring: Centring? {
+        floor.map { Centring(box: $0.bounds, insets: freeInsets) }
+    }
+
     func pan(by moved: CGSize) {
-        viewport = viewport.panned(by: moved, in: stage, floor: floorSize)
+        viewport = viewport.panned(by: moved, in: stage, floor: floorSize, centred: centring)
     }
 
     func zoom(by factor: CGFloat, around p: CGPoint) {
-        viewport = viewport.zoomed(by: factor, around: p, least: home?.scale ?? 4, in: stage, floor: floorSize)
+        viewport = viewport.zoomed(
+            by: factor, around: p, least: home?.scale ?? 4, in: stage, floor: floorSize, centred: centring)
     }
 
     /// A dot within reach is answered, with its section opened for the way back. Else the section there opens, and

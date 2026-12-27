@@ -178,6 +178,11 @@ final class GymMapModel {
         frame(animated: false)
     }
 
+    /// What the legend, the sides and the panel leave of the canvas.
+    var freeInsets: EdgeInsets {
+        EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+    }
+
     /// How much of the canvas the panel covers, at most half.
     var covered: CGFloat {
         let level = level == .full ? .half : level
@@ -194,7 +199,7 @@ final class GymMapModel {
             return
         }
         let picked = floor.sections.first { !whole && $0.id == openId }?.points.map { GymMapGeometry.box($0.map(\.cg)) }
-        let insets = EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+        let insets = freeInsets
         let fitted = GymMapViewport.fit(
             picked?.insetBy(dx: -1.6, dy: -1.6) ?? floor.bounds, in: stage, insets: insets, most: picked == nil ? 60 : 26)
         (home, viewport, isPart) = (fitted, fitted, picked != nil)

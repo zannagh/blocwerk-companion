@@ -60,6 +60,22 @@ struct GymMapRuleTests {
         #expect(GymMapLevel.full.next == .low)
     }
 
+    @Test func aSmallFloorStandsInTheFreePartNotUnderThePanel() {
+        let size = CGSize(width: 390, height: 600)
+        let box = CGRect(x: 1, y: 1, width: 24, height: 32)
+        let insets = EdgeInsets(top: 38, leading: 10, bottom: 310, trailing: 10)
+        let centred = Centring(box: box, insets: insets)
+        // Dragged far down and zoomed far out, the floor still stands in the middle of what the panel leaves.
+        let lost = GymMapViewport(scale: 4, x: 0, y: 0)
+            .panned(by: CGSize(width: 0, height: 9_999), in: size, floor: CGSize(width: 25, height: 33), centred: centred)
+        let free = CGRect(x: 10, y: 38, width: 370, height: 252)
+        let shown = CGRect(x: lost.x + box.minX * 4, y: lost.y + box.minY * 4, width: 24 * 4, height: 32 * 4)
+        #expect(abs(shown.midX - free.midX) < 0.001 && abs(shown.midY - free.midY) < 0.001)
+        // A floor larger than the free part moves as before.
+        let near = GymMapViewport(scale: 20, x: 0, y: 0).panned(by: CGSize(width: 5, height: 5), in: size, floor: CGSize(width: 25, height: 33), centred: centred)
+        #expect(near.x == 5 && near.y == 5)
+    }
+
     @Test func dotsShowAndAreMet() {
         let dot = { (end: String, section: UUID, x: CGFloat) in
             GymMapDot(id: GymMapSamples.id(end), sectionId: section, at: CGPoint(x: x, y: 0), colors: ["red"], grade: nil)

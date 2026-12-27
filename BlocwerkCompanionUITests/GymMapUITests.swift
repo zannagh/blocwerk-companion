@@ -38,11 +38,26 @@ final class GymMapUITests: XCTestCase {
         keep(app, "map-moved")
         app.buttons["Show the whole floor"].tap()
         XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
-        // A drag to the right moves the map; only one from the screen's edge leaves the page.
+        // The whole floor stands in the middle of what the panel leaves: a drag does not move it, nor leave the page.
+        map.swipeRight()
+        XCTAssertTrue(map.exists, "the drag left the page")
+        XCTAssertFalse(app.buttons["Show the whole floor"].exists, "the whole floor was dragged away")
+        map.pinch(withScale: 2, velocity: 2)
         map.swipeRight()
         XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the drag left the page")
         swipeBack(in: app)
         XCTAssertTrue(map.waitForNonExistence(timeout: 5), "the swipe from the edge does not go back")
+    }
+
+    /// Pinched out as far as it goes, the floor stands in the part the panel leaves; look at the picture.
+    func testPinchedOutTheFloorStaysAboveThePanel() {
+        let app = launch()
+        let map = map(in: app)
+        map.pinch(withScale: 0.2, velocity: -2)
+        XCTAssertTrue(map.exists)
+        keep(app, "pinched-out")
+        map.swipeDown()
+        keep(app, "pinched-out-dragged-down")
     }
 
     func testThePanelsThreeHeightsAndABouldersWayBack() {
