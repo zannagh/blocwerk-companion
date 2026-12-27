@@ -8,6 +8,7 @@ struct ActivityRow: View {
     var delete: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .caption) private var starSize: CGFloat = 12
 
     var body: some View {
         NavigationLink(value: ActivityRoute.activity(activity.id, day: activity.date)) {
@@ -60,7 +61,7 @@ struct ActivityRow: View {
         HStack(spacing: BWSpace.xxs) {
             ForEach(SessionRating.range, id: \.self) { value in
                 Image(systemName: value <= count ? "star.fill" : "star")
-                    .font(.system(size: 12))
+                    .font(.system(size: starSize))
                     .foregroundStyle(value <= count ? Color.bwStarGold : .bwStarOff)
             }
         }
