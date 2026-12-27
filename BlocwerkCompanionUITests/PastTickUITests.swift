@@ -10,6 +10,10 @@ final class PastTickUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    override func tearDown() async throws {
+        XCUIDevice.shared.appearance = .light
+    }
+
     func testABoulderOfTheSessionsGymHasTheRedLineAndTicksIntoIt() {
         let app = launch("gyms,logging", tab: "walls", ["-bwWallFixtures", "YES"])
         let gyms = app.buttons["Gyms"]
@@ -63,6 +67,18 @@ final class PastTickUITests: XCTestCase {
         app.buttons["List"].tap()
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
         keep(app, "gym-on-that-day-list")
+    }
+
+    func testTheGymAsItWasInDarkAndWithTheLargestText() {
+        XCUIDevice.shared.appearance = .dark
+        let large = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let app = launch("gyms,map,logging", tab: "walls", ["-bwWallFixtures", "YES", "-bwOpenLink", Self.gym] + large)
+        let notice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Showing the gym as it was on '")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 20), "the page does not say which day it shows")
+        keep(app, "gym-on-that-day-dark-largest")
+        app.buttons["List"].tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        keep(app, "gym-on-that-day-list-dark-largest")
     }
 
     /// A wall's start: the page asks, and "Keep logging" starts nothing.

@@ -23,10 +23,10 @@ enum GymMapAge: Equatable, Sendable {
     }
 
     /// As a card and the panel's head say it; filtered, "2 of 9 boulders".
-    static func meta(_ section: GymSection, today: CalendarDay, matching: Int? = nil, of total: Int = 0) -> String {
+    static func meta(_ section: GymSection, lastSet: CalendarDay?, today: CalendarDay, matching: Int? = nil, of total: Int = 0) -> String {
         let count = matching.flatMap { total > 0 ? "\($0) of \(SectionSet.count(total))" : nil }
             ?? SectionSet.count(section.boulderCount)
-        return days(section.lastSet, today: today).map { "\(count) · \(setAgo($0))" } ?? count
+        return days(lastSet, today: today).map { "\(count) · \(setAgo($0))" } ?? count
     }
 
     private static func ago(_ days: Int) -> String {

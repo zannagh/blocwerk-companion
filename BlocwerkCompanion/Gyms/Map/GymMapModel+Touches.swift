@@ -30,7 +30,7 @@ extension GymMapModel: GymMapMovable {
 
     /// A dot within reach is answered, with its section opened for the way back. Else the section there opens, and
     /// beside all of them the open one closes.
-    func tap(_ p: CGPoint, today: CalendarDay = .today()) -> GymMapDot? {
+    func tap(_ p: CGPoint, today: CalendarDay? = nil) -> GymMapDot? {
         guard let picture = picture(today: today) else {
             return nil
         }

@@ -98,7 +98,22 @@ extension GymMapModel {
         }
     }
 
-    func picture(today: CalendarDay = .today()) -> GymMapPicture? {
+    /// What ages count from: the day of the past session whose gym is shown, else today.
+    var asOf: CalendarDay {
+        day?.day ?? .today()
+    }
+
+    /// The latest set of what hangs in the section; on a past day only the boulders that hung then count.
+    func lastSet(of section: GymSection) -> CalendarDay? {
+        day == nil ? section.lastSet : standing(in: section.id).compactMap(\.setOn).max()
+    }
+
+    /// How long before `today` (the shown day when none is given) the section was last set.
+    func age(of section: GymSection, today: CalendarDay? = nil) -> GymMapAge {
+        GymMapAge(days: GymMapAge.days(lastSet(of: section), today: today ?? asOf))
+    }
+
+    func picture(today: CalendarDay? = nil) -> GymMapPicture? {
         guard let floor else {
             return nil
         }
@@ -109,7 +124,7 @@ extension GymMapModel {
             let left = shown(in: area.id).filter(matches)
             return GymMapPatch(
                 id: area.id, name: section.name, points: points.map(\.cg),
-                age: GymMapAge(days: GymMapAge.days(section.lastSet, today: today)),
+                age: age(of: section, today: today),
                 isPale: filter.isSet && left.isEmpty, count: pillNumber(of: left, in: section))
         }
         return GymMapPicture(
@@ -127,9 +142,11 @@ extension GymMapModel {
         return GymMapViewport.fit(floor.bounds, in: stage, insets: freeInsets, most: 60).scale
     }
 
-    func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {
+    func meta(_ section: GymSection, today: CalendarDay? = nil) -> String {
         let total = standing(in: section.id)
-        return GymMapAge.meta(section, today: today, matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
+        return GymMapAge.meta(
+            section, lastSet: lastSet(of: section), today: today ?? asOf,
+            matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
     }
 
     /// The panel's head: what it is about, and a line under it.
