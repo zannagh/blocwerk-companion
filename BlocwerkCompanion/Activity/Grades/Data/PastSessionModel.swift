@@ -20,11 +20,14 @@ final class PastSessionModel {
     /// The session once the instance has it, and the pad for its climbs.
     private(set) var added: SessionFinish?
     private(set) var pad: GradeLogModel?
+    /// The boulders to tick off; nil in no place.
+    let boulders: PastBouldersModel?
+    let timeZone: TimeZone
 
     /// Until a start is picked the session ended just now, whatever its length. A start the instance may have counts as
     /// picked: moved on with the clock, the same length would be another session.
     @ObservationIgnored private var isStartPicked = false
-    /// The sessions that were not added, one for each start and length.
+    /// The sessions that were not added, one for each start, length and set of boulders.
     @ObservationIgnored private var unsaved: [UnsavedPastSession] = []
     private let service: any ActivityService
     private let gymId: UUID?
@@ -35,8 +38,10 @@ final class PastSessionModel {
 
     init(
         service: any ActivityService, gymId: UUID? = nil, pick: String? = nil, queue: MarkQueue? = nil,
-        now: @escaping () -> Date = { .now }
+        gyms: (any GymService)? = nil, timeZone: TimeZone = .current, now: @escaping () -> Date = { .now }
     ) {
+        boulders = gymId.flatMap { id in gyms.map { PastBouldersModel(gymId: id, service: $0) } }
+        self.timeZone = timeZone
         self.queue = queue
         self.service = service
         self.gymId = gymId
@@ -44,6 +49,15 @@ final class PastSessionModel {
         self.now = now
         start = now()
         endNow()
+    }
+
+    /// The day of the start, on the phone's calendar.
+    var day: CalendarDay {
+        CalendarDay.today(now: start, in: timeZone)
+    }
+
+    var picks: PastPicks {
+        boulders?.picks ?? PastPicks()
     }
 
     func pick(start: Date) {
@@ -66,7 +80,7 @@ final class PastSessionModel {
     }
 
     func add() async {
-        guard !isAdding, added == nil else {
+        guard !isAdding, added == nil, boulders?.isHolding != true else {
             return
         }
         error = nil
@@ -78,9 +92,7 @@ final class PastSessionModel {
             error = "This session would end in the future. Please check the start and the length."
             return
         }
-        let request = PastSessionRequest(start: start, minutes: minutes, gymId: gymId)
-        let index = unsaved.firstIndex { $0.request.startedAt == request.startedAt && $0.request.minutes == request.minutes }
-        var session = index.map { unsaved.remove(at: $0) } ?? UnsavedPastSession(request: request)
+        var session = unsavedSession(minutes: minutes)
         isAdding = true
         defer { isAdding = false }
         do {
@@ -95,8 +107,20 @@ final class PastSessionModel {
             session.mayHaveArrived = GradeLogError.mayHaveArrived(error, before: session.mayHaveArrived)
             unsaved.append(session)
             isStartPicked = isStartPicked || session.mayHaveArrived
-            self.error = Self.message(for: error, mayHaveArrived: session.mayHaveArrived)
+            self.error = Self.message(
+                for: error, mayHaveArrived: session.mayHaveArrived, hasBoulders: boulders?.isOffered == true)
         }
+    }
+
+    /// The same start, length and boulders are the same try, with its key.
+    private func unsavedSession(minutes: Int) -> UnsavedPastSession {
+        let request = PastSessionRequest(
+            start: start, minutes: minutes, gymId: gymId, boulders: picks.request, timeZone: timeZone)
+        let index = unsaved.firstIndex {
+            $0.request.startedAt == request.startedAt && $0.request.minutes == request.minutes
+                && $0.request.boulders == request.boulders
+        }
+        return index.map { unsaved.remove(at: $0) } ?? UnsavedPastSession(request: request)
     }
 
     /// The session for "Save to Health", which takes it as ended on this iPhone. Only once its climbs are in: a session
@@ -105,7 +129,8 @@ final class PastSessionModel {
         guard let session = added?.session, let end = session.endedAt else {
             return nil
         }
-        return HealthEndedSession(start: session.startedAt, end: end, activity: added?.activity?.id, logged: pad?.climbs.count)
+        return HealthEndedSession(start: session.startedAt, end: end, activity: added?.activity?.id,
+            logged: pad.map { $0.climbs.count + picks.count })
     }
 
     private func take(_ length: Int?) {
@@ -121,9 +146,10 @@ final class PastSessionModel {
         start = Date(timeIntervalSinceReferenceDate: (begin / 60).rounded(.down) * 60)
     }
 
-    private static func message(for error: any Error, mayHaveArrived: Bool) -> String {
+    private static func message(for error: any Error, mayHaveArrived: Bool, hasBoulders: Bool) -> String {
         if mayHaveArrived {
-            return "No answer came, so the session may not be added. Please try again with the same times: it won't be added twice."
+            let same = hasBoulders ? "times and boulders" : "times"
+            return "No answer came, so the session may not be added. Please try again with the same \(same): it won't be added twice."
         }
         switch error {
         case APIError.rejected(let message):
