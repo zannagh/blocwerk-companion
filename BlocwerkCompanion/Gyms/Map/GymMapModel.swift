@@ -9,6 +9,8 @@ import SwiftUI
 final class GymMapModel {
     private(set) var floors: [GymMapFloor] = []
     private(set) var boulders: [GymMapBoulder] = []
+    /// A visitor's boulders of the whole floor, with what a dot needs; empty from an older server.
+    var overview: [GymMapBoulder] = []
     /// The first read has ended, with or without a map.
     private(set) var hasRead = false
     /// The last read failed.
@@ -53,7 +55,7 @@ final class GymMapModel {
     var isBeside = false
 
     let gymId: UUID
-    /// A visitor gets the boulders of one section at a time: dots for the open one only, and no filter.
+    /// A visitor gets the boulders of one section at a time, and those of the floor as dots only: no filter.
     let isVisitor: Bool
     private let service: any GymService
 

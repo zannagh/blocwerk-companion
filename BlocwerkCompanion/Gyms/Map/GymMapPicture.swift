@@ -18,4 +18,6 @@ struct GymMapPicture: Equatable, Sendable {
     var hasLargeDots = false
     /// A section's name stays inside the part of it that shows.
     var cutsNames = false
+    /// Points per floor unit at which the whole floor fits the free part of the screen: the pills fade relative to it.
+    var wholeScale: CGFloat = 0
 }

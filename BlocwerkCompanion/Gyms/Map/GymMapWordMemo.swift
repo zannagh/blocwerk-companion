@@ -4,5 +4,7 @@ import Foundation
 @MainActor
 final class GymMapWordMemo {
     var floorId: UUID?
+    /// The sections' pills were searched; not once they have faded away.
+    var isNamed = true
     var words: [GymMapWord] = []
 }

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 
 /// The sections, boulders and words of what is shown.
 extension GymMapModel {
@@ -36,6 +37,23 @@ extension GymMapModel {
         boulders.filter { $0.sectionId == sectionId }
     }
 
+    /// What the map draws of a section: a visitor's own read of the open section wins where there is one, else the
+    /// floor's `overview`.
+    func shown(in sectionId: UUID) -> [GymMapBoulder] {
+        let own = standing(in: sectionId)
+        return isVisitor && own.isEmpty ? overview.filter { $0.sectionId == sectionId } : own
+    }
+
+    /// The number under a section's name: signed in the ones sent or flashed of those shown, "11/21"; a visitor the
+    /// boulders. Nil when it shows none.
+    private func pillNumber(of shown: [GymMapBoulder], in section: GymSection) -> String? {
+        if isVisitor {
+            // The section's own count, as the web's card: boulders without a place and the open section's read do not move it.
+            return section.boulderCount > 0 ? "\(section.boulderCount)" : nil
+        }
+        return shown.isEmpty ? nil : "\(shown.count { GymMapDot.checks(for: $0.myBest) > 0 })/\(shown.count)"
+    }
+
     var matching: Int {
         hanging.count(where: matches)
     }
@@ -66,7 +84,7 @@ extension GymMapModel {
         let listed = Set(sections.map(\.id))
         return floor.sections.filter { listed.contains($0.id) }.flatMap { area -> [GymMapDot] in
             let ring = area.points?.map(\.cg) ?? []
-            return standing(in: area.id).filter(matches).compactMap { boulder in
+            return shown(in: area.id).filter(matches).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
                     grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) }, best: boulder.myBest,
@@ -83,17 +101,26 @@ extension GymMapModel {
             guard let section = sections.first(where: { $0.id == area.id }), let points = area.points else {
                 return nil
             }
-            let total = standing(in: area.id)
-            let left = total.count(where: matches)
+            let left = shown(in: area.id).filter(matches)
             return GymMapPatch(
                 id: area.id, name: section.name, points: points.map(\.cg),
-                age: GymMapAge(days: GymMapAge.days(section.lastSet, today: today)), isPale: filter.isSet && left == 0,
-                more: filter.isSet ? [["\(left) of \(total.count)"]] : GymMapAge.lines(section, today: today))
+                age: GymMapAge(days: GymMapAge.days(section.lastSet, today: today)),
+                isPale: filter.isSet && left.isEmpty, count: pillNumber(of: left, in: section))
         }
         return GymMapPicture(
             floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls,
             labels: floor.labels, patches: patches, dots: dots(of: floor), open: openId, isFiltered: filter.isSet,
-            mats: floor.mats, climbing: floor.climbing, stairs: floor.stairs)
+            mats: floor.mats, climbing: floor.climbing, stairs: floor.stairs, wholeScale: wholeScale(of: floor))
+    }
+
+    /// The scale at which the whole floor fits what the legend, the sides and the panel leave; with a section open it is
+    /// still the whole floor's, not the section's.
+    private func wholeScale(of floor: GymMapFloor) -> CGFloat {
+        guard stage.width > 0 else {
+            return 0
+        }
+        let insets = EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+        return GymMapViewport.fit(floor.bounds, in: stage, insets: insets, most: 60).scale
     }
 
     func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {

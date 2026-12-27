@@ -33,6 +33,7 @@ final class VisitorGymModel {
             let found = try await api.gym(gymId)
             (gym, isMissing, error) = (found, found == nil, nil)
             map.sections = found?.sections ?? []
+            map.overview = found?.mapBoulders ?? []
             map.show(found?.map)
         } catch {
             if !Task.isCancelled {

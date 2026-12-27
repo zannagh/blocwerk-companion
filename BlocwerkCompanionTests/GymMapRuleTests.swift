@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 @testable import Blocwerk
 
-/// The map's rules without a page: ages, shapes, the view, the panel's heights, dots, words and the filter.
+/// The map's rules without a page: ages, shapes, the view, the panel's heights, dots and the filter.
 struct GymMapRuleTests {
     private let square = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0), CGPoint(x: 10, y: 10), CGPoint(x: 0, y: 10)]
 
@@ -21,9 +21,6 @@ struct GymMapRuleTests {
         let today = GymMapSamples.today
         #expect(GymMapAge.days(today.adding(days: 3), today: today) == 0)
         #expect(GymMapAge.days(nil, today: today) == nil && GymMapAge(days: nil) == .undated)
-        #expect(GymMapAge.lines(GymMapSamples.section(GymMapSamples.cave, "Cave", 0), today: today) == [["No boulders yet"]])
-        #expect(GymMapAge.lines(GymMapSamples.section(GymMapSamples.cave, "Cave", 1, daysAgo: 1), today: today)
-            == [["1 boulder", "1 day old"], ["1 boulder"], ["1"]])
     }
 
     @Test func shapes() {
@@ -83,47 +80,6 @@ struct GymMapRuleTests {
         #expect(radius(1, true) == 7 && radius(21, true) == 13 && radius(15.5, true) > 7)
         #expect(GymMapDot.radius(scale: 1, isLarge: true) == 13)
         #expect(!GymMapDot.showsGrade(scale: 20.9) && GymMapDot.showsGrade(scale: 21) && GymMapDot.showsGrade(scale: 1, isLarge: true))
-    }
-
-    /// Each letter is as wide as half its size.
-    private func words(_ scale: CGFloat) -> GymMapWords {
-        GymMapWords(viewport: GymMapViewport(scale: scale, x: 0, y: 0)) { CGFloat($0.text.count) * $0.size / 2 }
-    }
-
-    private func place(_ name: String, in points: [CGPoint], scale: CGFloat, taken: [CGRect] = []) -> GymMapWord? {
-        var taken = taken
-        return words(scale).place(GymMapWords.versions(name: name, more: [["3 boulders"], ["3"]]), inside: points, taken: &taken)
-    }
-
-    @Test func theLongestWordsThatFitAreUsed() {
-        #expect(place("Cave", in: square, scale: 20)?.lines.map(\.text) == ["Cave", "3 boulders"])
-        #expect(place("Training board", in: square, scale: 8)?.lines.map(\.text) == ["Training", "board", "3 boulders"])
-        #expect(place("Cave", in: square, scale: 3.8)?.lines.map(\.text) == ["Cave", "3"])
-        #expect(place("Cave", in: square, scale: 2.4)?.lines.map(\.text) == ["3"])
-        #expect(place("Cave", in: square, scale: 1) == nil)
-        let narrow = [(0, 0), (2, 0), (2, 20), (0, 20)].map { CGPoint(x: $0.0, y: $0.1) }
-        #expect(place("Cave", in: narrow, scale: 12)?.isTurned == true)
-    }
-
-    @Test func noWordLiesOverAnotherOrADotOrOutside() throws {
-        let dot = CGRect(x: 90, y: 90, width: 26, height: 26)
-        let word = try #require(place("Cave", in: square, scale: 20, taken: [dot]))
-        let box = word.box(in: GymMapViewport(scale: 20, x: 0, y: 0))
-        #expect(!box.intersects(dot) && CGRect(x: 0, y: 0, width: 200, height: 200).contains(box))
-        let label = GymMapLabel(id: GymMapSamples.id("b001"), text: "Bar", x: 5, y: 5)
-        let picture = { (walls: [GymMapWall]) in
-            GymMapPicture(floorId: GymMapSamples.ground, outline: nil, walls: walls, labels: [label], patches: [], dots: [])
-        }
-        #expect(words(20).search(picture([]), taken: []).count == 1 && words(20).search(picture([]), taken: [dot]).isEmpty)
-        #expect(words(20).search(picture([GymMapWall(id: GymMapSamples.id("b003"), points: [GymMapPoint(x: 0, y: 5), GymMapPoint(x: 10, y: 5)])]), taken: []).isEmpty, "a wall runs through")
-    }
-
-    @Test func aWordGoesWithTheMapWhileItStillFits() {
-        let patch = GymMapPatch(id: GymMapSamples.cave, name: "Cave", points: square, age: .fresh, more: [["3"]])
-        let picture = GymMapPicture(floorId: GymMapSamples.ground, outline: nil, walls: [], labels: [], patches: [patch], dots: [])
-        let found = words(20).search(picture, taken: [])
-        #expect(words(30).stillFitting(found, in: picture, taken: []) == found)
-        #expect(words(2).stillFitting(found, in: picture, taken: []).isEmpty)
     }
 
     @Test func theFilterGoesByColoursAndTheReadersScale() {

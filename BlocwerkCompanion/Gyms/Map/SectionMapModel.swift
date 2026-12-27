@@ -140,7 +140,7 @@ extension SectionMapModel {
         let patches = floor.sections.compactMap { area -> GymMapPatch? in
             area.points.map {
                 GymMapPatch(
-                    id: area.id, name: area.id == sectionId ? "" : area.name, points: $0.map(\.cg), age: .older, more: [])
+                    id: area.id, name: area.id == sectionId ? "" : area.name, points: $0.map(\.cg), age: .older)
             }
         }
         return GymMapPicture(
