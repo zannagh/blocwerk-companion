@@ -124,8 +124,7 @@ extension GymMapModel {
         guard stage.width > 0 else {
             return 0
         }
-        let insets = EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
-        return GymMapViewport.fit(floor.bounds, in: stage, insets: insets, most: 60).scale
+        return GymMapViewport.fit(floor.bounds, in: stage, insets: freeInsets, most: 60).scale
     }
 
     func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {
