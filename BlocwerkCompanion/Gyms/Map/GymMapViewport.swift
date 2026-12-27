@@ -38,6 +38,10 @@ struct GymMapViewport: Equatable, Sendable {
         let (box, insets) = (centred.box, centred.insets)
         let free = CGSize(
             width: size.width - insets.leading - insets.trailing, height: size.height - insets.top - insets.bottom)
+        // A larger floor keeps the middle of the free part on it, not the middle of the view: that may lie under the panel.
+        let middle = CGPoint(x: insets.leading + free.width / 2, y: insets.top + free.height / 2)
+        held.x = min(middle.x - box.minX * scale, max(middle.x - box.maxX * scale, x))
+        held.y = min(middle.y - box.minY * scale, max(middle.y - box.maxY * scale, y))
         if box.width * scale <= free.width {
             held.x = insets.leading + (free.width - box.width * scale) / 2 - box.minX * scale
         }

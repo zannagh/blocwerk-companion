@@ -71,9 +71,15 @@ struct GymMapRuleTests {
         let free = CGRect(x: 10, y: 38, width: 370, height: 252)
         let shown = CGRect(x: lost.x + box.minX * 4, y: lost.y + box.minY * 4, width: 24 * 4, height: 32 * 4)
         #expect(abs(shown.midX - free.midX) < 0.001 && abs(shown.midY - free.midY) < 0.001)
-        // A floor larger than the free part moves as before.
-        let near = GymMapViewport(scale: 20, x: 0, y: 0).panned(by: CGSize(width: 5, height: 5), in: size, floor: CGSize(width: 25, height: 33), centred: centred)
+        // A floor larger than the free part moves freely, but keeps the middle of the free part on it: pulled far down
+        // it cannot lie under the panel, whose top is at 290.
+        let floor = CGSize(width: 25, height: 33)
+        let near = GymMapViewport(scale: 20, x: 0, y: 0).panned(by: CGSize(width: 5, height: 5), in: size, floor: floor, centred: centred)
         #expect(near.x == 5 && near.y == 5)
+        let down = GymMapViewport(scale: 20, x: 0, y: 0).panned(by: CGSize(width: 0, height: 9_999), in: size, floor: floor, centred: centred)
+        #expect(down.y + box.minY * 20 <= free.midY, "the floor's top edge is below the middle of the free part")
+        let up = GymMapViewport(scale: 20, x: 0, y: 0).panned(by: CGSize(width: 0, height: -9_999), in: size, floor: floor, centred: centred)
+        #expect(up.y + box.maxY * 20 >= free.midY, "the floor's bottom edge is above the middle of the free part")
     }
 
     @Test func dotsShowAndAreMet() {

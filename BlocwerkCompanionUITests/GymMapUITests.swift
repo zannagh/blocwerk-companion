@@ -53,11 +53,36 @@ final class GymMapUITests: XCTestCase {
     func testPinchedOutTheFloorStaysAboveThePanel() {
         let app = launch()
         let map = map(in: app)
-        map.pinch(withScale: 0.2, velocity: -2)
+        map.pinch(withScale: 0.5, velocity: -1)
         XCTAssertTrue(map.exists)
         keep(app, "pinched-out")
         map.swipeDown()
         keep(app, "pinched-out-dragged-down")
+    }
+
+    /// A tall floor (the ground floor) zoomed in and pulled far down, and a wide one (upstairs) pinched out and pulled
+    /// far down: neither lies under the panel. Look at the pictures.
+    func testATallAndAWideFloorStayAbovethePanel() {
+        let app = launch()
+        let map = map(in: app)
+        map.pinch(withScale: 2.5, velocity: 2)
+        for _ in 0..<3 {
+            map.swipeDown(velocity: .fast)
+        }
+        keep(app, "tall-zoomed-in-pulled-down")
+        app.buttons["Show the whole floor"].tap()
+        app.buttons["Upstairs"].tap()
+        XCTAssertTrue(map.waitForExistence(timeout: 5))
+        map.pinch(withScale: 0.5, velocity: -1)
+        for _ in 0..<2 {
+            map.swipeDown(velocity: .fast)
+        }
+        keep(app, "wide-pinched-out-pulled-down")
+        map.pinch(withScale: 2.5, velocity: 2)
+        for _ in 0..<3 {
+            map.swipeDown(velocity: .fast)
+        }
+        keep(app, "wide-zoomed-in-pulled-down")
     }
 
     func testThePanelsThreeHeightsAndABouldersWayBack() {
