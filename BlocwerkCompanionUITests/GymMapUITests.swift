@@ -45,6 +45,22 @@ final class GymMapUITests: XCTestCase {
         XCTAssertTrue(map.waitForNonExistence(timeout: 5), "the swipe from the edge does not go back")
     }
 
+    /// Every dot shows at every zoom: tiny on the whole floor, growing as one zooms in.
+    func testDotsShowFullyZoomedOutAndGrowOnTheWayIn() {
+        let app = launch()
+        let map = map(in: app)
+        keep(app, "dots-0-whole-floor")
+        map.pinch(withScale: 0.3, velocity: -2)
+        XCTAssertTrue(map.exists)
+        keep(app, "dots-1-pinched-out")
+        map.pinch(withScale: 1.8, velocity: 2)
+        keep(app, "dots-2-halfway")
+        map.pinch(withScale: 2, velocity: 2)
+        keep(app, "dots-3-zoomed-in")
+        app.buttons["Show the whole floor"].tap()
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
+    }
+
     func testThePanelsThreeHeightsAndABouldersWayBack() {
         let app = launch()
         let grip = app.buttons["Show more or less"]

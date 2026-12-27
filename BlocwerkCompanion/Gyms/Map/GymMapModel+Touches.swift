@@ -28,7 +28,7 @@ extension GymMapModel: GymMapMovable {
         guard let picture = picture(today: today) else {
             return nil
         }
-        let shown = GymMapDot.shown(picture.dots, scale: viewport.scale, open: openId, isFiltered: picture.isFiltered)
+        let shown = GymMapDot.tappable(picture.dots, scale: viewport.scale, open: openId, isFiltered: picture.isFiltered)
         if let dot = GymMapDot.nearest(shown, to: p, in: viewport) {
             open(dot.sectionId)
             return dot

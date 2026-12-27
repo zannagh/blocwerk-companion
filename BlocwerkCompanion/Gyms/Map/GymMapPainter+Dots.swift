@@ -6,7 +6,7 @@ extension GymMapPainter {
 
     func dot(_ dot: GymMapDot, in context: GraphicsContext) {
         let at = viewport.screen(dot.at)
-        let radius = GymMapDot.radius(scale: viewport.scale, isLarge: picture.hasLargeDots)
+        let radius = dotRadius(dot)
         let fills = fills(of: dot, isDark: context.environment.colorScheme == .dark)
         for (index, fill) in fills.enumerated() {
             let turn = 360 / Double(fills.count)
@@ -21,14 +21,18 @@ extension GymMapPainter {
             context.fill(slice, with: .color(HoldPalette.rgb(fill)))
         }
         let rim = Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2))
-        if dot.isPale {
-            context.stroke(rim, with: .color(.bwTextHeading), style: StrokeStyle(lineWidth: 1.6, dash: [3, 3]))
+        let rimWidth = min(1.6, radius * 0.35)
+        if dot.isPale, radius >= GymMapDot.worded {
+            context.stroke(rim, with: .color(.bwTextHeading), style: StrokeStyle(lineWidth: rimWidth, dash: [3, 3]))
         } else {
-            stroke(rim, .bwTextHeading, 1.6, in: context)
+            stroke(rim, .bwTextHeading, rimWidth, in: context)
+        }
+        guard radius >= GymMapDot.worded else {
+            return
         }
         let isSeveral = fills.count > 1
         let ink: Color = isSeveral || GymMapDot.takesWhiteLetters(on: fills[0]) ? .white : Self.darkInk
-        let grade = radius > 7 ? dot.grade : nil
+        let grade = GymMapDot.showsGrade(scale: viewport.scale, isLarge: picture.hasLargeDots) ? dot.grade : nil
         if let grade {
             let raised = CGPoint(x: at.x, y: dot.checks > 0 ? at.y - 3 : at.y)
             letters(grade, ink: ink, isEdged: isSeveral, at: raised, in: context)

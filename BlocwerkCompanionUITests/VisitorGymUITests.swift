@@ -37,6 +37,28 @@ final class VisitorGymUITests: XCTestCase {
         keep(app, "visitor-boulder")
     }
 
+    /// Without an account the map zooms and moves as the signed-in one does, and a button brings the whole floor back.
+    func testAVisitorZoomsAndMovesTheMap() {
+        let app = launch()
+        openGym(in: app)
+        let map = app.descendants(matching: .any)["gym-map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10), "no map for a visitor")
+        XCTAssertFalse(app.buttons["Show the whole floor"].exists)
+        keep(app, "visitor-zoom-0-whole")
+
+        map.pinch(withScale: 3, velocity: 3)
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the pinch did not zoom")
+        keep(app, "visitor-zoom-1-pinched")
+
+        map.swipeLeft(velocity: .slow)
+        XCTAssertTrue(app.buttons["Show the whole floor"].exists, "the drag moved the page instead of the map")
+        keep(app, "visitor-zoom-2-dragged")
+
+        app.buttons["Show the whole floor"].tap()
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
+        keep(app, "visitor-zoom-3-back")
+    }
+
     func testALinkToABoulderLeadsOnToItsSection() {
         let app = launch(["-bwOpenLink", "\(Self.gym)/boulders/\(Self.boulder)"])
         XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 20))
