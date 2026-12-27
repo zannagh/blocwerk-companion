@@ -15,6 +15,15 @@ final class GymMapModel {
     private(set) var hasRead = false
     /// The last read failed.
     private(set) var failed = false
+    /// The gym as it was on the day of a past session open for logging: its boulders in place of those hanging now.
+    var day: GymDay? {
+        didSet {
+            takeDay()
+            settle()
+        }
+    }
+    /// The day's boulders as the map draws them; nil without a day.
+    private(set) var dayBoulders: [GymMapBoulder]?
     /// The gym's open sections; one the map has and this does not is not shown.
     var sections: [GymSection] = [] {
         didSet { settle() }
@@ -80,6 +89,7 @@ final class GymMapModel {
         do {
             let response = try await service.map(of: gymId)
             boulders = response?.boulders ?? []
+            takeDay()
             show(response?.map)
         } catch {
             guard !Task.isCancelled else {
@@ -88,6 +98,12 @@ final class GymMapModel {
             (failed, hasRead) = (true, true)
             settle()
         }
+    }
+
+    /// What the day shows of a boulder that still hangs: its styles.
+    private func takeDay() {
+        let tags = Dictionary(boulders.map { ($0.id, $0.tags) }, uniquingKeysWith: { first, _ in first })
+        dayBoulders = day?.mapBoulders(tags: tags)
     }
 
     /// The map as it was read.

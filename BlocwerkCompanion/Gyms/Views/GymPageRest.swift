@@ -9,6 +9,8 @@ struct GymPageRest<Sections: View>: View {
     let pad: GradeLogModel
     /// The reader is in a session here.
     let isOpenHere: Bool
+    /// A past session is open for logging here: the grades go into it.
+    var isLoggingHere = false
     /// The sections, and with them the map, have been read.
     let isReady: Bool
     /// The grade pad under the sections is unfolded.
@@ -85,6 +87,6 @@ struct GymPageRest<Sections: View>: View {
         if gym.syncedFromTopLogger == true {
             BWNotice(text: "You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.")
         }
-        GradeLogCard(model: pad, canLog: isOpenHere, reveal: reveal)
+        GradeLogCard(model: pad, canLog: isOpenHere || isLoggingHere, reveal: reveal)
     }
 }

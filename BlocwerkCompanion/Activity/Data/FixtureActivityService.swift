@@ -45,7 +45,10 @@ struct FixtureActivityService: ActivityService {
     }
 
     func startSession(wallId: UUID) async throws -> ClimbingSession {
-        ClimbingSession(id: ActivityFixtures.sessionId, wallId: wallId, startedAt: now, endedAt: nil, wallName: "Home Wall")
+        if FixtureLoggingState.refusesStart {
+            throw FixtureLoggingState.refusal
+        }
+        return ClimbingSession(id: ActivityFixtures.sessionId, wallId: wallId, startedAt: now, endedAt: nil, wallName: "Home Wall")
     }
 
     func endSession() async throws {}

@@ -9,15 +9,18 @@ extension FixtureActivityService {
     func takesGradeClimbs() async throws -> Bool { true }
 
     func startGradeSession(clientRequestId: UUID) async throws -> ClimbingSession {
-        DebugLaunch.sampleSession(["grades"])
+        if FixtureLoggingState.refusesStart {
+            throw FixtureLoggingState.refusal
+        }
+        return DebugLaunch.sampleSession(["grades"])
     }
 
     func startGymSession(gymId: UUID, clientRequestId: UUID) async throws -> ClimbingSession {
         if isFailing {
             throw URLError(.notConnectedToInternet)
         }
-        if DebugLaunch.tabSamples?.contains("logging") == true {
-            throw APIError.rejected(message: "You are still logging a past session. Finish that first.")
+        if FixtureLoggingState.refusesStart {
+            throw FixtureLoggingState.refusal
         }
         return DebugLaunch.sampleSession(["gym"])
     }

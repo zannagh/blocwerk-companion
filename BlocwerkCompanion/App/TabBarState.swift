@@ -86,8 +86,10 @@ final class TabBarState {
                 gym: isHome ? nil : homeGymId)
             takesHomeGym = samples.contains("gyms")
             session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
-            if samples.contains("logging"), logging.session == nil {
+            if samples.contains("logging"), logging.session == nil, !FixtureLoggingState.isFinished {
                 logging.opened(DebugLaunch.sampleLogging)
+            } else if FixtureLoggingState.isFinished, logging.session != nil {
+                logging.clear()
             }
             finished = finished ?? (samples.contains("ended") ? DebugLaunch.sampleFinish : nil)
             return

@@ -21,10 +21,11 @@ extension FixtureActivityService {
     }
 
     func loggingSession() async throws -> ClimbingSession? {
-        DebugLaunch.tabSamples?.contains("logging") == true ? DebugLaunch.sampleLogging : nil
+        DebugLaunch.tabSamples?.contains("logging") == true && !FixtureLoggingState.isFinished ? DebugLaunch.sampleLogging : nil
     }
 
     func finishLogging(_ id: UUID) async throws -> ClimbingSession {
-        ClimbingSession(id: id, wallId: nil, startedAt: now, endedAt: now)
+        FixtureLoggingState.finish()
+        return ClimbingSession(id: id, wallId: nil, startedAt: now, endedAt: now)
     }
 }

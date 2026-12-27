@@ -2,6 +2,7 @@ import SwiftUI
 
 /// What `SectionBoulderPage` shows once it knows where to read, in the web page's order.
 struct SectionBoulderContent: View {
+    private let gymId: UUID
     private let place: BoulderPlace
     private let boulderId: UUID
     private let route: WallRoute
@@ -17,9 +18,11 @@ struct SectionBoulderContent: View {
     @Environment(AuthStore.self) private var auth
     @Environment(WallLiveCenter.self) private var live
     @Environment(WallNavigator.self) private var navigator
+    @Environment(TabBarState.self) private var bar: TabBarState?
     @Environment(\.wallDataSource) private var source
 
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
+        self.gymId = gymId
         place = .section(gymId: gymId, sectionId: sectionId)
         self.boulderId = boulderId
         route = .sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId)
@@ -80,8 +83,12 @@ struct SectionBoulderContent: View {
     @ViewBuilder
     private func marks(_ boulder: SectionBoulderDetail) -> some View {
         if boulder.mayTakePart {
+            let target = bar?.logging.target(gymId: gymId, boulderId: boulderId)
+            if let target {
+                PastTickLine(target: target)
+            }
             AttemptBar { type in
-                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now, laps: nil))
+                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now, laps: nil, pastSessionId: target?.sessionId))
                 toast = "\(type.rawValue) logged"
             }
         }

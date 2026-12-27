@@ -35,7 +35,8 @@ extension DebugLaunch {
         let start = Date.now.addingTimeInterval(-259_200)
         return ClimbingSession(
             id: UUID(), wallId: nil, startedAt: start, endedAt: start.addingTimeInterval(5_400),
-            gymId: FixtureGymService.gymId, gymName: "Boulder Gym", loggingOpenedAt: .now)
+            gymId: FixtureGymService.gymId, gymName: "Boulder Gym", loggingOpenedAt: .now,
+            activityId: ActivityFixtures.id(0))
     }
 
     static var sampleFinish: SessionFinish {

@@ -94,10 +94,16 @@ final class GymUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5), "the next grade did not ask")
     }
 
-    /// `logging`: a past session is open, so the start is refused and the page asks what to do.
+    /// `logging`: a past session is open in the sample gym, so in another gym the start is refused and the page asks what
+    /// to do.
     func testAStartWhileLoggingAsksBeforeStarting() {
         let app = launch("gyms,logging")
-        openGym(in: app)
+        openGyms(in: app)
+        let other = gym("Blockhaus", in: app)
+        for _ in 0..<3 where !other.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        other.tap()
         tapGrade("6B", in: app)
         let start = app.buttons["Climbing now"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -108,6 +114,15 @@ final class GymUITests: XCTestCase {
         keep(app, "gym-start-now")
         app.buttons["Keep logging"].tap()
         XCTAssertTrue(app.staticTexts["Start a session now?"].waitForNonExistence(timeout: 5))
+    }
+
+    /// The grade pad of the gym with the open past session logs into it: no session is asked for.
+    func testAGradeInTheGymOfAPastSessionAsksNothing() {
+        let app = launch("gyms,logging")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        XCTAssertFalse(app.buttons["Climbing now"].waitForExistence(timeout: 2), "a session was asked for")
+        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
     }
 
     func testAFailedStartSaysSoInTheSheet() {

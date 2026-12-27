@@ -7,7 +7,7 @@ extension GymMapModel {
     /// The boulders of the sections that are listed.
     private var hanging: [GymMapBoulder] {
         let listed = Set(sections.map(\.id))
-        return boulders.filter { listed.contains($0.sectionId) }
+        return shown.filter { listed.contains($0.sectionId) }
     }
 
     var colors: [String] {
@@ -33,8 +33,13 @@ extension GymMapModel {
         filter.matches(color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags)
     }
 
+    /// What hangs now, or hung on the day of the past session open for logging.
+    var shown: [GymMapBoulder] {
+        dayBoulders ?? boulders
+    }
+
     func standing(in sectionId: UUID) -> [GymMapBoulder] {
-        boulders.filter { $0.sectionId == sectionId }
+        shown.filter { $0.sectionId == sectionId }
     }
 
     /// What the map draws of a section: a visitor's own read of the open section wins where there is one, else the
@@ -93,7 +98,22 @@ extension GymMapModel {
         }
     }
 
-    func picture(today: CalendarDay = .today()) -> GymMapPicture? {
+    /// What ages count from: the day of the past session whose gym is shown, else today.
+    var asOf: CalendarDay {
+        day?.day ?? .today()
+    }
+
+    /// The latest set of what hangs in the section; on a past day only the boulders that hung then count.
+    func lastSet(of section: GymSection) -> CalendarDay? {
+        day == nil ? section.lastSet : standing(in: section.id).compactMap(\.setOn).max()
+    }
+
+    /// How long before `today` (the shown day when none is given) the section was last set.
+    func age(of section: GymSection, today: CalendarDay? = nil) -> GymMapAge {
+        GymMapAge(days: GymMapAge.days(lastSet(of: section), today: today ?? asOf))
+    }
+
+    func picture(today: CalendarDay? = nil) -> GymMapPicture? {
         guard let floor else {
             return nil
         }
@@ -104,7 +124,7 @@ extension GymMapModel {
             let left = shown(in: area.id).filter(matches)
             return GymMapPatch(
                 id: area.id, name: section.name, points: points.map(\.cg),
-                age: GymMapAge(days: GymMapAge.days(section.lastSet, today: today)),
+                age: age(of: section, today: today),
                 isPale: filter.isSet && left.isEmpty, count: pillNumber(of: left, in: section))
         }
         return GymMapPicture(
@@ -119,13 +139,14 @@ extension GymMapModel {
         guard stage.width > 0 else {
             return 0
         }
-        let insets = EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
-        return GymMapViewport.fit(floor.bounds, in: stage, insets: insets, most: 60).scale
+        return GymMapViewport.fit(floor.bounds, in: stage, insets: freeInsets, most: 60).scale
     }
 
-    func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {
+    func meta(_ section: GymSection, today: CalendarDay? = nil) -> String {
         let total = standing(in: section.id)
-        return GymMapAge.meta(section, today: today, matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
+        return GymMapAge.meta(
+            section, lastSet: lastSet(of: section), today: today ?? asOf, onPastDay: day != nil,
+            matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
     }
 
     /// The panel's head: what it is about, and a line under it.

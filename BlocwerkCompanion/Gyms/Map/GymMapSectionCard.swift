@@ -13,7 +13,7 @@ struct GymMapSectionCard: View {
             model.open(section.id)
         } label: {
             HStack(alignment: .top, spacing: BWSpace.xl) {
-                GymMapAgeSquare(age: GymMapAge(days: GymMapAge.days(section.lastSet, today: .today())))
+                GymMapAgeSquare(age: model.age(of: section))
                     .padding(.top, BWSpace.xxs)
                 VStack(alignment: .leading, spacing: BWSpace.xs) {
                     Text(section.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
