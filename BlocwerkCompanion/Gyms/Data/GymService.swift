@@ -32,8 +32,18 @@ protocol GymService: SectionBoulderWriting, SectionManaging {
     func comments(on boulderId: UUID, in gymId: UUID) async throws -> [CommentsDocumentComment]?
     /// The reader's newest climbs there.
     func climbs(in gymId: UUID) async throws -> [GymClimb]
+    /// Stars the gym for the reader, or takes the star back. An instance without stars answers 404 (`APIError.status`); a
+    /// refusal with a sentence of its own (a tablet, a gym that is not there) is `APIError.rejected`.
+    func setFavourite(_ favourite: Bool, of gymId: UUID) async throws
+    /// The filter left on the gym's map; nil when none is kept. 404 from an instance without the route.
+    func mapFilter(of gymId: UUID) async throws -> GymFilterMemory?
+    /// Replaces the kept filter; nil forgets it.
+    func keepMapFilter(_ memory: GymFilterMemory?, of gymId: UUID) async throws
 }
 
 extension GymService {
     func day(_ day: CalendarDay, of gymId: UUID) async throws -> GymDay? { nil }
+    func setFavourite(_ favourite: Bool, of gymId: UUID) async throws { throw APIError.status(404) }
+    func mapFilter(of gymId: UUID) async throws -> GymFilterMemory? { throw APIError.status(404) }
+    func keepMapFilter(_ memory: GymFilterMemory?, of gymId: UUID) async throws { throw APIError.status(404) }
 }

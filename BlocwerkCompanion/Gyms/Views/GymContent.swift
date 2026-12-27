@@ -30,7 +30,7 @@ struct GymContent: View {
         self.log = log
         self.queue = queue
         self.gyms = gyms
-        _map = State(initialValue: GymMapModel(gymId: gymId, service: gyms))
+        _map = State(initialValue: GymMapModel(gymId: gymId, service: gyms, defaults: GymServices.defaults))
         _model = State(initialValue: GymPageModel(gymId: gymId, service: gyms, log: log, queue: queue))
         _addition = State(initialValue: SectionAddModel(gymId: gymId, service: gyms))
         _pad = State(initialValue: GradeLogModel(service: log, gymId: gymId, queue: queue))
@@ -136,15 +136,21 @@ struct GymContent: View {
     private func load() async {
         async let shown: Void = map.load()
         async let day: Void = readDay()
+        async let kept: Void = map.loadFilter()
         await model.load()
-        _ = await (shown, day)
+        _ = await (shown, day, kept)
+    }
+
+    /// Nil where the instance has no stars.
+    private var star: (() -> Void)? {
+        model.offersStars && model.gym?.hasStar == true ? { Task { toast = await model.toggleStar() } } : nil
     }
 
     @ViewBuilder
     private func page(reveal: @escaping () -> Void) -> some View {
         if let gym = model.gym {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
-                GymPageHead(gym: gym)
+                GymPageHead(gym: gym, star: star)
             }
             rest(of: gym, reveal: reveal) {
                 mapNotice
@@ -169,7 +175,7 @@ struct GymContent: View {
             notices: GymMapNotice.of(gym: gym, error: model.error, sectionsError: model.sectionsError, mapFailed: map.failed)
                 + [dayNotice].compactMap(\.self)
         ) {
-            GymPageHead(gym: gym)
+            GymPageHead(gym: gym, star: star)
         } rest: {
             rest(of: gym, showsNotices: false, reveal: reveal) { EmptyView() }
         }

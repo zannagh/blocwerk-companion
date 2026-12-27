@@ -92,6 +92,9 @@ struct GymMapPage<Head: View, Rest: View>: View {
                 GymMapFloorRow(model: model)
             }
             ForEach(notices, id: \.text) { BWNotice(text: $0.text, kind: $0.isError ? .danger : .info) }
+            if let words = model.goneWords {
+                GymMapKeptNote(words: words) { model.narrow(GymMapFilter()) }
+            }
         }
     }
 

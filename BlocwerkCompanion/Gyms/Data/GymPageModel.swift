@@ -23,6 +23,7 @@ final class GymPageModel {
     private(set) var climbs: [GymClimb]?
     private(set) var climbsError: String?
     private(set) var isDeleting = false
+    private var isStarring = false
     /// Counts the loads, so what the page reads beside this model is read again with it.
     private(set) var loads = 0
     var showsAll = false
@@ -62,6 +63,33 @@ final class GymPageModel {
             climbsError = "That climb is being sent or has been sent already. Delete it once it is in the list."
         }
         return isGone
+    }
+
+    /// An instance without stars shows none, once it has said so.
+    var offersStars: Bool {
+        GymRouteSupport.shared.isOffered(.favourite, by: service)
+    }
+
+    /// Stars the gym, or takes the star back, at once; put back when the instance does not take it. Nil, or the words of
+    /// a refusal.
+    func toggleStar() async -> String? {
+        guard let current = gym, !isStarring else {
+            return nil
+        }
+        isStarring = true
+        defer { isStarring = false }
+        let favourite = !current.isStarred
+        gym?.isFavourite = favourite
+        switch await service.star(gymId, favourite) {
+        case .done:
+            return nil
+        case .unsupported:
+            gym?.isFavourite = !favourite
+            return nil
+        case .failed(let words):
+            gym?.isFavourite = !favourite
+            return words
+        }
     }
 
     func load() async {

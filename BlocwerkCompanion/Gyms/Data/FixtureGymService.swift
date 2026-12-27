@@ -7,12 +7,23 @@ struct FixtureGymService: GymService {
 
     var cacheIdentity: String { "fixture" }
 
-    private let all = [
+    static let secondGymId = UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000a002")!
+
+    private let samples = [
         Gym(id: Self.gymId, name: "Boulder Gym", address: "Hallenstraße 4, 80331 Munich",
             myRole: DebugLaunch.sectionRole == "team" ? "Moderator" : nil),
-        Gym(id: UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000a002")!, name: "Blockhaus",
+        Gym(id: Self.secondGymId, name: "Blockhaus",
             address: "Am Alten Güterbahnhof 12, 86150 Augsburg", syncedFromTopLogger: true),
     ]
+
+    /// With the stars the reader has kept, where the instance has stars.
+    private var all: [Gym] {
+        samples.map { sample in
+            var gym = sample
+            gym.isFavourite = FixtureGymKept.shared.isOlder ? nil : FixtureGymKept.shared.isStarred(sample.id)
+            return gym
+        }
+    }
 
     func gyms(page: Int) async throws -> GymsResponse? {
         GymsResponse(gyms: all, nextPage: nil)

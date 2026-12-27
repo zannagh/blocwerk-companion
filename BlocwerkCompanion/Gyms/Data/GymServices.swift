@@ -9,4 +9,9 @@ enum GymServices {
         }
         return instances.client.map(APIGymService.init(client:))
     }
+
+    /// Where a gym's map keeps the filter on this iPhone: never the reader's own in screenshots.
+    static var defaults: UserDefaults {
+        DebugLaunch.tabSamples?.contains("gyms") == true ? FixtureGymKept.defaults : .standard
+    }
 }
