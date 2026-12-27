@@ -79,17 +79,36 @@ final class PastSessionModel {
         take(Int(length.trimmingCharacters(in: .whitespaces)))
     }
 
+    /// The length when the instance takes these times; else nil, with the reason in `error`.
+    func validTimes() -> Int? {
+        error = nil
+        guard let minutes, Self.allowed.contains(minutes) else {
+            error = "A session lasts between 10 minutes and 12 hours."
+            return nil
+        }
+        guard start.addingTimeInterval(Double(minutes) * 60) <= now().addingTimeInterval(Self.slack) else {
+            error = "This session would end in the future. Please check the start and the length."
+            return nil
+        }
+        return minutes
+    }
+
+    /// The times of another form, as they stand: a picked start stays, one that follows the clock does too.
+    func take(timesOf other: PastSessionModel) {
+        if other.isTyped {
+            typeLength()
+            type(length: other.minutes.map(String.init) ?? "")
+        } else if let length = other.minutes {
+            pick(length: length)
+        }
+        pick(start: other.start)
+    }
+
     func add() async {
         guard !isAdding, added == nil, boulders?.isHolding != true else {
             return
         }
-        error = nil
-        guard let minutes, Self.allowed.contains(minutes) else {
-            error = "A session lasts between 10 minutes and 12 hours."
-            return
-        }
-        guard start.addingTimeInterval(Double(minutes) * 60) <= now().addingTimeInterval(Self.slack) else {
-            error = "This session would end in the future. Please check the start and the length."
+        guard let minutes = validTimes() else {
             return
         }
         var session = unsavedSession(minutes: minutes)

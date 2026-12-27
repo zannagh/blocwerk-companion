@@ -85,7 +85,15 @@ struct FixtureActivityService: ActivityService {
     func setEffort(_ id: UUID, rating: Int?) async throws {}
 
     func walls() async throws -> [MeWall] {
-        [MeWall(id: ActivityFixtures.wallId, name: "Home Wall", memberCount: 4, hasPhoto: false, photoSha: nil)]
+        let home = MeWall(
+            id: ActivityFixtures.wallId, name: "Home Wall", memberCount: 4, hasPhoto: false, photoSha: nil, isOwner: true)
+        // `-bwTabSamples walls`: a second one, shared, so that a past session has a wall to pick.
+        guard DebugLaunch.tabSamples?.contains("walls") == true else {
+            return [home]
+        }
+        let shared = MeWall(
+            id: UUID(), name: "Lena's spray wall", memberCount: 2, hasPhoto: false, photoSha: nil, isOwner: false)
+        return [home, shared]
     }
 
     func saveHangboard(_ request: SaveHangboardRequest) async throws {}

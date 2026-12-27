@@ -85,7 +85,8 @@ struct GymContent: View {
         }
         .sheet(isPresented: $showsPast, onDismiss: pastSheetClosed) {
             PastSessionSheet(
-                service: log, gymId: model.gymId, place: model.gym?.name, pick: pastPick, queue: queue, gyms: gyms
+                service: log, gymId: model.gymId, place: model.gym?.name, pick: pastPick, queue: queue, gyms: gyms,
+                opened: { bar.logging.opened($0) }
             ) { closed in
                 past = closed
                 showsPast = false

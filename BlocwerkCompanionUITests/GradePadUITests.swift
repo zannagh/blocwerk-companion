@@ -140,7 +140,7 @@ final class GradePadUITests: XCTestCase {
         XCTAssertTrue(past.waitForExistence(timeout: 5))
         keep(app, "past-choice")
         past.tap()
-        let next = app.buttons["Next: add climbs"]
+        let next = app.buttons["Next"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         keep(app, "past-form")
         app.buttons["Other"].tap()
@@ -148,6 +148,10 @@ final class GradePadUITests: XCTestCase {
         keep(app, "past-other")
         app.buttons["2 h"].tap()
         next.tap()
+        // Where one climbed: grades only is today's way.
+        let gradesOnly = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Just count grades'")).firstMatch
+        XCTAssertTrue(gradesOnly.waitForExistence(timeout: 5))
+        gradesOnly.tap()
         XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
         app.buttons["6B"].tap()
         XCTAssertTrue(isInView(app.buttons["Send"], of: app), "the buttons stand below the edge")

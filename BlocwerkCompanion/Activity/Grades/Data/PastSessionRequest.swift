@@ -12,9 +12,14 @@ struct PastSessionRequest: Codable, Equatable, Sendable {
     var clientRequestId = UUID()
 
     init(start: Date, minutes: Int, gymId: UUID? = nil, boulders: [PastSessionBoulder] = [], timeZone: TimeZone = .current) {
-        startedAt = start.formatted(Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: timeZone))
+        startedAt = Self.instant(start, in: timeZone)
         self.minutes = minutes
         self.gymId = gymId
         self.boulders = boulders.isEmpty ? nil : boulders
+    }
+
+    /// Also how `PastOpenRequest` says its start.
+    static func instant(_ start: Date, in timeZone: TimeZone) -> String {
+        start.formatted(Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: timeZone))
     }
 }
