@@ -15,7 +15,7 @@ struct TickClimbsSection: View {
     @Environment(TabBarState.self) private var bar: TabBarState?
 
     var body: some View {
-        if detail.canTickClimbs, service != nil {
+        if detail.canTickClimbs(whileLogging: bar?.logging.session), service != nil {
             Button("Tick climbs") { showsSheet = true }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 .sheet(isPresented: $showsSheet, onDismiss: finish) { sheet }

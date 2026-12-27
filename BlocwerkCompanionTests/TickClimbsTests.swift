@@ -35,6 +35,17 @@ struct TickClimbsTests {
         #expect(try !detail(ticked: true, offers: "7").canTickClimbs)
     }
 
+    @Test func theButtonIsHiddenWhileTheOpenLoggingSessionIsThisActivity() throws {
+        let shown = try detail()
+        func session(of activityId: UUID?) -> ClimbingSession {
+            ClimbingSession(id: UUID(), wallId: nil, startedAt: start, endedAt: nil, activityId: activityId)
+        }
+        #expect(!shown.canTickClimbs(whileLogging: session(of: shown.id)))
+        #expect(shown.canTickClimbs(whileLogging: session(of: UUID())))
+        #expect(shown.canTickClimbs(whileLogging: session(of: nil)))
+        #expect(shown.canTickClimbs(whileLogging: nil))
+    }
+
     @Test func theLengthIsKeptBetweenTenAndSevenHundredTwenty() throws {
         #expect(try detail(minutes: 5).tickClimbsMinutes == 10)
         #expect(try detail(minutes: 55).tickClimbsMinutes == 55)

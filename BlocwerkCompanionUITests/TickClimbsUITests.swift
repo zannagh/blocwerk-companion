@@ -25,7 +25,27 @@ final class TickClimbsUITests: XCTestCase {
         XCTAssertTrue(gym.waitForExistence(timeout: 10))
         gym.tap()
         XCTAssertTrue(app.buttons["Logging"].firstMatch.waitForExistence(timeout: 10), "the Logging tab did not appear")
+        openLoggingTab(app)
         keep(app, "logging-tab")
+        app.buttons["Activity"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Effort not rated"].waitForExistence(timeout: 5), "the activity page did not come back")
+        XCTAssertFalse(app.buttons["Tick climbs"].exists, "the button stays hidden while this activity is open for logging")
+    }
+
+    func testDarkAtNormalTextSize() {
+        XCUIDevice.shared.appearance = .dark
+        let app = openActivity([])
+        keep(app, "activity-page-dark")
+        app.buttons["Tick climbs"].tap()
+        XCTAssertTrue(app.staticTexts["Where did you climb?"].waitForExistence(timeout: 5))
+        keep(app, "where-step-dark")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tick the boulders'")).firstMatch.tap()
+        let gym = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Boulder Gym'")).firstMatch
+        XCTAssertTrue(gym.waitForExistence(timeout: 10))
+        gym.tap()
+        XCTAssertTrue(app.buttons["Logging"].firstMatch.waitForExistence(timeout: 10), "the Logging tab did not appear")
+        openLoggingTab(app)
+        keep(app, "logging-tab-dark")
     }
 
     func testDarkAndLargestText() {
@@ -57,6 +77,12 @@ final class TickClimbsUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.buttons["Tick climbs"].waitForExistence(timeout: 10) || app.swipeUpThenExists("Tick climbs"))
         return app
+    }
+
+    /// The tab appears when the session opens; tapping it shows the Logging page, and the activity page no longer offers the button.
+    private func openLoggingTab(_ app: XCUIApplication) {
+        app.buttons["Logging"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Finish logging"].firstMatch.waitForExistence(timeout: 10), "the Logging page did not open")
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {
