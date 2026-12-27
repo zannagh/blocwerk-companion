@@ -22,6 +22,7 @@ struct ScoreInfoSheet: View {
                     paragraph("The boulder chart plots that same rolling rating over time. Each point is your rating as of the end of that day, week, or month (its trailing 60-day window), so the line moves smoothly rather than spiking on a single big session.")
                     paragraph("The two selectors control the view: one sets how far back the chart reaches (14 days up to a year), the other the bucket size (day, week, or month).")
                     paragraph("Training and Volume work differently — each bar totals only that period's own hangboard/pull-up work and minutes trained, rather than rolling forward.")
+                    paragraph("Effort is the average of your own ratings, and load is effort times minutes, added up. Activities without a rating are left out of both.")
                 }
             }
             Button("Got it") { dismiss() }.buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
