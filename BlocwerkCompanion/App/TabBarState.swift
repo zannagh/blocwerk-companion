@@ -22,6 +22,8 @@ final class TabBarState {
     var session: ClimbingSession? {
         didSet { store?.save(session) }
     }
+    /// The past session that is open for logging, if any.
+    let logging = OpenPastSession()
     /// A session just ended here, to be rated.
     var finished: SessionFinish?
     var isEnding = false

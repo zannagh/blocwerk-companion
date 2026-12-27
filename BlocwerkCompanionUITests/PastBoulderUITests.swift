@@ -58,7 +58,7 @@ final class PastBoulderUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = [
             "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "walls",
-            "-bwWallFixtures", "YES", "-bwTabSamples", "gyms,map",
+            "-bwWallFixtures", "YES", "-bwTabSamples", "gyms,map,older",
         ] + more
         app.launch()
         let gyms = app.buttons["Gyms"]
@@ -77,6 +77,10 @@ final class PastBoulderUITests: XCTestCase {
         }
         reach(past, in: app)
         past.tap()
+        // An instance without open past sessions: the times, then today's form with the boulders.
+        let times = app.buttons["Next"]
+        XCTAssertTrue(times.waitForExistence(timeout: 10))
+        times.tap()
         XCTAssertTrue(app.buttons["Next: add climbs"].waitForExistence(timeout: 10))
         return app
     }

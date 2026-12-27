@@ -4,19 +4,27 @@ import SwiftUI
 struct PastSessionSheet: View {
     /// Called with the model when the sheet is done or cancelled.
     let close: (PastSessionModel) -> Void
+    /// Called with the session the instance opened for logging, before the sheet closes.
+    let opened: (ClimbingSession) -> Void
     /// The gym's name; nil in no place.
     private let place: String?
-    @State private var model: PastSessionModel
+    private let gyms: (any GymService)?
+    @State private var flow: PastFlowModel
     @Environment(\.prefersFontGrades) private var prefersFont
 
     init(
         service: any ActivityService, gymId: UUID? = nil, place: String? = nil, pick: String? = nil, queue: MarkQueue? = nil,
-        gyms: (any GymService)? = nil, close: @escaping (PastSessionModel) -> Void
+        gyms: (any GymService)? = nil, opened: @escaping (ClimbingSession) -> Void = { _ in },
+        close: @escaping (PastSessionModel) -> Void
     ) {
         self.close = close
+        self.opened = opened
         self.place = place
-        _model = State(initialValue: PastSessionModel(service: service, gymId: gymId, pick: pick, queue: queue, gyms: gyms))
+        self.gyms = gyms
+        _flow = State(initialValue: PastFlowModel(service: service, gymId: gymId, pick: pick, queue: queue, gyms: gyms))
     }
+
+    private var model: PastSessionModel { flow.model }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -25,7 +33,13 @@ struct PastSessionSheet: View {
         .presentationDetents([.large])
         .presentationBackground(.bwBg)
         // What is picked is not swiped away: Cancel drops it.
-        .interactiveDismissDisabled(model.added != nil || model.isAdding || !model.picks.isEmpty)
+        .interactiveDismissDisabled(model.added != nil || model.isAdding || flow.isBusy || !model.picks.isEmpty)
+        .onChange(of: flow.opened) {
+            if let session = flow.opened {
+                opened(session)
+                close(model)
+            }
+        }
     }
 
     private func page(reveal: @escaping () -> Void) -> some View {
@@ -45,10 +59,7 @@ struct PastSessionSheet: View {
             if let pad = model.pad {
                 climbs(pad, reveal: reveal)
             } else {
-                PastSessionForm(model: model)
-                Button("Cancel") { close(model) }
-                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-                    .disabled(model.isAdding)
+                PastFlowSteps(flow: flow, gyms: gyms) { close(model) }
             }
         }
     }

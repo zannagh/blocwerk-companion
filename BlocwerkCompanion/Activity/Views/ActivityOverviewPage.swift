@@ -18,6 +18,7 @@ struct ActivityOverviewPage: View {
     @State private var past: PastSessionModel?
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
+    @Environment(TabBarState.self) private var bar
     @Environment(\.openSession) private var openSession
     @Environment(\.endSession) private var endSession
     @Environment(\.openActivity) private var openActivity
@@ -82,7 +83,10 @@ struct ActivityOverviewPage: View {
     private var pastSheet: some View {
         let source = MarkQueues.activeSource(instances: instances, auth: auth)
         let queue = source.map { MarkQueues.queue(for: $0, reader: auth.markReader) }
-        return PastSessionSheet(service: model.service, queue: queue) { closed in
+        return PastSessionSheet(
+            service: model.service, queue: queue, gyms: GymServices.service(for: instances),
+            opened: { bar.logging.opened($0) }
+        ) { closed in
             past = closed
             showsPastSession = false
         }

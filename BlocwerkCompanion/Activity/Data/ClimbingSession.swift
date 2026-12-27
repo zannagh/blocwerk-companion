@@ -15,6 +15,8 @@ struct ClimbingSession: Codable, Hashable, Identifiable, Sendable {
     /// The gym the session is in; nil on a wall and in no place.
     var gymId: UUID? = nil
     var gymName: String? = nil
+    /// When a session added afterwards was opened for logging; nil when it is closed, or from an instance without this.
+    var loggingOpenedAt: Date? = nil
 
     /// In no place: its climbs are logged by grade.
     var isByGrade: Bool {
