@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The round accent "+" by the title: the session and climbs by grade, then training, and the session's end last.
+/// The round accent "+" by the title, as the web's: the session, climbs by grade and a past session, then training, and
+/// the session's end last.
 struct ActivityAddMenu: View {
     let hasSession: Bool
     let startSession: () -> Void
@@ -9,6 +10,8 @@ struct ActivityAddMenu: View {
     let endSession: () -> Void
     /// Nil where the instance takes no climbs by grade.
     var logByGrade: (() -> Void)?
+    /// Nil where the instance takes no climbs by grade.
+    var logPastSession: (() -> Void)?
 
     var body: some View {
         Menu {
@@ -20,6 +23,9 @@ struct ActivityAddMenu: View {
                 }
                 if let logByGrade {
                     Button("Log by grade", systemImage: "square.grid.3x3", action: logByGrade)
+                }
+                if let logPastSession {
+                    Button("Log a past session", systemImage: "clock.arrow.circlepath", action: logPastSession)
                 }
             }
             Section {

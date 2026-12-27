@@ -9,16 +9,25 @@ final class ActivityAddMenuUITests: XCTestCase {
 
     func testStartSessionComesFirst() {
         let app = openMenu([])
-        assertOrder(["Start session", "Log by grade", "Hangboard", "Pull-ups"], in: app)
+        assertOrder(["Start session", "Log by grade", "Log a past session", "Hangboard", "Pull-ups"], in: app)
         XCTAssertFalse(app.buttons["Go to session"].exists || app.buttons["End session"].exists)
         keep(app, "add-menu")
     }
 
     func testGoToSessionComesFirstAndEndSessionLast() {
         let app = openMenu(["-bwActivitySession", "YES"])
-        assertOrder(["Go to session", "Log by grade", "Hangboard", "Pull-ups", "End session"], in: app)
+        assertOrder(["Go to session", "Log by grade", "Log a past session", "Hangboard", "Pull-ups", "End session"], in: app)
         XCTAssertFalse(app.buttons["Start session"].exists)
         keep(app, "add-menu-session")
+    }
+
+    func testLogAPastSessionOpensItsForm() {
+        let app = openMenu([])
+        let past = app.buttons["Log a past session"]
+        XCTAssertTrue(past.waitForExistence(timeout: 5))
+        past.tap()
+        XCTAssertTrue(app.buttons["Next: add climbs"].waitForExistence(timeout: 5), "the past session's form is missing")
+        keep(app, "add-menu-past-form")
     }
 
     private func openMenu(_ more: [String]) -> XCUIApplication {
