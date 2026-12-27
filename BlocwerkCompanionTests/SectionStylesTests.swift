@@ -81,10 +81,15 @@ struct SectionStylesTests {
         let saved = await card.toggle(Samples.dynamic, on: detail) { _ in Issue.record("taken") }
         #expect(!saved)
         #expect(card.error == "Log it first." && card.pending == nil && card.count(of: Samples.dynamic, in: detail) == 2)
-        let (broken, _) = Samples.service { _ in (500, "") }
-        let other = model(broken)
-        await other.takeBack(on: detail) { _ in }
-        #expect(other.error == "That was not saved: the instance refused it.")
+        for (status, words) in [
+            (403, "That was not saved: the instance refused it."),
+            (502, "No answer came, so that may not be saved. Please try again."),
+        ] {
+            let (broken, _) = Samples.service { _ in (status, "") }
+            let other = model(broken)
+            await other.takeBack(on: detail) { _ in }
+            #expect(other.error == words)
+        }
     }
 
     @Test func aReadBegunBeforeTheVoteDoesNotPutTheOldOneBack() async throws {

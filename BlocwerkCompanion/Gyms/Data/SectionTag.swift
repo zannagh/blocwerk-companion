@@ -9,6 +9,11 @@ struct SectionTag: Hashable, Identifiable, Sendable {
     /// A known name takes the app's spelling, however the server wrote it.
     init(isStyle: Bool, name: String) {
         self.isStyle = isStyle
+        // As the server writes it, nearly always. The map asks this for every boulder on every frame it is dragged.
+        if (isStyle ? Self.styleLabels : Self.holdLabels).contains(name) {
+            self.name = name
+            return
+        }
         let known = Self.options(isStyle: isStyle).first { Self.key($0.label) == Self.key(name) }
         self.name = known?.label ?? name
     }
@@ -39,6 +44,9 @@ struct SectionTag: Hashable, Identifiable, Sendable {
     static func offered(_ boulders: [SectionTags?]) -> [SectionTag] {
         ordered(boulders.flatMap { $0?.every ?? [] })
     }
+
+    private static let styleLabels = Set(BoulderStyleFlags.all.map(\.label))
+    private static let holdLabels = Set(BoulderHoldTypeFlags.all.map(\.label))
 
     private static func options(isStyle: Bool) -> [BoulderStyleOption] {
         isStyle ? BoulderStyleFlags.all : BoulderHoldTypeFlags.all

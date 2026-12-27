@@ -52,7 +52,9 @@ final class SectionStylesModel {
             return true
         } catch {
             pending = nil
-            self.error = SectionChangeError.message(for: error, failed: "That was not saved")
+            self.error = GradeLogError.mayHaveArrived(error, before: false)
+                ? "No answer came, so that may not be saved. Please try again."
+                : SectionChangeError.message(for: error, failed: "That was not saved")
             return false
         }
     }

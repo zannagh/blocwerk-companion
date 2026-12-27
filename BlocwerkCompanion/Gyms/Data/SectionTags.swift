@@ -23,7 +23,7 @@ struct SectionTags: Codable, Hashable, Sendable {
     }
 
     func namedByGym(_ tag: SectionTag) -> Bool {
-        gym.contains(tag)
+        (tag.isStyle ? styles : holdTypes).contains { SectionTag(isStyle: tag.isStyle, name: $0) == tag }
     }
 
     /// None where the gym named it.
