@@ -15,11 +15,15 @@ struct TickClimbsSection: View {
     @Environment(TabBarState.self) private var bar: TabBarState?
 
     var body: some View {
-        if detail.canTickClimbs(whileLogging: bar?.logging.session), service != nil {
-            Button("Tick climbs") { showsSheet = true }
-                .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .sheet(isPresented: $showsSheet, onDismiss: finish) { sheet }
+        // The sheet hangs on the container, not on the button: the button goes once the session is open, and its
+        // dismissal still has to run `finish`.
+        ZStack {
+            if detail.canTickClimbs(whileLogging: bar?.logging.session), service != nil {
+                Button("Tick climbs") { showsSheet = true }
+                    .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+            }
         }
+        .sheet(isPresented: $showsSheet, onDismiss: finish) { sheet }
     }
 
     @ViewBuilder
