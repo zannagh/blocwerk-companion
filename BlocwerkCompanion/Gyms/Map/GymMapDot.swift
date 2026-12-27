@@ -43,8 +43,27 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
         }
     }
 
-    static func radius(scale: CGFloat, isLarge: Bool = false) -> CGFloat {
-        isLarge || scale >= largeFrom ? 13 : 7
+    /// Points per unit of the floor up to which a dot is as small as it gets.
+    static let smallUpTo: CGFloat = 10
+    static let smallest: CGFloat = 2.75
+    static let largest: CGFloat = 13
+    /// The radius from which a dot keeps its check marks and a pale one its dashed rim.
+    static let worded: CGFloat = 7
+
+    /// Every dot shows at every zoom: 2.75 up to 10 points per unit, smoothly to 13 at 21. The chosen section's dots and
+    /// those of a filtered floor are at least 7. `isLarge` is a map that only ever shows 13.
+    static func radius(scale: CGFloat, isLarge: Bool = false, isChosen: Bool = false) -> CGFloat {
+        if isLarge {
+            return largest
+        }
+        let t = min(1, max(0, (scale - smallUpTo) / (largeFrom - smallUpTo)))
+        let radius = smallest + (largest - smallest) * t * t * (3 - 2 * t)
+        return isChosen ? max(worded, radius) : radius
+    }
+
+    /// Whether the grade shows on the dot.
+    static func showsGrade(scale: CGFloat, isLarge: Bool = false) -> Bool {
+        isLarge || scale >= largeFrom
     }
 
     /// A boulder's dot; none without a place inside its section's `ring`. `grade` is in the reader's scale.
@@ -62,8 +81,9 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
             checks: checks(for: best), isPale: isPale)
     }
 
-    /// All of them once zoomed in or filtered (a filtered floor is given its matches only), else the open section's.
-    static func shown(_ dots: [GymMapDot], scale: CGFloat, open: UUID?, isFiltered: Bool) -> [GymMapDot] {
+    /// The ones a tap can mean: all of them once zoomed in or filtered (a filtered floor is given its matches only),
+    /// else the open section's. Elsewhere a tap opens the section under it, never a tiny dot.
+    static func tappable(_ dots: [GymMapDot], scale: CGFloat, open: UUID?, isFiltered: Bool) -> [GymMapDot] {
         dots.filter { scale >= largeFrom || isFiltered || $0.sectionId == open }
     }
 

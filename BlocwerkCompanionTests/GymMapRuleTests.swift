@@ -87,13 +87,24 @@ struct GymMapRuleTests {
             GymMapDot(id: GymMapSamples.id(end), sectionId: section, at: CGPoint(x: x, y: 0), colors: ["red"], grade: nil)
         }
         let dots = [dot("d001", GymMapSamples.cave, 1), dot("d002", GymMapSamples.slab, 3)]
-        let shown = { GymMapDot.shown(dots, scale: $0, open: $1, isFiltered: $2).count }
+        let shown = { GymMapDot.tappable(dots, scale: $0, open: $1, isFiltered: $2).count }
         #expect(shown(10, nil, false) == 0 && shown(10, GymMapSamples.cave, false) == 1)
         #expect(shown(21, nil, false) == 2 && shown(10, nil, true) == 2)
         let view = GymMapViewport(scale: 10, x: 0, y: 0)
         #expect(GymMapDot.nearest(dots, to: CGPoint(x: 21, y: 0), in: view)?.id == dots[1].id)
         #expect(GymMapDot.nearest(dots, to: CGPoint(x: 53, y: 0), in: view) == nil)
         #expect(GymMapDot.takesWhiteLetters(on: 0x1040A0) && !GymMapDot.takesWhiteLetters(on: 0xF0D020))
+    }
+
+    @Test func dotsGrowSmoothlyFromTinyToLarge() {
+        let radius = { (scale: CGFloat, chosen: Bool) in GymMapDot.radius(scale: scale, isChosen: chosen) }
+        #expect(radius(1, false) == 2.75 && radius(10, false) == 2.75)
+        #expect(radius(21, false) == 13 && radius(40, false) == 13)
+        // Halfway between 10 and 21 the smoothstep is at its middle.
+        #expect(abs(radius(15.5, false) - 7.875) < 0.001)
+        #expect(radius(1, true) == 7 && radius(21, true) == 13 && radius(15.5, true) > 7)
+        #expect(GymMapDot.radius(scale: 1, isLarge: true) == 13)
+        #expect(!GymMapDot.showsGrade(scale: 20.9) && GymMapDot.showsGrade(scale: 21) && GymMapDot.showsGrade(scale: 1, isLarge: true))
     }
 
     /// Each letter is as wide as half its size.

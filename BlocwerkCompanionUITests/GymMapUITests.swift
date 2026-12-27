@@ -85,6 +85,32 @@ final class GymMapUITests: XCTestCase {
         keep(app, "wide-zoomed-in-pulled-down")
     }
 
+    /// Every dot shows at every zoom: tiny on the whole floor, growing as one zooms in.
+    func testDotsShowFullyZoomedOutAndGrowOnTheWayIn() {
+        let app = launch()
+        let map = map(in: app)
+        var seen = [keep(app, "dots-0-whole-floor")]
+        map.pinch(withScale: 1.5, velocity: 1)
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the first pinch did not zoom")
+        seen.append(keep(app, "dots-1-halfway"))
+        map.pinch(withScale: 2.5, velocity: 2)
+        seen.append(keep(app, "dots-2-zoomed-in"))
+        // Each picture is another one: the dots grow and the floor comes closer.
+        for (before, after) in zip(seen, seen.dropFirst()) {
+            XCTAssertNotEqual(before, after, "a zoom left the picture as it was")
+        }
+        app.buttons["Show the whole floor"].tap()
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
+    }
+
+    func testDotsOnTheWholeFloorInDark() {
+        XCUIDevice.shared.appearance = .dark
+        let app = launch()
+        keep(app, "dots-dark-whole-floor")
+        map(in: app).pinch(withScale: 1.5, velocity: 1)
+        keep(app, "dots-dark-halfway")
+    }
+
     func testThePanelsThreeHeightsAndABouldersWayBack() {
         let app = launch()
         let grip = app.buttons["Show more or less"]
@@ -190,11 +216,15 @@ final class GymMapUITests: XCTestCase {
         map.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
     }
 
-    private func keep(_ app: XCUIApplication, _ name: String) {
+    /// Keeps a picture and gives its bytes, to see that two of them differ.
+    @discardableResult
+    private func keep(_ app: XCUIApplication, _ name: String) -> Data {
         RunLoop.current.run(until: Date().addingTimeInterval(0.8))
-        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        let picture = XCTAttachment(screenshot: screenshot)
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+        return screenshot.pngRepresentation
     }
 }
