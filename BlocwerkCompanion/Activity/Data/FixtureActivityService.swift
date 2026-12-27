@@ -51,7 +51,7 @@ struct FixtureActivityService: ActivityService {
     func endSession() async throws {}
 
     func day(_ day: CalendarDay) async throws -> DayResponse? {
-        if DebugLaunch.tabSamples?.contains("grades") == true {
+        if DebugLaunch.tabSamples?.contains("grades") == true || DebugLaunch.tabSamples?.contains("logging") == true {
             let climbs = [("6A+", "Flash", 1), ("6B", "Send", 3), ("6C", "Attempt", 2)].map {
                 BoulderAttemptSummary(boulderName: $0.0, grade: $0.0, bestResult: $0.1, attemptCount: $0.2)
             }

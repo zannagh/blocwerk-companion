@@ -23,6 +23,15 @@ enum BarItem: Hashable, Identifiable {
         self == .tab(.session)
     }
 
+    var isLogging: Bool {
+        self == .tab(.logging)
+    }
+
+    /// A breathing dot instead of a symbol: green for the live session, red for the one being logged.
+    var isDot: Bool {
+        isLive || isLogging
+    }
+
     var symbol: String {
         switch self {
         case .tab(let tab): tab.symbol

@@ -124,6 +124,12 @@ struct MainTabView: View {
             await keepFresh()
         }
         .onChange(of: instances.active) { bar.reset() }
+        .onChange(of: bar.logging.session) { _, open in
+            // Finished here or elsewhere: the tab goes, and Activity shows what was logged.
+            if open == nil, selection == .logging {
+                selection = .activity
+            }
+        }
         .onChange(of: bar.session) { _, session in
             // Ended here, elsewhere or by the instance: Home has its place again, and the Walls tab shows.
             if session == nil, selection == .session {

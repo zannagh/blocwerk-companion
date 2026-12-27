@@ -16,6 +16,9 @@ extension FixtureActivityService {
         if isFailing {
             throw URLError(.notConnectedToInternet)
         }
+        if DebugLaunch.tabSamples?.contains("logging") == true {
+            throw APIError.rejected(message: "You are still logging a past session. Finish that first.")
+        }
         return DebugLaunch.sampleSession(["gym"])
     }
 

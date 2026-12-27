@@ -4,7 +4,8 @@ extension DebugLaunch {
     /// `-bwTabSamples home,session` shows the bottom bar's Home and Session items without an instance. More words:
     /// `project` (one is set), `old` (an instance without session projects), `closing` (about to time out), `ended` (the
     /// sheet after ending), `gym` or `grades` (the session is in a gym, or in no place), `failing`
-    /// (no climb by grade is saved), `gyms` (the sample gyms, `FixtureGymService`).
+    /// (no climb by grade is saved), `gyms` (the sample gyms, `FixtureGymService`),
+    /// `logging` (a past session is open for logging; a start in a gym is refused for it).
     static var tabSamples: Set<String>? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "bwTabSamples").map { Set($0.split(separator: ",").map(String.init)) }
@@ -27,6 +28,14 @@ extension DebugLaunch {
             id: sampleSessionId, wallId: sampleWallId, startedAt: .now.addingTimeInterval(-2_500), endedAt: nil, wallName: "Wide",
             project: samples.contains("old") ? .unsupported : SessionProjectState(samples.contains("project") ? project : nil),
             closesAt: samples.contains("closing") ? .now.addingTimeInterval(600) : nil)
+    }
+
+    /// `-bwTabSamples logging`: a past session open in the sample gym, three days ago.
+    static var sampleLogging: ClimbingSession {
+        let start = Date.now.addingTimeInterval(-259_200)
+        return ClimbingSession(
+            id: UUID(), wallId: nil, startedAt: start, endedAt: start.addingTimeInterval(5_400),
+            gymId: FixtureGymService.gymId, gymName: "Boulder Gym", loggingOpenedAt: .now)
     }
 
     static var sampleFinish: SessionFinish {

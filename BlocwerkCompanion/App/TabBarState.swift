@@ -66,11 +66,14 @@ final class TabBarState {
     }
 
     /// Browse, Activity, Home (Session while one is live; the wall is then on the session page), Tools, Profile. A
-    /// reader who is signed out has no Home.
+    /// reader who is signed out has no Home. A past session open for logging adds Logging after the live one, and takes
+    /// Home's place when none is live.
     func items(signedIn: Bool) -> [BarItem] {
         let hasHome = signedIn || DebugLaunch.tabSamples?.contains("home") == true
-        let middle: BarItem? = session != nil ? .tab(.session) : hasHome ? .home : nil
-        return [.tab(.walls), .tab(.activity)] + [middle].compactMap { $0 } + [.tab(.tools), .tab(.profile)]
+        let isLogging = logging.session != nil
+        let middle: BarItem? = session != nil ? .tab(.session) : hasHome && !isLogging ? .home : nil
+        let dot: BarItem? = isLogging ? .tab(.logging) : nil
+        return [.tab(.walls), .tab(.activity)] + [middle, dot].compactMap { $0 } + [.tab(.tools), .tab(.profile)]
     }
 
     /// Asks the active instance; signed out, there is nothing to show.
@@ -83,6 +86,9 @@ final class TabBarState {
                 gym: isHome ? nil : homeGymId)
             takesHomeGym = samples.contains("gyms")
             session = session ?? (samples.contains("session") ? DebugLaunch.sampleSession(samples) : nil)
+            if samples.contains("logging"), logging.session == nil {
+                logging.opened(DebugLaunch.sampleLogging)
+            }
             finished = finished ?? (samples.contains("ended") ? DebugLaunch.sampleFinish : nil)
             return
         }
@@ -95,10 +101,13 @@ final class TabBarState {
         let profiles = APIProfileService(client: client)
         let access = AccessRequestAPI.home(on: instances)
         async let read = try? await Self.readHome(from: profiles, access: access)
-        async let live = Self.liveSession(from: APIActivityService(client: client))
+        let activity = APIActivityService(client: client)
+        async let live = Self.liveSession(from: activity)
+        async let open: Void = logging.refresh(using: activity)
         // What could not be read keeps its last value.
         let home = await read
         let answer = await live
+        await open
         guard seen == changes else {
             return
         }
@@ -204,6 +213,7 @@ final class TabBarState {
         visitsHome = false
         linkedVisits = []
         session = nil
+        logging.clear()
         finished = nil
         endError = nil
         sessionNotice = nil

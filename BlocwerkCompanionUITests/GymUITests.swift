@@ -94,6 +94,22 @@ final class GymUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5), "the next grade did not ask")
     }
 
+    /// `logging`: a past session is open, so the start is refused and the page asks what to do.
+    func testAStartWhileLoggingAsksBeforeStarting() {
+        let app = launch("gyms,logging")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let start = app.buttons["Climbing now"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.staticTexts["Start a session now?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finish ' AND label ENDSWITH ' and start now'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Keep logging"].exists)
+        keep(app, "gym-start-now")
+        app.buttons["Keep logging"].tap()
+        XCTAssertTrue(app.staticTexts["Start a session now?"].waitForNonExistence(timeout: 5))
+    }
+
     func testAFailedStartSaysSoInTheSheet() {
         let app = launch("gyms,failing")
         openGym(in: app)
@@ -107,7 +123,7 @@ final class GymUITests: XCTestCase {
         keep(app, "gym-start-failed")
     }
 
-    func testAPastSessionInTheGymTakesTheGradeAlong() {
+    func testAPastSessionInTheGymOpensAtOnceAndDropsTheGrade() {
         let app = launch("gyms")
         openGym(in: app)
         tapGrade("6B", in: app)
@@ -116,21 +132,12 @@ final class GymUITests: XCTestCase {
         let past = app.buttons.matching(identifier: "Log a past session").allElementsBoundByIndex.last { $0.isHittable }
         XCTAssertNotNil(past)
         past?.tap()
-        let next = app.buttons["Next: add climbs"]
+        let next = app.buttons["Next"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
-        keep(app, "gym-past-form")
+        keep(app, "gym-past-times")
         next.tap()
-        XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5), "the grade was not taken along")
-        tapSend(in: app)
-        XCTAssertTrue(app.staticTexts["Logged 6B · Send"].waitForExistence(timeout: 5))
-        keep(app, "gym-past-climbs")
-        let done = app.buttons["Done"]
-        for _ in 0..<3 where !done.isHittable {
-            app.swipeUp()
-        }
-        done.tap()
-        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Which grade?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Logging"].firstMatch.waitForExistence(timeout: 10), "the session did not open")
+        XCTAssertFalse(app.staticTexts["How did it go?"].exists, "the grade is dropped, not logged")
     }
 
     func testTheListIsSearchedAndTheClimbsAndWallsAreBelowThePad() {

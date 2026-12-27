@@ -21,11 +21,19 @@ extension ActivityViewModel {
             await reloadSession()
             return true
         } catch {
-            notice = ActivityError.message(for: error, doing: "start the session")
+            notice = Self.startMessage(for: error)
             // The start may have arrived with its answer lost: the page then shows it.
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             return false
         }
+    }
+
+    /// What a refused start says: the instance's own sentence, for one that is refused because a past session is open.
+    static func startMessage(for error: any Error) -> String {
+        if case APIError.rejected(let message) = error {
+            return message
+        }
+        return ActivityError.message(for: error, doing: "start the session")
     }
 
     /// A past session was added, or may have been when its answer was lost: the page reads again, and "Save to Health"

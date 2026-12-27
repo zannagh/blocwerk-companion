@@ -1,6 +1,7 @@
 import Foundation
 
-/// `-bwTabSamples older` is an instance without these routes; `failing` has no connection.
+/// `-bwTabSamples older` is an instance without these routes; `failing` has no connection; `logging` has a past session
+/// open (see `startGymSession`).
 extension FixtureActivityService {
     func openPastSession(_ request: PastOpenRequest) async throws -> ClimbingSession {
         if DebugLaunch.tabSamples?.contains("older") == true {
@@ -10,10 +11,17 @@ extension FixtureActivityService {
             throw URLError(.notConnectedToInternet)
         }
         let start = try Date(request.startedAt, strategy: Date.ISO8601FormatStyle(timeZoneSeparator: .colon))
-        return ClimbingSession(
+        var session = ClimbingSession(
             id: UUID(), wallId: request.wallId, startedAt: start,
             endedAt: start.addingTimeInterval(Double(request.minutes) * 60), gymId: request.gymId,
             loggingOpenedAt: now)
+        session.wallName = request.wallId == nil ? nil : "Home Wall"
+        session.gymName = request.gymId == nil ? nil : "Boulder Gym"
+        return session
+    }
+
+    func loggingSession() async throws -> ClimbingSession? {
+        DebugLaunch.tabSamples?.contains("logging") == true ? DebugLaunch.sampleLogging : nil
     }
 
     func finishLogging(_ id: UUID) async throws -> ClimbingSession {
