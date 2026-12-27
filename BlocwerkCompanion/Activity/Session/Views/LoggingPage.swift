@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A past session that is open for logging: its day and place, the boulders to tick, what was ticked, the grades to add,
-/// and "Finish logging".
+/// "Finish logging", and "Change day or length".
 struct LoggingPage: View {
     let session: ClimbingSession
     let service: (any ActivityService)?
@@ -33,6 +33,15 @@ struct LoggingPage: View {
             }
             .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
             .disabled(bar.logging.isFinishing)
+            // Under the red button, so "Finish logging" stays where it was.
+            if let target = SessionTimeTarget(session) {
+                ChangeSessionTimeButton(target: target)
+            }
+        }
+        .changesSessionTime {
+            if let service {
+                await bar.logging.refresh(using: service)
+            }
         }
         .sheet(isPresented: $addsByGrade) {
             if let service {

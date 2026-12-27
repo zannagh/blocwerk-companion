@@ -5,6 +5,16 @@ import Synchronization
 /// rebuilt with every view update): afterwards no past session is open and a start is not refused.
 enum FixtureLoggingState {
     private static let finished = Mutex(false)
+    private static let times = Mutex<(start: Date, minutes: Int)?>(nil)
+
+    /// The day and length the sample session was changed to, while the app runs.
+    static var moved: (start: Date, minutes: Int)? {
+        times.withLock { $0 }
+    }
+
+    static func move(start: Date, minutes: Int) {
+        times.withLock { $0 = (start, minutes) }
+    }
 
     static var isFinished: Bool {
         finished.withLock { $0 }

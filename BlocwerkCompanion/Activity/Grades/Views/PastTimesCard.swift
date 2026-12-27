@@ -10,7 +10,7 @@ struct PastTimesCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
             DatePicker(
-                "Start", selection: Binding(get: { model.start }, set: { model.pick(start: $0) }), in: ...Date.now)
+                "Start", selection: Binding(get: { model.start }, set: { model.pick(start: $0) }), in: MoveClimbModel.earliest...Date.now)
                 .bwFont(.button)
                 .foregroundStyle(.bwTextHeading)
             Text("How long?")

@@ -16,6 +16,8 @@ struct ActivityDetail: Codable, Hashable, Identifiable, Sendable {
     /// `Events`, `LiveSession` or `Health`; nil from an instance without Health times.
     var timeSource: String? = nil
     var sessionRating = SessionRating.unsupported
+    /// The sessions behind it; nil from an instance that does not say.
+    var sessions: [ActivitySessionRef]? = nil
 
     var isEmpty: Bool {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty
