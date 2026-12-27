@@ -45,6 +45,7 @@ struct BoulderView: View {
         .defaultScrollAnchor(DebugLaunch.pageAnchor)
         .bwTopBar()
         .bwToast($toast)
+        .movesClimbs { await readActivity() }
         .visitorPill(onWall: source is PublicWallDataSource)
         .moderationPresenter()
         .modifier(RemembersBoulder(route: .boulder(wallId: model.wallId, boulderId: model.boulderId), isThere: model.isThere))

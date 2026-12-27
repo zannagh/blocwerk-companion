@@ -52,6 +52,7 @@ struct GymClimbsCard: View {
         let grade = GradeScale.label(climb.grade, usesFont: prefersFont)
         return HStack(spacing: BWSpace.m) {
             ClimbRowFacts(grade: grade, type: climb.type, at: climb.loggedAt)
+            ChangeDayButton(target: ClimbMoveTarget(id: climb.id, kind: .gymAscent, type: climb.type, grade: grade))
             Button { doomed = climb } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))

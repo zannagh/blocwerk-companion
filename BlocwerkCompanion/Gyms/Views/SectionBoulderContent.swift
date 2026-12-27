@@ -50,6 +50,7 @@ struct SectionBoulderContent: View {
         .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
         .bwTopBar()
         .bwToast($toast)
+        .movesClimbs { await reload() }
         .refreshable { await readAgain() }
         .modifier(RemembersBoulder(route: route, isThere: model.isThere))
         // Opened again by a link while it is in front.
