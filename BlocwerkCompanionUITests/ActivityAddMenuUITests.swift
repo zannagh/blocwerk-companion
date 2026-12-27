@@ -30,6 +30,26 @@ final class ActivityAddMenuUITests: XCTestCase {
         keep(app, "add-menu-past-form")
     }
 
+    /// Pictures of the open menu: light, dark and largest text, without a session and with one.
+    func testMenuPictures() {
+        let looks: [(String, [String])] = [
+            ("light", []),
+            ("dark", []),
+            ("largest", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        defer { XCUIDevice.shared.appearance = .light }
+        for (look, args) in looks {
+            XCUIDevice.shared.appearance = look == "dark" ? .dark : .light
+            for (state, more) in [("idle", []), ("session", ["-bwActivitySession", "YES"])] {
+                let app = openMenu(args + more)
+                XCTAssertTrue(app.buttons["Hangboard"].waitForExistence(timeout: 5))
+                RunLoop.current.run(until: Date().addingTimeInterval(1))
+                keep(app, "menu-\(state)-\(look)")
+                app.terminate()
+            }
+        }
+    }
+
     private func openMenu(_ more: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
