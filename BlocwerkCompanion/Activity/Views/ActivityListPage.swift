@@ -11,7 +11,7 @@ struct ActivityListPage: View {
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
-            Text("\(content.activities.count) activities in the last \(content.progression.windowDays) days")
+            Text("\(content.activities.count) \(content.activities.count == 1 ? "activity" : "activities") in the last \(content.progression.windowDays) days")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if content.activities.isEmpty {

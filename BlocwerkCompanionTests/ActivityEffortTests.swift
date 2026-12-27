@@ -39,6 +39,18 @@ struct ActivityEffortTests {
         #expect(activities.map(\.effort) == [.rated(3), .unsupported])
     }
 
+    @Test func decodesTheSessionRatingOfARow() throws {
+        let row = #""date":"2026-11-28","startedAt":"2026-11-28T17:05:30+00:00","durationMinutes":95,"#
+            + #""boulderCount":1,"hangboardCount":0,"pullupCount":0,"wallName":null"#
+        let json = """
+        [{"id":"6b1b0c2e-1111-4a6f-9c11-000000000001",\(row),"sessionRating":4},
+        {"id":"6b1b0c2e-1111-4a6f-9c11-000000000002",\(row),"sessionRating":null},
+        {"id":"6b1b0c2e-1111-4a6f-9c11-000000000003",\(row)}]
+        """
+        let activities = try DocumentDecoder.decode([ActivitySummary].self, from: Data(json.utf8))
+        #expect(activities.map(\.sessionRating) == [.rated(4), .unrated, .unsupported])
+    }
+
     @Test(arguments: [ActivityEffort.unsupported, .unrated, .rated(10)])
     func survivesARoundTrip(effort: ActivityEffort) throws {
         let summary = ActivitySummary(

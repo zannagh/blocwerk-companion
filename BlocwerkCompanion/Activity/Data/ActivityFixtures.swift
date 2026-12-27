@@ -25,6 +25,7 @@ enum ActivityFixtures {
 
     /// One rating per sample activity; some stay unrated.
     private static let efforts: [Int?] = [7, nil, 9, 3, 5, nil, 4, 6]
+    private static let ratings: [Int?] = [4, nil, 5, nil, 3, nil, nil, 2]
 
     static func activities(now: Date) -> [ActivitySummary] {
         let today = CalendarDay.today(now: now)
@@ -38,7 +39,8 @@ enum ActivityFixtures {
             return ActivitySummary(
                 id: id(index), date: day, startedAt: now.addingTimeInterval(Double(-row.0 * 86_400 - 3_600)),
                 durationMinutes: row.1, boulderCount: row.2, hangboardCount: row.3, pullupCount: row.4,
-                wallName: row.5, effort: ActivityEffort(rating: efforts[index]))
+                wallName: row.5, effort: ActivityEffort(rating: efforts[index]),
+                sessionRating: SessionRating(rating: ratings[index]))
         }
     }
 
