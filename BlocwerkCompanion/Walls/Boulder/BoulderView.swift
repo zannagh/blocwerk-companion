@@ -8,6 +8,7 @@ struct BoulderView: View {
     @Environment(MarkQueue.self) private var queue
     @Environment(AuthStore.self) private var auth
     @Environment(\.wallGates) private var gates
+    @Environment(TabBarState.self) private var bar: TabBarState?
     @State private var toast: String?
     /// The boulder's `boulder-meta` entry: who may edit it, its creator and setters; nil when the instance did not say.
     @State private var meta: BoulderMeta?
@@ -176,8 +177,14 @@ struct BoulderView: View {
         _ boulder: BouldersDocumentBoulder, data: WallData, mine: MineMarks, pending: [QueuedMark]
     ) -> some View {
         if !boulder.isDraft {
+            let target = bar?.logging.target(wallId: model.wallId, boulderId: boulder.id)
+            if let target {
+                PastTickLine(target: target)
+            }
             CircuitAttemptBar(grade: boulder.grade, lapGrades: boulder.lapGrades) { type, laps in
-                enqueue(.logAttempt(type: type, requestId: UUID(), at: .now, laps: laps), on: boulder)
+                enqueue(
+                    .logAttempt(type: type, requestId: UUID(), at: .now, laps: laps, pastSessionId: target?.sessionId),
+                    on: boulder)
                 toast = "\(type.rawValue) logged"
             }
             TodaysProjectButton(wallId: model.wallId, boulder: boulder)

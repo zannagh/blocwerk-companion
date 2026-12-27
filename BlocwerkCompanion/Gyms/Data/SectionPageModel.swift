@@ -29,9 +29,13 @@ final class SectionPageModel {
         self.service = service
     }
 
-    func load() async {
+    /// With `day`, the boulders that hung then in place of those that hang now (not on the archive's page).
+    func load(asOf day: GymDay? = nil) async {
         do {
-            let found = try await service.boulders(of: sectionId, in: gymId, archived: isArchive)
+            var found = try await service.boulders(of: sectionId, in: gymId, archived: isArchive)
+            if let day, !isArchive, let now = found {
+                found = day.section(sectionId, named: now)
+            }
             let opens = await answersForBoulders(found)
             guard !Task.isCancelled else {
                 return

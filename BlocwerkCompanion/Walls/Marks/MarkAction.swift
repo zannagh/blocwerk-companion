@@ -5,8 +5,9 @@ import Foundation
 /// client request id, so a replay after a lost answer is stored once; the other writes set an absolute value, and
 /// a delete of something already gone counts as done.
 enum MarkAction: Codable, Hashable, Sendable {
-    /// `laps`: of a send or flash on a circuit, else nil (as in a queue stored before circuits).
-    case logAttempt(type: AscentType, requestId: UUID, at: Date, laps: Int? = nil)
+    /// `laps`: of a send or flash on a circuit, else nil (as in a queue stored before circuits). `pastSessionId`: the past
+    /// session open for logging it goes into, else nil: then it keeps its own time `at`.
+    case logAttempt(type: AscentType, requestId: UUID, at: Date, laps: Int? = nil, pastSessionId: UUID? = nil)
     case setRating(stars: Int?)
     case setFavorite(Bool)
     case setProject(Bool)

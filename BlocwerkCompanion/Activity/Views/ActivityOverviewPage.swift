@@ -48,6 +48,17 @@ struct ActivityOverviewPage: View {
                 }, logByGrade: model.takesGrades == true ? { showsLogByGrade = true } : nil,
                 logPastSession: model.takesGrades == true ? { showsPastSession = true } : nil)
             }
+            if let blocking = model.blocking {
+                PastStartCard(session: blocking, isBusy: model.isStartingAfterPast) {
+                    Task {
+                        if await model.finishPastAndStart() {
+                            openSession?()
+                        }
+                    }
+                } keep: {
+                    model.keepLogging()
+                }
+            }
             UnsentTrainingNotice()
             if let session = content.session {
                 ActivitySessionNotice(session: session)

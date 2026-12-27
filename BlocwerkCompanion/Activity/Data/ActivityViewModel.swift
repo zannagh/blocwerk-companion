@@ -18,6 +18,11 @@ final class ActivityViewModel {
     private var yearRequest = 0
     var chartSpan = 5
     var notice: String?
+    /// The past session open for logging that refused a start: asked what to do about it, in place of a notice.
+    var blocking: ClimbingSession?
+    var isStartingAfterPast = false
+    /// The refused start, repeated once that session is finished.
+    @ObservationIgnored var blockedStart: (() async -> Bool)?
     /// False once the instance said it has no route to delete an activity (an older server): the rows stop offering it.
     var canDeleteActivities = true
     /// Whether the instance takes climbs by grade; nil until it answered.

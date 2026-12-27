@@ -12,7 +12,7 @@ extension ActivityViewModel {
     /// Whether the session started; the sheet then opens its wall, as the web does.
     @discardableResult
     func startSession(on wall: MeWall) async -> Bool {
-        await startUnlessRunning(says: Self.startMessage(for:)) {
+        await startUnlessRunning(says: Self.startMessage(for:), again: { await self.startSession(on: wall) }) {
             _ = try await service.startSession(wallId: wall.id, clientRequestId: startRequestId)
             startRequestId = UUID()
         }
@@ -21,14 +21,16 @@ extension ActivityViewModel {
     /// The same in a gym.
     @discardableResult
     func startSession(in gym: Gym) async -> Bool {
-        await startUnlessRunning(says: GymSessionModel.message(for:)) {
+        await startUnlessRunning(says: GymSessionModel.message(for:), again: { await self.startSession(in: gym) }) {
             try await startOnce(inGym: gym.id)
         }
     }
 
     /// A start ends the session that runs, so the instance is asked first: this page may be older than a session started
     /// elsewhere. Without an answer nothing starts.
-    private func startUnlessRunning(says message: (any Error) -> String, _ start: () async throws -> Void) async -> Bool {
+    private func startUnlessRunning(
+        says message: (any Error) -> String, again: @escaping () async -> Bool, _ start: () async throws -> Void
+    ) async -> Bool {
         do {
             guard try await service.activeSession() == nil else {
                 // It may be this page's own start whose answer was lost: the next start must not repeat that one.
@@ -44,7 +46,9 @@ extension ActivityViewModel {
             await load()
             return true
         } catch {
-            notice = message(error)
+            if !(await asksAboutPast(after: error, again: again)) {
+                notice = message(error)
+            }
             return false
         }
     }

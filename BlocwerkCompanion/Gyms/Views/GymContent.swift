@@ -55,7 +55,11 @@ struct GymContent: View {
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await load() } }
         // A section added or closed shows on the map too.
-        .onChange(of: model.sections) { map.sections = model.sections }
+        .onChange(of: shownSections, initial: true) { map.sections = shownSections }
+        // A past session open for logging here: the map and the lists are as they were on its day.
+        .onChange(of: bar.logging.day(of: model.gymId), initial: true) { map.day = bar.logging.day(of: model.gymId) }
+        .onChange(of: bar.logging.session?.id) { Task { await readDay() } }
+        .onChange(of: loggingHere?.id, initial: true) { pad.sessionId = loggingHere?.id }
         .onChange(of: prefersFont, initial: true) { map.usesFont = prefersFont }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await model.readClimbs() }
@@ -106,15 +110,34 @@ struct GymContent: View {
         bar.session?.gymId == model.gymId
     }
 
+    /// The past session open for logging in this gym: grades and ticks here go into it.
+    private var loggingHere: ClimbingSession? {
+        bar.logging.session.flatMap { $0.gymId == model.gymId ? $0 : nil }
+    }
+
     private var needsSession: Bool {
-        pad.choice.grade != nil && !isOpenHere
+        pad.choice.grade != nil && !isOpenHere && loggingHere == nil
+    }
+
+    /// The sections as they were on the day of that session, else as they are.
+    private var shownSections: [GymSection] {
+        bar.logging.day(of: model.gymId).map { $0.sections(from: model.sections) } ?? model.sections
+    }
+
+    private var dayNotice: GymMapNotice? {
+        loggingHere.map { GymMapNotice(text: "Showing the gym as it was on \($0.shortDay).", isError: false) }
+    }
+
+    private func readDay() async {
+        await bar.logging.readDay(using: gyms, zone: bar.dayZone)
     }
 
     /// The map is read beside the page: neither waits for the other's reads.
     private func load() async {
         async let shown: Void = map.load()
+        async let day: Void = readDay()
         await model.load()
-        await shown
+        _ = await (shown, day)
     }
 
     @ViewBuilder
@@ -125,7 +148,7 @@ struct GymContent: View {
             }
             rest(of: gym, reveal: reveal) {
                 mapNotice
-                GymSectionsList(gymId: model.gymId, sections: model.sections, error: model.sectionsError)
+                GymSectionsList(gymId: model.gymId, sections: shownSections, error: model.sectionsError)
             }
         } else if model.isMissing {
             BWPageTitle("Gym")
@@ -144,6 +167,7 @@ struct GymContent: View {
         GymMapPage(
             model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden,
             notices: GymMapNotice.of(gym: gym, error: model.error, sectionsError: model.sectionsError, mapFailed: map.failed)
+                + [dayNotice].compactMap(\.self)
         ) {
             GymPageHead(gym: gym)
         } rest: {
@@ -156,6 +180,9 @@ struct GymContent: View {
         if map.failed {
             BWNotice(text: "The map could not be loaded.", kind: .danger)
         }
+        if let dayNotice {
+            BWNotice(text: dayNotice.text, kind: .info)
+        }
     }
 
     private func rest<Sections: View>(
@@ -163,8 +190,8 @@ struct GymContent: View {
     ) -> some View {
         GymPageRest(
             gym: gym, model: model, addition: addition, pad: pad, isOpenHere: isOpenHere,
-            isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad, showsNotices: showsNotices,
-            reveal: reveal, logPast: logPast, sections: sections)
+            isLoggingHere: loggingHere != nil, isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad,
+            showsNotices: showsNotices, reveal: reveal, logPast: logPast, sections: sections)
     }
 
     /// Without a grade tapped first.

@@ -21,7 +21,9 @@ extension ActivityViewModel {
             await reloadSession()
             return true
         } catch {
-            notice = Self.startMessage(for: error)
+            if !(await asksAboutPast(after: error, again: { await self.startGradeSession(replacing: shown) })) {
+                notice = Self.startMessage(for: error)
+            }
             // The start may have arrived with its answer lost: the page then shows it.
             NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
             return false

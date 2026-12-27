@@ -16,7 +16,7 @@ struct QueuedGo: Hashable, Identifiable {
         let waitingIds = Set(waiting.map(\.id))
         return overlay.compactMap { mark in
             let isSomeoneElses = mark.ownerId != nil && reader != nil && mark.ownerId != reader
-            guard !isSomeoneElses, case .logAttempt(let type, _, let at, let laps) = mark.action else {
+            guard !isSomeoneElses, case .logAttempt(let type, _, let at, let laps, _) = mark.action else {
                 return nil
             }
             return QueuedGo(id: mark.id, type: type, at: at, laps: laps, isWaiting: waitingIds.contains(mark.id))

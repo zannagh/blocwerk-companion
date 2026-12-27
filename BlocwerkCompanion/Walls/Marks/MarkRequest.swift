@@ -9,12 +9,17 @@ struct MarkRequest: Equatable, Sendable {
     init(_ mark: QueuedMark) {
         let boulder = WallPaths.id(mark.boulderId)
         switch mark.action {
-        case .logAttempt(let type, let requestId, let at, let laps):
+        case .logAttempt(let type, let requestId, let at, let laps, let pastSessionId):
             var body: [String: JSONValue] = [
                 "boulderId": .string(boulder), "type": .string(type.rawValue),
                 "clientRequestId": .string(WallPaths.id(requestId)),
-                "timestamp": .string(at.formatted(.iso8601)),
             ]
+            // The instance dates a tick of a past session itself, and refuses both together.
+            if let pastSessionId {
+                body["pastSessionId"] = .string(WallPaths.id(pastSessionId))
+            } else {
+                body["timestamp"] = .string(at.formatted(.iso8601))
+            }
             body["laps"] = laps.map { .number(Double($0)) }
             self.init("POST", "/api/v1/me/attempts", body)
         case .setRating(let stars?):

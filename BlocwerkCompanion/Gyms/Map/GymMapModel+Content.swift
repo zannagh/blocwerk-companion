@@ -7,7 +7,7 @@ extension GymMapModel {
     /// The boulders of the sections that are listed.
     private var hanging: [GymMapBoulder] {
         let listed = Set(sections.map(\.id))
-        return boulders.filter { listed.contains($0.sectionId) }
+        return shown.filter { listed.contains($0.sectionId) }
     }
 
     var colors: [String] {
@@ -33,8 +33,13 @@ extension GymMapModel {
         filter.matches(color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags)
     }
 
+    /// What hangs now, or hung on the day of the past session open for logging.
+    var shown: [GymMapBoulder] {
+        dayBoulders ?? boulders
+    }
+
     func standing(in sectionId: UUID) -> [GymMapBoulder] {
-        boulders.filter { $0.sectionId == sectionId }
+        shown.filter { $0.sectionId == sectionId }
     }
 
     /// What the map draws of a section: a visitor's own read of the open section wins where there is one, else the

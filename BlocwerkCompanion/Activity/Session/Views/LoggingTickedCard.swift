@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// "What you ticked": the boulders of the session's day, read again after every tick that was sent.
+/// "What you ticked": the boulders of the session's activity (its day, from an older instance), read again after every
+/// tick that was sent.
 struct LoggingTickedCard: View {
     let session: ClimbingSession
     let service: (any ActivityService)?
@@ -28,9 +29,9 @@ struct LoggingTickedCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xxl)
-        .task(id: [session.id.uuidString, zone.identifier, "\(reads)"]) {
-            if let answer = try? await service?.day(.today(now: session.startedAt, in: zone)) {
-                boulders = answer.boulders
+        .task(id: [session.id.uuidString, session.activityId?.uuidString ?? "", zone.identifier, "\(reads)"]) {
+            if let service, let ticked = await session.ticked(using: service, zone: zone) {
+                boulders = ticked
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in

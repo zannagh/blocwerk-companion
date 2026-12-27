@@ -33,7 +33,7 @@ struct GymMapSectionBoulders: View {
             }
         }
         // A log sent from a boulder's page shows here too.
-        .task(id: "\(live.revision(of: sectionId)) \(loads)") { await list.load() }
+        .task(id: "\(live.revision(of: sectionId)) \(loads) \(model.day?.day.text ?? "")") { await list.load(asOf: model.day) }
     }
 
     @ViewBuilder

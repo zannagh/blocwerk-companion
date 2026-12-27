@@ -14,6 +14,7 @@ struct SectionContent: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(WallLiveCenter.self) private var live
     @Environment(WallNavigator.self) private var navigator
+    @Environment(TabBarState.self) private var bar: TabBarState?
 
     init(gymId: UUID, sectionId: UUID, isArchive: Bool, service: any GymService) {
         self.gymId = gymId
@@ -57,10 +58,12 @@ struct SectionContent: View {
         .task(id: live.revision(of: sectionId)) { await load() }
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await load() } }
+        // The gym as it was on the day of a past session open for logging.
+        .onChange(of: bar?.logging.day(of: gymId)) { Task { await load() } }
     }
 
     private func load() async {
-        await model.load()
+        await model.load(asOf: bar?.logging.day(of: gymId))
         await map.load(for: model.section)
     }
 

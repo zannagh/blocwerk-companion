@@ -21,7 +21,8 @@ final class GradeLogModel {
     @ObservationIgnored private var unsaved: [UnsavedClimb] = []
     private let service: any ActivityService
     private let gymId: UUID?
-    private let sessionId: UUID?
+    /// The past session open here, when the climbs go into one; set again as it opens and finishes.
+    var sessionId: UUID?
     private let defaults: UserDefaults
     /// Keeps a climb the instance did not answer; without one the climb is not saved and the pick stays.
     private let queue: MarkQueue?

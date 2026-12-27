@@ -81,7 +81,7 @@ enum ActivityFixtures {
         }
     }
 
-    private static func id(_ index: Int) -> UUID {
+    static func id(_ index: Int) -> UUID {
         UUID(uuidString: String(format: "6B1B0C2E-1111-4A6F-9C11-%012d", 100 + index))!
     }
 
