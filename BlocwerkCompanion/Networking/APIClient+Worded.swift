@@ -1,7 +1,7 @@
 import Foundation
 
 extension APIClient {
-    /// A call whose refusals (400, 403, 404, 409) carry `{ message }`: the message is thrown as `rejected`.
+    /// A call whose refusals (400, 403, 404, 409) carry `{ message }`: the message is thrown as `rejected`; 429 is `rateLimited`.
     func worded<Response: Decodable>(
         _ method: String, _ path: String, body: (any Encodable)? = nil, timeout: TimeInterval? = nil
     ) async throws -> Response {
@@ -23,6 +23,9 @@ extension APIClient {
             throw APIError.unauthorized
         }
         guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 429 {
+                throw APIError.rateLimited(retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) })
+            }
             if let message = RefusalMessage.read(from: answer) {
                 throw APIError.rejected(message: message)
             }
