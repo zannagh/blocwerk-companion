@@ -14,14 +14,16 @@ struct PastSessionSheet: View {
 
     init(
         service: any ActivityService, gymId: UUID? = nil, place: String? = nil, pick: String? = nil, queue: MarkQueue? = nil,
-        gyms: (any GymService)? = nil, opened: @escaping (ClimbingSession) -> Void = { _ in },
+        gyms: (any GymService)? = nil, timeZone: TimeZone = .current, times: (start: Date, minutes: Int)? = nil,
+        opened: @escaping (ClimbingSession) -> Void = { _ in },
         close: @escaping (PastSessionModel) -> Void
     ) {
         self.close = close
         self.opened = opened
         self.place = place
         self.gyms = gyms
-        _flow = State(initialValue: PastFlowModel(service: service, gymId: gymId, pick: pick, queue: queue, gyms: gyms))
+        _flow = State(initialValue: PastFlowModel(
+                service: service, gymId: gymId, pick: pick, queue: queue, gyms: gyms, timeZone: timeZone, times: times))
     }
 
     private var model: PastSessionModel { flow.model }

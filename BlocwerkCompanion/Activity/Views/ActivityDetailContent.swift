@@ -33,6 +33,7 @@ struct ActivityDetailContent: View {
             HealthAttemptsRewriteCard(activity: detail.id, logged: detail.boulders.reduce(0) { $0 + $1.attemptCount })
             EffortSection(effort: detail.effort, model: model, save: saveEffort)
             SessionRatingSection(rating: detail.sessionRating, model: model, save: saveRating)
+            TickClimbsSection(detail: detail, reload: reload)
             if detail.isEmpty {
                 Text("No items recorded for this activity.")
                     .bwFont(.small)

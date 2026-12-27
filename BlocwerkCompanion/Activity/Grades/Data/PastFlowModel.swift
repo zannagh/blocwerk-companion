@@ -17,6 +17,8 @@ final class PastFlowModel {
 
     /// The gym whose page this was started from: nothing to ask about the place.
     let gymId: UUID?
+    /// The times came from an activity that is ticked afterwards: the flow begins at the place, with no step for them.
+    let startsAtPlace: Bool
     let service: any ActivityService
     private let pick: String?
     private let queue: MarkQueue?
@@ -28,7 +30,8 @@ final class PastFlowModel {
 
     init(
         service: any ActivityService, gymId: UUID? = nil, pick: String? = nil, queue: MarkQueue? = nil,
-        gyms: (any GymService)? = nil, timeZone: TimeZone = .current, now: @escaping () -> Date = { .now }
+        gyms: (any GymService)? = nil, timeZone: TimeZone = .current, now: @escaping () -> Date = { .now },
+        times: (start: Date, minutes: Int)? = nil
     ) {
         self.service = service
         self.gymId = gymId
@@ -37,9 +40,14 @@ final class PastFlowModel {
         self.gyms = gyms
         self.timeZone = timeZone
         self.now = now
-        model = PastSessionModel(
+        let form = PastSessionModel(
             service: service, gymId: gymId, pick: pick, queue: queue, gyms: gyms, timeZone: timeZone, now: now)
-        step = PastOpenSupport.isOlder(service) ? .classic : .times
+        startsAtPlace = times != nil
+        if let times {
+            form.prefill(start: times.start, minutes: times.minutes)
+        }
+        model = form
+        step = PastOpenSupport.isOlder(service) ? .classic : startsAtPlace ? .place : .times
     }
 
     /// Step 1's "Next": from a gym's page the gym is known and it opens; else it asks where.
@@ -58,7 +66,7 @@ final class PastFlowModel {
     func back() {
         error = nil
         switch step {
-        case .place: step = .times
+        case .place: step = startsAtPlace ? .place : .times
         case .gym, .wall: step = .place
         case .times, .classic: break
         }

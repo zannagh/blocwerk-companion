@@ -62,7 +62,11 @@ struct PastFlowSteps: View {
         }
         .disabled(flow.isBusy || flow.model.isAdding)
         notice
-        back
+        if flow.startsAtPlace {
+            cancelButton
+        } else {
+            back
+        }
     }
 
     private func choice(_ choice: PastChoice, symbol: String, name: String, detail: String) -> some View {
