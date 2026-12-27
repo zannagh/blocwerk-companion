@@ -69,6 +69,7 @@ final class FixtureVisitorGymProtocol: URLProtocol {
         let isFirst = id == FixtureGymService.gymId
         found.sections = isFirst ? FixtureGymService.mapSections : []
         found.map = isFirst ? FixtureGymService.mapDocument : nil
+        found.mapBoulders = isFirst ? FixtureGymService.visitorMapBoulders : []
         return found
     }
 

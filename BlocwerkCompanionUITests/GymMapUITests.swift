@@ -71,6 +71,29 @@ final class GymMapUITests: XCTestCase {
         keep(app, "dots-dark-halfway")
     }
 
+    /// A section's name stands in a pill with its number under it; the pills fade as one zooms in and the dots take over.
+    func testPillsShowOnTheWholeFloorAndFadeOnTheWayIn() {
+        let app = launch()
+        let map = map(in: app)
+        var seen = [keep(app, "pills-0-whole-floor")]
+        map.pinch(withScale: 1.5, velocity: 1)
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the first pinch did not zoom")
+        seen.append(keep(app, "pills-1-halfway"))
+        map.pinch(withScale: 2.5, velocity: 2)
+        seen.append(keep(app, "pills-2-zoomed-in"))
+        for (before, after) in zip(seen, seen.dropFirst()) {
+            XCTAssertNotEqual(before, after, "a zoom left the picture as it was")
+        }
+    }
+
+    func testPillsInDarkAndAtTheLargestText() {
+        XCUIDevice.shared.appearance = .dark
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let whole = keep(app, "pills-dark-largest-whole-floor")
+        map(in: app).pinch(withScale: 1.5, velocity: 1)
+        XCTAssertNotEqual(whole, keep(app, "pills-dark-largest-halfway"), "a zoom left the picture as it was")
+    }
+
     func testThePanelsThreeHeightsAndABouldersWayBack() {
         let app = launch()
         let grip = app.buttons["Show more or less"]

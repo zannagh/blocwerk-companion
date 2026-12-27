@@ -59,6 +59,34 @@ final class VisitorGymUITests: XCTestCase {
         keep(app, "visitor-zoom-3-back")
     }
 
+    /// A visitor's whole floor has the pills with the number of boulders and a dot for each; zoomed in the dots are large.
+    func testAVisitorsFloorHasPillsAndDots() {
+        let app = launch()
+        openGym(in: app)
+        let map = app.descendants(matching: .any)["gym-map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10), "no map for a visitor")
+        var seen = [keep(app, "visitor-pills-0-whole-floor")]
+        map.pinch(withScale: 1.5, velocity: 1)
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the pinch did not zoom")
+        seen.append(keep(app, "visitor-pills-1-halfway"))
+        map.pinch(withScale: 2.5, velocity: 2)
+        seen.append(keep(app, "visitor-pills-2-zoomed-in"))
+        for (before, after) in zip(seen, seen.dropFirst()) {
+            XCTAssertNotEqual(before, after, "a zoom left the picture as it was")
+        }
+    }
+
+    func testAVisitorsPillsInDarkAndAtTheLargestText() {
+        XCUIDevice.shared.appearance = .dark
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openGym(in: app, named: "visitor-dark-largest-list")
+        let map = app.descendants(matching: .any)["gym-map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10), "no map for a visitor")
+        let whole = keep(app, "visitor-pills-dark-largest-whole-floor")
+        map.pinch(withScale: 1.5, velocity: 1)
+        XCTAssertNotEqual(whole, keep(app, "visitor-pills-dark-largest-halfway"), "a zoom left the picture as it was")
+    }
+
     func testALinkToABoulderLeadsOnToItsSection() {
         let app = launch(["-bwOpenLink", "\(Self.gym)/boulders/\(Self.boulder)"])
         XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 20))
@@ -146,11 +174,15 @@ final class VisitorGymUITests: XCTestCase {
         }
     }
 
-    private func keep(_ app: XCUIApplication, _ name: String) {
+    /// Keeps a picture and gives its bytes, to see that two of them differ.
+    @discardableResult
+    private func keep(_ app: XCUIApplication, _ name: String) -> Data {
         RunLoop.current.run(until: Date().addingTimeInterval(0.8))
-        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        let picture = XCTAttachment(screenshot: screenshot)
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+        return screenshot.pngRepresentation
     }
 }

@@ -29,19 +29,6 @@ enum GymMapAge: Equatable, Sendable {
         return days(section.lastSet, today: today).map { "\(count) · \(setAgo($0))" } ?? count
     }
 
-    /// What may stand under a section's name on the map, the longest first.
-    static func lines(_ section: GymSection, today: CalendarDay) -> [[String]] {
-        if section.boulderCount == 0 {
-            return [["No boulders yet"]]
-        }
-        let count = SectionSet.count(section.boulderCount)
-        let shorter = [[count], ["\(section.boulderCount)"]]
-        guard let days = days(section.lastSet, today: today) else {
-            return shorter
-        }
-        return [[count, days == 0 ? "set today" : "\(ago(days)) old"]] + shorter
-    }
-
     private static func ago(_ days: Int) -> String {
         let (number, unit) = days < 14 ? (days, "day")
             : days < 60 ? (Int((Double(days) / 7).rounded()), "week") : (Int((Double(days) / 30).rounded()), "month")

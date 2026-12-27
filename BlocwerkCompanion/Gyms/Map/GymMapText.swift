@@ -6,6 +6,8 @@ struct GymMapText: Equatable, Sendable {
     let size: CGFloat
     let weight: CGFloat
     var tone = GymMapTone.heading
+    /// Neighbouring lines of one group stand in one pill; a line without a group stands bare.
+    var group: String?
 
     var height: CGFloat { size * 1.28 }
 }

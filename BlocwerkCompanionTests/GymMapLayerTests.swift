@@ -101,6 +101,6 @@ struct GymMapLayerTests {
         let part = GymMapGeometry.cut(square, to: CGRect(x: 5, y: -5, width: 20, height: 20))
         #expect(GymMapGeometry.box(part) == CGRect(x: 5, y: 0, width: 5, height: 10))
         #expect(GymMapGeometry.cut(square, to: CGRect(x: 20, y: 20, width: 5, height: 5)).isEmpty)
-        #expect(GymMapWords.versions(name: "", more: []).isEmpty)
+        #expect(GymMapWords.versions(name: "", count: nil).isEmpty)
     }
 }

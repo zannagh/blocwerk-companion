@@ -11,7 +11,6 @@ struct GymMapPainter {
     var size: CGSize?
 
     func draw(in context: GraphicsContext, isMoving: Bool, memo: GymMapWordMemo) {
-        let shown = GymMapDot.tappable(picture.dots, scale: viewport.scale, open: picture.open, isFiltered: picture.isFiltered)
         for layer in GymMapLayer.allCases {
             switch layer {
             case .floor: floor(in: context)
@@ -23,7 +22,7 @@ struct GymMapPainter {
             case .walls: walls(in: context)
             case .open: openLine(in: context)
             case .dots: picture.dots.forEach { dot($0, in: context) }
-            case .words: words(in: context, over: shown, isMoving: isMoving, memo: memo)
+            case .words: words(in: context, isMoving: isMoving, memo: memo)
             }
         }
     }
@@ -47,46 +46,35 @@ struct GymMapPainter {
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
     }
 
-    private func words(in context: GraphicsContext, over dots: [GymMapDot], isMoving: Bool, memo: GymMapWordMemo) {
-        let taken = dots.map { dot in
+    /// What the words keep clear of: the dots a tap can mean. A tiny one may be covered.
+    func keptClear() -> [CGRect] {
+        GymMapDot.tappable(picture.dots, scale: viewport.scale, open: picture.open, isFiltered: picture.isFiltered).map { dot in
             let at = viewport.screen(dot.at)
             let reach = dotRadius(dot)
             return CGRect(x: at.x - reach, y: at.y - reach, width: reach * 2, height: reach * 2)
         }
+    }
+
+    private func words(in context: GraphicsContext, isMoving: Bool, memo: GymMapWordMemo) {
+        let taken = keptClear()
         var finder = GymMapWords(viewport: viewport) { line in
             (line.text as NSString).size(withAttributes: [.font: Self.font(size: line.size, weight: line.weight)]).width
         }
+        finder.canvas = size.map { CGRect(origin: .zero, size: $0) }
         if picture.cutsNames, let size {
             let canvas = CGRect(origin: .zero, size: size).insetBy(dx: -2, dy: -2)
             let (from, to) = (viewport.floor(canvas.origin), viewport.floor(CGPoint(x: canvas.maxX, y: canvas.maxY)))
             finder.shown = CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y)
         }
-        let again = !isMoving || memo.floorId != picture.floorId
+        // The pills fade as the dots take over, and are not searched once gone; the section page keeps its names.
+        let alpha = picture.cutsNames ? 1 : GymMapWords.alpha(scale: viewport.scale)
+        let again = !isMoving || memo.floorId != picture.floorId || memo.isNamed != (alpha > 0)
         if again {
-            (memo.floorId, memo.words) = (picture.floorId, finder.search(picture, taken: taken))
+            let found = finder.search(picture, taken: taken, isNamed: alpha > 0)
+            (memo.floorId, memo.isNamed, memo.words) = (picture.floorId, alpha > 0, found)
         }
         for word in again ? memo.words : finder.stillFitting(memo.words, in: picture, taken: taken) {
-            write(word, in: context)
-        }
-    }
-
-    private func write(_ word: GymMapWord, in context: GraphicsContext) {
-        var context = context
-        let at = viewport.screen(word.spot)
-        context.translateBy(x: at.x, y: at.y)
-        if word.isTurned {
-            context.rotate(by: .degrees(-90))
-        }
-        var top = -word.lines.reduce(0) { $0 + $1.height } / 2
-        for line in word.lines {
-            let color: Color = switch line.tone {
-            case .heading: .bwTextHeading
-            case .text: .bwText
-            case .soft: .bwTextSecondary
-            }
-            let text = Text(line.text).font(Font(Self.font(size: line.size, weight: line.weight))).foregroundStyle(color)
-            context.draw(text, at: CGPoint(x: 0, y: top + line.height / 2))
-            top += line.height
+            write(word, alpha: word.fades ? alpha : 1, in: context)
         }
     }
 

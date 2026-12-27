@@ -9,6 +9,6 @@ struct GymMapPatch: Equatable, Identifiable, Sendable {
     let age: GymMapAge
     /// The filter leaves nothing of it.
     var isPale = false
-    /// What may stand under its name.
-    let more: [[String]]
+    /// What stands in the pill under its name; nil when the section shows no boulders.
+    var count: String?
 }

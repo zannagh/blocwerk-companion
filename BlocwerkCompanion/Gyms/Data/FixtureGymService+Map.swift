@@ -106,6 +106,15 @@ extension FixtureGymService {
         }
     }
 
+    /// As a visitor is told of them: where they hang, without the reader's logs and styles.
+    static var visitorMapBoulders: [GymMapBoulder] {
+        mapBoulders.map {
+            GymMapBoulder(
+                id: $0.id, sectionId: $0.sectionId, name: $0.name, grade: $0.grade, holdColor: $0.holdColor,
+                setOn: $0.setOn, place: $0.place)
+        }
+    }
+
     /// Spread over each shape. The second of the Mushroom lies outside it, as after a map that was drawn anew.
     static var mapBoulders: [GymMapBoulder] {
         parts.indices.flatMap { index -> [GymMapBoulder] in
