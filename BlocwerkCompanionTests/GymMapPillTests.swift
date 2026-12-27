@@ -33,8 +33,14 @@ struct GymMapPillTests {
     }
 
     @Test(arguments: [(8, 1.0), (12, 1.0), (16, 0.5), (20, 0.0), (24, 0.0)] as [(CGFloat, CGFloat)])
-    func thePillsFadeBetweenTwelveAndTwentyPointsPerUnit(scale: CGFloat, alpha: CGFloat) {
-        #expect(GymMapWords.alpha(scale: scale) == alpha)
+    func thePillsFadeBetweenTwelveAndTwentyPointsPerUnitOnASmallWholeFloor(scale: CGFloat, alpha: CGFloat) {
+        #expect(GymMapWords.alpha(scale: scale, whole: 8) == alpha)
+    }
+
+    /// A whole floor that fits at 25 points per unit (a small floor, or an iPad): full there, gone at 1.8 times that.
+    @Test(arguments: [(25, 1.0), (28.75, 1.0), (36.875, 0.5), (45, 0.0), (60, 0.0)] as [(CGFloat, CGFloat)])
+    func thePillsFadeRelativeToTheWholeFloor(scale: CGFloat, alpha: CGFloat) {
+        #expect(abs(GymMapWords.alpha(scale: scale, whole: 25) - alpha) < 0.001)
     }
 
     @Test func theBiggestVersionStandsInsideWhereItFitsElseOverTheEdge() throws {

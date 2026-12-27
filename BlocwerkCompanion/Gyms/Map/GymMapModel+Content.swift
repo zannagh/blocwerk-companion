@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 
 /// The sections, boulders and words of what is shown.
 extension GymMapModel {
@@ -47,8 +48,8 @@ extension GymMapModel {
     /// boulders. Nil when it shows none.
     private func pillNumber(of shown: [GymMapBoulder], in section: GymSection) -> String? {
         if isVisitor {
-            let count = shown.isEmpty ? section.boulderCount : shown.count
-            return count > 0 ? "\(count)" : nil
+            // The section's own count, as the web's card: boulders without a place and the open section's read do not move it.
+            return section.boulderCount > 0 ? "\(section.boulderCount)" : nil
         }
         return shown.isEmpty ? nil : "\(shown.count { GymMapDot.checks(for: $0.myBest) > 0 })/\(shown.count)"
     }
@@ -109,7 +110,17 @@ extension GymMapModel {
         return GymMapPicture(
             floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls,
             labels: floor.labels, patches: patches, dots: dots(of: floor), open: openId, isFiltered: filter.isSet,
-            mats: floor.mats, climbing: floor.climbing, stairs: floor.stairs)
+            mats: floor.mats, climbing: floor.climbing, stairs: floor.stairs, wholeScale: wholeScale(of: floor))
+    }
+
+    /// The scale at which the whole floor fits what the legend, the sides and the panel leave; with a section open it is
+    /// still the whole floor's, not the section's.
+    private func wholeScale(of floor: GymMapFloor) -> CGFloat {
+        guard stage.width > 0 else {
+            return 0
+        }
+        let insets = EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+        return GymMapViewport.fit(floor.bounds, in: stage, insets: insets, most: 60).scale
     }
 
     func meta(_ section: GymSection, today: CalendarDay = .today()) -> String {

@@ -67,7 +67,7 @@ struct GymMapPainter {
             finder.shown = CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y)
         }
         // The pills fade as the dots take over, and are not searched once gone; the section page keeps its names.
-        let alpha = picture.cutsNames ? 1 : GymMapWords.alpha(scale: viewport.scale)
+        let alpha = picture.cutsNames ? 1 : GymMapWords.alpha(scale: viewport.scale, whole: picture.wholeScale)
         let again = !isMoving || memo.floorId != picture.floorId || memo.isNamed != (alpha > 0)
         if again {
             let found = finder.search(picture, taken: taken, isNamed: alpha > 0)

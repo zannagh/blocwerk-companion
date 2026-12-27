@@ -2,13 +2,15 @@ import CoreGraphics
 
 /// What a section's pill can say, and how much of it shows at a zoom.
 extension GymMapWords {
-    /// Points per unit of the floor up to which the pills are fully there, and from which they are gone.
+    /// Points per unit of the floor up to which the pills are fully there, and from which they are gone, at the least.
     static let fadeFrom: CGFloat = 12
     static let fadeTo: CGFloat = 20
 
-    /// Fully there up to 12, nothing from 20.
-    static func alpha(scale: CGFloat) -> CGFloat {
-        min(1, max(0, (fadeTo - scale) / (fadeTo - fadeFrom)))
+    /// The pills fade relative to the whole-floor view `whole` of the screen, as the web does: fully there up to
+    /// max(12, 1.15 W), gone from max(20, 1.8 W). So the first view of any floor, on a phone or an iPad, shows them.
+    static func alpha(scale: CGFloat, whole: CGFloat) -> CGFloat {
+        let (from, to) = (max(fadeFrom, 1.15 * whole), max(fadeTo, 1.8 * whole))
+        return min(1, max(0, (to - scale) / (to - from)))
     }
 
     /// The name on one line, on two, each with the number in a pill under it, then the name alone, then small; last the
