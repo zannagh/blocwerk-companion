@@ -38,11 +38,51 @@ final class GymMapUITests: XCTestCase {
         keep(app, "map-moved")
         app.buttons["Show the whole floor"].tap()
         XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
-        // A drag to the right moves the map; only one from the screen's edge leaves the page.
+        // The whole floor stands in the middle of what the panel leaves: a drag does not move it, nor leave the page.
+        map.swipeRight()
+        XCTAssertTrue(map.exists, "the drag left the page")
+        XCTAssertFalse(app.buttons["Show the whole floor"].exists, "the whole floor was dragged away")
+        map.pinch(withScale: 2, velocity: 2)
         map.swipeRight()
         XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the drag left the page")
         swipeBack(in: app)
         XCTAssertTrue(map.waitForNonExistence(timeout: 5), "the swipe from the edge does not go back")
+    }
+
+    /// Pinched out as far as it goes, the floor stands in the part the panel leaves; look at the picture.
+    func testPinchedOutTheFloorStaysAboveThePanel() {
+        let app = launch()
+        let map = map(in: app)
+        map.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertTrue(map.exists)
+        keep(app, "pinched-out")
+        map.swipeDown()
+        keep(app, "pinched-out-dragged-down")
+    }
+
+    /// A tall floor (the ground floor) zoomed in and pulled far down, and a wide one (upstairs) pinched out and pulled
+    /// far down: neither lies under the panel. Look at the pictures.
+    func testATallAndAWideFloorStayAbovethePanel() {
+        let app = launch()
+        let map = map(in: app)
+        map.pinch(withScale: 2.5, velocity: 2)
+        for _ in 0..<3 {
+            map.swipeDown(velocity: .fast)
+        }
+        keep(app, "tall-zoomed-in-pulled-down")
+        app.buttons["Show the whole floor"].tap()
+        app.buttons["Upstairs"].tap()
+        XCTAssertTrue(map.waitForExistence(timeout: 5))
+        map.pinch(withScale: 0.5, velocity: -1)
+        for _ in 0..<2 {
+            map.swipeDown(velocity: .fast)
+        }
+        keep(app, "wide-pinched-out-pulled-down")
+        map.pinch(withScale: 2.5, velocity: 2)
+        for _ in 0..<3 {
+            map.swipeDown(velocity: .fast)
+        }
+        keep(app, "wide-zoomed-in-pulled-down")
     }
 
     /// Every dot shows at every zoom: tiny on the whole floor, growing as one zooms in.
