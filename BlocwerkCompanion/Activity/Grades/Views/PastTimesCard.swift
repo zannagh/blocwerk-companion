@@ -9,10 +9,7 @@ struct PastTimesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xl) {
-            DatePicker(
-                "Start", selection: Binding(get: { model.start }, set: { model.pick(start: $0) }), in: MoveClimbModel.earliest...Date.now)
-                .bwFont(.button)
-                .foregroundStyle(.bwTextHeading)
+            startRow
             Text("How long?")
                 .bwFont(.button)
                 .foregroundStyle(.bwTextHeading)
@@ -49,7 +46,32 @@ struct PastTimesCard: View {
         .disabled(model.isAdding)
     }
 
+    /// "Start" and "Thu 24 Dec, 19:25" in the app's own words; the picker lies invisibly over the text and opens on a tap.
+    private var startRow: some View {
+        HStack {
+            Text("Start")
+            Spacer()
+            Text(
+                ActivityFormat.formatted(model.start, "EEE d MMM, HH:mm", in: model.timeZone))
+                .padding(.horizontal, BWSpace.m)
+                .padding(.vertical, BWSpace.s)
+                .background(.bwBg, in: .rect(cornerRadius: BWSpace.m))
+                .overlay {
+                    DatePicker(
+                        "Start", selection: Binding(get: { model.start }, set: { model.pick(start: $0) }),
+                        in: MoveClimbModel.earliest...Date.now
+                    )
+                    .labelsHidden()
+                    .environment(\.timeZone, model.timeZone)
+                    .colorMultiply(.clear)
+                }
+        }
+        .bwFont(.button)
+        .foregroundStyle(.bwTextHeading)
+        .accessibilityElement(children: .contain)
+    }
+
     private static func title(of minutes: Int) -> String {
-        "\((Double(minutes) / 60).formatted(.number.precision(.fractionLength(0...1)))) h"
+        minutes % 60 == 0 ? "\(minutes / 60)h" : ActivityFormat.minutes(Double(minutes))
     }
 }

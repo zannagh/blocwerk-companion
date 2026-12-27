@@ -14,6 +14,12 @@ struct ActivitySessionRef: Codable, Hashable, Identifiable, Sendable {
         }
         return SessionTimeTarget(id: id, startedAt: startedAt, endedAt: endedAt)
     }
+
+    /// The activity page offers the change only for exactly one session, added afterwards: the instance refuses an
+    /// activity with a second one.
+    static func timeTarget(of sessions: [ActivitySessionRef]?) -> SessionTimeTarget? {
+        sessions?.count == 1 ? sessions?.first?.timeTarget : nil
+    }
 }
 
 /// An unreadable `sessions` is "no button", never a failed activity page: a shape other than a list is read as absent,

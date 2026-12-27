@@ -26,7 +26,8 @@ struct ChangeSessionTimeSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(.bwBg)
         .interactiveDismissDisabled(model.isBusy)
     }

@@ -177,13 +177,16 @@ struct ChangeSessionTimeTests {
         func targets(_ extra: String) throws -> [SessionTimeTarget] {
             let json = #"{"id":"\#(Self.id)","startedAt":"2026-12-18T10:00:00+00:00","durationMinutes":90,"durationIsManual":false,"boulders":[],"hangboard":[],"pullups":[],"wallName":null\#(extra)}"#
             let detail = try DocumentDecoder.decode(ActivityDetail.self, from: Data(json.utf8))
-            return (detail.sessions ?? []).compactMap(\.timeTarget)
+            return ActivitySessionRef.timeTarget(of: detail.sessions).map { [$0] } ?? []
         }
         let past = #"{"id":"\#(Self.id)","addedAfterwards":true,"startedAt":"2026-12-18T10:00:00+00:00","endedAt":"2026-12-18T11:30:00+00:00"}"#
         let live = #"{"id":"\#(UUID())","addedAfterwards":false,"startedAt":"2026-12-18T10:00:00+00:00","endedAt":"2026-12-18T11:30:00+00:00"}"#
         #expect(try targets("").isEmpty, "an instance that does not name its sessions")
         #expect(try targets(#","sessions":[\#(live)]"#).isEmpty)
-        let offered = try targets(#","sessions":[\#(live),\#(past)]"#)
+        #expect(try targets(#","sessions":[]"#).isEmpty)
+        #expect(try targets(#","sessions":[\#(live),\#(past)]"#).isEmpty, "two sessions: the instance refuses")
+        #expect(try targets(#","sessions":[\#(past),\#(past)]"#).isEmpty)
+        let offered = try targets(#","sessions":[\#(past)]"#)
         #expect(offered.map(\.id) == [Self.id] && offered.first?.minutes == 90)
     }
 

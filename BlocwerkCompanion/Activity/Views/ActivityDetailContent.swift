@@ -22,7 +22,9 @@ struct ActivityDetailContent: View {
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
             }
-            ForEach((detail.sessions ?? []).compactMap(\.timeTarget)) { ChangeSessionTimeButton(target: $0) }
+            if let target = ActivitySessionRef.timeTarget(of: detail.sessions) {
+                ChangeSessionTimeButton(target: target)
+            }
             DurationEditorCard(detail: detail, model: model, save: save)
             if detail.timeSource != nil {
                 HealthActivityCard(detail: detail, reload: reload)
