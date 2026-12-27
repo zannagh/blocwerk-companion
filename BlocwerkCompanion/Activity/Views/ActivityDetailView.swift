@@ -25,6 +25,7 @@ struct ActivityDetailView: View {
             }
         }
         .swipeRowGroup()
+        .changesSessionTime { await model.load(activityId, from: service) }
         .refreshable { await model.load(activityId, from: service) }
         .task(id: service?.cacheIdentity) { await model.load(activityId, from: service) }
         .onReceive(NotificationCenter.default.publisher(for: .healthTimesChanged)) { _ in

@@ -2,7 +2,7 @@ import Foundation
 
 /// Where the Activity tab reads and writes: the instance's `/api/v1/me` routes (`APIActivityService`) or sample
 /// data for screenshots (`FixtureActivityService`).
-protocol ActivityService: GradeClimbService, PastOpenService {
+protocol ActivityService: GradeClimbService, PastOpenService, SessionTimeService {
     /// What a screen reloads on when it changes (the instance).
     var cacheIdentity: String { get }
 

@@ -32,9 +32,10 @@ extension DebugLaunch {
 
     /// `-bwTabSamples logging`: a past session open in the sample gym, three days ago.
     static var sampleLogging: ClimbingSession {
-        let start = Date.now.addingTimeInterval(-259_200)
+        let moved = FixtureLoggingState.moved
+        let start = moved?.start ?? Date.now.addingTimeInterval(-259_200)
         return ClimbingSession(
-            id: UUID(), wallId: nil, startedAt: start, endedAt: start.addingTimeInterval(5_400),
+            id: sampleLoggingId, wallId: nil, startedAt: start, endedAt: start.addingTimeInterval(Double(moved?.minutes ?? 90) * 60),
             gymId: FixtureGymService.gymId, gymName: "Boulder Gym", loggingOpenedAt: .now,
             activityId: ActivityFixtures.id(0))
     }
@@ -45,6 +46,7 @@ extension DebugLaunch {
 
     /// Fixed: the sheets compare the session they showed with the one that is open.
     private static let sampleSessionId = UUID()
+    private static let sampleLoggingId = UUID()
     private static let sampleGymSessionId = UUID()
     static let sampleWallId = UUID(uuidString: "5c97d764-de30-4729-876a-057113711c6a")!
 }

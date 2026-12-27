@@ -21,7 +21,7 @@ final class PastLoggingUITests: XCTestCase {
         tab.tap()
         XCTAssertTrue(app.buttons["Tick boulders at Boulder Gym"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["WHAT YOU TICKED"].exists)
-        XCTAssertFalse(app.buttons["Change day or length"].exists, "that is a later change")
+        XCTAssertTrue(app.buttons["Change day or length"].exists)
         let finish = app.buttons["Finish logging"]
         XCTAssertTrue(finish.isHittable, "Finish logging is below the edge")
         keep(app, "logging-page")
