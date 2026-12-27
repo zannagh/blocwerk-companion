@@ -12,6 +12,8 @@ struct GymMapBoulder: Codable, Equatable, Identifiable, Sendable {
     let place: GymMapPoint?
     /// The reader's best log; nil without one or signed out.
     var myBest: AscentType? = nil
+    /// Nil from an instance without styles.
+    var tags: SectionTags? = nil
 }
 
 extension GymMapBoulder {
@@ -24,6 +26,7 @@ extension GymMapBoulder {
             holdColor: try from.decodeIfPresent(String.self, forKey: .holdColor),
             setOn: try from.decodeIfPresent(CalendarDay.self, forKey: .setOn),
             place: try from.decodeIfPresent(GymMapPoint.self, forKey: .place),
-            myBest: try? from.decode(AscentType.self, forKey: .myBest))
+            myBest: try? from.decode(AscentType.self, forKey: .myBest),
+            tags: try from.decodeIfPresent(SectionTags.self, forKey: .tags))
     }
 }

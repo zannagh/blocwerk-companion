@@ -108,6 +108,9 @@ struct SectionBoulderAddContent: View {
         toast = "Added: \(boulder.name)\(grade)"
         // The section's page behind this one reads itself again.
         live.bump(sectionId)
-        toTop()
+        // What could not be saved stands by the button.
+        if model.error == nil {
+            toTop()
+        }
     }
 }

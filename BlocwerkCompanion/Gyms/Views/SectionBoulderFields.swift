@@ -28,6 +28,9 @@ struct SectionBoulderFields: View {
                     .foregroundStyle(.bwTextSecondary)
             }
             day
+            if form.tagger != nil {
+                SectionTagsField(form: $form)
+            }
             more
         }
         .frame(maxWidth: .infinity, alignment: .leading)

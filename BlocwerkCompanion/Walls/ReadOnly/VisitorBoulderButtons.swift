@@ -28,6 +28,10 @@ struct VisitorBoulderButtons: View {
             Button("Felt like…") { ask(.vote) }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
                 .accessibilityHint("Needs an account")
+        case .style:
+            Button("Say what it is like") { ask(.style) }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                .accessibilityHint("Needs an account")
         case .saves:
             MarkToggles(isProject: false, isFavourite: false, setProject: { _ in ask(.save) }, setFavourite: { _ in ask(.save) })
         case .rating:

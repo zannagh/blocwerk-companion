@@ -32,7 +32,7 @@ extension FixtureGymService {
         return SectionBoulders(
             id: sectionId, name: isSlab ? "Slab left of the entrance" : sectionId == Self.closed.id ? Self.closed.name : "Cave",
             isClosed: sectionId == Self.closed.id, hasArchive: isSlab,
-            boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now) : [],
+            boulders: isSlab ? (archived ? Array(Self.now.suffix(2)) : Self.now).map(Self.tagged) : [],
             mayAdd: DebugLaunch.sectionRole.map { _ in sectionId != Self.closed.id }, mayManage: DebugLaunch.sectionRole.map { $0 == "team" },
             lastReset: isTeam && isSlab ? SectionLastReset(at: "2026-12-20T09:30:00.123456+00:00", boulders: 12) : nil)
     }

@@ -7,6 +7,8 @@ struct SectionBoulderRow: View {
     var opens = false
     /// The disputed grades of the list.
     var marks = GradeMarks()
+    /// How many climbers said what the list is filtered to; 0 for no line.
+    var climbers = 0
 
     @Environment(\.prefersFontGrades) private var prefersFont
     @Environment(\.dynamicTypeSize) private var textSize
@@ -56,6 +58,11 @@ struct SectionBoulderRow: View {
                 .foregroundStyle(.bwTextHeading)
             if let facts = Self.facts(of: boulder) {
                 Text(facts)
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+            }
+            if climbers > 0 {
+                Text(climbers == 1 ? "1 climber" : "\(climbers) climbers")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }

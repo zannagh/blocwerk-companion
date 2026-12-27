@@ -38,6 +38,7 @@ final class SectionPageModel {
             }
             (section, opensBoulders, isMissing, error) = (found, opens, found == nil, nil)
             filter.dropGone(from: found?.boulders ?? [])
+            SectionTagSupport.note(found?.boulders.map(\.tags) ?? [], from: service.cacheIdentity)
             await readMarks(of: found?.boulders ?? [])
         } catch {
             if !Task.isCancelled {

@@ -96,7 +96,9 @@ final class FixtureVisitorGymProtocol: URLProtocol {
         VisitorGymBoulder(
             id: boulder.id, name: boulder.name, grade: boulder.grade, holdColor: boulder.holdColor,
             setOn: boulder.setOn, rule: boulder.rule,
-            place: FixtureGymService.mapBoulders.first { $0.id == boulder.id }?.place)
+            place: FixtureGymService.mapBoulders.first { $0.id == boulder.id }?.place,
+            styles: FixtureGymService.sampleTags(boulder.id)?.styles,
+            holdTypes: FixtureGymService.sampleTags(boulder.id)?.holdTypes)
     }
 }
 #endif

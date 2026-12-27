@@ -11,6 +11,9 @@ struct SectionBoulderInput: Encodable, Equatable, Sendable {
     var name: String?
     var setOn: CalendarDay?
     var rule: String?
+    /// The gym's word, both lists together; left out, they stay.
+    var styles: [String]?
+    var holdTypes: [String]?
 
     /// The same boulder, whatever the key.
     func describesTheSame(as other: SectionBoulderInput) -> Bool {

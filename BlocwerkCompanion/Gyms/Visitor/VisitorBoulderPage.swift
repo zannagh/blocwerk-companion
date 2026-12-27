@@ -43,6 +43,12 @@ struct VisitorBoulderPage: View {
         }
         VisitorBoulderButtons(part: .ascent)
         VisitorBoulderButtons(part: .vote)
+        if let tags = boulder.tags {
+            if !tags.gym.isEmpty {
+                GymSaysChips(tags: tags.gym)
+            }
+            VisitorBoulderButtons(part: .style)
+        }
         VisitorBoulderButtons(part: .rating)
         VisitorBoulderButtons(part: .comment)
         VisitorBoulderButtons(part: .video)
