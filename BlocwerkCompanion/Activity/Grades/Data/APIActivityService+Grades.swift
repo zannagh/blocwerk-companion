@@ -33,6 +33,10 @@ extension APIActivityService {
         try await client.send(ActivityPaths.climb(id, gymId: gymId), method: "DELETE")
     }
 
+    func moveClimb(_ kind: ClimbKind, id: UUID, to request: ClimbMoveRequest) async throws -> ClimbMove {
+        try await client.worded("PUT", kind.path(of: id), body: request)
+    }
+
     func saveGradeScale(usesFont: Bool) async throws {
         _ = try await APIProfileService(client: client).update(ProfilePatch(gradeScale: GradeScalePreference.name(usesFont: usesFont)))
     }

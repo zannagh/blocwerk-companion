@@ -44,6 +44,19 @@ extension FixtureActivityService {
 
     func deleteClimb(_ id: UUID, gymId: UUID?) async throws {}
 
+    /// Answers as the instance does, with the day the request names.
+    func moveClimb(_ kind: ClimbKind, id: UUID, to request: ClimbMoveRequest) async throws -> ClimbMove {
+        if isFailing {
+            throw URLError(.notConnectedToInternet)
+        }
+        // The day as picked: the request's own date, whatever its offset.
+        let day = try Date(String(request.at.prefix(10)), strategy: Date.ISO8601FormatStyle().year().month().day().dateSeparator(.dash))
+        return ClimbMove(
+            logId: id, from: "2026-12-24T16:43:00+00:00", fromIsWallClock: kind.timeIsWallClock, to: request.at,
+            toIsWallClock: kind.timeIsWallClock, activityId: UUID(), sessionId: nil, oldRemoved: false,
+            message: "Moved to \(ActivityFormat.formatted(day, "EEE d MMM", in: .gmt)) at Boulder Gym.")
+    }
+
     func saveGradeScale(usesFont: Bool) async throws {
         if isFailing {
             throw URLError(.notConnectedToInternet)

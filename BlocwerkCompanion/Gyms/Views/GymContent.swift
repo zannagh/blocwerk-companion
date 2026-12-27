@@ -97,6 +97,7 @@ struct GymContent: View {
             }
         }
         .bwToast($toast)
+        .movesClimbs { await model.readClimbs(quietly: true) }
         // Hidden or deleted since it was picked: Home asks for another.
         .onChange(of: model.isMissing) { _, isMissing in
             if isMissing, bar.homeGymId == model.gymId {

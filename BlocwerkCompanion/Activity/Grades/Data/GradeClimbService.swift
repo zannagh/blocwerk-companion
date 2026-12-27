@@ -14,6 +14,9 @@ protocol GradeClimbService: Sendable {
     /// Logs a climb in the gym, or in none.
     func logClimb(_ climb: GradeClimbRequest, gymId: UUID?) async throws -> GradeClimb
     func deleteClimb(_ id: UUID, gymId: UUID?) async throws
+    /// Moves one of the reader's own climbs to another time. A bare 404 or 405 is an instance without the routes; a
+    /// refusal comes as `APIError.rejected` with the instance's sentence.
+    func moveClimb(_ kind: ClimbKind, id: UUID, to request: ClimbMoveRequest) async throws -> ClimbMove
     /// Saves the account's preferred grading system.
     func saveGradeScale(usesFont: Bool) async throws
 }
@@ -40,6 +43,10 @@ extension GradeClimbService {
     }
 
     func deleteClimb(_ id: UUID, gymId: UUID?) async throws {
+        throw APIError.status(404)
+    }
+
+    func moveClimb(_ kind: ClimbKind, id: UUID, to request: ClimbMoveRequest) async throws -> ClimbMove {
         throw APIError.status(404)
     }
 

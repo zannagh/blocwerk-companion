@@ -29,7 +29,10 @@ struct BoulderActivityCard: View {
                 BoulderActivityRow(
                     author: AuthorAvatar(id: entry.userId, name: entry.userName, avatarUrl: entry.avatarUrl),
                     text: ActivityText.boulderLine(entry), climbed: ActivityText.climbed(entry), moment: entry.timestamp,
-                    delete: entry.attemptId.map { id in { taps.take { delete(id) } } })
+                    delete: entry.attemptId.map { id in { taps.take { delete(id) } } },
+                    change: entry.attemptId.map {
+                        ClimbMoveTarget(id: $0, kind: .attempt, type: AscentType(rawValue: entry.details ?? "") ?? .attempt)
+                    })
             }
         }
         .onChange(of: rowIds) { taps.listMoved() }

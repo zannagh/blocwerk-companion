@@ -10,6 +10,8 @@ struct BoulderActivityRow: View {
     var isWaiting = false
     /// Nil where there is nothing to delete.
     var delete: (() -> Void)?
+    /// The reader's own logged go, whose day can change.
+    var change: ClimbMoveTarget?
 
     var body: some View {
         HStack(spacing: BWSpace.m) {
@@ -27,6 +29,9 @@ struct BoulderActivityRow: View {
                     .foregroundStyle(.bwTextSecondary)
             }
             .accessibilityElement(children: .combine)
+            if let change {
+                ChangeDayButton(target: change)
+            }
             if let delete {
                 Button(action: delete) {
                     // The size is the label's, so all of it takes the tap.
