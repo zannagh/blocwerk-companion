@@ -65,6 +65,18 @@ final class PastSessionModel {
         isStartPicked = true
     }
 
+    /// The times of an activity that is ticked afterwards: its start as it was, its length kept within what is allowed.
+    func prefill(start: Date, minutes: Int) {
+        pick(start: start)
+        let length = min(max(minutes, Self.allowed.lowerBound), Self.allowed.upperBound)
+        if Self.lengths.contains(length) {
+            pick(length: length)
+        } else {
+            typeLength()
+            type(length: String(length))
+        }
+    }
+
     func pick(length: Int) {
         isTyped = false
         take(length)

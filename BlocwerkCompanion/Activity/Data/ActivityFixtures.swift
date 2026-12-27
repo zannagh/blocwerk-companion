@@ -24,8 +24,8 @@ enum ActivityFixtures {
     }
 
     /// One rating per sample activity; some stay unrated.
-    private static let efforts: [Int?] = [7, nil, 9, 3, 5, nil, 4, 6]
-    private static let ratings: [Int?] = [4, nil, 5, nil, 3, nil, nil, 2]
+    private static let efforts: [Int?] = [7, nil, 9, 3, 5, nil, 4, 6, nil]
+    private static let ratings: [Int?] = [4, nil, 5, nil, 3, nil, nil, 2, nil]
 
     static func activities(now: Date) -> [ActivitySummary] {
         let today = CalendarDay.today(now: now)
@@ -33,6 +33,8 @@ enum ActivityFixtures {
             (0, 95, 9, 1, 0, "Home Wall"), (2, 70, 6, 0, 1, "Home Wall"), (4, 120, 12, 0, 0, "Home Wall"),
             (7, 45, 0, 2, 1, nil), (9, 85, 8, 0, 0, "Home Wall"), (12, 105, 10, 1, 0, "Home Wall"),
             (14, 60, 5, 0, 0, "Home Wall"), (17, 90, 7, 0, 1, "Home Wall"),
+            // A typed length and nothing ticked: "Tick climbs" is offered there.
+            (20, 55, 0, 0, 0, nil),
         ]
         return rows.enumerated().map { index, row in
             let day = today.adding(days: -row.0)
@@ -45,13 +47,13 @@ enum ActivityFixtures {
     }
 
     static func detail(of activityId: UUID, now: Date) -> ActivityDetail? {
-        guard let index = (0..<8).first(where: { id($0) == activityId }) else {
+        guard let index = (0..<9).first(where: { id($0) == activityId }) else {
             return nil
         }
         let summary = activities(now: now)[index]
         return ActivityDetail(
             id: summary.id, startedAt: summary.startedAt, durationMinutes: summary.durationMinutes,
-            durationIsManual: index == 1,
+            durationIsManual: index == 1 || index == 8,
             boulders: [
                 BoulderAttemptSummary(boulderName: "Blue Tape Traverse", grade: "6B", bestResult: "Flash", attemptCount: 1),
                 BoulderAttemptSummary(boulderName: "Slab Dance", grade: "6C", bestResult: "Send", attemptCount: 3),

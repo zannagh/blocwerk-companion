@@ -12,6 +12,8 @@ struct ActivityDetailContent: View {
     /// Deletes a hangboard or pull-up row; nil offers no delete.
     var deleteTraining: ((TrainingKind, UUID) -> Void)?
 
+    @State private var ticksClimbs = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxl) {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
@@ -33,6 +35,7 @@ struct ActivityDetailContent: View {
             HealthAttemptsRewriteCard(activity: detail.id, logged: detail.boulders.reduce(0) { $0 + $1.attemptCount })
             EffortSection(effort: detail.effort, model: model, save: saveEffort)
             SessionRatingSection(rating: detail.sessionRating, model: model, save: saveRating)
+            TickClimbsSection(detail: detail, presented: $ticksClimbs)
             if detail.isEmpty {
                 Text("No items recorded for this activity.")
                     .bwFont(.small)
@@ -49,6 +52,7 @@ struct ActivityDetailContent: View {
                 BWNotice(text: error, kind: .danger)
             }
         }
+        .modifier(TickClimbsSheet(detail: detail, reload: reload, presented: $ticksClimbs))
     }
 
     private var title: String {

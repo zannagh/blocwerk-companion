@@ -18,6 +18,8 @@ struct ActivityDetail: Codable, Hashable, Identifiable, Sendable {
     var sessionRating = SessionRating.unsupported
     /// The sessions behind it; nil from an instance that does not say.
     var sessions: [ActivitySessionRef]? = nil
+    /// The instance's own answer to "Tick climbs"; nil from one that does not say, then `canTickClimbs` decides.
+    var offersTickClimbs: LenientFlag? = nil
 
     var isEmpty: Bool {
         boulders.isEmpty && hangboard.isEmpty && pullups.isEmpty

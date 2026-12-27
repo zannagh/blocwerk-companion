@@ -15,6 +15,8 @@ extension FixtureActivityService {
             id: UUID(), wallId: request.wallId, startedAt: start,
             endedAt: start.addingTimeInterval(Double(request.minutes) * 60), gymId: request.gymId,
             loggingOpenedAt: now)
+        // The server joins the session to the activity of that length; so does the fixture.
+        session.activityId = ActivityFixtures.activities(now: now).first { $0.durationMinutes == request.minutes }?.id
         session.wallName = request.wallId == nil ? nil : "Home Wall"
         session.gymName = request.gymId == nil ? nil : "Boulder Gym"
         return session

@@ -16,7 +16,7 @@ struct ActivityViewModelTests {
         let model = model(session: true)
         await model.load()
         let content = try #require(model.content)
-        #expect(content.activities.count == 8)
+        #expect(content.activities.count == 9)
         #expect(content.progression.buckets.count == 10)
         #expect(content.session != nil)
         #expect(model.years.contains(CalendarDay.today(now: now).year))
