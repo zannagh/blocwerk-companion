@@ -136,6 +136,21 @@ struct ChangeSessionTimeTests {
         #expect(StubURLProtocol.recorded(for: base).count == 1, "nothing is tried again")
     }
 
+    @Test func anUnreadableAnswerAfterTheSendIsNotAnErrorLine() async {
+        let (api, base) = service { _ in (200, Data(#"{"unexpected":true}"#.utf8)) }
+        let sheet = model(with: api)
+        let moved = await sheet.move()
+        #expect(moved == nil && sheet.answerUnreadable && sheet.error == nil)
+        #expect(StubURLProtocol.recorded(for: base).count == 1)
+    }
+
+    @Test func aFailureBeforeAnyAnswerKeepsTheSheetOpenAndSaysSo() async {
+        let (api, _) = service { _ in (StubURLProtocol.offline, Data()) }
+        let sheet = model(with: api)
+        _ = await sheet.move()
+        #expect(!sheet.answerUnreadable && sheet.error == ChangeSessionTimeModel.offlineMessage)
+    }
+
     @Test func noConnectionSaysSoAndSendsOnlyOnce() async {
         let (api, base) = service { _ in (StubURLProtocol.offline, Data()) }
         let sheet = model(with: api)
@@ -170,6 +185,26 @@ struct ChangeSessionTimeTests {
         #expect(try targets(#","sessions":[\#(live)]"#).isEmpty)
         let offered = try targets(#","sessions":[\#(live),\#(past)]"#)
         #expect(offered.map(\.id) == [Self.id] && offered.first?.minutes == 90)
+    }
+
+    @Test(arguments: [
+        #","sessions":[{"sessionId":"6b1b0c2e-1111-4a6f-9c11-00000000e001","addedAfterwards":true}]"#,
+        #","sessions":"none""#, #","sessions":{"id":1}"#, #","sessions":null"#,
+    ])
+    func aForeignShapeOfSessionsNeverBreaksTheActivity(extra: String) throws {
+        let detail = try decodeActivity(extra)
+        #expect((detail.sessions ?? []).isEmpty && detail.durationMinutes == 90)
+    }
+
+    @Test func oneBadSessionIsDroppedAndTheGoodOneStays() throws {
+        let good = #"{"id":"\#(Self.id)","addedAfterwards":true,"startedAt":"2026-12-18T10:00:00+00:00","endedAt":"2026-12-18T11:30:00+00:00"}"#
+        let detail = try decodeActivity(#","sessions":[{"sessionId":"x"},\#(good),{"id":"nope"},7]"#)
+        #expect(detail.sessions?.map(\.id) == [Self.id])
+    }
+
+    private func decodeActivity(_ extra: String) throws -> ActivityDetail {
+        let json = #"{"id":"\#(Self.id)","startedAt":"2026-12-18T10:00:00+00:00","durationMinutes":90,"durationIsManual":false,"boulders":[],"hangboard":[],"pullups":[],"wallName":null\#(extra)}"#
+        return try DocumentDecoder.decode(ActivityDetail.self, from: Data(json.utf8))
     }
 
     @Test func anInstanceWithoutTheRouteRefusesWithoutGuessing() async {

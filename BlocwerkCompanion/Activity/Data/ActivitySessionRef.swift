@@ -15,3 +15,19 @@ struct ActivitySessionRef: Codable, Hashable, Identifiable, Sendable {
         return SessionTimeTarget(id: id, startedAt: startedAt, endedAt: endedAt)
     }
 }
+
+/// An unreadable `sessions` is "no button", never a failed activity page: a shape other than a list is read as absent,
+/// and an element that does not read is dropped.
+extension KeyedDecodingContainer {
+    func decodeIfPresent(_ type: [ActivitySessionRef].Type, forKey key: Key) throws -> [ActivitySessionRef]? {
+        (try? decode([Lossy].self, forKey: key))?.compactMap(\.value)
+    }
+
+    private struct Lossy: Decodable {
+        let value: ActivitySessionRef?
+
+        init(from decoder: any Decoder) {
+            value = try? ActivitySessionRef(from: decoder)
+        }
+    }
+}

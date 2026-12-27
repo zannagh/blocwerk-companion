@@ -13,6 +13,8 @@ final class ChangeSessionTimeModel {
     let times: PastSessionModel
     private(set) var isBusy = false
     private(set) var error: String?
+    /// The change went out and was answered, but the answer could not be read: the session is probably moved.
+    private(set) var answerUnreadable = false
 
     let target: SessionTimeTarget
     private let service: any ActivityService
@@ -41,16 +43,21 @@ final class ChangeSessionTimeModel {
         return SessionTimeRequest(startedAt: PastSessionRequest.instant(start, in: zone), minutes: minutes)
     }
 
-    /// Nil when the times are not valid, it was refused or not sent; `error` or the card says why.
+    /// Nil when the times are not valid, it was refused or not sent (`error` or the card says why), or the answer was
+    /// unreadable (`answerUnreadable`).
     func move() async -> SessionTimeMove? {
         guard !isBusy, let minutes = times.validTimes() else {
             return nil
         }
         isBusy = true
         error = nil
+        answerUnreadable = false
         defer { isBusy = false }
         do {
             return try await service.changeSessionTime(target.id, to: request(minutes: minutes))
+        } catch is DecodingError {
+            answerUnreadable = true
+            return nil
         } catch {
             self.error = Self.line(for: error, service: service)
             return nil

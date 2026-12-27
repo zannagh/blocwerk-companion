@@ -5,6 +5,8 @@ import SwiftUI
 struct ChangeSessionTimeSheet: View {
     @State var model: ChangeSessionTimeModel
     let moved: (SessionTimeMove) -> Void
+    /// The change was answered with something unreadable: it probably went through.
+    let unreadable: () -> Void
     let cancelled: () -> Void
 
     @FocusState private var isTyping: Bool
@@ -42,6 +44,8 @@ struct ChangeSessionTimeSheet: View {
             Task {
                 if let answer = await model.move() {
                     moved(answer)
+                } else if model.answerUnreadable {
+                    unreadable()
                 }
             }
         }

@@ -20,6 +20,8 @@ struct ClimbMovedToast: View {
         .padding(.leading, BWSpace.xxl)
         .padding(.trailing, BWSpace.s)
         .background(.bwTopBarBg, in: .rect(cornerRadius: BWRadius.card))
+        // The fill is as dark as the dark page: an edge keeps the pill apart from it.
+        .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.white.opacity(0.22), lineWidth: 1) }
         .bwShadow(.lg)
         .padding(BWSpace.xxl)
         .accessibilityElement(children: .contain)

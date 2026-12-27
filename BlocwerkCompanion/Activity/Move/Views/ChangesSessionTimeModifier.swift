@@ -35,7 +35,8 @@ struct ChangesSessionTimeModifier: ViewModifier {
                 if let service {
                     ChangeSessionTimeSheet(
                         model: ChangeSessionTimeModel(target: target, service: service),
-                        moved: { moved($0, id: target.id) }, cancelled: { self.target = nil })
+                        moved: { moved($0, id: target.id) },
+                        unreadable: { unreadable(id: target.id) }, cancelled: { self.target = nil })
                 }
             }
             .overlay(alignment: .bottom) {
@@ -71,6 +72,13 @@ struct ChangesSessionTimeModifier: ViewModifier {
     private func moved(_ move: SessionTimeMove, id: UUID) {
         target = nil
         notice = Notice(message: move.message, undo: move.undoOffer, id: id)
+        Task { await changed() }
+    }
+
+    /// The PUT was answered but the answer cannot be read: treat it as moved, without Undo, and read the page again.
+    private func unreadable(id: UUID) {
+        target = nil
+        notice = Notice(message: "Moved. Reload to see the new times.", undo: nil, id: id)
         Task { await changed() }
     }
 

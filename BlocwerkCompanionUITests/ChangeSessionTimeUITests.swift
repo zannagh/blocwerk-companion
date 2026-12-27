@@ -46,6 +46,8 @@ final class ChangeSessionTimeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Cancel"].exists)
         XCTAssertTrue(app.buttons["Move"].exists)
         keep(app, "\(name)-sheet")
+        // A different length than the session has (1.5 h), so the picture shows the page changing.
+        app.buttons["2 h"].tap()
         app.buttons["Move"].tap()
         let moved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Moved to '")).firstMatch
         XCTAssertTrue(moved.waitForExistence(timeout: 5))
