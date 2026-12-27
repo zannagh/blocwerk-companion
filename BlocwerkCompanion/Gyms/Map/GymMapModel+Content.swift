@@ -145,7 +145,7 @@ extension GymMapModel {
     func meta(_ section: GymSection, today: CalendarDay? = nil) -> String {
         let total = standing(in: section.id)
         return GymMapAge.meta(
-            section, lastSet: lastSet(of: section), today: today ?? asOf,
+            section, lastSet: lastSet(of: section), today: today ?? asOf, onPastDay: day != nil,
             matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
     }
 

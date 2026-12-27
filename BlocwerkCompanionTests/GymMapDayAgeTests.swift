@@ -30,8 +30,15 @@ struct GymMapDayAgeTests {
         let model = modelOnThatDay()
         #expect(model.asOf == Self.thatDay)
         let counted = model.day?.sections(from: Samples.sections)[1]
-        #expect(counted.map { model.meta($0) } == "2 boulders · Set 2 days ago")
+        #expect(counted.map { model.meta($0) } == "2 boulders · Set 2 days before")
         #expect(model.age(of: Samples.sections[1]) == .fresh)
+    }
+
+    @Test func onAPastDayTheWordsSpeakFromThatDay() {
+        #expect(GymMapAge.setAgo(0, onPastDay: true) == "Set that day")
+        #expect(GymMapAge.setAgo(1, onPastDay: true) == "Set 1 day before")
+        #expect(GymMapAge.setAgo(20, onPastDay: true) == "Set 3 weeks before")
+        #expect(GymMapAge.setAgo(1) == "Set yesterday")
     }
 
     @Test func theLastSetIsThatOfTheBouldersThatHungThatDay() {
