@@ -12,7 +12,7 @@ final class ActivityRowMarksUITests: XCTestCase {
         let rated = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rated 4 of 5'")).firstMatch
         XCTAssertTrue(rated.waitForExistence(timeout: 20), "the stars are missing")
         XCTAssertTrue(rated.label.contains("Effort 7 of 10, Hard"), "the effort word is missing: \(rated.label)")
-        let count = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '8 activities in the last'")).firstMatch
+        let count = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '9 activities in the last'")).firstMatch
         XCTAssertTrue(count.exists, "the count line is missing")
         keep(app, "row-marks")
     }
