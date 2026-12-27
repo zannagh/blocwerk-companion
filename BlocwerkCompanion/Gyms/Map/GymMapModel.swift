@@ -69,12 +69,14 @@ final class GymMapModel {
     /// A visitor gets the boulders of one section at a time, and those of the floor as dots only: no filter.
     let isVisitor: Bool
     private let service: any GymService
-    private let keeper: GymFilterKeeper
-    private let saveDelay: Duration
+    let keeper: GymFilterKeeper
+    let saveDelay: Duration
     /// What the reader left on this map: read once, and put on the map when the boulders it narrows are there.
     private var pending: GymMapFilter?
     private var hasReadFilter = false
-    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored var saving: Task<Void, Never>?
+    /// What the sleeping save will keep; nil while none is waiting.
+    @ObservationIgnored var unsaved: GymFilterMemory?
 
     init(
         gymId: UUID, service: any GymService, isVisitor: Bool = false, defaults: UserDefaults = .standard,
@@ -173,27 +175,6 @@ final class GymMapModel {
         if let kept, !kept.isEmpty, saving == nil {
             pending = GymMapFilter(kept)
             applyPending()
-        }
-    }
-
-    /// Waits for the filter to be kept.
-    func finishSaving() async {
-        await saving?.value
-    }
-
-    private func remember() {
-        guard !isVisitor else {
-            return
-        }
-        let earlier = saving
-        let (kept, delay) = (keeper, saveDelay)
-        earlier?.cancel()
-        saving = Task { [weak self] in
-            await earlier?.value
-            guard (try? await Task.sleep(for: delay)) != nil, let filter = self?.filter else {
-                return
-            }
-            await kept.keep(filter.memory)
         }
     }
 

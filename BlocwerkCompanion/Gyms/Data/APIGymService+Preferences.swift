@@ -7,8 +7,9 @@ extension APIGymService {
     }
 
     func mapFilter(of gymId: UUID) async throws -> GymFilterMemory? {
-        let (data, answer) = try await client.checkedResponse(GymPaths.mapFilter(gymId), method: "GET")
-        guard answer.statusCode != 204, !data.isEmpty else {
+        // Worded: a refusal with words (a gym no longer readable) is not a missing route.
+        let data = try await client.wordedData("GET", GymPaths.mapFilter(gymId), body: nil)
+        guard !data.isEmpty else {
             return nil
         }
         return try DocumentDecoder.decode(GymFilterMemory.self, from: data)
@@ -16,9 +17,9 @@ extension APIGymService {
 
     func keepMapFilter(_ memory: GymFilterMemory?, of gymId: UUID) async throws {
         if let memory {
-            try await client.send(GymPaths.mapFilter(gymId), method: "PUT", body: JSONEncoder().encode(memory))
+            try await client.wordedAction("PUT", GymPaths.mapFilter(gymId), body: memory)
         } else {
-            try await client.send(GymPaths.mapFilter(gymId), method: "DELETE")
+            try await client.wordedAction("DELETE", GymPaths.mapFilter(gymId))
         }
     }
 }

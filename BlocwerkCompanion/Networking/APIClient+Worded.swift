@@ -13,7 +13,7 @@ extension APIClient {
         _ = try await wordedData(method, path, body: body)
     }
 
-    private func wordedData(
+    func wordedData(
         _ method: String, _ path: String, body: (any Encodable)?, timeout: TimeInterval? = nil
     ) async throws -> Data {
         let data = try body.map { try JSONEncoder().encode($0) }

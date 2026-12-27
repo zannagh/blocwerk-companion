@@ -44,6 +44,12 @@ final class GymKeptUITests: XCTestCase {
         app = launch("gyms,stars", Self.largest)
         openGyms(in: app)
         keep(app, "list-largest")
+        let blockhaus = star("Blockhaus", in: app)
+        for _ in 0..<4 where !blockhaus.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(blockhaus.isHittable && blockhaus.frame.height >= 44, "the star stays reachable at 44 pt")
+        keep(app, "list-largest-star")
     }
 
     func testAnOlderInstanceShowsNoStars() {

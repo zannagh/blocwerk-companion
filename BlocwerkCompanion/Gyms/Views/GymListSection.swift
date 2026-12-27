@@ -65,6 +65,14 @@ struct GymListSection: View {
         }
     }
 
+    /// The star beside the card; at accessibility sizes under it, so that the name keeps its words whole.
+    private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: BWSpace.xs))
+            : AnyLayout(HStackLayout(spacing: BWSpace.xs))
+        return layout { content() }
+    }
+
     private func group(title: String?, gyms: [Gym]) -> some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             if let title {
@@ -74,7 +82,7 @@ struct GymListSection: View {
                     .accessibilityAddTraits(.isHeader)
             }
             ForEach(gyms) { gym in
-                HStack(spacing: BWSpace.xs) {
+                row {
                     NavigationLink(value: WallRoute.gym(gym.id)) {
                         PlaceRow(symbol: "building.2", name: gym.name, detail: gym.isHidden ? "\(gym.address) · hidden" : gym.address)
                     }

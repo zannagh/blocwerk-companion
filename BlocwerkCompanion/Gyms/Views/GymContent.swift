@@ -52,6 +52,7 @@ struct GymContent: View {
         .bwTopBar()
         .refreshable { await load() }
         .task { await load() }
+        .onDisappear { Task { await map.flushFilter() } }
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await load() } }
         // A section added or closed shows on the map too.

@@ -14,14 +14,14 @@ struct GymKeptFilterTests {
 
     /// `kept` answers the map-filter route; the map itself is the samples'.
     private func model(
-        defaults custom: UserDefaults? = nil, kept: @escaping @Sendable (URLRequest) -> (Int, String)
+        defaults custom: UserDefaults? = nil, saveDelay: Duration = .milliseconds(20), kept: @escaping @Sendable (URLRequest) -> (Int, String)
     ) -> (GymMapModel, URL) {
         let (session, base) = StubURLProtocol.session { request in
             let (status, text) = request.url?.path().hasSuffix("/map-filter") == true ? kept(request) : (200, Samples.json)
             return (status, Data(text.utf8))
         }
         let service = APIGymService(client: APIClient(baseURL: base, session: session))
-        let model = GymMapModel(gymId: Samples.gym, service: service, defaults: custom ?? defaults, saveDelay: .milliseconds(20))
+        let model = GymMapModel(gymId: Samples.gym, service: service, defaults: custom ?? defaults, saveDelay: saveDelay)
         model.sections = Samples.sections
         return (model, base)
     }
@@ -130,6 +130,55 @@ struct GymKeptFilterTests {
         let (cleared, _) = model { _ in (404, "") }
         await open(cleared)
         #expect(!cleared.filter.isSet, "clearing forgets it here too")
+    }
+
+    @Test func aWordedNotFoundIsARefusalForThatGymNotAMissingRoute() async {
+        let other = Samples.id("a002")
+        let (session, base) = StubURLProtocol.session { request in
+            let path = request.url?.path() ?? ""
+            if path.contains(Samples.gym.uuidString.lowercased()), path.hasSuffix("/map-filter") {
+                return (404, Data(#"{"message":"Gym not found."}"#.utf8))
+            }
+            return (200, Data(#"{"colors":["red"]}"#.utf8))
+        }
+        let service = APIGymService(client: APIClient(baseURL: base, session: session))
+        let gone = GymMapModel(gymId: Samples.gym, service: service, defaults: defaults)
+        await gone.loadFilter()
+        #expect(!gone.filter.isSet && GymRouteSupport.shared.isOffered(.mapFilter, by: service))
+        let next = GymFilterKeeper(gymId: other, service: service, defaults: defaults)
+        #expect(await next.read() == GymFilterMemory(colors: ["red"]), "another gym still reads from the instance")
+        await GymFilterKeeper(gymId: Samples.gym, service: service, defaults: defaults).keep(GymFilterMemory(colors: ["blue"]))
+        #expect(defaults.dictionaryRepresentation().keys.allSatisfy { !$0.hasPrefix("gymMapFilter.") }, "nothing falls back to this iPhone")
+        #expect(GymRouteSupport.shared.isOffered(.mapFilter, by: service))
+    }
+
+    @Test func aFilterPickedJustBeforeLeavingIsKeptAtOnce() async throws {
+        let (model, base) = model(saveDelay: .seconds(30)) { _ in (204, "") }
+        await open(model)
+        var filter = GymMapFilter()
+        filter.toggle("red")
+        model.narrow(filter)
+        await model.flushFilter()
+        let puts = asked(base, "PUT")
+        #expect(puts.count == 1)
+        let sent = try JSONDecoder().decode(GymFilterMemory.self, from: try #require(puts.first?.httpBody))
+        #expect(sent == GymFilterMemory(colors: ["red"]))
+        await model.finishSaving()
+        await model.flushFilter()
+        #expect(asked(base, "PUT").count == 1, "kept once, not again")
+    }
+
+    @Test func theValueKeptIsTheOneWhenItWasPicked() async {
+        let (model, base) = model(saveDelay: .milliseconds(50)) { _ in (204, "") }
+        await open(model)
+        var filter = GymMapFilter()
+        filter.toggle("red")
+        model.narrow(filter)
+        await model.flushFilter()
+        filter.toggle("blue")
+        model.narrow(filter)
+        await model.flushFilter()
+        #expect(asked(base, "PUT").count == 2)
     }
 
     @Test func aFailedReadSaysNothingAndLeavesTheMapUnfiltered() async {
