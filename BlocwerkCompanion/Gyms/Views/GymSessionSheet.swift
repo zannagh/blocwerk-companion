@@ -28,7 +28,18 @@ struct GymSessionSheet: View {
                 .bwFont(.sectionTitle)
                 .foregroundStyle(.bwTextHeading)
                 .accessibilityAddTraits(.isHeader)
-            if model.hasRead {
+            if let blocking = model.blocking {
+                PastStartCard(session: blocking, isBusy: model.isStarting) {
+                    Task {
+                        if let started = await model.finishAndStart() {
+                            opened(started)
+                        }
+                    }
+                } keep: {
+                    model.keepLogging()
+                    dismiss()
+                }
+            } else if model.hasRead {
                 Text(Self.note(for: model.elsewhere))
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
@@ -36,7 +47,7 @@ struct GymSessionSheet: View {
             if let error = model.error {
                 BWNotice(text: error, kind: .danger)
             }
-            if model.hasRead {
+            if model.hasRead, model.blocking == nil {
                 Button(model.isStarting ? "Starting..." : model.elsewhere == nil ? "Climbing now" : "End it and start here") {
                     Task {
                         if let started = await model.start() {
@@ -50,7 +61,7 @@ struct GymSessionSheet: View {
             } else if model.error != nil {
                 Button("Try again") { Task { await read() } }
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
-            } else {
+            } else if model.blocking == nil {
                 BWLoadingText()
             }
             Button("Cancel") { dismiss() }

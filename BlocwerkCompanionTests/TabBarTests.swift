@@ -57,7 +57,7 @@ struct TabBarTests {
 
     @Test func exactlyOneItemIsHighlightedInEveryState() {
         for items in [signedIn, inSession, TabBarState().items(signedIn: false)] {
-            for tab in AppTab.allCases where tab != .session || items.contains(.tab(.session)) {
+            for tab in AppTab.allCases where ![.session, .logging].contains(tab) || items.contains(.tab(tab)) {
                 for openedByHome in [false, true] {
                     let lit = items.filter { $0.isSelected(tab: tab, openedByHome: openedByHome, in: items) }
                     let isHome = tab == .walls && openedByHome && items.contains(.home)

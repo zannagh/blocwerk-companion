@@ -94,6 +94,22 @@ final class GymUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Climbing now"].waitForExistence(timeout: 5), "the next grade did not ask")
     }
 
+    /// `logging`: a past session is open, so the start is refused and the page asks what to do.
+    func testAStartWhileLoggingAsksBeforeStarting() {
+        let app = launch("gyms,logging")
+        openGym(in: app)
+        tapGrade("6B", in: app)
+        let start = app.buttons["Climbing now"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.staticTexts["Start a session now?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finish ' AND label ENDSWITH ' and start now'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Keep logging"].exists)
+        keep(app, "gym-start-now")
+        app.buttons["Keep logging"].tap()
+        XCTAssertTrue(app.staticTexts["Start a session now?"].waitForNonExistence(timeout: 5))
+    }
+
     func testAFailedStartSaysSoInTheSheet() {
         let app = launch("gyms,failing")
         openGym(in: app)

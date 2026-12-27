@@ -33,13 +33,14 @@ struct BWTabBarItem: View {
     }
 
     private var tint: Color {
-        item.isLive ? .bwLabelSend : isSelected ? .bwAccent : .bwTextSecondary
+        item.isLive ? .bwLabelSend : isSelected || item.isLogging ? .bwAccent : .bwTextSecondary
     }
 
-    /// The live session's item is a green dot that breathes, still with reduced motion; the others are outlined symbols.
+    /// The live session's item is a green dot that breathes, still with reduced motion; the one for a past session being
+    /// logged is red; the others are outlined symbols.
     @ViewBuilder
     private var symbol: some View {
-        if item.isLive {
+        if item.isDot {
             Image(systemName: item.symbol).font(.system(size: 16))
                 .symbolEffect(.breathe, options: .repeat(.continuous), isActive: !reduceMotion)
         } else {

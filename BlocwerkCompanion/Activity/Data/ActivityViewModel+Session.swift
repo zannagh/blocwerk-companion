@@ -12,7 +12,7 @@ extension ActivityViewModel {
     /// Whether the session started; the sheet then opens its wall, as the web does.
     @discardableResult
     func startSession(on wall: MeWall) async -> Bool {
-        await startUnlessRunning(says: { ActivityError.message(for: $0, doing: "start the session") }) {
+        await startUnlessRunning(says: Self.startMessage(for:)) {
             _ = try await service.startSession(wallId: wall.id, clientRequestId: startRequestId)
             startRequestId = UUID()
         }

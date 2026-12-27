@@ -7,6 +7,7 @@ extension AppTab {
     var screen: some View {
         switch self {
         case .session: SessionTab()
+        case .logging: LoggingTab()
         case .walls: WallsTab()
         case .activity: ActivityTab()
         case .tools: ToolsView()

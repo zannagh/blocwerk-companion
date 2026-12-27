@@ -37,14 +37,11 @@ struct APIActivityService: ActivityService {
     }
 
     func startSession(wallId: UUID) async throws -> ClimbingSession {
-        let data = try await client.postDocument(ActivityPaths.sessions, body: StartSessionRequest(wallId: wallId))
-        return try DocumentDecoder.decode(ClimbingSession.self, from: data)
+        try await start(StartSessionRequest(wallId: wallId))
     }
 
     func startSession(wallId: UUID, clientRequestId: UUID) async throws -> ClimbingSession {
-        let body = StartSessionRequest(wallId: wallId, clientRequestId: clientRequestId)
-        let data = try await client.postDocument(ActivityPaths.sessions, body: body)
-        return try DocumentDecoder.decode(ClimbingSession.self, from: data)
+        try await start(StartSessionRequest(wallId: wallId, clientRequestId: clientRequestId))
     }
 
     func day(_ day: CalendarDay) async throws -> DayResponse? {

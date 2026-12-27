@@ -10,6 +10,8 @@ final class GymSessionModel {
     private(set) var hasRead = false
     private(set) var isStarting = false
     private(set) var error: String?
+    /// The past session that is open for logging and refused the start; it is asked what to do about it.
+    private(set) var blocking: ClimbingSession?
 
     private let gymId: UUID
     private let service: any ActivityService
@@ -68,9 +70,45 @@ final class GymSessionModel {
             if GradeLogError.mayHaveArrived(error, before: false) {
                 (maybeEnded, mayHaveStarted) = (replaced ?? maybeEnded, true)
             }
+            await refused(by: error)
+            return nil
+        }
+    }
+
+    /// A refusal while a past session is open is told by that session still being open: then it is asked, else the
+    /// instance's sentence is shown.
+    private func refused(by error: any Error) async {
+        if case APIError.rejected = error, let open = try? await service.loggingSession() {
+            blocking = open
+        } else {
+            self.error = Self.message(for: error)
+        }
+    }
+
+    /// "Finish <day> and start now": closes the past session for logging, then starts as asked before.
+    func finishAndStart() async -> ClimbingSession? {
+        guard let open = blocking, !isStarting else {
+            return nil
+        }
+        (isStarting, error) = (true, nil)
+        do {
+            do {
+                _ = try await service.finishLogging(open.id)
+            } catch APIError.status(404) {}
+        } catch {
+            isStarting = false
             self.error = Self.message(for: error)
             return nil
         }
+        // The bar then drops its red dot.
+        NotificationCenter.default.post(name: .climbingSessionChanged, object: nil)
+        (isStarting, blocking) = (false, nil)
+        return await start()
+    }
+
+    /// "Keep logging": nothing starts.
+    func keepLogging() {
+        blocking = nil
     }
 
     /// A repeated key is answered with the session it started, also when that one is over by now: then nothing was started
