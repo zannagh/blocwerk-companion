@@ -8,6 +8,7 @@ struct SectionBoulderContent: View {
     private let route: WallRoute
     @State private var model: SectionBoulderModel
     @State private var votes: GradeVotesModel
+    @State private var discussion: GradeDiscussionModel
     @State private var actions: SectionBoulderActionsModel
     @State private var styles: SectionStylesModel
     @State private var toast: String?
@@ -30,6 +31,7 @@ struct SectionBoulderContent: View {
         _actions = State(initialValue: SectionBoulderActionsModel(gymId: gymId, boulderId: boulderId, service: service))
         _styles = State(initialValue: SectionStylesModel(gymId: gymId, boulderId: boulderId, service: service))
         _votes = State(initialValue: GradeVotesModel(boulder: place.path(of: boulderId), offersTakeBack: true))
+        _discussion = State(initialValue: GradeDiscussionModel(boulder: place.path(of: boulderId)))
     }
 
     var body: some View {
@@ -95,6 +97,8 @@ struct SectionBoulderContent: View {
         }
         // A section has no grades in between.
         GradeVoteCard(model: votes, inBetween: false, showsMarks: true) { await reload() }
+        GradeDiscussionCard(
+            model: discussion, place: place, leading: votes.blocks.first { $0.leading != nil }?.leading?.label)
         if styles.shows(boulder) {
             SectionStylesCard(detail: boulder, model: styles, take: { model.take($0) }, changed: { live.bump(place.wallId) })
         }
@@ -154,6 +158,7 @@ struct SectionBoulderContent: View {
         }
         // A go that was sent or deleted changes who may vote.
         await votes.load(source.map(GradeVoteServices.service(for:)))
+        await discussion.load(source.map(GradeDiscussionServices.service(for:)), after: votes)
     }
 
     /// Takes a waiting go out of the queue again.

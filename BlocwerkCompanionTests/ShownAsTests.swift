@@ -140,7 +140,7 @@ struct ShownAsTests {
     @Test func theSwitchesAreTheWebsInItsOrder() {
         #expect(NotificationOption.allCases.map(\.rawValue) == [
             "SessionStarted", "AppOnline", "BoulderAdded", "CommentOnYourBoulder", "SendOnYourBoulder",
-            "BetaOnYourBoulder", "GradeVoteOnYourBoulder", "MemberJoined", "WallModelReady", "WallUpdateReady",
+            "BetaOnYourBoulder", "GradeVoteOnYourBoulder", "GradeDiscussion", "MemberJoined", "WallModelReady", "WallUpdateReady",
             "ContentReported", "AccessRequested", "GymRequests",
         ])
         #expect(NotificationOption.wallModelReady.title == "A wall's 3D model is ready, or ready to confirm")
