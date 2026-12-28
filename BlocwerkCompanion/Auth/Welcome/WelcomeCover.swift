@@ -16,17 +16,36 @@ struct WelcomeCover: ViewModifier {
     @Environment(AuthStore.self) private var auth
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(isPresented: Binding(get: { isShown }, set: { if !$0 { seen = true } })) {
-            WelcomeView(
-                signIn: {
-                    auth.prepareSignIn()
-                    finish(openingSignIn: true)
-                },
-                signInWithApple: {
-                    finish(openingSignIn: true)
-                    Task { await auth.signInWithApple() }
-                },
-                lookAround: { finish(openingSignIn: false) })
+        content
+            // Whoever is signed in has been through it: signing out later does not bring it back.
+            .onChange(of: auth.state.isSignedIn, initial: true) { _, signedIn in
+                if signedIn {
+                    seen = true
+                }
+            }
+            .fullScreenCover(isPresented: Binding(get: { isShown }, set: { if !$0 { seen = true } })) {
+                WelcomeView(
+                    createAccount: {
+                        auth.prepareSignIn(signup: true)
+                        finish(openingSignIn: true)
+                    },
+                    signIn: {
+                        auth.prepareSignIn()
+                        finish(openingSignIn: true)
+                    },
+                    signInWithApple: {
+                        finish(openingSignIn: true)
+                        Task { await continueWithApple() }
+                    },
+                    lookAround: { finish(openingSignIn: false) })
+            }
+    }
+
+    /// An Apple ID no account is linked to goes on to the sign-up, as the web page offers one.
+    private func continueWithApple() async {
+        if case .notLinked = await auth.signInWithApple() {
+            auth.notice = nil
+            auth.prepareSignIn(signup: true)
         }
     }
 

@@ -3,12 +3,12 @@ import Foundation
 extension AuthStore {
     /// First step of signing in: makes the link and shows its match code. The browser sheet
     /// covers the app, so the code has to be seen before it opens.
-    func prepareSignIn() {
+    func prepareSignIn(signup: Bool = false) {
         guard let instance, state == .signedOut else {
             return
         }
         notice = nil
-        pendingLink = DeviceLink(instance: instance, device: DeviceName.current)
+        pendingLink = DeviceLink(instance: instance, device: DeviceName.current, signup: signup)
         state = .confirming
     }
 

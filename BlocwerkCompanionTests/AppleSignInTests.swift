@@ -62,7 +62,10 @@ struct AppleSignInTests {
                 : AppleSignInFixtures.happy(request)
         }
         await auth.load(instance: base)
-        await auth.signInWithApple()
+        let answer = await auth.signInWithApple()
+        if case .notLinked = answer {} else {
+            Issue.record("expected notLinked, got \(String(describing: answer))")
+        }
         #expect(auth.state == .signedOut)
         #expect(auth.notice == "No Blocwerk account is linked to this Apple ID. Sign in the other way and link it in your profile.")
         #expect(try credentials.key(for: base) == nil)

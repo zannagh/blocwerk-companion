@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The first screen of a fresh install: what the app is for, and the ways in. Each button ends it for good.
 struct WelcomeView: View {
-    /// Starts the account's sign-in (the web page offers an account to create as well).
+    /// Starts the device link with the sign-up first.
+    let createAccount: () -> Void
     let signIn: () -> Void
     let signInWithApple: () -> Void
     let lookAround: () -> Void
@@ -45,7 +46,7 @@ struct WelcomeView: View {
 
     private var buttons: some View {
         VStack(spacing: BWSpace.m) {
-            Button("Create an account", action: signIn)
+            Button("Create an account", action: createAccount)
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
             AppleSignInButton(type: .continue, action: signInWithApple)
                 .frame(height: 50)
@@ -58,7 +59,7 @@ struct WelcomeView: View {
                 .buttonStyle(.plain)
                 .frame(minHeight: 44)
                 .frame(maxWidth: .infinity)
-            Text("Continue with Apple creates an account if you have none.")
+            Text("Continue with Apple signs in to the account your Apple ID is linked to. If there is none, you create one next.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
                 .multilineTextAlignment(.center)
