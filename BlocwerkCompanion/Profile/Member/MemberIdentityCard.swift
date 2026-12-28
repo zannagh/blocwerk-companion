@@ -13,7 +13,9 @@ struct MemberIdentityCard: View {
                 .bwFont(.pageTitle)
                 .foregroundStyle(.bwTextHeading)
                 .multilineTextAlignment(.center)
-            BWBadge(text: profile.role, kind: .info)
+            if profile.showsRole {
+                BWBadge(text: profile.role, kind: .info)
+            }
             Text("Member since \(ActivityFormat.formatted(profile.memberSince, "MMMM yyyy"))")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)

@@ -76,13 +76,12 @@ struct ChromeParityTests {
         #expect(WallDataError.http(500).errorDescription == "The instance answered 500.")
     }
 
-    @Test func theGuidesNotYetWrittenAreHeadedComingSoon() {
-        let soon = ToolSection.guides.filter { $0.tools.isEmpty }.map(\.title)
-        #expect(soon == ["Training", "Shoes", "Equipment"])
+    @Test func noGuideIsAnEmptyComingSoonCard() {
+        #expect(ToolSection.guides.allSatisfy { !$0.tools.isEmpty })
     }
 
     @Test func theToolsPageHasNoImageStitcher() {
-        #expect(ToolSection.tools.map(\.title) == ["Wall scan"])
+        #expect(ToolSection.tools.map(\.title) == ["Scanning"])
         #expect(AppTool(rawValue: "image-stitcher") == nil)
     }
 

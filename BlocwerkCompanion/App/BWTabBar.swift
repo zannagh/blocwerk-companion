@@ -14,7 +14,7 @@ struct BWTabBar: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.bwTextSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 20)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
