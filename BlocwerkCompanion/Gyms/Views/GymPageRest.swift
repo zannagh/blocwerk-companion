@@ -47,7 +47,8 @@ struct GymPageRest<Sections: View>: View {
             }
             GymClimbsCard(model: model)
             GymWallsSection(model: model, gym: gym)
-            if gym.myRole == nil, !gym.isHidden, let claiming = GymServices.service(for: instances) as? any GymClaiming {
+            if gym.myRole == nil || gym.myRole?.lowercased() == "moderator", !gym.isHidden,
+                let claiming = GymServices.service(for: instances) as? any GymClaiming {
                 GymClaimCard(gymId: gym.id, gymName: gym.name, service: claiming)
             }
         } else {

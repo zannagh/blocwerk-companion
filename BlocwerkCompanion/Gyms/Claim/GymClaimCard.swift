@@ -81,6 +81,11 @@ struct GymClaimCard: View {
                         model.reason = String(model.reason.prefix(GymClaimModel.reasonMost))
                     }
                 }
+            Text("\(model.reason.count) / \(GymClaimModel.reasonMost)")
+                .bwFont(.caption)
+                .foregroundStyle(.bwTextSecondary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityHidden(true)
             if let error = model.error {
                 BWNotice(text: error, kind: .danger)
             }

@@ -38,6 +38,9 @@ struct GymClaimTests {
         #expect(try await api.claims()?.first?.status == .pending)
         _ = try await api.claim(gym, relation: .operator, reason: "I run it")
         try await api.withdraw(UUID(uuidString: first)!)
+        let posted = StubURLProtocol.recorded(for: base).first { $0.httpMethod == "POST" }
+        let body = String(decoding: posted?.httpBody ?? Data(), as: UTF8.self)
+        #expect(body.contains(#""relation":"Operator""#) && body.contains(#""reason":"I run it""#))
         let seen = StubURLProtocol.recorded(for: base).map { "\($0.httpMethod ?? "") \($0.url?.path ?? "")" }
         #expect(seen == [
             "GET /api/v1/gyms/claims", "POST /api/v1/gyms/\(GymPaths.gym(gym).split(separator: "/").last!)/claims",
