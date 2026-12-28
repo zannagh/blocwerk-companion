@@ -36,8 +36,13 @@ extension GymMapModel: GymMapMovable {
         }
         let shown = GymMapDot.tappable(picture.dots, scale: viewport.scale, open: openId, isFiltered: picture.isFiltered)
         if let dot = GymMapDot.nearest(shown, to: p, in: viewport) {
-            open(dot.sectionId)
-            return dot
+            // A climber gets the boulder in the panel, the map where it is; a visitor's tap opens its section and its page.
+            if isVisitor {
+                open(dot.sectionId)
+                return dot
+            }
+            openBoulder(dot)
+            return nil
         }
         if let hit = picture.patches.last(where: { GymMapGeometry.contains($0.points, viewport.floor(p)) }) {
             open(hit.id)

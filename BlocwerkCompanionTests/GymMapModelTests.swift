@@ -79,8 +79,8 @@ struct GymMapModelTests {
         let on = { (x: CGFloat, y: CGFloat) in model.tap(model.viewport.screen(CGPoint(x: x, y: y)), today: Samples.today)?.id }
         #expect(on(2, 2) == nil && model.openId == Samples.cave, "no dot shows before its section is open")
         #expect(model.level == .half && model.isAway)
-        #expect(on(2, 2) == Samples.id("d001"))
-        #expect(on(8, 8) == nil && model.openId == Samples.cave)
+        #expect(on(2, 2) == nil && model.tappedId == Samples.id("d001") && model.openId == Samples.cave, "a dot opens its boulder in the panel")
+        #expect(on(8, 8) == nil && model.openId == Samples.cave && model.tappedId == nil)
         #expect(on(15, 5) == nil && model.openId == nil, "a closed section is no section")
         #expect(model.level == .low && !model.isAway)
     }

@@ -7,7 +7,7 @@ struct GymMapPanelHead: View {
 
     var body: some View {
         HStack(spacing: BWSpace.m) {
-            if model.open != nil, model.isListed, !model.isFiltering {
+            if model.open != nil, model.tapped == nil, model.isListed, !model.isFiltering {
                 icon("arrow.left", "Back", action: model.close)
             }
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
@@ -52,6 +52,8 @@ struct GymMapPanelHead: View {
     private var button: some View {
         if model.isFiltering {
             icon("xmark", "Close the filter", action: model.toggleFiltering)
+        } else if let tapped = model.tapped {
+            icon("xmark", "Close \(model.heading(of: tapped).title)", action: model.closeBoulder)
         } else if let open = model.open {
             if !model.isListed {
                 icon("xmark", "Close \(open.name)", action: model.close)

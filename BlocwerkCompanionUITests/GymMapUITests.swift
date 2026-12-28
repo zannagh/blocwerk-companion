@@ -29,6 +29,45 @@ final class GymMapUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
     }
 
+    /// A dot of the open section opens its boulder in the panel, with the buttons that log it; the map stays. Look at the pictures.
+    func testATappedBoulderOpensInThePanelAndIsLoggedThere() {
+        let app = launch()
+        tapMushroom(in: app)
+        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5), "the section did not open")
+        let map = map(in: app)
+        let found = tapDotSearch(map, app)
+        XCTAssertTrue(found, "no dot of Mushroom opened in the panel")
+        keep(app, "boulder-panel")
+        XCTAssertTrue(app.buttons["Open the boulder's page"].exists)
+        app.buttons["Send"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Send logged"].waitForExistence(timeout: 5))
+        keep(app, "boulder-panel-logged")
+        // The first log asks once whether to turn on notices, as on a boulder's page.
+        if app.buttons["Not now"].waitForExistence(timeout: 3) {
+            app.buttons["Not now"].tap()
+        }
+        let closes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Close '")).firstMatch
+        closes.tap()
+        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5), "closing did not go back to the section")
+        XCTAssertTrue(map.exists)
+        keep(app, "boulder-panel-closed")
+        XCUIDevice.shared.appearance = .dark
+        keep(app, "boulder-panel-closed-dark")
+    }
+
+    /// Taps over the middle of the stage until a boulder's panel opens.
+    private func tapDotSearch(_ map: XCUIElement, _ app: XCUIApplication) -> Bool {
+        for row in stride(from: 0.15, through: 0.6, by: 0.06) {
+            for column in stride(from: 0.2, through: 0.8, by: 0.06) {
+                map.coordinate(withNormalizedOffset: CGVector(dx: column, dy: row)).tap()
+                if app.buttons["Open the boulder's page"].waitForExistence(timeout: 0.4) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     func testTheMapZoomsMovesAndComesBack() {
         let app = launch()
         let map = map(in: app)

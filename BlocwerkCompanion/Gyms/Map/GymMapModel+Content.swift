@@ -156,6 +156,9 @@ extension GymMapModel {
             return ("Filter", filter.isSet ? "\(SectionSet.count(matching)) in the gym, \(here) on this floor"
                 : "Shows on the map where they hang")
         }
+        if let tapped {
+            return heading(of: tapped)
+        }
         if let open {
             return (open.name, meta(open))
         }

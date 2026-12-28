@@ -14,6 +14,9 @@ struct GymMapPanelContent<Rest: View>: View {
     var body: some View {
         if model.isFiltering {
             GymMapFilterPicker(model: model)
+        } else if let boulder = model.tapped {
+            GymMapBoulderSheet(model: model, boulder: boulder, isLoggable: isLoggable)
+                .id(boulder.id)
         } else if let open = model.open {
             GymMapSectionBoulders(model: model, sectionId: open.id, service: service, loads: loads)
                 .id(open.id)
