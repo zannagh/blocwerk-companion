@@ -4,8 +4,8 @@ import SwiftUI
 struct GradeDiscussionMessageRow: View {
     let message: GradeDiscussionMessage
     let place: BoulderPlace
-    /// Deletes it; set only on the reader's own messages.
-    let delete: () -> Void
+    /// Deletes it; nil where it can't be deleted (a closed round).
+    var delete: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xs) {
@@ -38,7 +38,7 @@ struct GradeDiscussionMessageRow: View {
 
     @ViewBuilder
     private var menu: some View {
-        if message.canDelete {
+        if message.canDelete, let delete {
             Button("Delete this message", systemImage: "xmark", action: delete)
                 .labelStyle(.iconOnly)
                 .font(.system(size: 13, weight: .semibold))

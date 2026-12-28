@@ -34,7 +34,7 @@ struct GradeDiscussionSettled: View {
             }
             if isShowing {
                 ForEach(shown) { message in
-                    GradeDiscussionMessageRow(message: message, place: place) {}
+                    GradeDiscussionMessageRow(message: message, place: place)
                 }
             }
         }

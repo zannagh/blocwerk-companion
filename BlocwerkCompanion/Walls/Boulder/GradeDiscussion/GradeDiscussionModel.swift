@@ -32,7 +32,7 @@ final class GradeDiscussionModel {
 
     var canSend: Bool {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        return discussion?.canPost == true && !text.isEmpty && text.count <= Self.limit && !isBusy
+        return discussion?.canPost == true && !text.isEmpty && text.utf16.count <= Self.limit && !isBusy
     }
 
     /// Reads the discussion of `lap` (nil: the instance picks); a read that fails keeps the last one.

@@ -68,4 +68,22 @@ struct GradeDiscussionTests {
         #expect(ReportKind.disputeMessage.rawValue == "DisputeMessage")
         #expect(ReportKind.disputeMessage.hidesWhenReported)
     }
+
+    @Test func theEmptyAuthorIdIsNobody() throws {
+        let json = #"{"id":"\#(message.uuidString)","authorId":"00000000-0000-0000-0000-000000000000","#
+            + #""authorName":"Climber","hasAvatar":false,"isDecider":false,"text":"Hi","#
+            + #""createdAt":"2026-12-20T11:00:00.250Z","canDelete":false}"#
+        let decoded = try DocumentDecoder.decode(GradeDiscussionMessage.self, from: Data(json.utf8))
+        #expect(decoded.authorId == nil)
+    }
+
+    @Test func theLimitCountsAsTheInstanceDoes() async {
+        let answer = open
+        let (discussion, service, _) = model { _ in (200, Data(answer.utf8)) }
+        await discussion.load(service, lap: 1)
+        discussion.draft = String(repeating: "😀", count: 600)
+        #expect(!discussion.canSend)
+        discussion.draft = String(repeating: "a", count: 1024)
+        #expect(discussion.canSend)
+    }
 }
