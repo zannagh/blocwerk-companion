@@ -12,6 +12,13 @@ enum GymPaths {
         "\(gyms)/search?name=\(encoded(name))" + (town.isEmpty ? "" : "&town=\(encoded(town))")
     }
 
+    /// The reader's requests to maintain a gym.
+    static let claims = "\(gyms)/claims"
+
+    static func claims(of gymId: UUID) -> String {
+        "\(gym(gymId))/claims"
+    }
+
     static func gym(_ id: UUID) -> String {
         "\(gyms)/\(WallPaths.id(id))"
     }
