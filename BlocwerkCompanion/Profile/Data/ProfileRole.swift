@@ -1,9 +1,9 @@
 import Foundation
 
-/// Only a role that says something is shown under a name: every climber is a "User".
+/// Only an admin is named under a name: every climber is a "User".
 enum ProfileRole {
     static func isShown(_ role: String) -> Bool {
-        ["admin", "moderator"].contains(role.lowercased())
+        role.lowercased() == "admin"
     }
 }
 
