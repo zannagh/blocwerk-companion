@@ -40,7 +40,7 @@ struct HoldEditorToolBar: View {
             }
             .foregroundStyle(isOn ? Color.bwOnAccent : .bwText)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(isOn ? Color.bwAccent : .clear, in: .rect(cornerRadius: BWRadius.md))
+            .background(isOn ? Color.bwAccentFill : .clear, in: .rect(cornerRadius: BWRadius.md))
             .overlay(alignment: .bottomTrailing) {
                 if hasRelatives {
                     RelativesMark().fill(isOn ? Color.bwOnAccent : .bwText).frame(width: 6, height: 6).padding(4)

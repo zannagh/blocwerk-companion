@@ -16,7 +16,7 @@ struct BoulderFocusButton: View {
         .font(.system(size: 17, weight: .medium))
         .foregroundStyle(isOn ? Color.bwOnAccent : .bwTextHeading)
         .frame(width: 38, height: 38)
-        .background(isOn ? Color.bwAccent : .bwBgSurface, in: .circle)
+        .background(isOn ? Color.bwAccentFill : .bwBgSurface, in: .circle)
         .overlay { Circle().strokeBorder(.bwBorder) }
         .bwShadow(.md)
         .accessibilityHint("Dims the photo so the boulder's holds stand out")

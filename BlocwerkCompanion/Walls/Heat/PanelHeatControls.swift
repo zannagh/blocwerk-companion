@@ -48,7 +48,7 @@ struct PanelHeatControls: View {
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(isActive ? Color.bwOnAccent : .bwTextHeading)
             .frame(width: 38, height: 38)
-            .background(isActive ? Color.bwAccent : .bwBgSurface, in: .circle)
+            .background(isActive ? Color.bwAccentFill : .bwBgSurface, in: .circle)
             .overlay { Circle().strokeBorder(.bwBorder) }
             .bwShadow(.md)
             .accessibilityAddTraits(isActive ? .isSelected : [])
