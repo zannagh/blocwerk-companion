@@ -22,6 +22,7 @@ struct RootView: View {
         Group {
             // No instance prompt: a fresh install starts on blocwerk.app (`InstanceStore`) and opens on its demo wall.
             MainTabView()
+                .environment(\.startupDone, keysLoaded)
         }
         .modifier(HealthSyncRunner())
         .modifier(PushRunner())
