@@ -8,6 +8,7 @@ struct GymMapPanel<Content: View>: View {
 
     @State private var dragged: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pushWallRoute) private var push
 
     var body: some View {
         let isShut = model.level == .low && dragged == nil
@@ -49,6 +50,16 @@ struct GymMapPanel<Content: View>: View {
                 model.level = model.level.snapped(
                     ended: dragged ?? height(model.level), went: went, stage: model.stage.height, head: model.headHeight)
                 dragged = nil
+                opensTapped()
             }
+    }
+
+    /// A boulder in the panel dragged to the top opens its page; coming back, the panel stands at half height again.
+    private func opensTapped() {
+        guard model.level == .full, let boulder = model.tapped else {
+            return
+        }
+        model.level = .half
+        push(.sectionBoulder(gymId: model.gymId, sectionId: boulder.sectionId, boulderId: boulder.id))
     }
 }
