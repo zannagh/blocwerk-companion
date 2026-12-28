@@ -1,6 +1,6 @@
 import Foundation
 
-/// A card on the Tools page, as on the web: a heading over a list of tools,.
+/// A card on the Tools page, as on the web: a heading over its tools.
 struct ToolSection: Identifiable {
     let title: String
     var tools: [AppTool] = []
