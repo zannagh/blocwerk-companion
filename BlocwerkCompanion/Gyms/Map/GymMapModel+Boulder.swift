@@ -23,14 +23,18 @@ extension GymMapModel {
     /// A tap on a dot: the panel shows the boulder. No section opens and the map stays where it is, but for what the
     /// panel would cover.
     func openBoulder(_ dot: GymMapDot) {
-        (tappedId, isFiltering) = (dot.id, false)
+        (tappedId, cameFromFilter) = (dot.id, isFiltering)
+        isFiltering = false
         level = .half
         reveal(dot.at)
     }
 
+    /// Closing leaves the map as the reader has it, and brings back the filter picker if the dot was tapped from it.
     func closeBoulder() {
         tappedId = nil
-        changed()
+        isFiltering = cameFromFilter && isFilterable
+        cameFromFilter = false
+        level = openId != nil || isFiltering ? .half : .low
     }
 
     /// The panel's boulder is let go of when it is gone or the filter hides it.
@@ -43,12 +47,32 @@ extension GymMapModel {
 
     /// Takes a log at once into the dot, before the instance has answered; the best one stays.
     func logged(_ type: AscentType, on id: UUID) {
+        if Self.betters(type, loggedBest[id]) {
+            loggedBest[id] = type
+        }
         if let at = boulders.firstIndex(where: { $0.id == id }), Self.betters(type, boulders[at].myBest) {
             boulders[at].myBest = type
         }
         if let at = dayBoulders?.firstIndex(where: { $0.id == id }), Self.betters(type, dayBoulders?[at].myBest) {
             dayBoulders?[at].myBest = type
         }
+    }
+
+    /// Reads the map again without a word of it: a read that fails changes nothing, and what was logged here and may still
+    /// wait to be sent stays on its dot.
+    func refresh() async {
+        guard let response = try? await service.map(of: gymId) else {
+            return
+        }
+        boulders = response.boulders.map { boulder in
+            guard let mine = loggedBest[boulder.id], Self.betters(mine, boulder.myBest) else {
+                return boulder
+            }
+            var kept = boulder
+            kept.myBest = mine
+            return kept
+        }
+        takeDay()
     }
 
     private static func betters(_ type: AscentType, _ best: AscentType?) -> Bool {

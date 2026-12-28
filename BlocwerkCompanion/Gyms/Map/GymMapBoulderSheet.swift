@@ -26,8 +26,8 @@ struct GymMapBoulderSheet: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
         }
-        // A log that the queue has applied shows on the dots: the map is read again.
-        .task(id: live.revision(of: boulder.sectionId)) { await model.load() }
+        // A log that the queue has applied shows on the dots: the map is read again, quietly.
+        .onChange(of: live.revision(of: boulder.sectionId)) { Task { await model.refresh() } }
     }
 
     @ViewBuilder
