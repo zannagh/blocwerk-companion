@@ -2,6 +2,7 @@ import Foundation
 
 struct APIHealthService: HealthService {
     static let optInPath = "/api/v1/me/health"
+    static let ratingsCountPath = "/api/v1/me/health/ratings-count"
 
     let client: APIClient
     /// What this iPhone remembers belongs to one account of one instance.
@@ -25,6 +26,11 @@ struct APIHealthService: HealthService {
     func setOptIn(_ enabled: Bool) async throws -> HealthOptIn {
         let body = try JSONEncoder().encode(HealthOptInRequest(enabled: enabled))
         return try DocumentDecoder.decode(HealthOptIn.self, from: try await client.send(Self.optInPath, method: "PUT", body: body))
+    }
+
+    func setRatingsCount(_ enabled: Bool) async throws -> HealthOptIn {
+        let body = try JSONEncoder().encode(HealthOptInRequest(enabled: enabled))
+        return try DocumentDecoder.decode(HealthOptIn.self, from: try await client.send(Self.ratingsCountPath, method: "PUT", body: body))
     }
 
     func activities(since: Date) async throws -> [HealthSyncActivity] {

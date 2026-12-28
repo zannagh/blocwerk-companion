@@ -4,4 +4,6 @@ import Foundation
 struct HealthOptIn: Codable, Hashable, Sendable {
     let enabled: Bool
     var since: Date? = nil
+    /// Since when its ratings count in the effort statistics; nil while they do not.
+    var ratingsCountSince: Date? = nil
 }
