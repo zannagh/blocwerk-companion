@@ -28,8 +28,8 @@ final class SessionBrowseUITests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(timeout: 10), "the boulder did not open")
 
         // Left for the list of walls, then for another tab: Browse still leads to it.
-        app.buttons["Blocwerk, go to My Walls"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["My Walls"].waitForExistence(timeout: 10))
+        app.buttons["Blocwerk, go to Home walls"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Home walls"].waitForExistence(timeout: 10))
         app.buttons["Tools"].firstMatch.tap()
         browse.tap()
         XCTAssertTrue(page.waitForExistence(timeout: 10), "Browse did not lead to the last boulder")
@@ -48,7 +48,7 @@ final class SessionBrowseUITests: XCTestCase {
             app.swipeDown()
         }
         allWalls.tap()
-        XCTAssertTrue(app.staticTexts["My Walls"].waitForExistence(timeout: 10), "no way to the other walls")
+        XCTAssertTrue(app.staticTexts["Home walls"].waitForExistence(timeout: 10), "no way to the other walls")
     }
 
     func testBrowseLeadsToTheGymOfTheSession() {
@@ -68,9 +68,9 @@ final class SessionBrowseUITests: XCTestCase {
         let home = app.buttons["Home"].firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 20))
         home.tap()
-        XCTAssertTrue(app.staticTexts["My Walls"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Home walls"].waitForNonExistence(timeout: 10))
         app.buttons["Browse"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["My Walls"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Home walls"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["All walls"].exists)
     }
 

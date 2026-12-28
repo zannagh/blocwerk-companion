@@ -34,7 +34,7 @@ struct HoldLayersButton: View {
             .foregroundStyle(.bwOnAccent)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(.bwAccent, in: .capsule)
+            .background(.bwAccentFill, in: .capsule)
             .dynamicTypeSize(...DynamicTypeSize.large)
             .fixedSize()
             .offset(x: 6, y: -6)

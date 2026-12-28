@@ -10,7 +10,7 @@ struct BoulderBrowseCardBackground: View {
         case .hero:
             ZStack {
                 LinearGradient(
-                    colors: [.bwAccent, Color.bwAccent.mix(with: .bwTopBarBg, by: 0.45)],
+                    colors: [.bwAccentFill, Color.bwAccentFill.mix(with: .bwTopBarBg, by: 0.45)],
                     startPoint: .topLeading, endPoint: .bottomTrailing)
                 RadialGradient(
                     colors: [.white.opacity(0.22), .clear], center: UnitPoint(x: 0.85, y: 0), startRadius: 0, endRadius: 220)

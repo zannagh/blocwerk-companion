@@ -85,7 +85,7 @@ struct WallListView: View {
     }
 
     private var title: some View {
-        BWPageTitle(title: showsGyms ? "Gyms" : gates.isReadOnly ? "Walls" : "My Walls") {
+        BWPageTitle(title: showsGyms ? "Gyms" : gates.isReadOnly ? "Walls" : "Home walls") {
             if showsGyms {
                 SuggestGymButton()
             } else if gates.offersNewWall {

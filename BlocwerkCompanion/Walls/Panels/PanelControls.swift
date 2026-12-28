@@ -57,7 +57,7 @@ struct PanelControls: View {
             .font(.system(size: 18, weight: .medium))
             .foregroundStyle(showsAllHolds ? Color.bwOnAccent : .bwTextHeading)
             .frame(width: 38, height: 38)
-            .background(showsAllHolds ? Color.bwAccent : .bwBgSurface, in: .circle)
+            .background(showsAllHolds ? Color.bwAccentFill : .bwBgSurface, in: .circle)
             .overlay { Circle().strokeBorder(.bwBorder) }
             .bwShadow(.md)
             .accessibilityAddTraits(showsAllHolds ? .isSelected : [])

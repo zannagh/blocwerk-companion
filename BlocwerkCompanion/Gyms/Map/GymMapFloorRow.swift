@@ -40,7 +40,7 @@ struct GymMapFloorRow: View {
                         .bwFont(.chip)
                         .foregroundStyle(.bwOnAccent)
                         .padding(.horizontal, BWSpace.s)
-                        .background(.bwAccent, in: .capsule)
+                        .background(.bwAccentFill, in: .capsule)
                 }
             }
             .foregroundStyle(isPicked ? Color.bwTextHeading : .bwTextSecondary)

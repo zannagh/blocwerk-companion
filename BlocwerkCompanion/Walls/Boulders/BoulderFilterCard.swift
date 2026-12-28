@@ -73,7 +73,7 @@ struct BoulderFilterCard: View {
                     .bwFont(.chip)
                     .foregroundStyle(.bwOnAccent)
                     .padding(.horizontal, BWSpace.s)
-                    .background(.bwAccent, in: .capsule)
+                    .background(.bwAccentFill, in: .capsule)
             }
             Spacer()
             Image(systemName: "chevron.down").rotationEffect(.degrees(isOpen ? 180 : 0))

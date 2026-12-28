@@ -46,12 +46,12 @@ struct BoulderBrowserView: View {
                 }
                 if let favorites = counts.favorites, favorites > 0 {
                     BoulderBrowseCard(
-                        label: "Favorites", icon: BoulderScope.favorites.icon, count: favorites, shape: .mine(tone: .bwAccent)
+                        label: "Favourites", icon: BoulderScope.favorites.icon, count: favorites, shape: .mine(tone: .bwAccent)
                     ) { browse = .list(.favorites) }
                 }
             }
             if counts.projects == 0 || counts.favorites == 0 {
-                Text("Mark boulders as Project or Favorite to filter them here.")
+                Text("Mark boulders as Project or Favourite to filter them here.")
                     .bwFont(.secondary)
                     .foregroundStyle(.bwTextSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

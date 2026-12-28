@@ -37,7 +37,7 @@ extension BWTopBar {
         if let goToWalls {
             Button(action: goToWalls) { text.frame(minHeight: 44) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Blocwerk, go to My Walls")
+                .accessibilityLabel("Blocwerk, go to Home walls")
                 .accessibilityAddTraits(.isHeader)
         } else {
             text.accessibilityAddTraits(.isHeader)

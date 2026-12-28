@@ -10,7 +10,7 @@ struct BWDangerButtonStyle: ButtonStyle {
             configuration.label
         }
         .foregroundStyle(configuration.isPressed ? Color.bwOnAccent : .bwAccent)
-        .background(configuration.isPressed ? Color.bwAccent : .clear, in: shape)
+        .background(configuration.isPressed ? Color.bwAccentFill : .clear, in: shape)
         .overlay { shape.strokeBorder(.bwAccent, lineWidth: 1.5) }
         .modifier(BWButtonState(isPressed: configuration.isPressed))
     }

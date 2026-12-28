@@ -13,7 +13,7 @@ enum BoulderScope: Hashable, Sendable {
         case .all: "All boulders"
         case .style(let option), .holdType(let option): option.label
         case .projects: "My projects"
-        case .favorites: "Favorites"
+        case .favorites: "Favourites"
         }
     }
 

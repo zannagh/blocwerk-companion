@@ -14,8 +14,8 @@ struct EffortButton: View {
                 .monospacedDigit()
                 .foregroundStyle(isSelected ? .bwOnAccent : .bwText)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isSelected ? Color.bwAccent : .bwBgSurfaceAlt, in: shape)
-                .overlay { shape.strokeBorder(isSelected ? Color.bwAccent : .bwBorder) }
+                .background(isSelected ? Color.bwAccentFill : .bwBgSurfaceAlt, in: shape)
+                .overlay { shape.strokeBorder(isSelected ? Color.bwAccentFill : .bwBorder) }
                 .contentShape(shape)
         }
         .buttonStyle(.plain)

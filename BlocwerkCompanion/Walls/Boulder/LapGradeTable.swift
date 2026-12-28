@@ -30,7 +30,7 @@ struct LapGradeTable: View {
                 .foregroundStyle(.bwOnAccent)
                 .padding(.horizontal, BWSpace.s)
                 .padding(.vertical, 1)
-                .background(.bwAccent, in: .rect(cornerRadius: 3))
+                .background(.bwAccentFill, in: .rect(cornerRadius: 3))
                 .disputeMark(mark, overlap: 1)
         }
         .accessibilityElement(children: .ignore)
