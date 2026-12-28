@@ -8,6 +8,8 @@ struct HealthSettingsCard: View {
     @Environment(\.healthSaver) private var saver
     @State private var status = HealthStatus.unavailable
     @State private var timed: String?
+    /// Since when the ratings from Health count in the effort statistics, if they do.
+    @State private var countsSince: Date?
     @State private var isWorking = false
     @State private var confirmsOff = false
     @State private var error: String?
@@ -59,6 +61,14 @@ struct HealthSettingsCard: View {
                 if let timed {
                     Text(timed).bwFont(.small).foregroundStyle(.bwTextHeading)
                 }
+                if let countsSince {
+                    Text("Its ratings count in your effort statistics since \(ActivityFormat.formatted(countsSince, "MMM d, yyyy")).")
+                        .bwFont(.small)
+                        .foregroundStyle(.bwTextHeading)
+                    Button("Don't count its ratings") { Task { await stopCounting() } }
+                        .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                        .disabled(isWorking)
+                }
                 Text("End your session in Blocwerk and open the app after your Watch has synced. No workouts found? Check Health > Sharing > Apps > Blocwerk.")
                     .bwFont(.caption)
                     .foregroundStyle(.bwTextSecondary)
@@ -88,6 +98,14 @@ struct HealthSettingsCard: View {
         }
         let count = status == .on ? try? await sync.timedActivities(service) : nil
         timed = count.map { HealthMessage.timed($0.count, since: $0.since) }
+        countsSince = status == .on ? (try? await service.optIn())?.ratingsCountSince : nil
+    }
+
+    /// The times stay; only the ratings stop counting in the effort statistics.
+    private func stopCounting() async {
+        await change("stop counting the ratings") { service in
+            _ = try await service.setRatingsCount(false)
+        }
     }
 
     private func switchOn() async {

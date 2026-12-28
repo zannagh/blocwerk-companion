@@ -16,6 +16,7 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
     var results: [HealthSendResult] = []
     var enabled = false
     var since: Date?
+    var ratingsCountSince: Date?
     var list: [HealthSyncActivity] = []
     var openStart: Date?
     /// Runs while the list is read, as if the climber did something during a run.
@@ -26,7 +27,7 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
 
     func optIn() async throws -> HealthOptIn? {
         try reach()
-        return supported ? HealthOptIn(enabled: enabled, since: since) : nil
+        return supported ? HealthOptIn(enabled: enabled, since: since, ratingsCountSince: ratingsCountSince) : nil
     }
 
     func setOptIn(_ enabled: Bool) async throws -> HealthOptIn {
@@ -40,6 +41,12 @@ final class FakeHealthService: HealthService, @unchecked Sendable {
         }
         self.enabled = enabled
         return HealthOptIn(enabled: enabled, since: since)
+    }
+
+    func setRatingsCount(_ enabled: Bool) async throws -> HealthOptIn {
+        try reach()
+        ratingsCountSince = enabled ? HealthTestData.now : nil
+        return HealthOptIn(enabled: self.enabled, since: since, ratingsCountSince: ratingsCountSince)
     }
 
     func hasActivity(_ id: UUID) async throws -> Bool {
