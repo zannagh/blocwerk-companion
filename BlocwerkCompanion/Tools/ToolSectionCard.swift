@@ -7,12 +7,11 @@ struct ToolSectionCard: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        BWCard(title: section.tools.isEmpty ? "\(section.title) · coming soon" : section.title) {
+        BWCard(title: section.title) {
             ForEach(section.tools, id: \.self) { tool in
                 row(for: tool)
             }
         }
-        .opacity(section.tools.isEmpty ? 0.6 : 1)
     }
 
     @ViewBuilder

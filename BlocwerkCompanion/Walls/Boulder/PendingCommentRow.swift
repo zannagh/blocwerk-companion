@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The reader's comment while it waits to be sent: its text, "Sending…", and no author yet.
+/// The reader's comment while it waits to be sent: its text, "Waiting to send", and no author yet.
 struct PendingCommentRow: View {
     let text: String
     /// The instance wants the community rules agreed first: the comment is kept and goes once they are.
@@ -18,7 +18,7 @@ struct PendingCommentRow: View {
                     .bwFont(.small)
                     .foregroundStyle(.bwAccent)
             } else {
-                Label("Sending…", systemImage: "arrow.triangle.2.circlepath")
+                Label("Waiting to send", systemImage: "arrow.triangle.2.circlepath")
                     .bwFont(.caption)
                     .foregroundStyle(.bwTextSecondary)
             }

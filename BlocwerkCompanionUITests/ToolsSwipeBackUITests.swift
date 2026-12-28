@@ -1,6 +1,6 @@
 import XCTest
 
-/// The system's swipe back on the Tools tab, whose pages are plain: from the Wall scan tool back to Tools.
+/// The system's swipe back on the Tools tab, whose pages are plain: from the Scanning tool back to Tools.
 @MainActor
 final class ToolsSwipeBackUITests: XCTestCase {
     override func setUp() async throws {

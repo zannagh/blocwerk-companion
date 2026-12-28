@@ -36,7 +36,7 @@ struct ClimbRowFacts: View {
             if isWaiting {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .foregroundStyle(.bwTextSecondary)
-                    .accessibilityLabel("Waiting to sync")
+                    .accessibilityLabel("Waiting to send")
             }
             Text(ActivityFormat.formatted(at, "EEE, d MMM, HH:mm"))
                 .bwFont(.caption)

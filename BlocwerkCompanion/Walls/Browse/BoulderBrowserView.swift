@@ -29,22 +29,32 @@ struct BoulderBrowserView: View {
                 label: "All boulders", icon: BoulderScope.all.icon, count: counts.all, shape: .hero, alwaysOpens: true
             ) { browse = .list(.all) }
             LazyVGrid(columns: landingColumns, spacing: BWSpace.xl) {
-                BoulderBrowseCard(
-                    label: "By Hold Type", icon: "browse-holdtypes", count: counts.withHoldTypes, shape: .tall(tone: .bwSecondaryTint)
-                ) { browse = .holdTypes }
-                BoulderBrowseCard(
-                    label: "By Style", icon: "browse-styles", count: counts.withStyles, shape: .tall(tone: .bwStarGold)
-                ) { browse = .styles }
-                if let projects = counts.projects {
+                if counts.withHoldTypes > 0 {
+                    BoulderBrowseCard(
+                        label: "By Hold Type", icon: "browse-holdtypes", count: counts.withHoldTypes, shape: .tall(tone: .bwSecondaryTint)
+                    ) { browse = .holdTypes }
+                }
+                if counts.withStyles > 0 {
+                    BoulderBrowseCard(
+                        label: "By Style", icon: "browse-styles", count: counts.withStyles, shape: .tall(tone: .bwStarGold)
+                    ) { browse = .styles }
+                }
+                if let projects = counts.projects, projects > 0 {
                     BoulderBrowseCard(
                         label: "My projects", icon: BoulderScope.projects.icon, count: projects, shape: .mine(tone: .bwStepDone)
                     ) { browse = .list(.projects) }
                 }
-                if let favorites = counts.favorites {
+                if let favorites = counts.favorites, favorites > 0 {
                     BoulderBrowseCard(
                         label: "Favorites", icon: BoulderScope.favorites.icon, count: favorites, shape: .mine(tone: .bwAccent)
                     ) { browse = .list(.favorites) }
                 }
+            }
+            if counts.projects == 0 || counts.favorites == 0 {
+                Text("Mark boulders as Project or Favorite to filter them here.")
+                    .bwFont(.secondary)
+                    .foregroundStyle(.bwTextSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

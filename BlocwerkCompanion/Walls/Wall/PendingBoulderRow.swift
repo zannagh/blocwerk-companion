@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A boulder set on this iPhone that waits to be sent: its name and grade (a circuit's range), dashed, "Waiting to sync".
+/// A boulder set on this iPhone that waits to be sent: its name and grade (a circuit's range), dashed, "Waiting to send".
 struct PendingBoulderRow: View {
     let name: String
     let grade: String?
@@ -9,7 +9,7 @@ struct PendingBoulderRow: View {
         HStack(spacing: BWSpace.l) {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
                 Text(name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
-                Label("Waiting to sync", systemImage: "arrow.triangle.2.circlepath")
+                Label("Waiting to send", systemImage: "arrow.triangle.2.circlepath")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }

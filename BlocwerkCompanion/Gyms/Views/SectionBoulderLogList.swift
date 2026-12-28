@@ -42,7 +42,7 @@ struct SectionBoulderLogList: View {
             if row.isWaiting {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .foregroundStyle(.bwTextSecondary)
-                    .accessibilityLabel("Waiting to sync")
+                    .accessibilityLabel("Waiting to send")
             }
             Text(row.time()).bwFont(.small).foregroundStyle(.bwTextSecondary)
         }
