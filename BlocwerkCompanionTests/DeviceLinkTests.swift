@@ -22,6 +22,14 @@ struct DeviceLinkTests {
         #expect(parts.percentEncodedQuery?.contains("+") == false)
     }
 
+    @Test func theSignupHintIsOnlyThereWhenAsked() throws {
+        let plain = try #require(URLComponents(url: link.pageURL, resolvingAgainstBaseURL: false))
+        #expect(plain.queryItems?.contains { $0.name == "signup" } == false)
+        let wanted = DeviceLink(instance: link.instance, device: "Phone", signup: true)
+        let parts = try #require(URLComponents(url: wanted.pageURL, resolvingAgainstBaseURL: false))
+        #expect(parts.queryItems?.first { $0.name == "signup" }?.value == "1")
+    }
+
     @Test func readsTheCodeFromAMatchingCallback() throws {
         let code = try link.code(from: URL(string: "blocwerk-companion://auth?code=abc&state=state-123")!)
         #expect(code == "abc")

@@ -10,10 +10,13 @@ struct DeviceLink: Sendable {
     let state: String
     let pkce: PKCE
     let device: String
+    /// The person wants an account: the page opens the sign-up before the link (an older server ignores it).
+    let signup: Bool
 
-    init(instance: URL, device: String, state: String = Base64URL.random(bytes: 32), pkce: PKCE = .generate()) {
+    init(instance: URL, device: String, signup: Bool = false, state: String = Base64URL.random(bytes: 32), pkce: PKCE = .generate()) {
         self.instance = instance
         self.device = device
+        self.signup = signup
         self.state = state
         self.pkce = pkce
     }
@@ -32,7 +35,7 @@ struct DeviceLink: Sendable {
             URLQueryItem(name: "code_challenge_method", value: PKCE.method),
             URLQueryItem(name: "device", value: device),
             URLQueryItem(name: "redirect_uri", value: Self.redirectURI),
-        ]
+        ] + (signup ? [URLQueryItem(name: "signup", value: "1")] : [])
         // `+` is legal in a query but a server reads it as a space.
         let query = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         parts?.percentEncodedQuery = query

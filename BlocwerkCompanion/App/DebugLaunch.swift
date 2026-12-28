@@ -41,6 +41,15 @@ enum DebugLaunch {
         #endif
     }
 
+    /// The welcome of a fresh install: always in a release build; in a debug build only with `-bwWelcome show`.
+    static var showsWelcome: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "bwWelcome") == "show"
+        #else
+        true
+        #endif
+    }
+
     static var authStub: AuthState? {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "bwAuthStub") {
