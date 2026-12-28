@@ -19,11 +19,14 @@ struct BoulderView: View {
     @State private var model: BoulderViewModel
     @State private var activity: ActivityLogModel
     @State private var votes: GradeVotesModel
+    @State private var discussion: GradeDiscussionModel
 
     init(wallId: UUID, boulderId: UUID) {
         _model = State(initialValue: BoulderViewModel(wallId: wallId, boulderId: boulderId))
         _activity = State(initialValue: ActivityLogModel(wallId: wallId, boulderId: boulderId, pageSize: 5))
-        _votes = State(initialValue: GradeVotesModel(boulder: BoulderPlace.wall(wallId).path(of: boulderId)))
+        let path = BoulderPlace.wall(wallId).path(of: boulderId)
+        _votes = State(initialValue: GradeVotesModel(boulder: path))
+        _discussion = State(initialValue: GradeDiscussionModel(boulder: path))
     }
 
     var body: some View {
@@ -52,6 +55,7 @@ struct BoulderView: View {
         .task(id: votesKey) {
             if votesKey != nil {
                 await votes.load(voteService)
+                await discussion.load(discussionService, after: votes)
             }
         }
         .task(id: model.wallId) {
@@ -195,7 +199,9 @@ struct BoulderView: View {
         if !boulder.isDraft && data.savedAt == nil {
             GradeVoteCard(model: votes, inBetween: data.wall.inBetweenGrades == true, showsMarks: showsMarks) {
                 await model.load(from: source)
+                await discussion.load(discussionService, after: votes)
             }
+            GradeDiscussionCard(model: discussion, place: .wall(model.wallId), leading: leading)
         }
         if !boulder.isDraft {
             BackdateCard(grade: boulder.grade, lapGrades: boulder.lapGrades) { type, at, laps in
@@ -234,6 +240,15 @@ struct BoulderView: View {
             return GradeMarks()
         }
         return GradeMarks(boulderId: boulder.id, blocks: votes.blocks, inBetween: data.wall.inBetweenGrades == true)
+    }
+
+    /// The grade most people gave instead of the set one, while it is disputed.
+    private var leading: String? {
+        votes.blocks.first { $0.leading != nil }?.leading?.label
+    }
+
+    private var discussionService: (any GradeDiscussionService)? {
+        source.map(GradeDiscussionServices.service(for:))
     }
 
     private var voteService: (any GradeVoteService)? {
