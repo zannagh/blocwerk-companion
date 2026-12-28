@@ -46,7 +46,7 @@ struct GymClaimCard: View {
     private var offer: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             Text("Do you run this gym?").bwFont(.button).foregroundStyle(.bwTextHeading)
-            Text("Ask to take over its maintenance: map, sections and roles.")
+            Text("Ask to help maintain it.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             if let answered = model.answered {
