@@ -105,7 +105,7 @@ struct BoulderRow: View {
     private var trailingSummary: String {
         var parts: [String] = []
         if mine.isFavourite(boulder.id) {
-            parts.append("Favorite")
+            parts.append("Favourite")
         }
         if mine.isFlashed(boulder.id) {
             parts.append("Flashed")
@@ -135,7 +135,7 @@ struct BoulderRow: View {
     private var trailing: some View {
         HStack(spacing: BWSpace.s) {
             if mine.isFavourite(boulder.id) {
-                Text("★").foregroundStyle(.bwStarGold).accessibilityLabel("Favorite")
+                Text("★").foregroundStyle(.bwStarGold).accessibilityLabel("Favourite")
             }
             BoulderMarkIcon(boulderId: boulder.id, mine: mine, showsAttempts: true)
             if let family, family.variantCount > 0 {

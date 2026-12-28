@@ -11,7 +11,7 @@ struct BWGradePill: View {
             .foregroundStyle(.bwOnAccent)
             .padding(.vertical, BWSpace.xs)
             .padding(.horizontal, isBadge ? BWSpace.l : BWSpace.xl)
-            .background(.bwAccent, in: isBadge ? AnyShape(.rect(cornerRadius: BWRadius.sm)) : AnyShape(.capsule))
+            .background(.bwAccentFill, in: isBadge ? AnyShape(.rect(cornerRadius: BWRadius.sm)) : AnyShape(.capsule))
             .accessibilityLabel("Grade \(grade)")
     }
 }

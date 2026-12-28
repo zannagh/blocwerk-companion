@@ -14,7 +14,7 @@ struct BoulderSummaryRow: View {
                     .foregroundStyle(.bwOnAccent)
                     .padding(.horizontal, BWSpace.s)
                     .padding(.vertical, 1)
-                    .background(.bwAccent, in: .rect(cornerRadius: 3))
+                    .background(.bwAccentFill, in: .rect(cornerRadius: 3))
             }
             ResultBadge(result: boulder.bestResult)
             if let laps = boulder.laps {

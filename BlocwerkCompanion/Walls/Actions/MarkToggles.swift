@@ -15,7 +15,7 @@ struct MarkToggles: View {
             ? AnyLayout(VStackLayout(spacing: BWSpace.m)) : AnyLayout(HStackLayout(spacing: BWSpace.l))
         layout {
             toggle("Project", symbol: "flag", isOn: isProject, set: setProject)
-            toggle("Favorite", symbol: "star", isOn: isFavourite, set: setFavourite)
+            toggle("Favourite", symbol: "star", isOn: isFavourite, set: setFavourite)
         }
     }
 

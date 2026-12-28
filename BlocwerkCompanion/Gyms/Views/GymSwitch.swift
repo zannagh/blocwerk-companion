@@ -7,7 +7,7 @@ struct GymSwitch: View {
     var body: some View {
         Picker("Gyms or my walls", selection: $showsGyms) {
             Text("Gyms").tag(true)
-            Text("My Walls").tag(false)
+            Text("Home walls").tag(false)
         }
         .pickerStyle(.segmented)
     }

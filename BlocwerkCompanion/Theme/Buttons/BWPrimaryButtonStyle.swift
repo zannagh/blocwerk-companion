@@ -10,7 +10,7 @@ struct BWPrimaryButtonStyle: ButtonStyle {
             configuration.label
         }
         .foregroundStyle(.bwOnAccent)
-        .background(configuration.isPressed ? Color.bwAccentPressed : .bwAccent, in: shape)
+        .background(configuration.isPressed ? Color.bwAccentFillPressed : .bwAccentFill, in: shape)
         .overlay {
             // The 1 pt highlight along the top edge.
             shape.strokeBorder(

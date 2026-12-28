@@ -52,7 +52,7 @@ final class LargestTextUITests: XCTestCase {
         keep(app, "chips-largest")
         XCTAssertLessThanOrEqual(kickboard.frame.maxY, hands.frame.minY)
         let project = app.buttons["Project"].firstMatch
-        let favourite = app.buttons["Favorite"].firstMatch
+        let favourite = app.buttons["Favourite"].firstMatch
         scroll(app, to: favourite)
         keep(app, "marks-largest")
         XCTAssertLessThanOrEqual(project.frame.maxY, favourite.frame.minY)

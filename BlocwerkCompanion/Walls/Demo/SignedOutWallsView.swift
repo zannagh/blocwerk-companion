@@ -27,7 +27,7 @@ struct SignedOutWallsView: View {
                     }
                 }
             case .signIn:
-                BWPageTitle("My Walls")
+                BWPageTitle("Home walls")
                 SignInCard()
             }
             PublicWallsSection()

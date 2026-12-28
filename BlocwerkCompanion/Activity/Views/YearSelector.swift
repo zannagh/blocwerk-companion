@@ -23,9 +23,9 @@ struct YearSelector: View {
                     .foregroundStyle(isSelected ? Color.bwOnAccent : .bwTextSecondary)
                     .padding(.vertical, BWSpace.xs)
                     .padding(.horizontal, BWSpace.l)
-                    .background(isSelected ? Color.bwAccent : .bwInputBg, in: .rect(cornerRadius: BWRadius.sm))
+                    .background(isSelected ? Color.bwAccentFill : .bwInputBg, in: .rect(cornerRadius: BWRadius.sm))
                     .overlay {
-                        RoundedRectangle(cornerRadius: BWRadius.sm).strokeBorder(isSelected ? Color.bwAccent : .bwBorder)
+                        RoundedRectangle(cornerRadius: BWRadius.sm).strokeBorder(isSelected ? Color.bwAccentFill : .bwBorder)
                     }
                 }
                 .buttonStyle(.plain)

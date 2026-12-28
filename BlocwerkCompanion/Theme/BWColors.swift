@@ -10,6 +10,9 @@ extension ShapeStyle where Self == Color {
     static var bwTextHeading: Color { BWDynamicColor(light: 0x16162A, dark: 0xF4F2EC).color }
     static var bwAccent: Color { BWDynamicColor(light: 0xCF2C49, dark: 0xFF5A75).color }
     static var bwAccentPressed: Color { BWDynamicColor(light: 0xB8223C, dark: 0xFF7288).color }
+    /// The accent as a fill under white letters: in dark a deeper coral, which holds 4.5:1; `bwAccent` stays for text and lines.
+    static var bwAccentFill: Color { BWDynamicColor(light: 0xCF2C49, dark: 0xD43250).color }
+    static var bwAccentFillPressed: Color { BWDynamicColor(light: 0xB8223C, dark: 0xB82A44).color }
     static var bwOnAccent: Color { .white }
     static var bwAccentSoft: Color {
         BWDynamicColor(light: 0xCF2C49, dark: 0xFF5A75, lightOpacity: 0.12, darkOpacity: 0.14).color

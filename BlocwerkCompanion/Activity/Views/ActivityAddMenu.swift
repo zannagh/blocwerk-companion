@@ -42,7 +42,7 @@ struct ActivityAddMenu: View {
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(.bwOnAccent)
                 .frame(width: 44, height: 44)
-                .background(.bwAccent, in: .circle)
+                .background(.bwAccentFill, in: .circle)
                 .bwShadow(.md)
         }
         .accessibilityLabel("Add training or session")

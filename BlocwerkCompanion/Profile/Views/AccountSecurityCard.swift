@@ -16,7 +16,7 @@ struct AccountSecurityCard: View {
                 rows(security)
                 webLink(security.manageUrl)
             case .unavailable:
-                Text("Your email, password, two-factor authentication and linked accounts are managed on the web.")
+                Text("Your e-mail, password, two-factor authentication and linked accounts are managed on the web.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
                 webLink("/profile?tab=account")
@@ -35,7 +35,7 @@ struct AccountSecurityCard: View {
 
     @ViewBuilder
     private func rows(_ security: AccountSecurity) -> some View {
-        SecurityValueRow(label: "Email", value: Self.emailText(security))
+        SecurityValueRow(label: "E-mail", value: Self.emailText(security))
         if let username = security.loginUsername {
             SecurityValueRow(label: "Username", value: username)
         }
