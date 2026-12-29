@@ -62,6 +62,7 @@ struct HoldEditorPage: View {
         }
         .background(.bwBg)
         .holdProducts(of: wallId)
+        .modifier(HoldEditorBorder(wallId: wallId, session: session, data: data))
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
             armGuard(unsaved)
@@ -161,7 +162,8 @@ struct HoldEditorPage: View {
             crop: isAdmin && isLive ? { cropping = panel } : nil,
             redetect: isLive && offersRedetect == true ? { redetecting = panel } : nil,
             link: HoldEditorSession.offersLinks(photos: panels.count)
-                ? { isLinking = true; push(.panelLinks(wallId)) } : nil)
+                ? { isLinking = true; push(.panelLinks(wallId)) } : nil,
+            border: { push(.wallBorder(wallId)) })
     }
 
     /// Back from the links: which holds are one may have changed, and what they look like.

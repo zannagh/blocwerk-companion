@@ -10,12 +10,15 @@ struct HoldLayers: Equatable, Sendable {
     var heat = false
     /// Holds the last update did not find.
     var notFound = false
+    /// The line around the part of the photo that is the wall.
+    var border = true
 }
 
-/// The names and pull directions are kept for the next visit; the other layers start as they always do.
+/// The names, pull directions and wall border are kept for the next visit; the other layers start as they always do.
 extension HoldLayers {
     private static let namesKey = "bwHoldNames"
     private static let pullsKey = "bwPullDirections"
+    private static let borderKey = "bwWallBorder"
 
     /// Where they are kept. A run on the fixtures starts with an empty place, so it does not depend on an earlier one.
     @MainActor static let store: UserDefaults = {
@@ -31,10 +34,12 @@ extension HoldLayers {
         self.init()
         names = store.bool(forKey: Self.namesKey)
         pulls = store.bool(forKey: Self.pullsKey)
+        border = store.object(forKey: Self.borderKey) as? Bool ?? true
     }
 
     func keep(in store: UserDefaults) {
         store.set(names, forKey: Self.namesKey)
         store.set(pulls, forKey: Self.pullsKey)
+        store.set(border, forKey: Self.borderKey)
     }
 }

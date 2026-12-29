@@ -36,6 +36,10 @@ final class HoldEditorSession {
     /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
     var usageRequests = 0
     var showsMore = false
+    /// The wall's border on this photo, 0..1; empty without one.
+    var borderLine: [CGPoint] = []
+    /// The reader draws and removes the border.
+    var mayEditBorder = false
     /// Why the last tap was not taken as the hold the picked one sits on.
     var basePickRefusal: String?
     /// The hold the walk went on to by itself, and when. Not observed: nothing on the card changes with it.

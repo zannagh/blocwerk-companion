@@ -5,7 +5,7 @@ import UIKit
 /// picked hold, which is redrawn on every frame.
 final class HoldStageView: UIView {
     let session: HoldEditorSession
-    private let photoView = UIImageView()
+    private let photoView = HoldPhotoView(frame: .zero)
     let heatView = UIImageView()
     private let holdsView = HoldLayerView()
     /// Under a highlight, the dark beyond the holds' layer while that is only moved along with a finger.
@@ -99,6 +99,7 @@ final class HoldStageView: UIView {
     func show(_ photo: UIImage, _ next: HoldStageState) {
         photoView.image = photo
         pickedPhoto.image = photo
+        photoView.border = next.border
         accessibilityLabel = next.label
         let old = state
         state = next

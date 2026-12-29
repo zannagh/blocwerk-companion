@@ -69,6 +69,10 @@ well: every cell whose centre is beyond the photo is emptied, once after the old
 is; the traced points are then moved onto the photo's edge before they are thinned. The brush has its size on the screen, so zooming in makes it finer. The magnifier stands higher above a
 larger brush, by its radius. A smooth outline has corners again after a stroke.
 
+The wall's border is drawn on its photo in orange dashes; *Layers* switches it off, and that is remembered. Who may change
+it finds *Wall border* in the editor's menu while nothing is unsaved. An instance that does not answer the border leaves
+both out.
+
 After a wall update the button with the number highlights what it changed (`change` of the panel's holds): the photo goes
 dark but for the holds that are new, moved, changed or not found, a chip shows one kind alone, and the arrows go from one
 to the next. Colours, lines, signs and the order are the web editor's. A hold the update did not find is on the photo only

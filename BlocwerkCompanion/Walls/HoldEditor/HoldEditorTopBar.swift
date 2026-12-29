@@ -12,6 +12,8 @@ struct HoldEditorTopBar: View {
     var redetect: (() -> Void)?
     /// Opens "Link holds across panels"; nil on a wall with one photo.
     var link: (() -> Void)?
+    /// Opens the wall border's page; offered to who may change the border.
+    var border: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -62,6 +64,10 @@ struct HoldEditorTopBar: View {
             }
             if let link {
                 Button(PanelLinkText.title, systemImage: "link", action: link)
+                    .disabled(!session.mayLeaveForLinks)
+            }
+            if let border, session.mayEditBorder {
+                Button(WallBorderText.title, systemImage: "lasso", action: border)
                     .disabled(!session.mayLeaveForLinks)
             }
             if let tools = session.tools, tools.last != nil {

@@ -10,6 +10,8 @@ struct HoldStageState: Equatable {
     var showsOutlines = true
     var showsNames = false
     var showsPulls = false
+    /// The wall's border, 0..1 of the photo.
+    var border: [CGPoint] = []
     /// The holds a highlight draws, and how; nil without one.
     var lit: [UUID: HighlightLook]?
     var numbers: [UUID: Int] = [:]
