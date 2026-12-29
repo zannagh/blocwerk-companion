@@ -36,6 +36,8 @@ struct HoldStageState: Equatable {
     var wholePhotoRequests = 0
     /// The last undo or redo: with a new one the photo goes to its spot.
     var step: HoldStepNotice?
+    /// What the "Pull" tool draws; nil under another tool. It shows every hold's direction.
+    var aim: HoldDirection?
     var obscuredTop: CGFloat = 0
     var obscuredBottom: CGFloat = 0
     var label = ""
@@ -101,7 +103,7 @@ struct HoldStageState: Equatable {
 
     /// The holds with a notch for their pull direction, beside the picked one; under a highlight only the bright ones.
     var pulled: [EditedHold] {
-        showsPulls ? others.filter { $0.pull != nil && isBright($0) } : []
+        showsPulls || aim != nil ? others.filter { $0.pull != nil && isBright($0) } : []
     }
 
     /// The holds that can get a "?" or a dot for their colour: a highlight says its own, and without outlines the photo
@@ -117,6 +119,6 @@ struct HoldStageState: Equatable {
     /// Every hold that stays where it is while the picked one is dragged: they share a layer that is redrawn only when one
     /// of them changes.
     var others: [EditedHold] {
-        showsOutlines || showsNames || showsPulls || lit != nil ? holds.filter { $0.id != selectedId && !carried.contains($0.id) } : []
+        showsOutlines || showsNames || showsPulls || aim != nil || lit != nil ? holds.filter { $0.id != selectedId && !carried.contains($0.id) } : []
     }
 }

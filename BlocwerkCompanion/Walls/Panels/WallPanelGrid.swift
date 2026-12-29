@@ -72,12 +72,14 @@ struct WallPanelGrid: Hashable, Sendable {
     }
 
     /// The holds a setter can pick on a panel: that panel's (not the ones kept unconfirmed from an earlier
-    /// generation, unless the boulder uses them) and, on the centre panel, those of no panel.
+    /// generation, unless the boulder uses them) and, on the centre panel, those of no panel. They come as they lie on
+    /// each other, as in the web's picker: the last is drawn over the others and met first by a tap.
     func pickable(on panel: WallPanel, keeping used: Set<UUID> = []) -> [HoldsDocumentHold] {
         let isCentre = panel.id != nil && centre?.id == panel.id
-        return Self.ordered(holds.filter { hold in
-            (hold.panelId == panel.id || (isCentre && hold.panelId == nil)) && (!hold.kept || used.contains(hold.id))
-        })
+        let onPanel = holds.filter { $0.panelId == panel.id || (isCentre && $0.panelId == nil) }
+        // Ordered with the hidden ones, as on the web: one of them may hold a stack together.
+        return HoldPile.backToFront(onPanel, id: \.id, base: \.stackedOn) { $0.box.width * $0.box.height }
+            .filter { !$0.kept || used.contains($0.id) }
     }
 
     /// The photo next to `panel` on the grid, or nil.

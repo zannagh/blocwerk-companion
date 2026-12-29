@@ -62,6 +62,8 @@ struct HoldEditorPage: View {
         }
         .background(.bwBg)
         .holdProducts(of: wallId)
+        // As with the links: with unsaved edits the editor is not left, or its question would be hidden behind the boulder.
+        .environment(\.openBoulder, session?.mayLeaveForLinks == true ? { push(.boulder(wallId: wallId, boulderId: $0)) } : nil)
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
             armGuard(unsaved)

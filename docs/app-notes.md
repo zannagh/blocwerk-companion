@@ -57,9 +57,16 @@ instance takes no curve points, name, kickboard or base on an added hold: what i
 (`EditedHold.completing`). While a point is held, the magnifier comes with a resting or slow finger and
 goes with a fast one (`PrecisionLens`).
 
+Under *More* the card also lists the boulders that use the hold, with their grade, a dot in the colour of what the hold is in it (start, top or plain), and
+whether one is a draft or historic; with nothing unsaved a tap opens the boulder.
+
 *Sits on*, under *More*, says which hold the picked one is screwed onto; *Put on another hold* asks for a tap on it. Of a new
 hold nobody has said it of nothing is sent, and the instance puts it on a clearly larger hold it lies on. The holds are drawn
 and tapped in the web's order (`HoldPile`): larger ones first, a base before what sits on it.
+
+*Pull*, behind *Mark*, goes from hold to hold, where the instance takes pull directions: a drag from a hold's middle points
+it; a tap chooses a hold, and while one is chosen every tap points that one (*Done* lets it go). Under *Squeeze* a drag
+across a pinch, thumb to fingers, draws its axis. Elsewhere the drag moves the photo, as two fingers always do.
 
 *Brush* and *Eraser* paint area on or off the hold with one finger; a stroke is one step, and a second finger takes it back
 and moves the photo. `OutlineBrush` draws the outline and the stroke into a grid and traces the part that hangs together with

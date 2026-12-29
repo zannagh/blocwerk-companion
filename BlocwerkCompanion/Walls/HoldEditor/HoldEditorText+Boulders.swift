@@ -4,8 +4,6 @@ import Foundation
 extension HoldEditorText {
     /// Above this many boulders only their number is said, as on the web.
     private static let namedBoulders = 5
-    /// Above this many the card's list ends in their number.
-    private static let listedBoulders = 10
 
     static func removalTitle(_ hold: EditedHold) -> String {
         "Remove \(quoted(hold))?"
@@ -51,16 +49,16 @@ extension HoldEditorText {
         return "\(name.prefix(1).uppercased())\(name.dropFirst()): \(text)"
     }
 
-    /// One boulder a line, the first ten of many; nil when there is none to name.
-    static func boulderList(_ boulders: [HoldUse]?) -> String? {
-        guard let boulders, !boulders.isEmpty else {
-            return nil
+    /// A boulder of the card's list as VoiceOver reads it; its dot says start or top.
+    static func boulderSpoken(_ use: HoldUse) -> String {
+        let kind: String? = switch use.kind {
+        case .start: "start hold"
+        case .top: "top hold"
+        case .normal: nil
         }
-        var lines = boulders.prefix(listedBoulders).map { $0.isHistoric ? "\($0.name) (historic)" : $0.name }
-        if boulders.count > listedBoulders {
-            lines.append("and \(boulders.count - listedBoulders) more")
-        }
-        return lines.joined(separator: "\n")
+        let grade = use.grade.flatMap { $0.isEmpty ? nil : $0 }
+        let parts = [use.name, grade, kind, use.isDraft ? "draft" : nil, use.isHistoric ? "historic" : nil]
+        return parts.compactMap(\.self).joined(separator: ", ")
     }
 
     static let boulderNamesUnknown = "Which boulders use it is not known here."
