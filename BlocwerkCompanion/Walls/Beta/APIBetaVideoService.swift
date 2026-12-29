@@ -22,7 +22,9 @@ struct APIBetaVideoService: BetaVideoService {
     func playback(of video: BetaVideo) async throws -> BetaPlayback {
         let ladder = video.hlsUrl
         let path = ladder ?? video.videoUrl
-        let signed = try await client.authorizer.authorize(URLRequest(url: Self.resolve(path, on: client.baseURL)))
+        var request = URLRequest(url: Self.resolve(path, on: client.baseURL))
+        request.identifyApp()
+        let signed = try await client.authorizer.authorize(request)
         guard let url = signed.url, SameOriginRedirects.allows(from: client.baseURL, to: url) else {
             throw URLError(.badURL)
         }

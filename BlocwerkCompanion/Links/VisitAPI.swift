@@ -76,6 +76,7 @@ struct VisitAPI: Sendable {
     private func send(_ request: URLRequest) async throws -> (Data, Int) {
         var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         let signed = try await authorizer?.authorize(jar.attach(to: request)) ?? jar.attach(to: request)
         let (data, response) = try await session.data(for: signed, delegate: SameOriginRedirects())
         guard let http = response as? HTTPURLResponse else {

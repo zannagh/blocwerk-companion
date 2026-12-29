@@ -54,6 +54,7 @@ extension HTTPWallDataSource: WallFeedSource {
         }
         var request = URLRequest(url: parts?.url ?? client.baseURL.appending(path: path))
         request.setValue(accept, forHTTPHeaderField: "Accept")
+        request.identifyApp()
         if let after {
             request.setValue(after, forHTTPHeaderField: "Last-Event-ID")
         }

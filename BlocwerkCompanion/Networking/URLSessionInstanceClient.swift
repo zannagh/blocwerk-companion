@@ -9,6 +9,7 @@ struct URLSessionInstanceClient: InstanceClient {
         var request = URLRequest(url: baseURL.appending(path: path))
         request.httpMethod = method
         request.httpBody = body
+        request.identifyApp()
         return request
     }
 

@@ -43,6 +43,9 @@ extension ScanUploadCenter {
             } catch let error as ScanUploadError where error.isRetryable {
                 // No connection, or a busy instance, for longer than one run tries: wait, then run again.
                 try? await Task.sleep(for: offlinePause)
+            } catch ScanUploadError.appTooOld {
+                // Not stopped: the updated app goes on with it at launch.
+                return
             } catch ScanUploadError.signedOut {
                 // The key no longer works: it goes on by itself once this person is signed in again.
                 return

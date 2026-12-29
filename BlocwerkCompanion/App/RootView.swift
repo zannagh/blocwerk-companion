@@ -31,6 +31,7 @@ struct RootView: View {
         .tint(.bwAccent)
         .offersAppleLink()
         .asksForTerms()
+        .modifier(ContractNoticeModifier())
         .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { note in
             let owner = note.userInfo?[TermsRefusal.ownerKey] as? UUID
             let partition = note.userInfo?[TermsRefusal.partitionKey] as? String

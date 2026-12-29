@@ -10,6 +10,7 @@ struct HTTPMarkWriter: MarkWriter {
         var request = URLRequest(url: client.baseURL.appending(path: built.path))
         request.httpMethod = built.method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         if let body = built.body {
             request.httpBody = try? JSONEncoder().encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -24,6 +25,7 @@ struct HTTPMarkWriter: MarkWriter {
                 await client.onUnauthorized()
                 return .signedOut
             }
+            UpdateRequiredSignal.observe(status: http.statusCode, body: data)
             let climb = if case .logGrade = mark.action { true } else { false }
             return Self.outcome(status: http.statusCode, body: data, isDelete: mark.action.isDelete, isGradeClimb: climb)
         } catch {
@@ -36,6 +38,10 @@ struct HTTPMarkWriter: MarkWriter {
     static func outcome(status: Int, body: Data, isDelete: Bool = false, isGradeClimb: Bool = false) -> MarkOutcome {
         if (200..<300).contains(status) || (isDelete && status == 404) {
             return (try? JSONDecoder().decode(SetterAnswer.self, from: body))?.result.notice.map(MarkOutcome.noted) ?? .applied
+        }
+        // The app is too old for the instance: the write waits for the updated app.
+        if status == UpdateRequiredSignal.status {
+            return .retry
         }
         let refusal = try? JSONDecoder().decode(MarkRefusal.self, from: body)
         if status == 403, refusal?.code == TermsRefusal.code {

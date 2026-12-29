@@ -18,6 +18,7 @@ extension HTTPBoulderActionService {
         var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

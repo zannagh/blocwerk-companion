@@ -18,6 +18,7 @@ struct HTTPView3DService: View3DService {
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         let data: Data
         let response: URLResponse
         do {
