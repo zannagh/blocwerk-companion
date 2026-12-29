@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 @testable import Blocwerk
 
-/// What waits on the device survives an instance that refuses this app's version.
+/// What waits on the device survives an instance that refuses this app's version, and the reader is told why.
 @MainActor
 struct ContractQueueTests {
     private let refusal = Data(#"{"code":"client-update-required","permanent":false}"#.utf8)
