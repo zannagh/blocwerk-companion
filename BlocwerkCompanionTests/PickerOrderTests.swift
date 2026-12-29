@@ -4,6 +4,7 @@ import Testing
 @testable import Blocwerk
 
 /// Which of two overlapping holds the setter's picker takes, as the web's picker does.
+@MainActor
 struct PickerOrderTests {
     private static let panel = WallDocumentPanel(id: UUID(), col: 0, row: 0, generation: 0, sha: nil, type: "image/jpeg")
     private let size = CGSize(width: 200, height: 100)
