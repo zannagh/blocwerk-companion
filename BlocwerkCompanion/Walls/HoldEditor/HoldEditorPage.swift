@@ -124,7 +124,7 @@ struct HoldEditorPage: View {
             }
         }
         // An applied re-detect changed the panel's holds: they are read again when the review closes.
-        .sheet(item: $redetecting, onDismiss: { Task { await model?.load() } }) { panel in
+        .sheet(item: $redetecting, onDismiss: { _ = session?.readAfterRedetect() }) { panel in
             if let panelId = panel.id, let client = instances.client {
                 RedetectSheet(wallId: wallId, panelId: panelId, sha: panel.sha, client: client)
             }
@@ -236,7 +236,7 @@ struct HoldEditorPage: View {
             return
         }
         cropChanged = false
-        Task { await reopen(panelId) }
+        _ = session?.holdForReopen { await reopen(panelId) }
     }
 
     /// After a crop the panel has a new photo: the wall is read again and the panel opened afresh.
@@ -254,9 +254,10 @@ struct HoldEditorPage: View {
         let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         isUsesOld = isUsesOld || model?.isUsesOld == true
         let next = HoldEditorModel(panelId: panelId, source: source)
-        session = HoldEditorSession(model: next, tools: tools, after: session)
+        let opened = HoldEditorSession(model: next, tools: tools, after: session)
+        session = opened
         next.know(uses)
-        Task { await next.load() }
+        opened.readFirst()
     }
 
     /// Changes whenever the count may have to be read: another photo, boulders that may have changed, "Usage" chosen again.
