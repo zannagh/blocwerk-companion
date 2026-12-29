@@ -8,8 +8,14 @@ struct HoldPile {
     private let bases: [UUID: UUID]
 
     init(_ holds: [EditedHold]) {
-        ids = Set(holds.map(\.id))
-        bases = Dictionary(holds.compactMap { hold in hold.base.holdId.map { (hold.id, $0) } }) { first, _ in first }
+        self.init(
+            ids: Set(holds.map(\.id)),
+            bases: Dictionary(holds.compactMap { hold in hold.base.holdId.map { (hold.id, $0) } }) { first, _ in first })
+    }
+
+    private init(ids: Set<UUID>, bases: [UUID: UUID]) {
+        self.ids = ids
+        self.bases = bases
     }
 
     /// The holds a hold sits on, nearest first.
@@ -37,21 +43,28 @@ struct HoldPile {
     /// The holds as they lie on each other, the front one last: larger ones first, so that a small hold is never out of
     /// reach under a large one, but a base before what sits on it. Two of one size go by id.
     static func backToFront(_ holds: [EditedHold]) -> [EditedHold] {
-        let sized = holds.map { hold in
+        backToFront(holds, id: \.id, base: \.base.holdId) { hold in
             let box = HoldOutline.box(hold)
-            return (hold: hold, area: box.width * box.height)
+            return box.width * box.height
         }
-        let bySize = sized.sorted {
-            $0.area == $1.area ? $0.hold.id.uuidString < $1.hold.id.uuidString : $0.area > $1.area
-        }.map(\.hold)
-        let pile = HoldPile(holds)
+    }
+
+    /// The same order for holds of any kind, as the web's `HoldStackOrder.BackToFront`.
+    static func backToFront<Hold>(
+        _ holds: [Hold], id: (Hold) -> UUID, base: (Hold) -> UUID?, area: (Hold) -> CGFloat
+    ) -> [Hold] {
+        let sized = holds.map { (hold: $0, id: id($0), area: area($0)) }
+        let bySize = sized.sorted { $0.area == $1.area ? $0.id.uuidString < $1.id.uuidString : $0.area > $1.area }
+        let pile = HoldPile(
+            ids: Set(bySize.map(\.id)),
+            bases: Dictionary(holds.compactMap { hold in base(hold).map { (id(hold), $0) } }) { first, _ in first })
         guard !pile.bases.isEmpty else {
-            return bySize
+            return bySize.map(\.hold)
         }
-        let byId = Dictionary(bySize.map { ($0.id, $0) }) { first, _ in first }
+        let byId = Dictionary(bySize.map { ($0.id, $0.hold) }) { first, _ in first }
         var placed: Set<UUID> = []
-        return bySize.flatMap { hold in
-            (pile.below(hold.id).reversed() + [hold.id]).filter { placed.insert($0).inserted }.compactMap { byId[$0] }
+        return bySize.flatMap { entry in
+            (pile.below(entry.id).reversed() + [entry.id]).filter { placed.insert($0).inserted }.compactMap { byId[$0] }
         }
     }
 
