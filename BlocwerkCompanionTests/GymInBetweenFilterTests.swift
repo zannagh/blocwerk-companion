@@ -20,4 +20,15 @@ struct GymInBetweenFilterTests {
         #expect(GymMapFilter(from: "6A+").matches(color: nil, grade: "6A/6A+", usesFont: true))
         #expect(!GymMapFilter(from: "6B").matches(color: nil, grade: nil, usesFont: true))
     }
+
+    @Test func aSectionsListOffersAndFindsItByEitherNeighbour() {
+        let between = SectionBoulder(
+            id: UUID(), name: "between", grade: "6A/6A+", holdColor: nil, setOn: nil, rule: nil, isTakenDown: false,
+            myBest: nil, tags: nil)
+
+        #expect(SectionFilter.grades(of: [between], usesFont: true) == ["6A", "6A+"])
+        #expect(SectionFilter(from: "6A", to: "6A").matches(in: [between], usesFont: true) == [between])
+        #expect(SectionFilter(from: "6A+").matches(in: [between], usesFont: true) == [between])
+        #expect(SectionFilter(from: "6B").matches(in: [between], usesFont: true).isEmpty)
+    }
 }
