@@ -38,6 +38,7 @@ struct HoldEditorPage: View {
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
     @State private var guardToken = UUID()
+    @State private var croppedPanels = HoldCroppedPanels()
 
     private var model: HoldEditorModel? {
         session?.model
@@ -178,7 +179,7 @@ struct HoldEditorPage: View {
         if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
             HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
                 .disabled(session.isLocked)
-                .overlay(alignment: .top) { HoldUnreadNotice(session: session) }
+                .overlay(alignment: .top) { HoldUnreadNotice(session: session, reload: { await loadWall() }) }
                 // A panel opened anew starts over: its own stage and zoom.
                 .id(ObjectIdentifier(session))
         } else {
@@ -219,6 +220,7 @@ struct HoldEditorPage: View {
         do {
             let loaded = try await dataSource.wall(wallId)
             data = loaded
+            croppedPanels.wallRead(isSavedCopy: loaded.savedAt != nil)
             isUsesOld = false
             failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
@@ -239,6 +241,7 @@ struct HoldEditorPage: View {
             return
         }
         cropChanged = false
+        croppedPanels.crop(cropped.model.panelId)
         _ = cropped.holdForReopen(isCurrent: { session === cropped }, read: { await loadWall() }, open: {
             if let panel = panels.first(where: { $0.id == cropped.model.panelId }) {
                 open(panel)
@@ -254,6 +257,7 @@ struct HoldEditorPage: View {
         isUsesOld = isUsesOld || model?.isUsesOld == true
         let next = HoldEditorModel(panelId: panelId, source: source)
         let opened = HoldEditorSession(model: next, tools: tools, after: session)
+        opened.croppedPanels = croppedPanels
         session = opened
         next.know(uses)
         opened.readFirst()
@@ -291,9 +295,6 @@ struct HoldEditorPage: View {
     }
 
     private var holdSource: PanelHoldSource? {
-        if DebugLaunch.usesWallFixtures, let data {
-            return .fixture(data)
-        }
-        return instances.client.map { PanelHoldSource.instance($0, wallId: wallId) }
+        DebugLaunch.usesWallFixtures ? data.map { .fixture($0) } : instances.client.map { .instance($0, wallId: wallId) }
     }
 }

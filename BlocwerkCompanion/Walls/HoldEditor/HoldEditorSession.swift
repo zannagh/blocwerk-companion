@@ -15,6 +15,8 @@ final class HoldEditorSession {
     var isReadingChange = false
     /// The read the panel was opened with did not get its holds.
     var hasFailedFirstRead = false
+    /// The wall editor's cropped panels; nil where photos are not cropped.
+    var croppedPanels: HoldCroppedPanels?
     /// Of a training photo, what its labels say beyond what a hold says; nil on a wall.
     var labels: TrainingLabelHolder?
     private static let pickColour = "Pick a colour first, then tap holds."
