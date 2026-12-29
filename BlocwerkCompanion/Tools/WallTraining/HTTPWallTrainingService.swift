@@ -88,14 +88,14 @@ struct HTTPWallTrainingService: WallTrainingService {
         return body
     }
 
-    private func decode<T: Decodable>(
+    func decode<T: Decodable>(
         _ path: String, method: String, body: Data? = nil, contentType: String = "application/json"
     ) async throws -> T {
         try DocumentDecoder.decode(T.self, from: try await send(path, method: method, body: body, contentType: contentType))
     }
 
     /// The answer's bytes, or the instance's `{ message }` as `APIError.rejected` (400, 403, 409).
-    private func send(_ path: String, method: String, body: Data? = nil, contentType: String = "application/json") async throws -> Data {
+    func send(_ path: String, method: String, body: Data? = nil, contentType: String = "application/json") async throws -> Data {
         let (data, http) = try await client.response(path, method: method, body: body, contentType: contentType)
         if http.statusCode == 401 {
             await client.onUnauthorized()

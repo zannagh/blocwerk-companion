@@ -8,8 +8,11 @@ import Observation
 @Observable
 final class HoldEditorSession {
     let model: HoldEditorModel
-    /// The merge and split tools; nil where they cannot be used (the fixtures).
-    let tools: HoldToolsModel?
+    /// The merge and split tools; nil where they cannot be used (the fixtures), and on a training photo until the
+    /// instance said it has them.
+    private(set) var tools: HoldToolsModel?
+    /// The holds are being read after a tool changed them, or the newest labels are being loaded.
+    var isReadingChange = false
     /// Of a training photo, what its labels say beyond what a hold says; nil on a wall.
     var labels: TrainingLabelHolder?
     private static let pickColour = "Pick a colour first, then tap holds."
@@ -107,9 +110,10 @@ final class HoldEditorSession {
         layers = previous?.layers ?? HoldLayers(kept: store)
     }
 
-    /// A merge or split is under way: the holds wait until it is done or cancelled.
-    var isToolBusy: Bool {
-        tools.map { $0.step != .idle } ?? false
+    /// The instance has said it can cut and join the training photo's labels.
+    func offerTools(_ offered: HoldToolsModel) {
+        tools = offered
+        model.offers = .cuttableLabels
     }
 
     /// The picked hold whose card shows; it takes the options' place.
@@ -119,6 +123,9 @@ final class HoldEditorSession {
 
     /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.
     func undo() {
+        guard !isToolWorking else {
+            return
+        }
         cancelRemoval()
         endMove()
         pickedPoint = nil
@@ -126,6 +133,9 @@ final class HoldEditorSession {
     }
 
     func redo() {
+        guard !isToolWorking else {
+            return
+        }
         cancelRemoval()
         endMove()
         pickedPoint = nil
@@ -133,9 +143,17 @@ final class HoldEditorSession {
     }
 
     func save() async {
+        guard !isToolWorking else {
+            return
+        }
         cancelRemoval()
         endMove()
+        let stamp = labels?.stamp
         await model.save()
+        // After a save of the labels the instance undoes no earlier cut or join.
+        if labels?.stamp != stamp {
+            tools?.last = nil
+        }
     }
 
     func choose(_ next: HoldEditorTool) {
@@ -155,18 +173,6 @@ final class HoldEditorSession {
         }
     }
 
-    /// Reads the holds again after a tool changed them. Of two joined holds the one that stays is picked, so that the
-    /// editor does not report the other as gone.
-    func toolMadeChange() async {
-        if let left = tools?.leftHoldId {
-            model.selectedId = left
-            tools?.leftHoldId = nil
-        } else if let last = tools?.last, last.otherHoldId == model.selectedId {
-            model.selectedId = last.keptHoldId
-        }
-        await model.load()
-    }
-
     func showWholePhoto() {
         // The stroke is painted where the photo was.
         endReshaping()
@@ -174,6 +180,9 @@ final class HoldEditorSession {
     }
 
     func tap(_ holdId: UUID?, at point: CGPoint) {
+        guard !isLocked else {
+            return
+        }
         endStepNotice()
         if pickingDirection != nil {
             aimDirection(at: point)

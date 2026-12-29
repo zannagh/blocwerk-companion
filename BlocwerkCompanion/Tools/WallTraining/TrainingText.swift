@@ -24,7 +24,15 @@ enum TrainingText {
     /// Also the refusal of an added hold that is there already: the instance looks at that before the stamp, so it is the
     /// answer when a save landed, its own answer was lost, and it is sent again.
     static func isSavedMeanwhile(_ message: String) -> Bool {
-        message.hasPrefix("The labels were saved meanwhile") || message.hasPrefix("A new hold has the id of a hold already labelled")
+        message.hasPrefix("The labels were saved meanwhile") || message.hasPrefix("These labels were saved meanwhile")
+            || message.hasPrefix("A new hold has the id of a hold already labelled")
+    }
+
+    static let previewLost = "The preview did not arrive. Check the connection and try again."
+
+    /// The instance's refusal for a hold the labels no longer have: somebody else's save took it.
+    static func isHoldGone(_ message: String) -> Bool {
+        message.hasPrefix("That hold is no longer there")
     }
 
     static func message(for error: any Error) -> String {

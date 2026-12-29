@@ -10,6 +10,8 @@ final class TrainingHoldEditing {
     private(set) var session: HoldEditorSession?
     private(set) var holder: TrainingLabelHolder?
     private(set) var failure: String?
+    /// Asking the instance whether it can cut and join; the editor is open meanwhile.
+    @ObservationIgnored private(set) var toolsAnswer: Task<Void, Never>?
 
     @ObservationIgnored private let service: any WallTrainingService
     @ObservationIgnored private let store: UserDefaults
@@ -27,19 +29,26 @@ final class TrainingHoldEditing {
     }
 
     /// "Load the newest labels": unsaved changes are dropped once they are read.
+    /// The editor is locked until they are there, so that nothing is changed that they would replace. A second call
+    /// meanwhile does nothing.
     func loadNewest() async {
-        await read { true }
+        guard let session, !session.isToolBusy, !session.model.isSaving else {
+            return
+        }
+        session.isReadingChange = true
+        defer { session.isReadingChange = false }
+        await read { self.session === session }
     }
 
     /// After a discard that could not know what the instance has: the newest labels, unless an edit was begun meanwhile.
     /// False when the instance refused, so that asking again would not help.
     @discardableResult
     func readAfterDiscard() async -> Bool {
-        guard let session, session.model.canReadAgain else {
+        guard let session, session.model.canReadAgain, !session.isToolBusy else {
             return true
         }
         let model = session.model
-        guard let error = await read(isWanted: { self.session === session && model.canReadAgain }) else {
+        guard let error = await read(isWanted: { self.session === session && model.canReadAgain && !session.isToolBusy }) else {
             return true
         }
         if case APIError.rateLimited = error {
@@ -66,6 +75,11 @@ final class TrainingHoldEditing {
             let opened = HoldEditorSession(model: model, tools: nil, after: session, store: store)
             opened.labels = next
             session = opened
+            toolsAnswer = Task { [service, projectId] in
+                if let routes = await service.holdRoutes(projectId) {
+                    opened.offerTools(HoldToolsModel(source: next.toolSource(routes)))
+                }
+            }
             return nil
         } catch is CancellationError {
             return nil

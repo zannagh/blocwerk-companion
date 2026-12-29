@@ -7,7 +7,7 @@ enum HoldToolsText {
     static let undoLabel = "Undo join or cut"
     static let pickSecond = "Tap the second hold, the one that is really the same hold."
     static let draw = "Draw the cut across the hold with one finger."
-    static let saveFirst = "Save or discard the changes on this panel first: joining and cutting are saved at once."
+    static let saveFirst = "Save or discard the changes on this photo first: joining and cutting are saved at once."
 
     static func plural(_ count: Int, _ noun: String) -> String {
         "\(count) \(noun)\(count == 1 ? "" : "s")"
@@ -17,12 +17,15 @@ enum HoldToolsText {
         "The hold is linked to \(plural(count, "hold")) on a neighbouring photo. Which part is that hold?"
     }
 
-    static func mergeSummary(_ preview: HoldMergePreview, first: UUID, second: UUID) -> String {
+    static func mergeSummary(_ preview: HoldMergePreview, first: UUID, second: UUID, boulders: Bool = true) -> String {
         let a = preview.boulderCount(of: first)
         let b = preview.boulderCount(of: second)
-        var text = "The holds become one; \(plural(a + b, "boulder")) use them"
-        if preview.bouldersOnBoth > 0 {
-            text += " (\(preview.bouldersOnBoth) both)"
+        var text = "The holds become one"
+        if boulders {
+            text += "; \(plural(a + b, "boulder")) use them"
+            if preview.bouldersOnBoth > 0 {
+                text += " (\(preview.bouldersOnBoth) both)"
+            }
         }
         text += "."
         if preview.bridged {
@@ -31,12 +34,15 @@ enum HoldToolsText {
         return text
     }
 
-    static func merged(_ result: HoldToolResult) -> String {
-        "Holds joined; \(plural(result.movedBoulders, "boulder")) moved onto the hold that stays."
+    static func merged(_ result: HoldToolResult, boulders: Bool = true) -> String {
+        boulders ? "Holds joined; \(plural(result.movedBoulders, "boulder")) moved onto the hold that stays." : "Holds joined."
     }
 
-    static func split(_ result: HoldToolResult) -> String {
-        "Hold cut in two; \(plural(result.movedBoulders, "boulder")) moved to the smaller part"
+    static func split(_ result: HoldToolResult, boulders: Bool = true) -> String {
+        guard boulders else {
+            return "Hold cut in two."
+        }
+        return "Hold cut in two; \(plural(result.movedBoulders, "boulder")) moved to the smaller part"
             + (result.flaggedForReview > 0 ? ", \(result.flaggedForReview) marked for review." : ".")
     }
 

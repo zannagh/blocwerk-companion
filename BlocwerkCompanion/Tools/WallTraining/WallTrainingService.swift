@@ -24,4 +24,12 @@ protocol WallTrainingService: Sendable {
     func detectAgain(_ id: UUID) async throws
     func check(_ id: UUID) async throws -> TrainingCheck
     func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed
+    /// Merge and split on the labels; nil where the instance cannot do them.
+    func holdRoutes(_ projectId: UUID) async -> TrainingHoldRoutes?
+}
+
+extension WallTrainingService {
+    func holdRoutes(_ projectId: UUID) async -> TrainingHoldRoutes? {
+        nil
+    }
 }

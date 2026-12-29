@@ -2,6 +2,8 @@
 /// another; a training photo's labels have none of that.
 enum HoldEditorOffers: Sendable {
     case wall, labels
+    /// Labels on an instance that can cut and join them.
+    case cuttableLabels
 
     /// The "Changed" mark.
     var marks: Bool { self == .wall }
@@ -9,8 +11,8 @@ enum HoldEditorOffers: Sendable {
     var stacking: Bool { self == .wall }
     /// Which boulders use a hold, and the heat map of that.
     var boulders: Bool { self == .wall }
-    /// Cutting, joining and virtual holds.
-    var joins: Bool { self == .wall }
+    /// Cutting, joining and, on a wall, virtual holds.
+    var joins: Bool { self != .labels }
     /// Pull directions, squeeze axes and products.
     var directions: Bool { self == .wall }
 

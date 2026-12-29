@@ -31,9 +31,9 @@ struct TrainingHoldEditorPage: View {
             workArea
             if let session = editing.session {
                 if session.carded == nil {
-                    HoldEditorOptionsRow(session: session).disabled(session.model.isSaving)
+                    HoldEditorOptionsRow(session: session).disabled(session.isLocked)
                 }
-                HoldEditorToolBar(session: session).disabled(session.model.isSaving)
+                HoldEditorToolBar(session: session).disabled(session.isLocked)
             }
         }
         .background(.bwBg)
@@ -71,7 +71,7 @@ struct TrainingHoldEditorPage: View {
                 }
                 Button("Load the newest labels") { Task { await editing.loadNewest() } }
                     .buttonStyle(BWPrimaryButtonStyle(compact: true))
-                    .disabled(model?.isSaving == true)
+                    .disabled(model?.isSaving == true || editing.session?.isToolBusy == true)
             }
             .padding(BWSpace.m)
         }
@@ -81,7 +81,7 @@ struct TrainingHoldEditorPage: View {
     private var workArea: some View {
         if let session = editing.session, let photo {
             HoldEditorWorkArea(source: .given(photo), session: session)
-                .disabled(session.model.isSaving)
+                .disabled(session.isLocked)
                 // Newer labels start over: their own stage and zoom.
                 .id(ObjectIdentifier(session))
         } else {

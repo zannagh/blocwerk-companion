@@ -7,7 +7,8 @@ extension FakeWallTrainingService {
     static let addedIdTaken = "A new hold has the id of a hold already labelled. Give it a new id."
 
     func draft(_ id: UUID) async throws -> TrainingDraft {
-        try state.withLock { s in
+        await state.withLock { $0.draftGate }?.wait()
+        return try state.withLock { s in
             s.drafts += 1
             if let refusal = s.draftRefusal { throw refusal }
             guard !s.failsDrafts else { throw URLError(.notConnectedToInternet) }
