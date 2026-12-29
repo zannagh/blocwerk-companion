@@ -4,10 +4,16 @@ import SwiftUI
 struct OfflineNotice: View {
     let savedAt: Date
 
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
+
+    private var needsUpdate: Bool {
+        contract?.standing == .updateRequired
+    }
+
     var body: some View {
         HStack(spacing: BWSpace.m) {
-            Image(systemName: "wifi.slash")
-            Text("Offline · showing what this device saved \(RelativeTime.text(savedAt))")
+            Image(systemName: needsUpdate ? "arrow.down.app" : "wifi.slash")
+            Text("\(needsUpdate ? "Update the app" : "Offline") · showing what this device saved \(RelativeTime.text(savedAt))")
         }
         .bwFont(.small)
         .foregroundStyle(.bwInfoText)

@@ -101,11 +101,10 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         do {
             answer = try await send(path)
         } catch let error as URLError where error.code != .cancelled {
-            guard let savedKey, let saved = store.data(for: savedKey) else {
-                throw error
-            }
-            SavedReadMarker.current?.note(store.savedAt(for: savedKey) ?? .distantPast)
-            return saved
+            return try saved(savedKey, else: error)
+        } catch WallDataError.http(UpdateRequiredSignal.status) {
+            // Too old for the instance: what was saved stays readable.
+            return try saved(savedKey, else: WallDataError.http(UpdateRequiredSignal.status))
         }
         guard let data = answer else {
             return nil
@@ -117,6 +116,15 @@ struct HTTPWallDataSource: DocumentWallDataSource {
             store.save(data, for: key)
         }
         return data
+    }
+
+    /// The last answer kept for a changing route, noted as such; `error` when there is none.
+    private func saved(_ savedKey: String?, else error: any Error) throws -> Data {
+        guard let savedKey, let saved = store.data(for: savedKey) else {
+            throw error
+        }
+        SavedReadMarker.current?.note(store.savedAt(for: savedKey) ?? .distantPast)
+        return saved
     }
 
     /// A hold product's picture; nil on a 404 (none, or not approved yet). The caller keeps it by the product's

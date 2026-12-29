@@ -26,7 +26,8 @@ struct ScanUploadProgressPanel: View {
     private var line: ScanUploadText? {
         ScanUploadText.line(
             record: record, progress: progress, waitingForNetwork: center.waitingForNetwork.contains(record.scanId),
-            isRunning: center.isRunning(record.scanId))
+            isRunning: center.isRunning(record.scanId),
+            needsUpdate: center.needsUpdate.contains(record.scanId))
     }
 
     /// The client of the upload's own instance, if that is the active one.
@@ -110,7 +111,9 @@ struct ScanUploadProgressPanel: View {
         case .uploading:
             // Video and the mesh go on chunk by chunk while the app is in the background; the small files and the
             // finish need it open.
-            BWNotice(text: "Video and the mesh keep uploading in the background. Keep the app open to send the rest and finish.", kind: .info)
+            if !center.needsUpdate.contains(record.scanId) {
+                BWNotice(text: "Video and the mesh keep uploading in the background. Keep the app open to send the rest and finish.", kind: .info)
+            }
             Button("Pause") { center.pause(record.scanId) }
                 .buttonStyle(.bwSecondary)
         case .stopped:

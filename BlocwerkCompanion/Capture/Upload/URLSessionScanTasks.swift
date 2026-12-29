@@ -93,7 +93,12 @@ final class URLSessionScanTasks: NSObject, ScanTaskRunning, URLSessionDataDelega
         guard let key = ScanTaskKey(task.taskDescription) else {
             return
         }
-        let result = Self.result(request: task.originalRequest?.url, response: task.response, body: body, error: error)
+        // Refused for the header of the build that made the task: as good as not sent, so the run sends it again.
+        let isStale = (task.response as? HTTPURLResponse)?.statusCode == UpdateRequiredSignal.status
+            && AppContract.isFromAnotherBuild(task.originalRequest)
+        let result: Result<ScanFileAnswer, any Error> = isStale
+            ? .failure(URLError(.networkConnectionLost))
+            : Self.result(request: task.originalRequest?.url, response: task.response, body: body, error: error)
         // The next chunk starts before the end is reported, so the run's next send finds it running and takes it over.
         let request = task.originalRequest
         let taskId = task.taskIdentifier

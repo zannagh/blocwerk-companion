@@ -6,7 +6,10 @@ enum UploadError {
         status: Int, body: Data?, retryAfter: Int? = nil, isVideo: Bool, isInGym: Bool = false
     ) -> UploadState {
         let refusal = body.flatMap { try? JSONDecoder().decode(UploadRefusal.self, from: $0) }
+        UpdateRequiredSignal.observe(status: status, body: body)
         switch status {
+        case UpdateRequiredSignal.status where UpdateRequiredSignal.isUpdateRequired(status: status, body: body):
+            return .failed(message: "Update the app, then try again. Your file is kept.", permanent: false)
         case 401:
             return .failed(message: "You were signed out. Sign in and try again; the file is kept.", permanent: false)
         case 403 where refusal?.code == TermsRefusal.code:
@@ -53,6 +56,9 @@ enum UploadError {
     /// not taken as stored.
     static let redirected = UploadState.failed(
         message: "The instance answered from a different address, so this upload was not accepted.", permanent: true)
+
+    static let sentByOlderApp = UploadState.failed(
+        message: "The app was updated while this was sending. Try again.", permanent: false)
 
     static func transportFailure(isCancellation: Bool) -> UploadState {
         isCancellation

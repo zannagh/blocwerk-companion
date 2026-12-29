@@ -18,6 +18,7 @@ extension HTTPBoulderActionService {
         var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -30,6 +31,7 @@ extension HTTPBoulderActionService {
         } catch {
             throw BoulderActionError.offline
         }
+        UpdateRequiredSignal.observe(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         try await check(response, data: data, conflictMeansChanged: conflictMeansChanged)
         return data
     }

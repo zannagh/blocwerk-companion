@@ -14,4 +14,6 @@ struct UploadOutcome: Codable, Equatable, Sendable {
     /// A transport error (the connection failed, the task was cancelled) when there was no answer.
     let errorCode: Int?
     let errorIsCancellation: Bool
+    /// Refused only for the header of the build that made the task (the app was updated in between).
+    var wasSentByOlderApp: Bool? = nil
 }

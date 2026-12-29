@@ -31,6 +31,11 @@ struct SyncSummary: Equatable {
                     ? "\(actions(count)) saved on this device, waiting for a connection."
                     : "No connection. Ascents, ratings and comments still work and sync later.")
         }
+        if count > 0, snapshot.needsUpdate {
+            return SyncSummary(
+                tone: .warn, label: "Update to sync · \(count)",
+                detail: "\(actions(count)) saved on this device until the app is updated.")
+        }
         if count > 0 {
             return SyncSummary(tone: .info, label: "Uploading · \(count)", detail: "\(actions(count)) still to send.")
         }

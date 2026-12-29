@@ -18,6 +18,7 @@ struct HTTPView3DService: View3DService {
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         let data: Data
         let response: URLResponse
         do {
@@ -26,6 +27,7 @@ struct HTTPView3DService: View3DService {
         } catch {
             throw View3DError.offline
         }
+        UpdateRequiredSignal.observe(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         try await refusal(of: response, data: data)
         return try DocumentDecoder.decode(View3DSession.self, from: data)
     }

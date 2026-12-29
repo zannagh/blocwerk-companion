@@ -38,6 +38,7 @@ struct ScanUploadAPI: Sendable {
         request.timeoutInterval = Self.idleTimeout
         request.allowsCellularAccess = allowsCellular
         request.allowsExpensiveNetworkAccess = allowsCellular
+        request.identifyApp()
         return try await client.authorizer.authorize(request)
     }
 
@@ -69,6 +70,7 @@ struct ScanUploadAPI: Sendable {
         request.timeoutInterval = Self.idleTimeout
         request.allowsCellularAccess = allowsCellular
         request.allowsExpensiveNetworkAccess = allowsCellular
+        request.identifyApp()
         return try await client.authorizer.authorize(request)
     }
 

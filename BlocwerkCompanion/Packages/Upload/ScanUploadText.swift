@@ -7,7 +7,8 @@ struct ScanUploadText: Equatable {
 
     /// Nil for a scan that was never uploaded.
     static func line(
-        record: ScanUploadRecord?, progress: ScanUploadProgress?, waitingForNetwork: Bool, isRunning: Bool
+        record: ScanUploadRecord?, progress: ScanUploadProgress?, waitingForNetwork: Bool, isRunning: Bool,
+        needsUpdate: Bool = false
     ) -> ScanUploadText? {
         guard let record else {
             return nil
@@ -18,6 +19,9 @@ struct ScanUploadText: Equatable {
         case .stopped(let message):
             return ScanUploadText(text: message, kind: message == "Paused." ? .info : .danger)
         case .uploading:
+            if needsUpdate {
+                return ScanUploadText(text: ScanUploadError.appTooOld.message, kind: .warning)
+            }
             if waitingForNetwork {
                 return ScanUploadText(text: record.allowsCellular ? "Waiting for a network" : "Waiting for Wi-Fi", kind: .info)
             }

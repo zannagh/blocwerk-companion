@@ -94,6 +94,7 @@ struct HTTPWallAdminService: WallAdminService {
         var request = URLRequest(url: APIClient.url(for: path, on: client.baseURL))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         if let body {
             request.httpBody = body
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")
@@ -105,6 +106,7 @@ struct HTTPWallAdminService: WallAdminService {
         } catch {
             throw WallAdminError.offline
         }
+        UpdateRequiredSignal.observe(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         if conflicts, (response as? HTTPURLResponse)?.statusCode == 409 {
             throw WallAdminError.conflict(AdminRefusalText.read(from: data) ?? "The instance refused this (409).")
         }

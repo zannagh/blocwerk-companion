@@ -171,6 +171,8 @@ final class UploadCenter {
             if jobs[index].state == UploadError.needsTerms {
                 onTermsRequired(jobs[index])
             }
+        } else if outcome.wasSentByOlderApp == true {
+            jobs[index].state = UploadError.sentByOlderApp
         } else {
             jobs[index].state = UploadError.transportFailure(isCancellation: outcome.errorIsCancellation)
         }

@@ -59,7 +59,8 @@ final class GradeLogModel {
         }
         let title = title(of: kept.grade, kept.type)
         if keptIsWaiting {
-            return "Kept on this iPhone: \(title). It is sent when there is a connection."
+            let when = queue?.isHeldForUpdate == true ? "once the app is updated" : "when there is a connection"
+            return "Kept on this iPhone: \(title). It is sent \(when)."
         }
         // Sent meanwhile; one the instance refused is named by the connection pill.
         return queue?.refusals.contains { $0.boulderId == kept.requestId } == true ? nil : "Logged \(title)"

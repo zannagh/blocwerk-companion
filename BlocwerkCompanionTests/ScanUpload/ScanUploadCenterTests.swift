@@ -133,6 +133,20 @@ struct ScanUploadCenterTests {
         #expect(!center.isRunning(rig.package.scanId))
     }
 
+    @Test func anInstanceThatNeedsANewerAppHoldsTheUpload() async throws {
+        let rig = try Rig()
+        rig.server.answerBegin(426, #"{"code":"client-update-required","permanent":false}"#)
+        let center = rig.center()
+
+        rig.start(center)
+
+        #expect(await eventually { center.needsUpdate.contains(rig.package.scanId) && !center.isRunning(rig.package.scanId) })
+        guard case .uploading = center.record(rig.package.scanId)?.status else {
+            Issue.record("the upload was not kept: \(String(describing: center.record(rig.package.scanId)?.status))")
+            return
+        }
+    }
+
     @Test func losingTheConnectionWaitsAndGoesOn() async throws {
         let rig = try Rig()
         // More failures than one run tries: the run ends as offline and the center runs it again.

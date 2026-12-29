@@ -61,6 +61,7 @@ struct APIClient: Sendable {
             request.timeoutInterval = timeout
         }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
         for (field, value) in headers {
             request.setValue(value, forHTTPHeaderField: field)
         }
@@ -73,6 +74,7 @@ struct APIClient: Sendable {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.notHTTP
         }
+        UpdateRequiredSignal.observe(status: http.statusCode, body: data)
         return (data, http)
     }
 

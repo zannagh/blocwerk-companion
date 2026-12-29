@@ -11,6 +11,7 @@ enum UploadRequestFactory {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         // A phone on a slow connection: the instance allows each upload 30 minutes.
         request.timeoutInterval = 30 * 60
+        request.identifyApp()
         return try await client.authorizer.authorize(request)
     }
 }

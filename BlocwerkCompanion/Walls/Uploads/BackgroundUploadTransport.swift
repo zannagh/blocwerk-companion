@@ -79,11 +79,13 @@ final class BackgroundUploadTransport: NSObject, UploadTransport, URLSessionData
         }
         let response = task.response as? HTTPURLResponse
         let offOrigin = response?.url.map { !SameOriginRedirects.allows(from: task.originalRequest?.url, to: $0) } ?? false
+        // Refused for the header of the build that made the task: as good as not sent.
+        let isStale = response?.statusCode == UpdateRequiredSignal.status && AppContract.isFromAnotherBuild(task.originalRequest)
         let outcome = UploadOutcome(
-            jobId: id, status: response?.statusCode, body: body,
+            jobId: id, status: isStale ? nil : response?.statusCode, body: body,
             retryAfter: response?.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) },
             wasRedirectedOffOrigin: offOrigin, errorCode: (error as NSError?)?.code,
-            errorIsCancellation: (error as? URLError)?.code == .cancelled)
+            errorIsCancellation: (error as? URLError)?.code == .cancelled, wasSentByOlderApp: isStale)
         // On disk first: the system may suspend or end the app as soon as it is told the events are done.
         outcomes.add(outcome)
         emit(.finished(outcome))

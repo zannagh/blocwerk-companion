@@ -34,6 +34,8 @@ final class MarkQueue {
     /// Writes the instance refused until the account agrees to the community rules. They stay queued but are skipped, so
     /// the ratings and ascents behind them still go; `resumeAfterTerms` sends them again.
     private(set) var parkedForTerms: Set<UUID> = []
+    /// The instance refused this app's version: nothing is sent until the next write, start or update.
+    private(set) var isHeldForUpdate = false
     /// The instance's partition, so a refusal is only acted on for the instance the app has open.
     @ObservationIgnored var partition: String?
     /// The write being sent right now; it can no longer be taken back.
@@ -154,6 +156,7 @@ final class MarkQueue {
         draining = nil
         failures = 0
         parkedForTerms = []
+        isHeldForUpdate = false
         ratings = [:]
         recentlyApplied = []
         unlisted = []
@@ -178,7 +181,10 @@ final class MarkQueue {
             guard entries.contains(where: { $0.id == head.id }) else {
                 continue
             }
+            isHeldForUpdate = outcome == .needsUpdate
             switch outcome {
+            case .needsUpdate:
+                return
             case .applied:
                 failures = 0
                 applied(head)

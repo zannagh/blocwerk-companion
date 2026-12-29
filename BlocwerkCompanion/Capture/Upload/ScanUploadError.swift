@@ -9,6 +9,8 @@ enum ScanUploadError: Error, Equatable, Sendable {
     case busy(status: Int, retryAfter: Int?)
     /// 401: the key no longer works. Sign in again, then the upload goes on from the same file.
     case signedOut
+    /// 426: the instance no longer serves this app's version. The upload waits for the updated app.
+    case appTooOld
     /// 403, 404, 409, 410, 413, 422 and other refusals, with the instance's sentence.
     case refused(status: Int, message: String, problems: [String])
     /// The package on this iPhone cannot be sent as it is (no readable manifest, a file missing).
@@ -34,6 +36,8 @@ enum ScanUploadError: Error, Equatable, Sendable {
             "No connection to the instance. The upload goes on when there is one."
         case .busy(let status, _):
             "The instance is busy (\(status)). Trying again shortly."
+        case .appTooOld:
+            "Update the app to go on with this upload."
         case .signedOut:
             "This device was signed out. Sign in again to go on with the upload."
         case .refused(_, let message, _):
@@ -49,9 +53,13 @@ enum ScanUploadError: Error, Equatable, Sendable {
 
     /// The error for an answer that is not a 2xx.
     static func answer(status: Int, body: Data, retryAfter: Int?) -> ScanUploadError {
+        UpdateRequiredSignal.observe(status: status, body: body)
         switch status {
         case 401:
             return .signedOut
+        case UpdateRequiredSignal.status:
+            return UpdateRequiredSignal.isUpdateRequired(status: status, body: body)
+                ? .appTooOld : .busy(status: status, retryAfter: retryAfter)
         case 408, 429, 500...599:
             return .busy(status: status, retryAfter: retryAfter)
         case 410:
