@@ -244,6 +244,14 @@ without asking (`isDefaultChoice`, with a hint for self-hosters in the card) and
 instance prompt. Another instance is added and chosen here: a link to an instance not yet on the list opens nothing,
 so a self-hoster adds the address first. Signing in ends the default choice and its hint.
 
+## App and server versions
+
+API requests carry `X-Blocwerk-Client: ios/<app version> (contract <version>)` (`AppContract`), and the app asks the
+active instance what it serves (`GET /api/v1/info`). An instance that no longer serves the app's version answers `426`
+with `client-update-required`; the app then shows *Update required*, with a link to its App Store page, and keeps what
+waits to be sent. Web views send no header, and neither does the system video player when it plays a visitor's clip.
+A request without the header is never refused.
+
 ## Walls and data sources
 
 The Walls tab reads the same data as the web app's offline client: content-addressed JSON documents per wall

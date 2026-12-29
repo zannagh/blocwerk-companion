@@ -1,13 +1,10 @@
 import SwiftUI
 
 struct UpdateRequiredView: View {
-    /// The App Store's id of this app; without one the store opens its search.
-    static let appStoreID: String? = nil
+    /// The App Store's number for this app (Xcode writes it into an uploaded archive as `adamId`).
+    static let appStoreID = "6840049317"
 
-    static var storeURL: URL {
-        let search = "itms-apps://search.itunes.apple.com/WebObjects/MZSearch.woa/wa/search?media=software&term=Blocwerk"
-        return URL(string: appStoreID.map { "itms-apps://apps.apple.com/app/id\($0)" } ?? search)!
-    }
+    static let storeURL = URL(string: "itms-apps://apps.apple.com/app/id\(appStoreID)")!
 
     let close: () -> Void
     @Environment(\.openURL) private var openURL
