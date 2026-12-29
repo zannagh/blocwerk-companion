@@ -49,6 +49,23 @@ struct ContractTests {
         #expect(await ServerContractCheck(app: app, session: session).standing(of: base) == nil)
     }
 
+    @Test(arguments: [("1.1.0", false), ("1.2.0", true), ("2.0.0", true)])
+    func gradesInBetweenInGymsNeedContractOneTwo(current: String, taken: Bool) {
+        #expect(served(current, oldest: "1.0.0").takesInBetweenGradesInGyms == taken)
+    }
+
+    @Test @MainActor func whatAnInstanceServesIsKeptUntilAnotherIsAsked() async {
+        let new = #"{"contractVersion":"1.2.0","oldestContractVersion":"1.0.0"}"#
+        let (session, base) = StubURLProtocol.session { _ in (200, Data(new.utf8)) }
+        let (_, silent) = StubURLProtocol.session { _ in (404, Data()) }
+        let model = ContractNoticeModel(check: ServerContractCheck(app: app, session: session))
+
+        await model.refresh(base)
+        #expect(model.served?.takesInBetweenGradesInGyms == true)
+        await model.refresh(silent)
+        #expect(model.served == nil)
+    }
+
     @Test func theAppNeedsNoMoreThanTheFirstContract() {
         #expect(AppContract.version == ContractVersion(major: 1, minor: 0))
     }
