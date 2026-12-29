@@ -59,6 +59,23 @@ struct ContractQueueTests {
         #expect(TermsGate.mayPresent(linkIsOpen: false, appleOfferIsOpen: false, updateIsDue: false))
     }
 
+    @Test func aClipSentByAnOlderAppSaysSoAndCanBeRetried() async throws {
+        let center = UploadTestKit.center(FakeUploadTransport(), store: MemoryUploadStore(), outcomes: UploadTestKit.outcomeStore())
+        let job = try UploadTestKit.job(video: true)
+        await center.enqueue(job, client: UploadTestKit.client())
+        var outcome = UploadOutcome.answer(job.id)
+        outcome.wasSentByOlderApp = true
+
+        center.handle(.finished(outcome))
+
+        #expect(center.jobs.first?.state == UploadError.sentByOlderApp)
+        #expect(center.jobs.first?.canRetry == true)
+    }
+
+    @Test func theStoreLinkSearchesForTheAppUntilItsIdIsKnown() {
+        #expect(UpdateRequiredView.storeURL.absoluteString.hasSuffix("term=Blocwerk"))
+    }
+
     @Test func aBackgroundTaskOfAnotherBuildIsRecognised() {
         var request = URLRequest(url: URL(string: "https://x.test")!)
         #expect(!AppContract.isFromAnotherBuild(request))

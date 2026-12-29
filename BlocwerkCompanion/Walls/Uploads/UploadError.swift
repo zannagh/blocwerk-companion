@@ -57,6 +57,9 @@ enum UploadError {
     static let redirected = UploadState.failed(
         message: "The instance answered from a different address, so this upload was not accepted.", permanent: true)
 
+    static let sentByOlderApp = UploadState.failed(
+        message: "The app was updated while this was sending. Try again.", permanent: false)
+
     static func transportFailure(isCancellation: Bool) -> UploadState {
         isCancellation
             ? .failed(message: "Cancelled.", permanent: true)

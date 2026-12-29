@@ -106,6 +106,7 @@ struct HTTPWallAdminService: WallAdminService {
         } catch {
             throw WallAdminError.offline
         }
+        UpdateRequiredSignal.observe(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         if conflicts, (response as? HTTPURLResponse)?.statusCode == 409 {
             throw WallAdminError.conflict(AdminRefusalText.read(from: data) ?? "The instance refused this (409).")
         }

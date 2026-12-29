@@ -31,6 +31,7 @@ extension HTTPBoulderActionService {
         } catch {
             throw BoulderActionError.offline
         }
+        UpdateRequiredSignal.observe(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         try await check(response, data: data, conflictMeansChanged: conflictMeansChanged)
         return data
     }

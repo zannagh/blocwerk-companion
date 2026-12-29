@@ -85,7 +85,7 @@ final class BackgroundUploadTransport: NSObject, UploadTransport, URLSessionData
             jobId: id, status: isStale ? nil : response?.statusCode, body: body,
             retryAfter: response?.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) },
             wasRedirectedOffOrigin: offOrigin, errorCode: (error as NSError?)?.code,
-            errorIsCancellation: (error as? URLError)?.code == .cancelled)
+            errorIsCancellation: (error as? URLError)?.code == .cancelled, wasSentByOlderApp: isStale)
         // On disk first: the system may suspend or end the app as soon as it is told the events are done.
         outcomes.add(outcome)
         emit(.finished(outcome))

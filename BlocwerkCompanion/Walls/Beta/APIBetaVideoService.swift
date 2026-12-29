@@ -38,6 +38,7 @@ struct APIBetaVideoService: BetaVideoService {
         var request = URLRequest(url: url)
         headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
         let (data, response) = try await client.session.data(for: request, delegate: SameOriginRedirects())
+        UpdateRequiredSignal.observe(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         guard (response as? HTTPURLResponse)?.statusCode == 200, let text = String(data: data, encoding: .utf8) else {
             throw URLError(.badServerResponse)
         }
