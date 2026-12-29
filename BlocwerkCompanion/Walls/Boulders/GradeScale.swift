@@ -57,6 +57,12 @@ enum GradeScale {
         return offered
     }
 
+    /// What a gym's filters find a grade by, as shown: the grade itself, or for one in between both its neighbours.
+    static func filedUnder(_ grade: String, usesFont: Bool) -> [String] {
+        let ends = InBetweenGrades.neighbours(grade).map { [$0.lower, $0.upper] } ?? [grade]
+        return ends.map { label($0, usesFont: usesFont) }
+    }
+
     /// The grade in the scale asked for; one that scale does not know stays as it is.
     static func label(_ grade: String, usesFont: Bool) -> String {
         (usesFont ? toFont(grade) : toV(grade)) ?? grade
