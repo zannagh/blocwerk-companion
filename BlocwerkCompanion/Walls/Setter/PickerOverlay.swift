@@ -47,8 +47,8 @@ struct PickerOverlay: View {
     /// The web's amber for a guessed pick.
     static let guessColour: UInt32 = 0xF59E0B
 
-    /// The hold under a tap at `point` in a drawn image of `size`: the topmost whose outline contains it (stacked
-    /// holds are drawn last, so they are met first), else the nearest centre within 22 points.
+    /// The hold under a tap at `point` in a drawn image of `size`: the topmost whose outline contains it (`holds`
+    /// lie back to front, see `WallPanelGrid.pickable`), else the nearest centre within 22 points.
     static func hold(at point: CGPoint, in size: CGSize, among holds: [HoldsDocumentHold]) -> HoldsDocumentHold? {
         if let hit = holds.reversed().first(where: { HoldOutline.path(for: $0, in: size).contains(point, eoFill: false) }) {
             return hit
