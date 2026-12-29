@@ -22,8 +22,9 @@ final class HoldToolsModel {
         case joiningVirtual(first: UUID, second: UUID)
     }
 
-    let wallId: UUID
-    let client: APIClient
+    let source: HoldToolSource
+    /// The wall the steps for virtual holds are sent to; a training photo has no such holds.
+    let virtual: (wallId: UUID, client: APIClient)?
     var step = Step.idle
     /// The boulders picked to go to the smaller part of a split.
     var toSmaller: Set<UUID> = []
@@ -44,8 +45,13 @@ final class HoldToolsModel {
     }
 
     init(wallId: UUID, client: APIClient) {
-        self.wallId = wallId
-        self.client = client
+        source = .wall(wallId, client)
+        virtual = (wallId, client)
+    }
+
+    init(source: HoldToolSource) {
+        self.source = source
+        virtual = nil
     }
 
     /// Closes what is left over the photo once a change is made or refused.
@@ -66,7 +72,7 @@ final class HoldToolsModel {
         guard case .pickingSecond(let first) = step, first != second else {
             return
         }
-        await run { self.step = .merge(first: first, second: second, try await self.client.previewMerge(self.wallId, first: first, second: second)) }
+        await run { self.step = .merge(first: first, second: second, try await self.source.previewMerge(first, second)) }
     }
 
     /// Merges the other hold into `kept` (the preview's suggestion unless picked otherwise).
@@ -76,8 +82,8 @@ final class HoldToolsModel {
         }
         let removed = kept == first ? second : first
         return await run {
-            self.last = try await self.client.merge(self.wallId, kept: kept, removed: removed)
-            self.message = HoldToolsText.merged(self.last!)
+            self.last = try await self.source.merge(kept, removed)
+            self.message = HoldToolsText.merged(self.last!, boulders: self.source.hasBoulders)
             self.step = .idle
         }
     }
@@ -109,7 +115,7 @@ final class HoldToolsModel {
         }
         let cut = HoldToolsText.thinned(stroke)
         await run {
-            let preview = try await self.client.previewSplit(self.wallId, holdId: holdId, stroke: cut)
+            let preview = try await self.source.previewSplit(holdId, cut)
             if let refusal = preview.refusal {
                 // A cut that does not work: say why and let the cut be drawn again.
                 self.message = refusal
@@ -135,8 +141,8 @@ final class HoldToolsModel {
             stroke: stroke, bouldersOnSmallerPart: Array(toSmaller),
             panelLinksToSmaller: preview.panelLinks > 0 ? linksToSmaller : nil)
         return await run {
-            self.last = try await self.client.split(self.wallId, holdId: holdId, request)
-            self.message = HoldToolsText.split(self.last!)
+            self.last = try await self.source.split(holdId, request)
+            self.message = HoldToolsText.split(self.last!, boulders: self.source.hasBoulders)
             self.step = .idle
         }
     }
@@ -146,7 +152,7 @@ final class HoldToolsModel {
             return false
         }
         return await run {
-            let undo = try await self.client.undoHoldTool(self.wallId, batchId: last.batchId)
+            let undo = try await self.source.undo(last.batchId)
             self.message = undo.reverted ? "Undone." : "It could not be undone: \(undo.error ?? "the holds changed since")."
             self.last = nil
         }
@@ -172,7 +178,7 @@ final class HoldToolsModel {
         } catch APIError.rejected(let refusal) {
             message = refusal
         } catch {
-            message = "Something went wrong and the change may not have been made. Reload the wall to see the holds as they are."
+            message = source.unknownFailure
         }
         step = .idle
         return false

@@ -24,6 +24,8 @@ final class FakeWallTrainingService: WallTrainingService {
         var draftRefusal: APIError?
         /// Somebody else saves right after each of ours.
         var savedElsewhereAfterSaves = false
+        /// Nil: an instance without merge and split.
+        var holdRoutes: TrainingHoldRoutes?
     }
 
     let state = Mutex(State())
@@ -39,6 +41,10 @@ final class FakeWallTrainingService: WallTrainingService {
             id: id, title: title, state: state, detection: "Done", imageWidth: 4032, imageHeight: 3024, createdAt: .now,
             blurry: false, similar: [], rights: rights, rightsMissing: rights.accepted ? nil : "Tick the statement.",
             statement: "I may share this photo.", openLicences: ["CC0", "CC BY", "CC BY-SA"])
+    }
+
+    func holdRoutes(_ projectId: UUID) async -> TrainingHoldRoutes? {
+        state.withLock { $0.holdRoutes }
     }
 
     func overview() async throws -> TrainingOverview {

@@ -72,7 +72,7 @@ struct HoldToolsPanel: View {
     private func merge(first: UUID, second: UUID, _ preview: HoldMergePreview) -> some View {
         let stays = kept ?? preview.suggestedKeptId
         return VStack(alignment: .leading, spacing: BWSpace.m) {
-            Text(HoldToolsText.mergeSummary(preview, first: first, second: second)).bwFont(.small).foregroundStyle(.bwText)
+            Text(HoldToolsText.mergeSummary(preview, first: first, second: second, boulders: tools.source.hasBoulders)).bwFont(.small).foregroundStyle(.bwText)
             Picker("The hold that stays", selection: Binding(get: { stays }, set: { kept = $0 })) {
                 Text("First hold stays").tag(first)
                 Text("Second hold stays").tag(second)
@@ -93,8 +93,10 @@ struct HoldToolsPanel: View {
             prompt(HoldToolsText.draw)
         } else {
             VStack(alignment: .leading, spacing: BWSpace.m) {
-                Text(preview.boulders.isEmpty ? "No boulder uses this hold." : "Pick the boulders that go with the smaller part (dashed):")
-                    .bwFont(.small).foregroundStyle(.bwText)
+                if tools.source.hasBoulders {
+                    Text(preview.boulders.isEmpty ? "No boulder uses this hold." : "Pick the boulders that go with the smaller part (dashed):")
+                        .bwFont(.small).foregroundStyle(.bwText)
+                }
                 ForEach(preview.boulders) { boulder in
                     Toggle(boulder.name + (boulder.isHistoric ? " (historic)" : ""), isOn: Binding(
                         get: { tools.toSmaller.contains(boulder.id) },

@@ -56,14 +56,17 @@ final class TrainingHoldEditing {
         do {
             let draft = try await service.draft(projectId)
             let next = TrainingLabelHolder(projectId: projectId, service: service, draft: draft)
-            let model = HoldEditorModel(panelId: projectId, source: next.source, offers: .labels)
+            let routes = await service.holdRoutes(projectId)
+            let offers: HoldEditorOffers = routes == nil ? .labels : .cuttableLabels
+            let model = HoldEditorModel(panelId: projectId, source: next.source, offers: offers)
             await model.load()
             failure = nil
             guard isWanted() else {
                 return nil
             }
             holder = next
-            let opened = HoldEditorSession(model: model, tools: nil, after: session, store: store)
+            let tools = routes.map { HoldToolsModel(source: next.toolSource($0)) }
+            let opened = HoldEditorSession(model: model, tools: tools, after: session, store: store)
             opened.labels = next
             session = opened
             return nil

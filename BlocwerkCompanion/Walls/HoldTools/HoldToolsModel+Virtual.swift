@@ -29,20 +29,20 @@ extension HoldToolsModel {
     }
 
     func makeReal() async -> Bool {
-        guard case .makingReal(let holdId, let detected) = step else {
+        guard case .makingReal(let holdId, let detected) = step, let virtual else {
             return false
         }
         return await change(saying: detected == nil ? HoldToolsText.madeReal : HoldToolsText.madeOne) {
-            try await self.client.makeActual(self.wallId, holdId: holdId, detected: detected)
+            try await virtual.client.makeActual(virtual.wallId, holdId: holdId, detected: detected)
         }
     }
 
     func joinVirtual() async -> Bool {
-        guard case .joiningVirtual(let first, let second) = step else {
+        guard case .joiningVirtual(let first, let second) = step, let virtual else {
             return false
         }
         return await change(saying: HoldToolsText.joinedVirtual) {
-            try await self.client.joinVirtual(self.wallId, first: first, second: second)
+            try await virtual.client.joinVirtual(virtual.wallId, first: first, second: second)
         }
     }
 

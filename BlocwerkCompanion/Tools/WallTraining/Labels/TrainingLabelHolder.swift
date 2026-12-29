@@ -43,6 +43,27 @@ final class TrainingLabelHolder {
         holds.first { $0.id == id && $0.detected }.map { $0.volumeHint ? "Detected as a volume" : "Detected" }
     }
 
+    func markStale() {
+        isStale = true
+    }
+
+    /// After the instance changed the labels by itself: they are read at the stamp it gave, or the held ones count as old.
+    func readChanged(to next: Int) async {
+        guard let read = try? await service.draft(projectId), read.stamp == next else {
+            isStale = true
+            return
+        }
+        // A drawn curve goes with the outline it drew.
+        let shapes = Dictionary(read.holds.map { ($0.id, $0.shape) }) { first, _ in first }
+        for hold in holds where shapes[hold.id] != .some(hold.shape) {
+            curves[hold.id] = nil
+        }
+        stamp = next
+        holds = read.holds
+        unchecked = read.unchecked
+        isStale = false
+    }
+
     private func save(_ batch: PanelHoldBatch) async throws -> PanelHoldOutcome {
         guard !isStale else {
             throw APIError.rejected(message: TrainingText.savedMeanwhile)
