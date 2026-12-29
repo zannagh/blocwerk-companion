@@ -13,10 +13,11 @@ extension HoldStageView {
         let size = viewport.size
         let saved = state.aim == nil ? [] : state.holds.filter { !$0.isNew }
         let dots = state.aim == .pull ? saved.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) } : []
-        let axes: [HoldArrow] = state.aim == .squeeze ? saved.filter { $0.id != state.selectedId }.flatMap { hold in
-            hold.squeeze.flatMap {
+        let axes: [HoldArrow] = state.aim == .squeeze ? saved.filter { $0.id != state.selectedId }.flatMap { hold -> [HoldArrow] in
+            let axis = hold.squeeze.flatMap {
                 HoldArrowGeometry.squeeze(x: hold.x, y: hold.y, radius: hold.radius, axis: $0, size: size)
-            } ?? []
+            }
+            return [axis?.first, axis?.second].compactMap(\.self)
         } : []
         pullArrow.showMarks(dots: dots, axes: axes, at: viewport.origin)
     }
