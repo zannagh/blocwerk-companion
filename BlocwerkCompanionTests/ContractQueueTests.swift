@@ -72,8 +72,9 @@ struct ContractQueueTests {
         #expect(center.jobs.first?.canRetry == true)
     }
 
-    @Test func theStoreLinkSearchesForTheAppUntilItsIdIsKnown() {
-        #expect(UpdateRequiredView.storeURL.absoluteString.hasSuffix("term=Blocwerk"))
+    @Test func theStoreLinkOpensThisAppsPage() {
+        #expect(UpdateRequiredView.appStoreID == "6840049317")
+        #expect(UpdateRequiredView.storeURL.absoluteString == "itms-apps://apps.apple.com/app/id6840049317")
     }
 
     @Test func aBackgroundTaskOfAnotherBuildIsRecognised() {
