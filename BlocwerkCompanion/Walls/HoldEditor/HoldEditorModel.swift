@@ -8,7 +8,8 @@ import Observation
 @Observable
 final class HoldEditorModel {
     let panelId: UUID
-    let offers: HoldEditorOffers
+    /// Changes once, when the instance says it can cut and join a training photo's labels.
+    var offers: HoldEditorOffers
     private let source: PanelHoldSource
     /// The saved holds as the instance has them.
     private(set) var original: [UUID: EditedHold] = [:]

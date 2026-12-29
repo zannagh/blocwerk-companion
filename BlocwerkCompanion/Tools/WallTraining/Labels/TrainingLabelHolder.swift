@@ -47,6 +47,13 @@ final class TrainingLabelHolder {
         isStale = true
     }
 
+    /// After a refused undo: labels saved meanwhile make the held ones old.
+    func checkStillCurrent() async {
+        if let read = try? await service.draft(projectId), read.stamp != stamp {
+            isStale = true
+        }
+    }
+
     /// After the instance changed the labels by itself: they are read at the stamp it gave, or the held ones count as old.
     func readChanged(to next: Int) async {
         guard let read = try? await service.draft(projectId), read.stamp == next else {

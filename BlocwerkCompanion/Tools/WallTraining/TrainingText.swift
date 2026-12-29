@@ -28,6 +28,13 @@ enum TrainingText {
             || message.hasPrefix("A new hold has the id of a hold already labelled")
     }
 
+    static let previewLost = "The preview did not arrive. Check the connection and try again."
+
+    /// The instance's refusal for a hold the labels no longer have: somebody else's save took it.
+    static func isHoldGone(_ message: String) -> Bool {
+        message.hasPrefix("That hold is no longer there")
+    }
+
     static func message(for error: any Error) -> String {
         switch error {
         case APIError.rejected(let message): message

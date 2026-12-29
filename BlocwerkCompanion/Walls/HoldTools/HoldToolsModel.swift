@@ -153,7 +153,8 @@ final class HoldToolsModel {
         }
         return await run {
             let undo = try await self.source.undo(last.batchId)
-            self.message = undo.reverted ? "Undone." : "It could not be undone: \(undo.error ?? "the holds changed since")."
+            let why = undo.error ?? "the holds changed since"
+            self.message = undo.reverted ? "Undone." : "It could not be undone: \(why.hasSuffix(".") ? why : why + ".")"
             self.last = nil
         }
     }

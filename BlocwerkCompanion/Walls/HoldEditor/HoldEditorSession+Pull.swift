@@ -32,18 +32,37 @@ extension HoldEditorSession {
         }
     }
 
-    /// The hold whose pull or squeeze a finger coming down at `point` draws: of the saved ones, for a squeeze the front
-    /// one it is on (a pinch on a volume, not the volume), else the nearest in reach.
+    /// The hold whose pull or squeeze a finger coming down at `point` draws: for a squeeze the front one it is on or just
+    /// beside (a pinch on a volume, not the volume; a new one too, which is then refused), else the nearest saved one in
+    /// reach.
     func holdToAim(at point: CGPoint) -> EditedHold? {
         let photo = photoSize
-        let saved = shownHolds.filter { !$0.isNew }
-        if pullMode == .squeeze {
-            let spot = CGPoint(x: point.x * photo.width, y: point.y * photo.height)
-            if let on = HoldPile.backToFront(saved).last(where: { HoldOutline.outer($0, in: photo).contains(spot) }) {
-                return on
-            }
+        let candidates = shownHolds.filter { pullMode == .squeeze || !$0.isNew }
+        if pullMode == .squeeze, let under = front(at: point, of: candidates) {
+            return pinch(beside: point, on: under, of: candidates) ?? under
         }
-        let gaps = saved.compactMap { hold in
+        return nearest(to: point, of: candidates)
+    }
+
+    private func front(at point: CGPoint, of holds: [EditedHold]) -> EditedHold? {
+        let photo = photoSize
+        let spot = CGPoint(x: point.x * photo.width, y: point.y * photo.height)
+        return HoldPile.backToFront(holds).last { HoldOutline.outer($0, in: photo).contains(spot) }
+    }
+
+    /// The nearest hold in reach that lies over `under`, its middle on it: one that sits there, not a neighbour.
+    private func pinch(beside point: CGPoint, on under: EditedHold, of holds: [EditedHold]) -> EditedHold? {
+        let photo = photoSize
+        let outline = HoldOutline.outer(under, in: photo)
+        let over = HoldPile.backToFront(holds).drop { $0.id != under.id }.dropFirst()
+        return nearest(to: point, of: over.filter {
+            outline.contains(CGPoint(x: $0.x * photo.width, y: $0.y * photo.height))
+        })
+    }
+
+    private func nearest(to point: CGPoint, of holds: [EditedHold]) -> EditedHold? {
+        let photo = photoSize
+        let gaps = holds.compactMap { hold in
             let middle = hypot((hold.x - point.x) * photo.width, (hold.y - point.y) * photo.height)
             let radius = hold.radius * photo.width
             let gap = pullMode == .pull ? middle : middle - radius
@@ -55,6 +74,10 @@ extension HoldEditorSession {
     /// The hold is chosen while the finger is on it, so that its arrow goes along.
     func beginPullDrag(at point: CGPoint) -> Bool {
         guard !isToolBusy, let hold = holdToAim(at: point) else {
+            return false
+        }
+        guard !hold.isNew else {
+            model.notice = HoldEditorText.pullNeedsSave
             return false
         }
         // Taken back, and after a pull, the chosen hold is as before; a squeeze that is drawn chooses its hold.

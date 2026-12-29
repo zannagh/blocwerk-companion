@@ -20,6 +20,8 @@ extension TrainingLabelHolder {
                 let undo = try await self.asking(mayChange: true) { try await routes.undo(batchId) }
                 if let stamp = undo.stamp {
                     await self.readChanged(to: stamp)
+                } else if !undo.reverted {
+                    await self.checkStillCurrent()
                 }
                 return HoldToolUndo(reverted: undo.reverted, error: undo.error)
             },
@@ -42,15 +44,17 @@ extension TrainingLabelHolder {
     private func asking<T>(mayChange: Bool = false, _ call: () async throws -> T) async throws -> T {
         do {
             return try await call()
-        } catch APIError.rejected(let message) where TrainingText.isSavedMeanwhile(message) {
+        } catch APIError.rejected(let message) where TrainingText.isSavedMeanwhile(message) || TrainingText.isHoldGone(message) {
             markStale()
             throw APIError.rejected(message: TrainingText.savedMeanwhile)
         } catch let error as APIError where APIError.isRefusal(error) {
             throw APIError.rejected(message: TrainingText.message(for: error))
         } catch {
-            if mayChange {
-                markStale()
+            guard mayChange else {
+                // A preview changes nothing: it is asked again.
+                throw APIError.rejected(message: TrainingText.previewLost)
             }
+            markStale()
             throw error
         }
     }

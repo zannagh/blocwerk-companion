@@ -55,9 +55,9 @@ struct HoldEditorPage: View {
             workArea
             if let session {
                 if session.carded == nil {
-                    HoldEditorOptionsRow(session: session).disabled(session.model.isSaving)
+                    HoldEditorOptionsRow(session: session).disabled(session.isLocked)
                 }
-                HoldEditorToolBar(session: session).disabled(session.model.isSaving)
+                HoldEditorToolBar(session: session).disabled(session.isLocked)
             }
         }
         .background(.bwBg)
@@ -177,7 +177,7 @@ struct HoldEditorPage: View {
     private var workArea: some View {
         if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
             HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
-                .disabled(session.model.isSaving)
+                .disabled(session.isLocked)
                 // A panel opened anew starts over: its own stage and zoom.
                 .id(ObjectIdentifier(session))
         } else {

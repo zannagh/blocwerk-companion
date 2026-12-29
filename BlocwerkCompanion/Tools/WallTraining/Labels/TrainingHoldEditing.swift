@@ -10,6 +10,8 @@ final class TrainingHoldEditing {
     private(set) var session: HoldEditorSession?
     private(set) var holder: TrainingLabelHolder?
     private(set) var failure: String?
+    /// Asking the instance whether it can cut and join; the editor is open meanwhile.
+    @ObservationIgnored private(set) var toolsAnswer: Task<Void, Never>?
 
     @ObservationIgnored private let service: any WallTrainingService
     @ObservationIgnored private let store: UserDefaults
@@ -28,18 +30,18 @@ final class TrainingHoldEditing {
 
     /// "Load the newest labels": unsaved changes are dropped once they are read.
     func loadNewest() async {
-        await read { true }
+        await read { self.session?.isToolBusy != true }
     }
 
     /// After a discard that could not know what the instance has: the newest labels, unless an edit was begun meanwhile.
     /// False when the instance refused, so that asking again would not help.
     @discardableResult
     func readAfterDiscard() async -> Bool {
-        guard let session, session.model.canReadAgain else {
+        guard let session, session.model.canReadAgain, !session.isToolBusy else {
             return true
         }
         let model = session.model
-        guard let error = await read(isWanted: { self.session === session && model.canReadAgain }) else {
+        guard let error = await read(isWanted: { self.session === session && model.canReadAgain && !session.isToolBusy }) else {
             return true
         }
         if case APIError.rateLimited = error {
@@ -56,19 +58,21 @@ final class TrainingHoldEditing {
         do {
             let draft = try await service.draft(projectId)
             let next = TrainingLabelHolder(projectId: projectId, service: service, draft: draft)
-            let routes = await service.holdRoutes(projectId)
-            let offers: HoldEditorOffers = routes == nil ? .labels : .cuttableLabels
-            let model = HoldEditorModel(panelId: projectId, source: next.source, offers: offers)
+            let model = HoldEditorModel(panelId: projectId, source: next.source, offers: .labels)
             await model.load()
             failure = nil
             guard isWanted() else {
                 return nil
             }
             holder = next
-            let tools = routes.map { HoldToolsModel(source: next.toolSource($0)) }
-            let opened = HoldEditorSession(model: model, tools: tools, after: session, store: store)
+            let opened = HoldEditorSession(model: model, tools: nil, after: session, store: store)
             opened.labels = next
             session = opened
+            toolsAnswer = Task { [service, projectId] in
+                if let routes = await service.holdRoutes(projectId) {
+                    opened.offerTools(HoldToolsModel(source: next.toolSource(routes)))
+                }
+            }
             return nil
         } catch is CancellationError {
             return nil

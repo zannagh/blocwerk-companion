@@ -96,6 +96,31 @@ struct HoldPullToolTests {
         #expect(panel.session.holdToAim(at: CGPoint(x: 0.59, y: 0.5))?.id == second)
     }
 
+    private func large(_ radius: Double, _ id: UUID, x: Double) -> PanelHold {
+        PanelHold(
+            id: id, x: x, y: 0.5, radius: radius, shapePoints: nil, color: "blue", hasProposedColor: false,
+            category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false,
+            revision: 1)
+    }
+
+    @Test func aSqueezeBesideAPinchOnAVolumeIsStillThePinchs() async {
+        let panel = await Panel.open([large(0.25, first, x: 0.5), large(0.025, second, x: 0.59)])
+        panel.session.choose(.pull)
+        panel.session.pullMode = .squeeze
+        // 6 points beside the pinch, well inside the volume.
+        #expect(panel.session.holdToAim(at: CGPoint(x: 0.59 + 16.0 / 400, y: 0.5))?.id == second)
+        #expect(panel.session.holdToAim(at: CGPoint(x: 0.4, y: 0.5))?.id == first)
+    }
+
+    @Test func aSqueezeOnAnUnsavedPinchDoesNotGoToTheVolumeUnderIt() async {
+        let panel = await Panel.open([large(0.25, first, x: 0.5)])
+        panel.model.add(x: 0.59, y: 0.5)
+        panel.session.choose(.pull)
+        panel.session.pullMode = .squeeze
+        #expect(!panel.session.beginDrag(at: CGPoint(x: 0.59, y: 0.5), onPicked: false))
+        #expect(panel.model.notice == HoldEditorText.pullNeedsSave && panel.model.holds.first?.squeeze == nil)
+    }
+
     @Test func besideASmallHoldTheFingerMovesThePhoto() async {
         // 8 points across on the screen: 15 points from its middle is beside it, though within the grip of a large one.
         let small = PanelHold(

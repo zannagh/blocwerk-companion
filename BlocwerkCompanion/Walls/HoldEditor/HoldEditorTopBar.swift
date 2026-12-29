@@ -24,7 +24,7 @@ struct HoldEditorTopBar: View {
                 icon("Redo", "arrow.uturn.forward") { session.redo() }
                     .disabled(!session.model.history.canRedo || session.isToolBusy || session.model.isSaving)
                 menu(session)
-                    .disabled(session.model.isSaving)
+                    .disabled(session.isLocked)
                 save(session)
             } else {
                 Spacer()
@@ -68,7 +68,7 @@ struct HoldEditorTopBar: View {
                 Button(HoldToolsText.undoLabel, systemImage: "arrow.uturn.backward") {
                     Task {
                         if await tools.undo() {
-                            await model.load()
+                            await session.toolMadeChange()
                         }
                     }
                 }
@@ -95,7 +95,7 @@ struct HoldEditorTopBar: View {
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .buttonStyle(BWPrimaryButtonStyle(compact: true))
-            .disabled(model.isSaving)
+            .disabled(session.isLocked)
             .accessibilityLabel(model.isSaving ? "Saving" : HoldEditorText.saveLabel(count))
         } else {
             Text("Saved")

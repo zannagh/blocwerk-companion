@@ -2,101 +2,110 @@ import Foundation
 import Testing
 @testable import Blocwerk
 
-/// Joining two labels in the hold editor: the labels held always belong to the stamp held, or count as old.
+/// Joining and cutting labels in the hold editor: the labels held always belong to the stamp held, or count as old.
 @MainActor
 struct TrainingHoldToolsTests {
-    private let service = FakeWallTrainingService()
-    private let id = UUID()
+    private let photo = TrainingHoldSession()
 
-    /// Merge as the instance does it: the second hold goes and the stamp goes up. `refusing` answers instead.
-    private func routes(refusing: APIError? = nil, readFails: Bool = false) -> TrainingHoldRoutes {
-        let service = service, id = id
-        return TrainingHoldRoutes(
-            previewMerge: { first, _ in
-                HoldMergePreview(
-                    suggestedKeptId: first, outline: HoldToolOutline(outer: [], holes: []), bridged: false, boulders: [:],
-                    bouldersOnBoth: 0)
-            },
-            merge: { kept, removed, stamp in
-                if let refusing {
-                    throw refusing
-                }
-                let next = service.state.withLock { state in
-                    state.labels[id]?.holds.removeAll { $0.id == removed }
-                    state.labels[id]?.stamp = stamp + 1
-                    state.failsDrafts = readFails
-                    return stamp + 1
-                }
-                return try Self.result(kept: kept, other: removed, stamp: next)
-            },
-            previewSplit: { _, _ in throw CancellationError() },
-            split: { _, _, _ in throw CancellationError() },
-            undo: { _ in TrainingToolUndo(reverted: false, error: "saved since", stamp: nil) })
-    }
-
-    private nonisolated static func result(kept: UUID, other: UUID, stamp: Int) throws -> TrainingToolResult {
-        let json = #"""
-            {"batchId":"\#(UUID().uuidString)","keptHoldId":"\#(kept.uuidString)","otherHoldId":"\#(other.uuidString)",
-            "movedBoulders":0,"flaggedForReview":0,"stamp":\#(stamp)}
-            """#
-        return try JSONDecoder().decode(TrainingToolResult.self, from: Data(json.utf8))
-    }
-
-    private func open(_ routes: TrainingHoldRoutes?) async throws -> TrainingHoldEditing {
-        service.state.withLock { state in
-            state.labels[id] = FakeLabels.detected(3)
-            state.holdRoutes = routes
-        }
-        let editing = TrainingHoldEditing(projectId: id, service: service, store: UserDefaults(suiteName: UUID().uuidString)!)
-        await editing.open()
-        return editing
-    }
-
-    /// Joins the second hold into the first, as the panel does it.
-    private func join(_ editing: TrainingHoldEditing) async throws -> Bool {
-        let session = try #require(editing.session)
-        let tools = try #require(session.tools)
-        let ids = session.model.holds.map(\.id)
-        tools.startMerge(ids[0])
-        await tools.pickSecond(ids[1])
-        let joined = await tools.merge(keeping: ids[0])
-        if joined {
-            await session.toolMadeChange()
-        }
-        return joined
-    }
-
-    @Test func joiningIsOfferedOnlyWhereTheInstanceHasIt() async throws {
-        let without = try await open(nil)
+    @Test func joiningIsOfferedOnlyWhereTheInstanceHasIt() async {
+        let without = await photo.open(nil)
         #expect(without.session?.tools == nil && without.session?.model.offers == .labels)
-        let with = try await open(routes())
-        #expect(with.session?.tools != nil && with.session?.model.offers.joins == true)
+        let with = await TrainingHoldSession().open(photo.routes())
         #expect(with.session?.model.takesDirections == false)
     }
 
     @Test func aJoinTakesTheNewStampWithTheLabelsOfIt() async throws {
-        let editing = try await open(routes())
-        #expect(try await join(editing))
+        let editing = await photo.open(photo.routes())
+        #expect(editing.session?.model.offers.joins == true)
+        #expect(try await TrainingHoldSession.join(editing))
         #expect(editing.holder?.stamp == 2 && editing.holder?.holds.count == 2 && editing.holder?.isStale == false)
         #expect(editing.session?.model.holds.count == 2 && editing.session?.tools?.message == "Holds joined.")
     }
 
+    @Test func aCutShowsBothParts() async throws {
+        let editing = await photo.open(photo.routes())
+        let session = try #require(editing.session)
+        let tools = try #require(session.tools)
+        tools.step = .split(
+            session.model.holds[0].id, [], try JSONDecoder().decode(HoldSplitPreview.self, from: Data("{}".utf8)))
+        #expect(await tools.split())
+        await session.toolMadeChange()
+        #expect(session.model.holds.count == 4 && editing.holder?.stamp == 2 && tools.message == "Hold cut in two.")
+    }
+
+    @Test func anUndoTakesTheStampAndTheLabelsBack() async throws {
+        let editing = await photo.open(photo.routes())
+        #expect(try await TrainingHoldSession.join(editing))
+        await TrainingHoldSession.undo(try #require(editing.session))
+        #expect(editing.holder?.stamp == 3 && editing.session?.model.holds.count == 3)
+        #expect(editing.holder?.isStale == false && editing.session?.tools?.message == "Undone.")
+    }
+
+    @Test func anUndoRefusedOverSomebodyElsesSaveLeavesTheLabelsOld() async throws {
+        let editing = await photo.open(photo.routes(.init(undoRefusal: "The labels changed since.")))
+        #expect(try await TrainingHoldSession.join(editing))
+        photo.service.state.withLock { $0.labels[photo.id]?.stamp += 1 }
+        await TrainingHoldSession.undo(try #require(editing.session))
+        #expect(editing.holder?.isStale == true)
+        // The instance's sentence has its own full stop.
+        #expect(editing.session?.tools?.message == "It could not be undone: The labels changed since.")
+    }
+
+    @Test func aSaveEndsTheUndo() async throws {
+        let editing = await photo.open(photo.routes())
+        #expect(try await TrainingHoldSession.join(editing))
+        let session = try #require(editing.session)
+        session.model.change(session.model.holds[0].id) { $0.x = 0.42 }
+        await session.save()
+        #expect(session.tools?.last == nil)
+    }
+
     @Test func aJoinWhoseLabelsCannotBeReadLeavesThemOld() async throws {
-        let editing = try await open(routes(readFails: true))
-        #expect(try await join(editing))
+        let editing = await photo.open(photo.routes(.init(readFails: true)))
+        #expect(try await TrainingHoldSession.join(editing))
         #expect(editing.holder?.stamp == 1 && editing.holder?.isStale == true)
     }
 
     @Test func labelsSavedMeanwhileRefuseTheJoin() async throws {
         let refusal = APIError.rejected(message: "These labels were saved meanwhile from another page. Load the newest labels first.")
-        let editing = try await open(routes(refusing: refusal))
-        #expect(try await join(editing) == false)
+        let editing = await photo.open(photo.routes(.init(refusing: refusal)))
+        #expect(try await TrainingHoldSession.join(editing) == false)
         #expect(editing.holder?.isStale == true && editing.session?.tools?.message == TrainingText.savedMeanwhile)
     }
 
     @Test func aJoinWithNoAnswerMayHaveArrived() async throws {
-        let editing = try await open(routes(refusing: .status(502)))
-        #expect(try await join(editing) == false)
+        let editing = await photo.open(photo.routes(.init(refusing: .status(502))))
+        #expect(try await TrainingHoldSession.join(editing) == false)
         #expect(editing.holder?.isStale == true && editing.session?.tools?.message?.contains("Load the newest labels") == true)
+    }
+
+    @Test func aPreviewWithNoAnswerChangesNothing() async throws {
+        let editing = await photo.open(photo.routes(.init(preview: .status(502))))
+        #expect(try await TrainingHoldSession.join(editing) == false)
+        #expect(editing.holder?.isStale == false && editing.session?.tools?.message == TrainingText.previewLost)
+    }
+
+    @Test func aHoldSomebodyElseRemovedOffersTheNewestLabels() async throws {
+        let gone = APIError.rejected(message: "That hold is no longer there. Reload the page.")
+        let editing = await photo.open(photo.routes(.init(preview: gone)))
+        #expect(try await TrainingHoldSession.join(editing) == false)
+        #expect(editing.holder?.isStale == true)
+    }
+
+    @Test func aReadAfterADiscardWaitsForTheTool() async throws {
+        let editing = await photo.open(photo.routes())
+        let session = try #require(editing.session)
+        photo.service.state.withLock { $0.losesSaves = 1 }
+        session.model.change(session.model.holds[0].id) { $0.x = 0.42 }
+        await session.save()
+        session.model.discard()
+        session.tools?.startSplit(session.model.holds[0].id)
+
+        #expect(await editing.readAfterDiscard())
+        #expect(editing.session === session && session.model.needsReading)
+
+        session.tools?.cancel()
+        await editing.readAfterDiscard()
+        #expect(editing.session !== session)
     }
 }
