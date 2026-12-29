@@ -11,8 +11,9 @@ struct HoldUses: Equatable, Sendable {
     private let known: Set<UUID>
 
     init(uses: [UUID: [HoldUse]], copyUses: [UUID: [HoldUse]]? = nil, known: Set<UUID>) {
-        self.uses = uses
-        self.copyUses = copyUses ?? uses
+        // By name, once here: the card asks on every pass of its body.
+        self.uses = uses.mapValues(Self.byName)
+        self.copyUses = (copyUses ?? uses).mapValues(Self.byName)
         self.known = known
     }
 
@@ -55,7 +56,11 @@ struct HoldUses: Equatable, Sendable {
         guard known.contains(id) else {
             return nil
         }
-        return (uses[id] ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return uses[id] ?? []
+    }
+
+    private static func byName(_ uses: [HoldUse]) -> [HoldUse] {
+        uses.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     private static func collect(_ boulders: [BouldersDocumentBoulder], pairs: [[UUID]]) -> [UUID: [HoldUse]] {
@@ -73,16 +78,25 @@ struct HoldUses: Equatable, Sendable {
         return uses
     }
 
-    /// Each hold of the boulder once, with its twins; a start or top mark on any of them wins over a plain one.
+    /// Each hold of the boulder once, with its twins; of what they are in it a top wins over a start, and a start over a
+    /// plain one, as on the web.
     private static func kinds(of boulder: BouldersDocumentBoulder, twins: HoldTwins) -> [UUID: HoldKind] {
         var kinds: [UUID: HoldKind] = [:]
         for entry in boulder.holds {
             let kind = HoldKind(rawValue: entry.type) ?? .normal
-            for hold in twins.group(of: entry.holdId) where kinds[hold, default: .normal] == .normal {
+            for hold in twins.group(of: entry.holdId) where rank(kind) >= rank(kinds[hold, default: .normal]) {
                 kinds[hold] = kind
             }
         }
         return kinds
+    }
+
+    private static func rank(_ kind: HoldKind) -> Int {
+        switch kind {
+        case .normal: 0
+        case .start: 1
+        case .top: 2
+        }
     }
 }
 

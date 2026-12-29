@@ -8,4 +8,9 @@ struct HoldUse: Equatable, Sendable {
     var isDraft = false
     /// What the hold is in this boulder.
     var kind: HoldKind = .normal
+
+    /// Whether its line in the card's list opens it; `canOpen` is whether the editor may be left now.
+    func opensBoulder(_ canOpen: Bool) -> Bool {
+        canOpen && id != nil
+    }
 }
