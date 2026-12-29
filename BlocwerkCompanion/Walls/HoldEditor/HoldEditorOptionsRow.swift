@@ -15,7 +15,7 @@ struct HoldEditorOptionsRow: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BWSpace.l) {
                     // The outline's own tools need the room, and the tool bar says which tool it is.
-                    if !session.isShaping && !isNaming {
+                    if !session.isShaping && !isNaming && session.tool != .pull {
                         Text(session.tool == .colour ? "Pick a colour" : session.tool.title)
                             .bwFont(.secondary)
                             .foregroundStyle(.bwTextHeading)
@@ -60,6 +60,8 @@ struct HoldEditorOptionsRow: View {
             HoldCopyOptions(session: session)
         case .mark:
             hint("Tap holds that changed.")
+        case .pull:
+            HoldPullOptions(session: session)
         }
     }
 

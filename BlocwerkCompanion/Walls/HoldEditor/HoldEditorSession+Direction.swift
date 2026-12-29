@@ -22,7 +22,7 @@ extension HoldEditorSession {
 
     /// One of the four straight ways.
     func setPull(dx: Double, dy: Double) {
-        if pickingDirection == .pull, let hold = model.selected {
+        if pickingDirection == .pull || aimsPull, let hold = model.selected {
             model.change(hold.id) { $0.pull = HoldDirection.pull.stored(dx: dx, dy: dy, radius: hold.radius) }
             directionPick = nil
         }

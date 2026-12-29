@@ -14,6 +14,9 @@ extension HoldEditorSession {
         if pickingDirection != nil {
             return beginDirectionDrag(at: point)
         }
+        if tool == .pull {
+            return beginPullDrag(at: point)
+        }
         if isToolBusy {
             // The finger's first points come before the drag is known as one: the cut starts where the finger did.
             if isDrawing {
@@ -59,6 +62,7 @@ extension HoldEditorSession {
     func endDrag() {
         if directionDrag != nil {
             endDirectionDrag()
+            restoreChosen()
             return
         }
         if let tools, isDrawing {
@@ -72,6 +76,7 @@ extension HoldEditorSession {
         directionDrag = nil
         directionPick = nil
         endDragging()
+        restoreChosen()
     }
 
     private func endDragging() {
@@ -84,6 +89,7 @@ extension HoldEditorSession {
     func cancelDrag() {
         if directionDrag != nil {
             cancelDirectionDrag()
+            restoreChosen()
             return
         }
         if isDrawing {

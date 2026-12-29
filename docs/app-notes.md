@@ -64,6 +64,10 @@ whether one is a draft or historic; with nothing unsaved a tap opens the boulder
 hold nobody has said it of nothing is sent, and the instance puts it on a clearly larger hold it lies on. The holds are drawn
 and tapped in the web's order (`HoldPile`): larger ones first, a base before what sits on it.
 
+*Pull*, behind *Mark*, goes from hold to hold, where the instance takes pull directions: a drag from a hold's middle points
+it; a tap chooses a hold, and while one is chosen every tap points that one (*Done* lets it go). Under *Squeeze* a drag
+across a pinch, thumb to fingers, draws its axis. Elsewhere the drag moves the photo, as two fingers always do.
+
 *Brush* and *Eraser* paint area on or off the hold with one finger; a stroke is one step, and a second finger takes it back
 and moves the photo. `OutlineBrush` draws the outline and the stroke into a grid and traces the part that hangs together with
 the hold, without holes. It gives the web editor's numbers: `TestFixtures/brush-strokes.json` was made with the web's

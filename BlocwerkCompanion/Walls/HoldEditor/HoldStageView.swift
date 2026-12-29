@@ -111,7 +111,7 @@ final class HoldStageView: UIView {
         viewport?.obscuredBottom = next.obscuredBottom
         if old.others != next.others || old.marked != next.marked || old.lit != next.lit || old.numbers != next.numbers
             || old.unsaved != next.unsaved
-            || old.showsOutlines != next.showsOutlines || old.showsNames != next.showsNames || old.showsPulls != next.showsPulls
+            || old.showsOutlines != next.showsOutlines || old.showsNames != next.showsNames || old.showsPulls != next.showsPulls || old.aim != next.aim
             || holdsView.hasStaleNames(for: next) {
             redrawHolds()
         }

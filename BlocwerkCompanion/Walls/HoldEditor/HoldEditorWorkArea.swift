@@ -110,8 +110,9 @@ struct HoldEditorWorkArea: View {
             toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil,
             directing: session.pickingDirection, showsPoints: session.isShaping, outlineTool: session.outlineTool,
             brushPreview: session.isSizingBrush ? session.brushRadius : nil, pickedPoint: session.pickedPoint,
-            followsSelection: session.tool.keepsSelection, isNaming: session.tool == .name,
+            followsSelection: session.tool.keepsSelection && session.tool != .pull, isNaming: session.tool == .name,
             wholePhotoRequests: session.wholePhotoRequests, step: session.lastStep,
+            aim: session.tool == .pull ? session.pullMode : nil,
             obscuredTop: session.isHighlighting ? highlightHeight : 0,
             obscuredBottom: covered,
             label: session.tool == .add
