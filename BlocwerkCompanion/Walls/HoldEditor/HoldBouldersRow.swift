@@ -9,7 +9,7 @@ struct HoldBouldersRow: View {
 
     var body: some View {
         if let boulders, !boulders.isEmpty {
-            VStack(alignment: .leading, spacing: BWSpace.xs) {
+            LazyVStack(alignment: .leading, spacing: BWSpace.xs) {
                 Text("Boulders").bwFont(.secondary).foregroundStyle(.bwText).accessibilityAddTraits(.isHeader)
                 ForEach(Array(boulders.enumerated()), id: \.offset) { _, use in
                     row(use)
@@ -24,7 +24,7 @@ struct HoldBouldersRow: View {
 
     @ViewBuilder
     private func row(_ use: HoldUse) -> some View {
-        if let id = use.id, let open {
+        if let id = use.id, let open, use.opensBoulder(true) {
             Button { open(id) } label: { HoldBoulderLine(use: use, opens: true) }
                 .buttonStyle(.bwRow)
                 .accessibilityLabel(HoldEditorText.boulderSpoken(use))
