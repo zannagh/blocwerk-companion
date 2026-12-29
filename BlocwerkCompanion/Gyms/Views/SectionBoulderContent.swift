@@ -68,7 +68,7 @@ struct SectionBoulderContent: View {
     private func loaded(_ boulder: SectionBoulderDetail) -> some View {
         SectionBoulderHead(
             boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms),
-            marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: false))
+            marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: true))
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
@@ -95,8 +95,8 @@ struct SectionBoulderContent: View {
                 toast = "\(type.rawValue) logged"
             }
         }
-        // A section has no grades in between.
-        GradeVoteCard(model: votes, inBetween: false, showsMarks: true) { await reload() }
+        // Every section takes grades in between.
+        GradeVoteCard(model: votes, inBetween: true, showsMarks: true) { await reload() }
         GradeDiscussionCard(
             model: discussion, place: place, leading: votes.blocks.first { $0.leading != nil }?.leading?.label)
         if styles.shows(boulder) {

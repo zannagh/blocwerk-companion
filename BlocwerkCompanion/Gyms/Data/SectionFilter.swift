@@ -17,7 +17,7 @@ struct SectionFilter: Equatable, Sendable {
 
     /// The grades there, the easiest first.
     static func grades(of boulders: [SectionBoulder], usesFont: Bool) -> [String] {
-        let there = Set(boulders.compactMap(\.grade).map { GradeScale.label($0, usesFont: usesFont) })
+        let there = Set(boulders.compactMap(\.grade).flatMap { GradeScale.filedUnder($0, usesFont: usesFont) })
         return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
     }
 
@@ -49,10 +49,8 @@ struct SectionFilter: Equatable, Sendable {
             if low == nil, high == nil {
                 return true
             }
-            guard let place = boulder.grade.flatMap({ scale.firstIndex(of: GradeScale.label($0, usesFont: usesFont)) }) else {
-                return false
-            }
-            return place >= low ?? 0 && place <= high ?? scale.count
+            let places = boulder.grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
+            return places.compactMap(scale.firstIndex(of:)).contains { $0 >= low ?? 0 && $0 <= high ?? scale.count }
         }
     }
 }

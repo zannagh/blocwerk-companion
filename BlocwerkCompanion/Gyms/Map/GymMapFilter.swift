@@ -12,7 +12,7 @@ struct GymMapFilter: Equatable, Sendable {
 
     /// The grades that hang there, the easiest first, in the reader's scale.
     static func grades(of grades: [String?], usesFont: Bool) -> [String] {
-        let there = Set(grades.compactMap { $0 }.map { GradeScale.label($0, usesFont: usesFont) })
+        let there = Set(grades.compactMap { $0 }.flatMap { GradeScale.filedUnder($0, usesFont: usesFont) })
         return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
     }
 
@@ -55,10 +55,10 @@ struct GymMapFilter: Equatable, Sendable {
             return true
         }
         let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
-        guard let place = grade.flatMap({ scale.firstIndex(of: GradeScale.label($0, usesFont: usesFont)) }) else {
-            return false
-        }
-        return place >= from.flatMap(scale.firstIndex(of:)) ?? 0 && place <= to.flatMap(scale.firstIndex(of:)) ?? scale.count
+        let low = from.flatMap(scale.firstIndex(of:)) ?? 0
+        let high = to.flatMap(scale.firstIndex(of:)) ?? scale.count
+        let places = grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
+        return places.compactMap(scale.firstIndex(of:)).contains { $0 >= low && $0 <= high }
     }
 
     /// "Red, Blue · 6A and up · Dynamic".
