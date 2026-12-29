@@ -24,7 +24,7 @@ struct HoldBouldersRow: View {
 
     @ViewBuilder
     private func row(_ use: HoldUse) -> some View {
-        if let id = use.id, let open, use.opensBoulder(true) {
+        if use.opensBoulder(open != nil), let id = use.id, let open {
             Button { open(id) } label: { HoldBoulderLine(use: use, opens: true) }
                 .buttonStyle(.bwRow)
                 .accessibilityLabel(HoldEditorText.boulderSpoken(use))
