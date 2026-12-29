@@ -62,12 +62,27 @@ struct HoldUses: Equatable, Sendable {
         let twins = HoldTwins(pairs: pairs)
         var uses: [UUID: [HoldUse]] = [:]
         for boulder in boulders where !boulder.isArchived {
-            let use = HoldUse(name: boulder.name, isHistoric: boulder.isHistoric)
-            for hold in Set(boulder.holds.flatMap { twins.group(of: $0.holdId) }) {
+            var use = HoldUse(
+                name: boulder.name, isHistoric: boulder.isHistoric, id: boulder.id,
+                grade: LapGrades.label(boulder.grade, lapGrades: boulder.lapGrades), isDraft: boulder.isDraft)
+            for (hold, kind) in kinds(of: boulder, twins: twins) {
+                use.kind = kind
                 uses[hold, default: []].append(use)
             }
         }
         return uses
+    }
+
+    /// Each hold of the boulder once, with its twins; a start or top mark on any of them wins over a plain one.
+    private static func kinds(of boulder: BouldersDocumentBoulder, twins: HoldTwins) -> [UUID: HoldKind] {
+        var kinds: [UUID: HoldKind] = [:]
+        for entry in boulder.holds {
+            let kind = HoldKind(rawValue: entry.type) ?? .normal
+            for hold in twins.group(of: entry.holdId) where kinds[hold, default: .normal] == .normal {
+                kinds[hold] = kind
+            }
+        }
+        return kinds
     }
 }
 
