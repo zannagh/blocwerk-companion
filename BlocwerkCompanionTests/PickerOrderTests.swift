@@ -5,29 +5,46 @@ import Testing
 
 /// Which of two overlapping holds the setter's picker takes, as the web's picker does.
 struct PickerOrderTests {
-    private func hold(_ radius: Double, on base: UUID? = nil) -> HoldsDocumentHold {
+    private static let panel = WallDocumentPanel(id: UUID(), col: 0, row: 0, generation: 0, sha: nil, type: "image/jpeg")
+    private let size = CGSize(width: 200, height: 100)
+
+    private func hold(_ radius: Double, on base: UUID? = nil, kept: Bool = false) -> HoldsDocumentHold {
         HoldsDocumentHold(
-            id: UUID(), panelId: nil, generation: 0, x: 0.5, y: 0.5, radius: radius, color: nil, category: "Hand",
-            handType: nil, onKickboard: false, isVirtual: false, kept: false, stackedOn: base, shape: nil,
+            id: UUID(), panelId: Self.panel.id, generation: 0, x: 0.5, y: 0.5, radius: radius, color: nil, category: "Hand",
+            handType: nil, onKickboard: false, isVirtual: false, kept: kept, stackedOn: base, shape: nil,
             control: nil, holes: nil)
     }
 
-    private func ordered(_ holds: [HoldsDocumentHold]) -> [UUID] {
-        HoldPile.backToFront(holds, id: \.id, base: \.stackedOn) { $0.box.width * $0.box.height }.map(\.id)
+    /// The holds the picker draws and taps, from the server's order.
+    private func pickable(_ holds: [HoldsDocumentHold]) throws -> [HoldsDocumentHold] {
+        let grid = WallPanelGrid(panels: [Self.panel], holds: holds)
+        return grid.pickable(on: try #require(grid.first))
     }
 
-    @Test func theSmallerOfTwoOverlappingHoldsIsTapped() {
+    private func tapped(_ holds: [HoldsDocumentHold]) -> UUID? {
+        PickerOverlay.hold(at: CGPoint(x: 100, y: 50), in: size, among: holds)?.id
+    }
+
+    @Test func theSmallerOfTwoOverlappingHoldsIsTapped() throws {
         let small = hold(0.03), large = hold(0.1)
         // The small one comes first from the server; the large one must not cover it.
-        #expect(ordered([small, large]) == [large.id, small.id])
-        let shown = HoldPile.backToFront([small, large], id: \.id, base: \.stackedOn) { $0.box.width * $0.box.height }
-        let size = CGSize(width: 200, height: 100)
-        #expect(PickerOverlay.hold(at: CGPoint(x: 100, y: 50), in: size, among: shown)?.id == small.id)
+        let shown = try pickable([small, large])
+        #expect(shown.map(\.id) == [large.id, small.id])
+        #expect(tapped(shown) == small.id)
     }
 
-    @Test func aHoldLiesOverWhatItSitsOnEvenWhenItIsTheLarger() {
+    @Test func aHoldLiesOverWhatItSitsOnEvenWhenItIsTheLarger() throws {
         let base = hold(0.03)
         let top = hold(0.1, on: base.id)
-        #expect(ordered([top, base]) == [base.id, top.id])
+        #expect(tapped(try pickable([top, base])) == top.id)
+    }
+
+    @Test func aHiddenHoldStillHoldsTheStackTogether() throws {
+        let base = hold(0.03)
+        let middle = hold(0.05, on: base.id, kept: true)
+        let top = hold(0.1, on: middle.id)
+        let shown = try pickable([top, middle, base])
+        #expect(shown.map(\.id) == [base.id, top.id])
+        #expect(tapped(shown) == top.id)
     }
 }
