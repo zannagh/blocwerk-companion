@@ -58,7 +58,7 @@ instance takes no curve points, name, kickboard or base on an added hold: what i
 goes with a fast one (`PrecisionLens`).
 
 Under *More* the card also lists the boulders that use the hold, with their grade, a dot for a start or top hold, and
-whether one is a draft or historic; a tap opens the boulder over the editor, which keeps what is unsaved.
+whether one is a draft or historic; with nothing unsaved a tap opens the boulder.
 
 *Sits on*, under *More*, says which hold the picked one is screwed onto; *Put on another hold* asks for a tap on it. Of a new
 hold nobody has said it of nothing is sent, and the instance puts it on a clearly larger hold it lies on. The holds are drawn
