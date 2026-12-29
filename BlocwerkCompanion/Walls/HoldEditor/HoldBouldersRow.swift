@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The boulders that use the hold, under "More", as the web lists them: grade, start or top, draft and historic. A tap
-/// opens the boulder; the editor stays behind it with what is unsaved. Nothing when none does, or when that is not known.
+/// opens the boulder while nothing is unsaved. Nothing when none does, or when that is not known.
 struct HoldBouldersRow: View {
     let boulders: [HoldUse]?
 
@@ -13,6 +13,9 @@ struct HoldBouldersRow: View {
                 Text("Boulders").bwFont(.secondary).foregroundStyle(.bwText).accessibilityAddTraits(.isHeader)
                 ForEach(Array(boulders.enumerated()), id: \.offset) { _, use in
                     row(use)
+                }
+                if open == nil {
+                    Text("Save or discard your changes to open one.").bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
