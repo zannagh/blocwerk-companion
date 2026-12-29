@@ -48,12 +48,34 @@ struct HoldEditorReadingTests {
         #expect(!session.isLocked && session.model.holds.count == 1)
     }
 
-    @Test func aFirstReadThatFailsUnlocksTheEditor() async {
+    @Test func aFirstReadThatFailsKeepsTheEditorLockedUntilOneWorks() async {
         let reads = Reads()
         reads.fails.withLock { $0 = true }
         let session = session(reads)
         await session.readFirst().value
-        #expect(!session.isLocked && session.model.failure != nil)
+        #expect(session.isUnread && session.isLocked && !session.isReadingChange)
+        tapToAdd(session)
+        #expect(!session.model.hasChanges)
+
+        reads.fails.withLock { $0 = false }
+        await session.readFirst().value
+        #expect(!session.isUnread && !session.isLocked && session.model.holds.count == 1)
+    }
+
+    @Test func thePickedHoldsCardAndTheHighlightStayWhileItReads() async {
+        let reads = Reads()
+        let session = session(reads)
+        await session.readFirst().value
+        session.tap(HoldDirectionPanel.first, at: CGPoint(x: 0.5, y: 0.5))
+        session.show(.missing)
+        let gate = AsyncGate()
+        reads.gate.withLock { $0 = gate }
+        let read = session.readAfterRedetect()
+        await gate.requested()
+        #expect(session.isLocked && session.carded?.id == HoldDirectionPanel.first && session.isHighlighting)
+
+        gate.release()
+        await read.value
     }
 
     @Test func theReadAfterARedetectLocksAndLeavesAnEditAlone() async {
@@ -81,19 +103,41 @@ struct HoldEditorReadingTests {
         #expect(!session.isLocked && session.model.failure != nil)
     }
 
+    /// What is on screen: the cropped photo's session, until another one is opened.
+    private final class Screen {
+        var current: HoldEditorSession?
+        var opened = 0
+    }
+
+    private func reopen(_ cropped: HoldEditorSession, on screen: Screen, gate: AsyncGate) -> Task<Void, Never> {
+        cropped.holdForReopen(
+            isCurrent: { screen.current === cropped }, read: { await gate.wait() }, open: { screen.opened += 1 })
+    }
+
     @Test func theOldPhotosSessionIsLockedUntilTheReopenIsOver() async {
-        let session = session(Reads())
+        let session = session(Reads()), screen = Screen(), gate = AsyncGate()
         await session.readFirst().value
-        let gate = AsyncGate()
-        let reopen = session.holdForReopen { await gate.wait() }
+        screen.current = session
+        let reopen = reopen(session, on: screen, gate: gate)
         #expect(session.isLocked)
         await gate.requested()
         tapToAdd(session)
         #expect(!session.model.hasChanges)
 
-        // A reopen that opened nothing leaves this one as the editor.
         gate.release()
         await reopen.value
-        #expect(!session.isLocked)
+        #expect(!session.isLocked && screen.opened == 1)
+    }
+
+    @Test func aPhotoOpenedDuringTheReadIsNotReplaced() async {
+        let session = session(Reads()), other = self.session(Reads()), screen = Screen(), gate = AsyncGate()
+        screen.current = session
+        let reopen = reopen(session, on: screen, gate: gate)
+        await gate.requested()
+        screen.current = other
+
+        gate.release()
+        await reopen.value
+        #expect(screen.opened == 0)
     }
 }

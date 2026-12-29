@@ -178,6 +178,7 @@ struct HoldEditorPage: View {
         if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
             HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
                 .disabled(session.isLocked)
+                .overlay(alignment: .top) { HoldUnreadNotice(session: session) }
                 // A panel opened anew starts over: its own stage and zoom.
                 .id(ObjectIdentifier(session))
         } else {
@@ -231,20 +232,18 @@ struct HoldEditorPage: View {
         }
     }
 
+    /// After a crop the panel has a new photo: the wall is read again and the panel opened afresh, unless another one was
+    /// opened meanwhile.
     private func reopenAfterCrop() {
-        guard cropChanged, let panelId = model?.panelId else {
+        guard cropChanged, let cropped = session else {
             return
         }
         cropChanged = false
-        _ = session?.holdForReopen { await reopen(panelId) }
-    }
-
-    /// After a crop the panel has a new photo: the wall is read again and the panel opened afresh.
-    private func reopen(_ panelId: UUID) async {
-        await loadWall()
-        if let panel = panels.first(where: { $0.id == panelId }) {
-            open(panel)
-        }
+        _ = cropped.holdForReopen(isCurrent: { session === cropped }, read: { await loadWall() }, open: {
+            if let panel = panels.first(where: { $0.id == cropped.model.panelId }) {
+                open(panel)
+            }
+        })
     }
 
     private func open(_ panel: WallPanel) {

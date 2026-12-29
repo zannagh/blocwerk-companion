@@ -35,7 +35,7 @@ extension HoldEditorSession {
 
     /// A merge or split shows its own lines: the highlight waits until it is done.
     var isHighlighting: Bool {
-        highlight.isOn && !isToolBusy
+        highlight.isOn && !isAnsweringTool
     }
 
     /// The holds a highlight draws and their looks, the faint ones too; nil without a highlight, and when nothing is left to
