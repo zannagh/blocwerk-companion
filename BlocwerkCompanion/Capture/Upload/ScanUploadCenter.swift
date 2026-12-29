@@ -12,6 +12,8 @@ final class ScanUploadCenter {
     internal(set) var progress: [UUID: ScanUploadProgress] = [:]
     /// Uploads waiting for a network they may use (Wi-Fi, or any with mobile data allowed).
     internal(set) var waitingForNetwork: Set<UUID> = []
+    /// Uploads held because the instance no longer takes this app's version. Not kept: the updated app just goes on.
+    internal(set) var needsUpdate: Set<UUID> = []
 
     @ObservationIgnored let store: any ScanUploadStore
     @ObservationIgnored let network: any ScanNetworkWatching

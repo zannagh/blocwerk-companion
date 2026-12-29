@@ -40,6 +40,9 @@ extension HTTPWallDataSource: WallFeedSource {
         do {
             let request = try await client.authorizer.authorize(feedRequest(path, after: after, accept: "application/json"))
             let (data, response) = try await client.session.data(for: request, delegate: SameOriginRedirects())
+            if let http = response as? HTTPURLResponse {
+                UpdateRequiredSignal.observe(status: http.statusCode, body: data)
+            }
             try await check(response)
             return try DocumentDecoder.decode(FeedChanges.self, from: data)
         } catch {
@@ -71,7 +74,7 @@ extension HTTPWallDataSource: WallFeedSource {
         case 401:
             await client.onUnauthorized()
             throw FeedError.refused(401)
-        case 403, 410:
+        case 403, 410, UpdateRequiredSignal.status:
             throw FeedError.refused(http.statusCode)
         case 429:
             throw FeedError.rateLimited(http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init))

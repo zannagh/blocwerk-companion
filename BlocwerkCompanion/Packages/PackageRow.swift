@@ -23,7 +23,8 @@ struct PackageRow: View {
         }
         return ScanUploadText.line(
             record: uploads.record(scanId), progress: uploads.progress[scanId],
-            waitingForNetwork: uploads.waitingForNetwork.contains(scanId), isRunning: uploads.isRunning(scanId))
+            waitingForNetwork: uploads.waitingForNetwork.contains(scanId), isRunning: uploads.isRunning(scanId),
+            needsUpdate: uploads.needsUpdate.contains(scanId))
     }
 
     private var summary: String {

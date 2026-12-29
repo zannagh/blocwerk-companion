@@ -27,6 +27,7 @@ extension ScanUploadCenter {
         var api = ScanUploadAPI(client: client, wallId: record.wallId)
         api.allowsCellular = record.allowsCellular
         let uploader = makeUploader(api, record.allowsCellular)
+        needsUpdate.remove(scanId)
         while !Task.isCancelled {
             guard await waitForNetwork(scanId, allowsCellular: record.allowsCellular) else {
                 return
@@ -45,6 +46,7 @@ extension ScanUploadCenter {
                 try? await Task.sleep(for: offlinePause)
             } catch ScanUploadError.appTooOld {
                 // Not stopped: the updated app goes on with it at launch.
+                needsUpdate.insert(scanId)
                 return
             } catch ScanUploadError.signedOut {
                 // The key no longer works: it goes on by itself once this person is signed in again.

@@ -83,6 +83,7 @@ struct VisitAPI: Sendable {
             return (data, 0)
         }
         jar.take(http)
+        UpdateRequiredSignal.observe(status: http.statusCode, body: data)
         return (data, http.statusCode)
     }
 }

@@ -22,7 +22,7 @@ enum SyncSources {
         }
         return SyncSnapshot(
             isOnline: isOnline, isSignedIn: isSignedIn, pending: waitingMarks + ours.filter(\.isActive).count,
-            rejected: rejected)
+            rejected: rejected, needsUpdate: queue?.isHeldForUpdate ?? false)
     }
 
     /// The active instance's mark queue, if it has been opened.

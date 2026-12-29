@@ -15,6 +15,10 @@ struct URLSessionInstanceClient: InstanceClient {
 
     func send(path: String, method: String, body: Data?) async throws -> (Data, URLResponse) {
         let prepared = request(path: path, method: method, body: body)
-        return try await session.data(for: authorizer.authorize(prepared))
+        let (data, response) = try await session.data(for: authorizer.authorize(prepared))
+        if let http = response as? HTTPURLResponse {
+            UpdateRequiredSignal.observe(status: http.statusCode, body: data)
+        }
+        return (data, response)
     }
 }

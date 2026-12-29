@@ -13,6 +13,8 @@ enum MarkOutcome: Equatable, Sendable {
     /// The account has not agreed to the community rules (`terms-not-accepted`): the queue keeps the write, asks for the
     /// agreement and sends again once it is given, not on a back-off.
     case needsTerms
+    /// The instance no longer takes this app's version: the queue holds everything, with no timer.
+    case needsUpdate
     /// The key no longer works: the queue keeps it until this iPhone is signed in again.
     case signedOut
 }

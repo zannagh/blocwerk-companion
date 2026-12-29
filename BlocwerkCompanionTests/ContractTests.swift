@@ -29,7 +29,7 @@ struct ContractTests {
     @Test(arguments: [
         (200, #"{"contractVersion":"1.1.0","oldestContractVersion":"1.0.0"}"#, ContractStanding.compatible),
         (200, #"{"contractVersion":"2.0.0","oldestContractVersion":"2.0.0"}"#, ContractStanding.updateRequired),
-        (404, "", ContractStanding.serverOlder),
+        (200, #"{"contractVersion":"1.0.0","oldestContractVersion":"1.0.0"}"#, ContractStanding.serverOlder),
     ])
     func theCheckReadsTheInfoRoute(status: Int, body: String, expected: ContractStanding) async throws {
         let (session, base) = StubURLProtocol.session { _ in (status, Data(body.utf8)) }
@@ -42,17 +42,24 @@ struct ContractTests {
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
     }
 
-    @Test(arguments: [500, 200, StubURLProtocol.offline])
+    @Test(arguments: [404, 500, 200, StubURLProtocol.offline])
     func theCheckSaysNothingWhenItCannotTell(status: Int) async {
         let (session, base) = StubURLProtocol.session { _ in (status, Data("<html>".utf8)) }
 
         #expect(await ServerContractCheck(app: app, session: session).standing(of: base) == nil)
     }
 
-    @Test @MainActor func eachMessageIsToldOncePerInstance() async {
-        let (session, base) = StubURLProtocol.session { _ in (404, Data()) }
+    @Test func theAppNeedsNoMoreThanTheFirstContract() {
+        #expect(AppContract.version == ContractVersion(major: 1, minor: 0))
+    }
+
+    @Test @MainActor func aMessageStaysDueUntilClosedAndIsToldOncePerInstance() async {
+        let old = #"{"contractVersion":"1.0.0","oldestContractVersion":"1.0.0"}"#
+        let (session, base) = StubURLProtocol.session { _ in (200, Data(old.utf8)) }
         let model = ContractNoticeModel(check: ServerContractCheck(app: app, session: session))
 
+        await model.refresh(base)
+        #expect(model.notice == .serverOlder)
         await model.refresh(base)
         #expect(model.notice == .serverOlder)
         model.dismiss()
@@ -88,10 +95,10 @@ struct ContractTests {
     @Test func aTooOldAppKeepsItsMarksAndUploads() {
         let body = Data(#"{"message":"Update the app.","code":"client-update-required","permanent":false}"#.utf8)
 
-        #expect(HTTPMarkWriter.outcome(status: 426, body: body) == .retry)
+        #expect(HTTPMarkWriter.outcome(status: 426, body: body) == .needsUpdate)
         #expect(HTTPMarkWriter.outcome(status: 426, body: Data()) == .retry)
         #expect(UploadError.state(status: 426, body: body, isVideo: true)
-            == .failed(message: "Update the app to send this. Your file is kept.", permanent: false))
+            == .failed(message: "Update the app, then try again. Your file is kept.", permanent: false))
         // A scan upload is held, not stopped as refused and not tried over and over.
         let scan = ScanUploadError.answer(status: 426, body: body, retryAfter: nil)
         #expect(scan == .appTooOld)

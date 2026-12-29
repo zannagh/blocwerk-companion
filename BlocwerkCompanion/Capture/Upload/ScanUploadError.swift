@@ -58,7 +58,8 @@ enum ScanUploadError: Error, Equatable, Sendable {
         case 401:
             return .signedOut
         case UpdateRequiredSignal.status:
-            return .appTooOld
+            return UpdateRequiredSignal.isUpdateRequired(status: status, body: body)
+                ? .appTooOld : .busy(status: status, retryAfter: retryAfter)
         case 408, 429, 500...599:
             return .busy(status: status, retryAfter: retryAfter)
         case 410:

@@ -10,6 +10,7 @@ struct RootView: View {
     @Environment(AppLock.self) private var appLock
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasStarted = false
+    @State private var contract = ContractNoticeModel()
     /// The keys are read (after the app lock): a link is handled only then, so a signed-in reader is known as one.
     @State private var keysLoaded = false
     /// A link opened before that, handled once they are.
@@ -32,6 +33,7 @@ struct RootView: View {
         .offersAppleLink()
         .asksForTerms()
         .modifier(ContractNoticeModifier())
+        .environment(contract)
         .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { note in
             let owner = note.userInfo?[TermsRefusal.ownerKey] as? UUID
             let partition = note.userInfo?[TermsRefusal.partitionKey] as? String

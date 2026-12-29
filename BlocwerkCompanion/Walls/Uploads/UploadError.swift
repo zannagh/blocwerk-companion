@@ -8,8 +8,8 @@ enum UploadError {
         let refusal = body.flatMap { try? JSONDecoder().decode(UploadRefusal.self, from: $0) }
         UpdateRequiredSignal.observe(status: status, body: body)
         switch status {
-        case UpdateRequiredSignal.status:
-            return .failed(message: "Update the app to send this. Your file is kept.", permanent: false)
+        case UpdateRequiredSignal.status where UpdateRequiredSignal.isUpdateRequired(status: status, body: body):
+            return .failed(message: "Update the app, then try again. Your file is kept.", permanent: false)
         case 401:
             return .failed(message: "You were signed out. Sign in and try again; the file is kept.", permanent: false)
         case 403 where refusal?.code == TermsRefusal.code:

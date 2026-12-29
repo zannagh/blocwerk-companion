@@ -5,6 +5,7 @@ import SwiftUI
 struct TermsPromptModifier: ViewModifier {
     @Environment(AuthStore.self) private var auth
     @Environment(AppLinkModel.self) private var links
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
 
     func body(content: Content) -> some View {
         // Read here, not only in the binding, so a closing link sheet or offer re-evaluates the body.
@@ -23,7 +24,8 @@ struct TermsPromptModifier: ViewModifier {
 
     private var mayPresent: Bool {
         TermsGate.mayPresent(
-            linkIsOpen: links.visit != nil || links.webPage != nil, appleOfferIsOpen: auth.appleOfferIsOpen || auth.offersAppleLink)
+            linkIsOpen: links.visit != nil || links.webPage != nil, appleOfferIsOpen: auth.appleOfferIsOpen || auth.offersAppleLink,
+            updateIsDue: contract?.notice == .updateRequired)
     }
 }
 

@@ -41,7 +41,7 @@ struct HTTPMarkWriter: MarkWriter {
         }
         // The app is too old for the instance: the write waits for the updated app.
         if status == UpdateRequiredSignal.status {
-            return .retry
+            return UpdateRequiredSignal.isUpdateRequired(status: status, body: body) ? .needsUpdate : .retry
         }
         let refusal = try? JSONDecoder().decode(MarkRefusal.self, from: body)
         if status == 403, refusal?.code == TermsRefusal.code {

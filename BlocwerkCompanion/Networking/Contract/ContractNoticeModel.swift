@@ -1,38 +1,55 @@
 import Foundation
 import Observation
 
-/// What to tell the reader about the active instance's version: each message once per instance and launch.
+/// The active instance's standing, and what is still to be told about it: each message until the reader closed it,
+/// then not again for that instance in this launch.
 @MainActor
 @Observable
 final class ContractNoticeModel {
-    private(set) var notice: ContractStanding?
+    private(set) var standing: ContractStanding?
+    private var told: Set<String> = []
 
     @ObservationIgnored private let check: ServerContractCheck
-    @ObservationIgnored private var instance: URL?
-    @ObservationIgnored private var told: Set<String> = []
+    private var instance: URL?
+    @ObservationIgnored private var checking: URL?
 
     init(check: ServerContractCheck = ServerContractCheck()) {
         self.check = check
     }
 
+    var notice: ContractStanding? {
+        guard let standing, standing != .compatible, let key = key(standing), !told.contains(key) else {
+            return nil
+        }
+        return standing
+    }
+
     func refresh(_ active: URL?) async {
         if active != instance {
             instance = active
-            notice = nil
+            standing = nil
         }
-        guard let active, let standing = await check.standing(of: active), active == instance else {
+        // Several refused requests arrive together: the check already running answers them all.
+        guard let active, checking != active else {
             return
         }
-        guard standing != .compatible else {
-            notice = nil
-            return
+        checking = active
+        let answer = await check.standing(of: active)
+        if checking == active {
+            checking = nil
         }
-        if told.insert("\(standing) \(active.absoluteString)").inserted {
-            notice = standing
+        if let answer, active == instance {
+            standing = answer
         }
     }
 
     func dismiss() {
-        notice = nil
+        if let standing, let key = key(standing) {
+            told.insert(key)
+        }
+    }
+
+    private func key(_ standing: ContractStanding) -> String? {
+        instance.map { "\(standing) \($0.absoluteString)" }
     }
 }
