@@ -117,6 +117,14 @@ struct HoldStageLoupeTests {
         #expect(!shape.takesLoupe(at: bare))
     }
 
+    /// "Pull" and "Squeeze": a finger may rest on a hold before it draws.
+    @Test func notWhereAPullOrASqueezeIsDrawn() async {
+        let stage = await stage(.pull)
+        #expect(!stage.takesLoupe(at: onHold) && stage.takesLoupe(at: bare))
+        stage.session.pullMode = .squeeze
+        #expect(!stage.takesLoupe(at: onHold) && stage.takesLoupe(at: bare))
+    }
+
     @Test func notWhileACutIsDrawn() async {
         let stage = await stage(.shape)
         stage.show(stage.photo!, HoldStageState(holds: stage.session.model.holds, toolStep: .drawing(id, [])))

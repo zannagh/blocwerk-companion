@@ -60,8 +60,11 @@ extension HoldEditorSession {
     }
 
     func endDrag() {
-        if directionDrag != nil {
+        if let direction = directionDrag?.direction {
             endDirectionDrag()
+            if tool == .pull, direction == .squeeze {
+                chosenBeforeDrag = nil
+            }
             restoreChosen()
             return
         }

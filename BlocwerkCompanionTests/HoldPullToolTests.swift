@@ -76,4 +76,47 @@ struct HoldPullToolTests {
         session.cancelDrag()
         #expect(hold(first, in: panel)?.pull == nil && panel.model.selectedId == nil && !panel.model.hasChanges)
     }
+
+    @Test func aSqueezeOnAPinchThatSitsOnAVolumeIsThePinchs() async {
+        // The finger is on the pinch, and nearer the volume's edge than the pinch's.
+        let volume = Panel.hold()
+        let pinch = PanelHold(
+            id: second, x: 0.59, y: 0.5, radius: 0.025, shapePoints: nil, color: "red", hasProposedColor: false,
+            category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false,
+            revision: 1)
+        let panel = await Panel.open([
+            PanelHold(
+                id: first, x: volume.x, y: 0.5, radius: 0.25, shapePoints: nil, color: "blue", hasProposedColor: false,
+                category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false,
+                revision: 1),
+            pinch,
+        ])
+        panel.session.choose(.pull)
+        panel.session.pullMode = .squeeze
+        #expect(panel.session.holdToAim(at: CGPoint(x: 0.59, y: 0.5))?.id == second)
+    }
+
+    @Test func besideASmallHoldTheFingerMovesThePhoto() async {
+        // 8 points across on the screen: 15 points from its middle is beside it, though within the grip of a large one.
+        let small = PanelHold(
+            id: first, x: 0.5, y: 0.5, radius: 0.02, shapePoints: nil, color: "blue", hasProposedColor: false,
+            category: "Hand", material: nil, handType: nil, isOnKickboard: false, needsReview: false, isVirtual: false,
+            revision: 1)
+        let panel = await Panel.open([small])
+        panel.session.choose(.pull)
+        #expect(panel.session.holdToAim(at: CGPoint(x: 0.5 + 15.0 / 400, y: 0.5)) == nil)
+        #expect(panel.session.holdToAim(at: CGPoint(x: 0.5 + 6.0 / 400, y: 0.5))?.id == first)
+    }
+
+    @Test func aSqueezeDragTakenBackLeavesTheChosenHold() async {
+        let panel = await open(), session = panel.session
+        session.pullMode = .squeeze
+        session.tap(second, at: CGPoint(x: 0.8, y: 0.5))
+        #expect(session.beginDrag(at: CGPoint(x: 0.5, y: 0.5), onPicked: false))
+        session.cancelDrag()
+        #expect(panel.model.selectedId == second)
+        // Nor does a tap on the bare photo let go of it.
+        session.tap(nil, at: CGPoint(x: 0.2, y: 0.2))
+        #expect(panel.model.selectedId == second)
+    }
 }

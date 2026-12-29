@@ -33,6 +33,10 @@ extension HoldStageView {
         guard let viewport, isStill, session.pickingDirection == nil, !UIAccessibility.isVoiceOverRunning else {
             return false
         }
+        // A finger that rests before it draws a pull or a squeeze is still drawing it.
+        if session.tool == .pull, session.holdToAim(at: viewport.normalized(point)) != nil {
+            return false
+        }
         let onPicked = state.picked.map { HoldHitTest.hold(at: point, in: [$0], viewport: viewport) != nil } ?? false
         if state.showsPoints {
             return !onPicked && !takesOutline(at: point)
