@@ -61,8 +61,10 @@ extension HoldEditorSession {
 
     func endDrag() {
         if let direction = directionDrag?.direction {
+            let isSet = directionDrag?.isSet == true
             endDirectionDrag()
-            if tool == .pull, direction == .squeeze {
+            // A squeeze chooses its hold once it has an axis.
+            if tool == .pull, direction == .squeeze, isSet {
                 chosenBeforeDrag = nil
             }
             restoreChosen()

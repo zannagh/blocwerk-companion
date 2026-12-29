@@ -11,7 +11,7 @@ final class HoldEditorSession {
     /// The merge and split tools; nil where they cannot be used (the fixtures), and on a training photo until the
     /// instance said it has them.
     private(set) var tools: HoldToolsModel?
-    /// The holds are being read after a tool changed them.
+    /// The holds are being read after a tool changed them, or the newest labels are being loaded.
     var isReadingChange = false
     /// Of a training photo, what its labels say beyond what a hold says; nil on a wall.
     var labels: TrainingLabelHolder?
@@ -180,7 +180,7 @@ final class HoldEditorSession {
     }
 
     func tap(_ holdId: UUID?, at point: CGPoint) {
-        guard !isToolWorking else {
+        guard !isLocked else {
             return
         }
         endStepNotice()

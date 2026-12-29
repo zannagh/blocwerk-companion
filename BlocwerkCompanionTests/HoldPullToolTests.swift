@@ -69,6 +69,16 @@ struct HoldPullToolTests {
         #expect(panel.model.selectedId == second && hold(second, in: panel)?.squeeze == nil)
     }
 
+    @Test func aSqueezeTooShortForAnAxisLeavesTheChosenHold() async {
+        let panel = await open(), session = panel.session
+        session.pullMode = .squeeze
+        session.tap(second, at: CGPoint(x: 0.8, y: 0.5))
+        #expect(session.beginDrag(at: CGPoint(x: 0.5, y: 0.5), onPicked: false))
+        session.drag(to: CGPoint(x: 0.51, y: 0.5))
+        session.endDrag()
+        #expect(panel.model.selectedId == second && !panel.model.hasChanges)
+    }
+
     @Test func aSecondFingerTakesTheDragBack() async {
         let panel = await open(), session = panel.session
         #expect(session.beginDrag(at: CGPoint(x: 0.5, y: 0.5), onPicked: false))

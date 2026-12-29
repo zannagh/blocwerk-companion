@@ -26,6 +26,8 @@ final class FakeWallTrainingService: WallTrainingService {
         var savedElsewhereAfterSaves = false
         /// Nil: an instance without merge and split.
         var holdRoutes: TrainingHoldRoutes?
+        /// Holds each read of the labels until released.
+        var draftGate: AsyncGate?
     }
 
     let state = Mutex(State())

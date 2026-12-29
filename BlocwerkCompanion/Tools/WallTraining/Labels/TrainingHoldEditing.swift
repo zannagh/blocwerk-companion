@@ -29,8 +29,15 @@ final class TrainingHoldEditing {
     }
 
     /// "Load the newest labels": unsaved changes are dropped once they are read.
+    /// The editor is locked until they are there, so that nothing is changed that they would replace. A second call
+    /// meanwhile does nothing.
     func loadNewest() async {
-        await read { self.session?.isToolBusy != true }
+        guard let session, !session.isToolBusy, !session.model.isSaving else {
+            return
+        }
+        session.isReadingChange = true
+        defer { session.isReadingChange = false }
+        await read { self.session === session }
     }
 
     /// After a discard that could not know what the instance has: the newest labels, unless an edit was begun meanwhile.

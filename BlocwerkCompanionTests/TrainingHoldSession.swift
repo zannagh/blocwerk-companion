@@ -14,6 +14,7 @@ struct TrainingHoldSession {
         var preview: APIError?
         var readFails = false
         var undoRefusal: String?
+        var undoError: APIError?
         /// Holds the merge and the undo until released.
         var gate: AsyncGate?
     }
@@ -56,6 +57,9 @@ struct TrainingHoldSession {
             },
             undo: { _ in
                 await faults.gate?.wait()
+                if let failure = faults.undoError {
+                    throw failure
+                }
                 if let refusal = faults.undoRefusal {
                     return TrainingToolUndo(reverted: false, error: refusal, stamp: nil)
                 }
