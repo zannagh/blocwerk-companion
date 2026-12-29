@@ -2,4 +2,10 @@
 struct HoldUse: Equatable, Sendable {
     let name: String
     let isHistoric: Bool
+    /// The boulder itself; nil where only its name is made up.
+    var id: UUID?
+    var grade: String?
+    var isDraft = false
+    /// What the hold is in this boulder.
+    var kind: HoldKind = .normal
 }

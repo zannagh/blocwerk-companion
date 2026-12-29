@@ -62,6 +62,7 @@ struct HoldEditorPage: View {
         }
         .background(.bwBg)
         .holdProducts(of: wallId)
+        .environment(\.openBoulder) { push(.boulder(wallId: wallId, boulderId: $0)) }
         // With unsaved changes, the edge swipe back and the escape gesture ask first.
         .onChange(of: model?.hasChanges ?? false, initial: true) { _, unsaved in
             armGuard(unsaved)

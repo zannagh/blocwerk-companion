@@ -1,17 +1,34 @@
 import SwiftUI
 
-/// The boulders that use the hold, by name, under "More". Nothing when none does, or when that is not known.
+/// The boulders that use the hold, under "More", as the web lists them: grade, start or top, draft and historic. A tap
+/// opens the boulder; the editor stays behind it with what is unsaved. Nothing when none does, or when that is not known.
 struct HoldBouldersRow: View {
     let boulders: [HoldUse]?
 
+    @Environment(\.openBoulder) private var open
+
     var body: some View {
-        if let list = HoldEditorText.boulderList(boulders) {
-            VStack(alignment: .leading, spacing: BWSpace.s) {
-                Text("Boulders").bwFont(.secondary).foregroundStyle(.bwText)
-                Text(list).bwFont(.small).foregroundStyle(.bwTextSecondary)
+        if let boulders, !boulders.isEmpty {
+            VStack(alignment: .leading, spacing: BWSpace.xs) {
+                Text("Boulders").bwFont(.secondary).foregroundStyle(.bwText).accessibilityAddTraits(.isHeader)
+                ForEach(Array(boulders.enumerated()), id: \.offset) { _, use in
+                    row(use)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ use: HoldUse) -> some View {
+        if let id = use.id, let open {
+            Button { open(id) } label: { HoldBoulderLine(use: use, opens: true) }
+                .buttonStyle(.bwRow)
+                .accessibilityLabel(HoldEditorText.boulderSpoken(use))
+        } else {
+            HoldBoulderLine(use: use, opens: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(HoldEditorText.boulderSpoken(use))
         }
     }
 }
