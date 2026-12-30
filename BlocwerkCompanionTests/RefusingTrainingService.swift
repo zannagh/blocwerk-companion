@@ -4,6 +4,7 @@ import Foundation
 /// An instance without the app's Wall Training routes: every call is a bare 404.
 struct RefusingTrainingService: WallTrainingService {
     func overview() async throws -> TrainingOverview { throw APIError.status(404) }
+    func readNotice(version: Int) async throws { throw APIError.status(404) }
     func upload(_ jpeg: Data) async throws -> UUID { throw APIError.status(404) }
     func project(_ id: UUID) async throws -> TrainingProject { throw APIError.status(404) }
     func rename(_ id: UUID, title: String) async throws -> TrainingProject { throw APIError.status(404) }

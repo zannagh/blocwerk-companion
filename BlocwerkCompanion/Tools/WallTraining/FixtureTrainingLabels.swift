@@ -9,11 +9,20 @@ final class FixtureTrainingLabels: Sendable {
         var unchecked = Array(FixtureTrainingLabels.sample.prefix(2).map(\.id))
         var areas: [TrainingLabelArea] = []
         var wholeImageChecked = false
+        var hasReadNotice = false
     }
 
     static let shared = FixtureTrainingLabels()
 
     private let state = Mutex(State())
+
+    var hasReadNotice: Bool {
+        state.withLock { $0.hasReadNotice }
+    }
+
+    func readNotice() {
+        state.withLock { $0.hasReadNotice = true }
+    }
 
     var draft: TrainingDraft {
         state.withLock {

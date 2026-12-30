@@ -18,10 +18,11 @@ struct WallTrainingProjectView: View {
     @Environment(InstanceStore.self) private var instances
     @Environment(\.openURL) private var openURL
 
-    init(id: UUID, isEnabled: Bool, service: any WallTrainingService) {
+    init(id: UUID, isEnabled: Bool, needsNotice: Bool = false, service: any WallTrainingService) {
         self.service = service
-        _model = State(initialValue: WallTrainingProjectModel(id: id, isEnabled: isEnabled, service: service))
-        _labels = State(initialValue: TrainingLabelModel(projectId: id, service: service))
+        _model = State(initialValue: WallTrainingProjectModel(
+            id: id, isEnabled: isEnabled, needsNotice: needsNotice, service: service))
+        _labels = State(initialValue: TrainingLabelModel(projectId: id, service: service, isReadOnly: needsNotice))
     }
 
     var body: some View {
@@ -118,6 +119,8 @@ struct WallTrainingProjectView: View {
         }
         if !model.isEnabled {
             BWNotice(text: TrainingText.switchedOffProject, kind: .info)
+        } else if model.needsNotice {
+            BWNotice(text: TrainingText.noticeFirstProject, kind: .info)
         }
     }
 

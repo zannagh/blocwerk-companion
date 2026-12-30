@@ -8,6 +8,7 @@ struct WallTrainingListView: View {
     @State private var model: WallTrainingListModel
     @State private var picked: PhotosPickerItem?
     @State private var opened: TrainingItem?
+    @State private var showsNotice = false
 
     init(service: any WallTrainingService) {
         self.service = service
@@ -21,12 +22,15 @@ struct WallTrainingListView: View {
                 content(overview)
             } else if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
+                Button("Try again") { Task { await appear() } }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
             } else {
                 BWLoadingText()
             }
         }
         .bwTopBar()
-        .task { await model.load() }
+        .task { await appear() }
+        .sheet(isPresented: $showsNotice) { TrainingNoticeSheet(model: model) }
         // Not a task on `picked`: clearing it would cancel the upload under way.
         .onChange(of: picked) { _, item in
             guard let item else {
@@ -36,10 +40,19 @@ struct WallTrainingListView: View {
             Task { await upload(item) }
         }
         .navigationDestination(item: $opened) { item in
-            WallTrainingProjectView(id: item.id, isEnabled: model.overview?.enabled == true, service: service)
+            WallTrainingProjectView(
+                id: item.id, isEnabled: model.overview?.enabled == true, needsNotice: model.notice != nil, service: service)
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .systemSwipeBack()
                 .onDisappear { Task { await model.load() } }
+        }
+    }
+
+    private func appear() async {
+        await model.load()
+        // Asked once per visit; after "Not now" the card in the place of "New photo" opens it.
+        if !Task.isCancelled, model.asksForNotice() {
+            showsNotice = true
         }
     }
 
@@ -52,7 +65,9 @@ struct WallTrainingListView: View {
             if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
             }
-            if overview.enabled {
+            if model.notice != nil {
+                noticeCard
+            } else if overview.enabled {
                 newPhoto
             } else {
                 BWNotice(text: TrainingText.switchedOff, kind: .info)
@@ -61,6 +76,14 @@ struct WallTrainingListView: View {
                 Text(usage.text).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             ForEach(overview.projects) { row($0) }
+        }
+    }
+
+    private var noticeCard: some View {
+        BWCard(title: "Before your first photo") {
+            Text(TrainingText.noticeFirst).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            Button("Read the notice") { showsNotice = true }
+                .buttonStyle(BWPrimaryButtonStyle(compact: true))
         }
     }
 
@@ -99,6 +122,8 @@ struct WallTrainingListView: View {
         if let id = await model.uploadPicked({ try await item.loadTransferable(type: Data.self) }),
            let project = model.overview?.projects.first(where: { $0.id == id }) {
             opened = project
+        } else if model.notice != nil {
+            showsNotice = true
         }
     }
 }

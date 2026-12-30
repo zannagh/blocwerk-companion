@@ -55,9 +55,10 @@ struct SectionBoulderHead: View {
         if let shown = reader.shown(grade: boulder.grade, level: boulder.level) {
             let level = reader.level(boulder.level)
             BWGradePill(grade: shown, isLevel: level != nil)
-                .disputeMark(marks.on(
+                // The bubble says a plain grade: it stands beside no level name, as on the web.
+                .disputeMark(level != nil ? nil : marks.on(
                     reader.plain(grade: boulder.grade, level: nil) ?? shown,
-                    boulder: boulder.id, lapGrades: nil), level: level?.name)
+                    boulder: boulder.id, lapGrades: nil))
         }
         if offersReport, !boulder.addedByMe, !boulder.isTakenDown {
             ModerationMenu(target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: nil, isInGym: true))
