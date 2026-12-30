@@ -7,6 +7,8 @@ struct GymReportRow: View {
     let isBusy: Bool
     let keep: () -> Void
     let remove: () -> Void
+    /// Asks whether to bar whoever it is by; nil for a moderator.
+    var bar: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var asksRemove = false
@@ -21,7 +23,7 @@ struct GymReportRow: View {
             if let note = report.note, !note.isEmpty {
                 Text("Note: \(note)").bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
-            if report.isOpen {
+            if report.isOpen || (report.isRemoved && bar != nil) {
                 layout { actions }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .disabled(isBusy)
@@ -37,12 +39,19 @@ struct GymReportRow: View {
 
     @ViewBuilder
     private var actions: some View {
-        if report.isBoulder {
+        if report.isOpen, report.isBoulder {
             NavigationLink(
                 "Open boulder", value: WallRoute.sectionBoulder(gymId: gymId, sectionId: nil, boulderId: report.targetId))
         }
-        Button("Keep it", action: keep)
-        Button(report.removeLabel) { asksRemove = true }
+        if report.isOpen {
+            Button("Keep it", action: keep)
+        }
+        if let bar {
+            Button("Bar from this gym", action: bar)
+        }
+        if report.isOpen {
+            Button(report.removeLabel) { asksRemove = true }
+        }
     }
 
     /// With large text one stands under the other, where a long one can wrap.

@@ -42,6 +42,8 @@ struct BetaVideosSection: View {
                     pendingDelete = video
                     playing = nil
                 }, report: video.mine ? nil : report(video))
+                // Its sheet belongs to the page, which cannot present over the player. The clip's own menu offers it.
+                .environment(\.barFromGym, nil)
         }
         .bwToast($notice)
         .confirmationDialog(

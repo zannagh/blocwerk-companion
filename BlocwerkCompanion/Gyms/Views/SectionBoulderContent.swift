@@ -6,6 +6,7 @@ struct SectionBoulderContent: View {
     private let place: BoulderPlace
     private let boulderId: UUID
     private let route: WallRoute
+    private let service: any GymService
     @State private var model: SectionBoulderModel
     @State private var votes: GradeVotesModel
     @State private var discussion: GradeDiscussionModel
@@ -27,6 +28,7 @@ struct SectionBoulderContent: View {
         self.gymId = gymId
         place = .section(gymId: gymId, sectionId: sectionId)
         self.boulderId = boulderId
+        self.service = service
         route = .sectionBoulder(gymId: gymId, sectionId: sectionId, boulderId: boulderId)
         _model = State(initialValue: SectionBoulderModel(gymId: gymId, boulderId: boulderId, service: service))
         _actions = State(initialValue: SectionBoulderActionsModel(gymId: gymId, boulderId: boulderId, service: service))
@@ -56,6 +58,7 @@ struct SectionBoulderContent: View {
         .movesClimbs { await reload() }
         .refreshable { await readAgain() }
         .modifier(RemembersBoulder(route: route, isThere: model.isThere))
+        .modifier(GymBarOffer(gymId: gymId, service: service, mayModerate: model.detail?.mayModerate == true))
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await readAgain() } }
         // The queue raises the revision when a write of this section was applied.

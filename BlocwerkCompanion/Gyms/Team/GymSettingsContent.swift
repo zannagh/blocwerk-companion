@@ -4,6 +4,7 @@ import SwiftUI
 struct GymSettingsContent: View {
     @State private var model: GymSettingsModel
     @State private var invitations: GymInvitationsModel
+    @State private var bars: GymBarsModel
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -13,6 +14,7 @@ struct GymSettingsContent: View {
     init(gymId: UUID, service: any GymService) {
         _model = State(initialValue: GymSettingsModel(gymId: gymId, service: service))
         _invitations = State(initialValue: GymInvitationsModel(gymId: gymId, service: service))
+        _bars = State(initialValue: GymBarsModel(gymId: gymId, service: service))
     }
 
     var body: some View {
@@ -39,6 +41,8 @@ struct GymSettingsContent: View {
         .onChange(of: model.error) { announce(model.error) }
         .onChange(of: invitations.said) { announce(invitations.said) }
         .onChange(of: invitations.error) { announce(invitations.error) }
+        .onChange(of: bars.said) { announce(bars.said) }
+        .onChange(of: bars.error) { announce(bars.error) }
         .onChange(of: model.hasLeft) {
             if model.hasLeft {
                 dismiss()
@@ -51,6 +55,7 @@ struct GymSettingsContent: View {
         await model.load()
         if model.isAdmin {
             await invitations.load()
+            await bars.load()
         }
     }
 
@@ -72,6 +77,9 @@ struct GymSettingsContent: View {
         GymTeamCard(model: model, readerId: auth.readerId)
         if model.isAdmin, !gym.isHidden, invitations.isOffered {
             GymInviteCard(model: invitations)
+        }
+        if model.isAdmin, bars.shows {
+            GymBarredCard(model: bars)
         }
         webCard(gym)
     }
@@ -99,7 +107,9 @@ struct GymSettingsContent: View {
             if invitations.isUnsupported {
                 more.append("invitations")
             }
-            more.append("barred people")
+            if bars.isUnsupported {
+                more.append("barred people")
+            }
         }
         guard let last = more.popLast() else {
             return "The gym's grades are on the web."
