@@ -28,10 +28,10 @@ struct WallTrainingTests {
         #expect(service.state.withLock { $0.uploads } == 1)
     }
 
-    @Test func anInstanceWithoutTheRoutesSaysSoAndShowsNothing() async {
+    @Test func anOverviewThatCannotBeReadSaysWhyAndNothingAboutTheAccount() async {
         let model = WallTrainingListModel(service: RefusingTrainingService())
         await model.load()
-        #expect(model.overview == .hidden)
+        #expect(model.overview == nil)
         #expect(model.failure == "Wall Training is not available from the app on this instance, or the project is gone.")
     }
 

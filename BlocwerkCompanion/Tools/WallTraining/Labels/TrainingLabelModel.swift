@@ -26,13 +26,17 @@ final class TrainingLabelModel {
     var drawKind: TrainingAreaKind = .ignore
     var drawReason: TrainingIgnoreReason = .person
 
-    init(projectId: UUID, service: any WallTrainingService) {
+    /// The notice is still to read, which the labels do not say themselves.
+    private let isReadOnly: Bool
+
+    init(projectId: UUID, service: any WallTrainingService, isReadOnly: Bool = false) {
+        self.isReadOnly = isReadOnly
         self.projectId = projectId
         self.service = service
     }
 
     var editable: Bool {
-        draft?.editable == true && !isStale
+        draft?.editable == true && !isStale && !isReadOnly
     }
 
     /// Edits are taken: editable, and no save under way.

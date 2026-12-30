@@ -6,6 +6,12 @@ import Synchronization
 final class FakeWallTrainingService: WallTrainingService {
     struct State {
         var enabled = true
+        var notice: TrainingNotice?
+        /// The versions sent as read.
+        var read: [Int] = []
+        /// The notice read does not arrive, or it is stored and its answer lost.
+        var failsRead = false
+        var losesReadAnswer = false
         var projects: [TrainingProject] = []
         var versions: [UUID: [TrainingVersion]] = [:]
         var uploads = 0
@@ -56,7 +62,24 @@ final class FakeWallTrainingService: WallTrainingService {
                 usage: TrainingUsage(projects: s.projects.count, maxProjects: 100, bytes: 0, maxBytes: 2_147_483_648),
                 projects: s.projects.map {
                     TrainingItem(id: $0.id, title: $0.title, state: $0.state, detection: $0.detection, createdAt: $0.createdAt, storedBytes: 0)
-                })
+                },
+                notice: s.notice)
+        }
+    }
+
+    func readNotice(version: Int) async throws {
+        try state.withLock { s in
+            if s.failsRead {
+                throw URLError(.notConnectedToInternet)
+            }
+            s.read.append(version)
+            guard version == s.notice?.version else {
+                throw APIError.rejected(message: "The notice has changed.")
+            }
+            s.notice = nil
+            if s.losesReadAnswer {
+                throw URLError(.networkConnectionLost)
+            }
         }
     }
 
@@ -64,6 +87,9 @@ final class FakeWallTrainingService: WallTrainingService {
         try state.withLock { s in
             guard s.enabled else {
                 throw APIError.rejected(message: "Wall Training is not switched on for this account.")
+            }
+            guard s.notice == nil else {
+                throw APIError.rejected(message: "Read the notice on the website first.")
             }
             s.uploads += 1
             let id = UUID()

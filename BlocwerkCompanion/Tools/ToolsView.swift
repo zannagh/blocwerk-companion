@@ -54,7 +54,10 @@ struct ToolsView: View {
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
         case .wallTraining:
-            if let training {
+            // A page opened before the key is read would keep a client without it.
+            if !DebugLaunch.trainingSample, instances.auth.keyReadFor != instances.active {
+                BWPage { BWLoadingText() }
+            } else if let training {
                 WallTrainingListView(service: training)
             } else {
                 BWPage { BWNotice(text: "Sign in to use Wall Training.", kind: .info) }
