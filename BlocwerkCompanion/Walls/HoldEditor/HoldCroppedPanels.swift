@@ -1,25 +1,36 @@
 import Foundation
 import Observation
 
-/// The panels whose photo was cropped and whose wall has not been read since. Their holds come in the new photo's
-/// coordinates while the old photo may still show, so none of their editors takes a finger until then.
+/// Where the photo the editor shows may not be the one the holds are placed on. After a crop made here that is the
+/// cropped panel until the wall is read again. While only the copy saved on the phone could be read it is every panel:
+/// a crop may have been made elsewhere. No such editor takes a finger.
 @MainActor
 @Observable
 final class HoldCroppedPanels {
     private var ids: Set<UUID> = []
+    /// The wall shown is the copy saved on the phone.
+    private(set) var isSavedCopy = false
+    private var hasFreshRead = false
 
     func crop(_ panelId: UUID) {
         ids.insert(panelId)
     }
 
     func isOld(_ panelId: UUID) -> Bool {
-        ids.contains(panelId)
+        isSavedCopy || ids.contains(panelId)
     }
 
-    /// The wall was read. A copy saved on the phone may still name the old photos.
-    func wallRead(isSavedCopy: Bool) {
-        if !isSavedCopy {
-            ids = []
+    /// The wall was read. False for a saved copy that follows a read from the instance: it is not to be taken, as it is
+    /// older than what shows.
+    @discardableResult
+    func wallRead(isSavedCopy copy: Bool) -> Bool {
+        if copy {
+            isSavedCopy = !hasFreshRead
+            return !hasFreshRead
         }
+        ids = []
+        isSavedCopy = false
+        hasFreshRead = true
+        return true
     }
 }

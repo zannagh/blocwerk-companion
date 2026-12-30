@@ -97,6 +97,8 @@ struct WallStandingCard: View {
                 WallScanView()
                     .toolbarVisibility(.hidden, for: .navigationBar)
             }
+            // An upload started from here begins with this wall chosen.
+            .environment(\.scanAgainWallId, wallId)
         case .checkModel(let scanId):
             BWPage {
                 BWCard(title: "The wall's 3D model") {
