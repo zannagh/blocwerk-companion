@@ -53,6 +53,9 @@ struct GymSettingsContent: View {
         }
         if model.isAdmin {
             GymDetailsCard(model: model)
+            if let isOn = gym.climbersAddBoulders {
+                GymClimbersCard(model: model, isOn: isOn)
+            }
         }
         GymTeamCard(model: model, readerId: auth.readerId)
         webCard(gym)

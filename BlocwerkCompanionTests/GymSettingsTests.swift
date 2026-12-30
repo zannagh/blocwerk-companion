@@ -49,6 +49,15 @@ struct GymSettingsTests {
         #expect(model.said == "Saved.")
     }
 
+    @Test func theClimbersSwitchSendsOnlyItself() async {
+        let (model, base) = await opened()
+        await model.setClimbersAddBoulders(true)
+        let put = StubURLProtocol.recorded(for: base).first { $0.httpMethod == "PUT" }
+        #expect(put?.url?.path().hasSuffix("/climbers-add-boulders") == true)
+        #expect(put?.httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"allowed":true}"#)
+        #expect(model.said == "Saved." && model.gym?.climbersAddBoulders == nil)
+    }
+
     @Test func aClimberSeesNoSettings() async {
         let (model, base) = await opened(role: nil)
         #expect(model.isMissing && model.gym == nil)

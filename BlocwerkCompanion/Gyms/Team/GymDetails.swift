@@ -13,6 +13,8 @@ struct GymDetails: Codable, Equatable, Sendable {
     var isHidden = false
     /// `Admin` or `Moderator`; nil for a climber.
     var myRole: String?
+    /// Nil from a server that does not say: no switch is offered then.
+    var climbersAddBoulders: Bool?
 
     var isTeam: Bool { myRole != nil }
     var isAdmin: Bool { myRole == GymTeamRole.admin.rawValue }
