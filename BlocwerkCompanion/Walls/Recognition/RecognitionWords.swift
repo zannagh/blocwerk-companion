@@ -3,7 +3,7 @@ import Foundation
 /// What the status card says, in the website's words.
 struct RecognitionWords: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
-        case finding, outlining, pulling, done, nothing, lost
+        case finding, outlining, pulling, done, nothing, lost, failed
     }
 
     let kind: Kind
@@ -27,7 +27,10 @@ struct RecognitionWords: Equatable, Sendable {
             bars.removeLast()
         }
         let of = { (count: Int) in show.isStill ? "\(total) holds" : "\(count) of \(total)" }
-        if show.isSettled, show.holds.isEmpty {
+        if show.hasFailed {
+            (kind, title, count, self.bars) = (.failed, "The holds could not be detected", "", bars.map { _ in 0 })
+            more = "Mark them by hand, or try again."
+        } else if show.isSettled, show.holds.isEmpty {
             (kind, title, count, self.bars) = (.nothing, "No holds found on this photo", "", bars.map { _ in 0 })
             more = "It may be too dark or blurred. Try one taken straight on, in good light."
         } else if show.isSettled {
@@ -60,6 +63,8 @@ struct RecognitionWords: Equatable, Sendable {
         switch piece {
         case .found(let count) where count > 0:
             "\(count) holds found. Tracing their outlines."
+        case .failed:
+            "The holds could not be detected."
         case .connection(isLost: true):
             "Connection lost. Trying again."
         case .finished:

@@ -44,8 +44,8 @@ struct RecognitionArrowTests {
     /// Two holds one above the other: the upper one's arrow has room only once the photo is larger.
     @Test func zoomingInBringsItBack() {
         let down = RecognitionPullGuess.Direction.sure(CGVector(dx: 0, dy: 1))
-        let upper = RecognitionHold(id: UUID(), box: CGRect(x: 0.4, y: 0.40, width: 0.1, height: 0.05), pull: down)
-        let lower = RecognitionHold(id: UUID(), box: CGRect(x: 0.4, y: 0.47, width: 0.1, height: 0.05))
+        let upper = RecognitionHold(id: 1, box: CGRect(x: 0.4, y: 0.40, width: 0.1, height: 0.05), pull: down)
+        let lower = RecognitionHold(id: 2, box: CGRect(x: 0.4, y: 0.47, width: 0.1, height: 0.05))
         let small = RecognitionLayout(holds: [upper, lower], size: CGSize(width: 300, height: 300))
         let large = RecognitionLayout(holds: [upper, lower], size: CGSize(width: 1200, height: 1200))
         #expect(small.arrows[upper.id] == nil && small.fullArrow(upper) != nil)

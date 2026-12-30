@@ -2,19 +2,29 @@ import SwiftUI
 
 /// The photo with the recognition drawing itself over it, and the status below. For a new wall and for Wall Training
 /// alike. A place that gets no feed, from an older instance, keeps what it showed before instead of this.
-struct RecognitionLiveView: View {
+struct RecognitionLiveView<Fallback: View>: View {
     let photo: UIImage
     /// Opens the feed: called again when the view comes back, which then begins with the backlog.
     let feed: @MainActor () -> AsyncStream<RecognitionBatch>
     var lookOver: (() -> Void)?
     var anotherPhoto: (() -> Void)?
     var addByHand: (() -> Void)?
+    /// What the place showed before there was a live view: for an instance with nothing to watch.
+    @ViewBuilder var fallback: () -> Fallback
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var model: RecognitionLiveModel?
     @State private var zoom: CGFloat = 1
 
     var body: some View {
+        if model?.show.isUnavailable == true {
+            fallback()
+        } else {
+            live
+        }
+    }
+
+    private var live: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             ZoomableArea(
                 aspect: photo.size.width / max(photo.size.height, 1), zoom: $zoom,

@@ -35,9 +35,9 @@ struct RecognitionMotion: Equatable, Sendable {
     }
 
     /// The steps that are left, by hold, the next one first.
-    private(set) var steps: [UUID: [Step]] = [:]
+    private(set) var steps: [Int: [Step]] = [:]
     /// What each hold shows once nothing moves it.
-    private(set) var reached: [UUID: RecognitionLevel] = [:]
+    private(set) var reached: [Int: RecognitionLevel] = [:]
     private var slot = 0.0
 
     static let stagger = 0.034
@@ -46,18 +46,18 @@ struct RecognitionMotion: Equatable, Sendable {
 
     var isStill: Bool { steps.isEmpty }
 
-    func level(of id: UUID) -> RecognitionLevel {
+    func level(of id: Int) -> RecognitionLevel {
         reached[id] ?? .hidden
     }
 
-    mutating func plan(_ id: UUID, _ level: RecognitionLevel, now: Double) {
+    mutating func plan(_ id: Int, _ level: RecognitionLevel, now: Double) {
         slot = max(now, slot + Self.stagger)
         let start = max(slot, steps[id]?.last?.end ?? 0)
         steps[id, default: []].append(Step(level: level, start: start, length: level.length))
     }
 
     /// Shown without playing: coming back, and where motion is reduced.
-    mutating func set(_ id: UUID, _ level: RecognitionLevel) {
+    mutating func set(_ id: Int, _ level: RecognitionLevel) {
         steps[id] = nil
         reached[id] = max(level, self.level(of: id))
     }
