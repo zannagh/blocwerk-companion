@@ -52,7 +52,7 @@ enum RecognitionInk {
 
     static func pull(_ context: GraphicsContext, _ arrows: (shaft: Path, head: Path), isUnsure: Bool, scale: Double) {
         let color = isUnsure ? guess : .white
-        let dash = isUnsure ? [3.2 * scale, 4.8 * scale] : []
+        let dash: [CGFloat] = isUnsure ? [3.2 * scale, 4.8 * scale] : []
         cased(context, arrows.head, width: 2.2 * scale, color: color)
         context.stroke(
             arrows.shaft, with: .color(dark.opacity(isUnsure ? 0.6 : 0.72)),
