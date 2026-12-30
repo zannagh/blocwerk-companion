@@ -230,7 +230,9 @@ final class HoldEditorModel {
             holds.removeAll { $0.id == id }
             marked.removeAll { $0 == id }
             unmarked.removeAll { $0 == id }
-            if !hold.isNew {
+            // A new hold that was sent may be on the wall although no answer said so: it is deleted by the id it was
+            // sent with, its clientId.
+            if !hold.isNew || sentAdds[id] != nil {
                 deleted.append(id)
             }
             // What was put on it here is on the wall; of what sat on it before, the instance sees to that.
@@ -650,7 +652,8 @@ final class HoldEditorModel {
             let known = Set(merged.map(\.id)).union(deleted)
             merged += fresh.filter { !known.contains($0.id) }.map(EditedHold.init)
             original = original.filter { server[$0.key] != nil }
-            deleted.removeAll { server[$0] == nil }
+            // Not a sent add's: the panel lists that hold under another id, or not yet.
+            deleted.removeAll { server[$0] == nil && sentAdds[$0] == nil }
             marked.removeAll { server[$0] == nil }
             // Also one somebody else took back meanwhile, or we did in a save whose answer was lost.
             unmarked.removeAll { server[$0]?.isMarkedChanged != true }
