@@ -95,6 +95,11 @@ enum LookOverCopy {
         case (.sameSpot, .withoutBoulders): "Keep both where no boulder uses the old hold (\(count))"
         case (.sameSpot, .onBoulders): "Keep both on the \(plural(count, "spot")) a boulder uses"
         case (.sameSpot, .all): "Keep both everywhere (\(count))"
+        case (.unsureLink, .withoutBoulders): "Keep the \(plural(count, "link")) that no boulder uses"
+        case (.unsureLink, .onBoulders): "Keep the \(plural(count, "link")) a boulder uses"
+        case (.unsureLink, .all): count == 1
+            ? "Keep the 1 link: same hold on both photos"
+            : "Keep all \(count) links: same hold on both photos"
         case (_, .withoutBoulders): "Mark the \(matches) that no boulder uses as same hold"
         case (_, .onBoulders): "Mark the \(matches) on boulders as same hold"
         case (_, .all): count == 1 ? "Mark the \(matches) as same hold" : "Mark all \(matches) as same hold"
@@ -108,6 +113,10 @@ enum LookOverCopy {
         case .onBoulders: " that a boulder uses"
         }
         let each = count == 1 ? "it" : "each"
+        if kind == .unsureLink {
+            return "Keep \(plural(count, "link"))\(which) as the same hold on both photos without looking at \(each)? "
+                + "Nothing changes on the wall; each answer can be undone on its card."
+        }
         if kind == .sameSpot {
             return "Keep the old and the new hold on \(plural(count, "spot"))\(which) without looking at \(each)? No hold is "
                 + "removed or merged; each answer can be undone on its card."

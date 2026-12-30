@@ -39,7 +39,7 @@ struct LookOverListing {
         listed(scope).count(where: \.countsAsOpen)
     }
 
-    func sections(_ scope: LookOverScope) -> [LookOverSection] {
+    func sections(_ scope: LookOverScope, unsureLinks: Bool = false) -> [LookOverSection] {
         let listed = listed(scope)
         var sections: [LookOverSection] = []
         let missing = listed.filter(\.inMissingSection)
@@ -50,13 +50,13 @@ struct LookOverListing {
         for kind in Self.kindOrder {
             let cards = listed.filter { !$0.inMissingSection && $0.kind == kind }
             if !cards.isEmpty {
-                sections.append(section(kind, cards, scope: scope))
+                sections.append(section(kind, cards, scope: scope, unsureLinks: unsureLinks))
             }
         }
         guard scope == .all else {
             return sections
         }
-        let actions = LookOverGroups.actions(findings, first: first, onBoulders: onBoulders)
+        let actions = LookOverGroups.actions(findings, first: first, onBoulders: onBoulders, unsureLinks: unsureLinks)
         for at in sections.indices {
             let ids = Set(sections[at].findings.map(\.id))
             sections[at].actions = actions.filter { ids.isSuperset(of: $0.request.findingIds) }
@@ -64,7 +64,9 @@ struct LookOverListing {
         return sections
     }
 
-    private func section(_ kind: LookOverKind, _ cards: [LookOverFinding], scope: LookOverScope) -> LookOverSection {
+    private func section(
+        _ kind: LookOverKind, _ cards: [LookOverFinding], scope: LookOverScope, unsureLinks: Bool
+    ) -> LookOverSection {
         var section = LookOverSection(id: "\(kind)", title: LookOverCopy.groupTitle(kind), findings: cards)
         if kind == .discardedDetection {
             section.sub = LookOverCopy.leftOut(cards.count { $0.isOpen && !$0.countsAsOpen })
@@ -73,7 +75,8 @@ struct LookOverListing {
         let all = findings.filter { !$0.inMissingSection && $0.kind == kind }
         section.sub = LookOverCopy.groupSub(
             onBoulders: all.count { onBoulders.contains($0.id) }, all: all.count, open: all.count(where: \.isOpen), scope: scope)
-        if scope == .onBoulders, kind == .unsureMatch || kind == .sameSpot, cards.count > 1 {
+        let isSettled = kind == .unsureMatch || kind == .sameSpot || (kind == .unsureLink && unsureLinks)
+        if scope == .onBoulders, isSettled, cards.count > 1 {
             section.actions = LookOverGroups.settle(kind, cards.filter(\.isOpen), scope: .onBoulders)
         }
         return section
