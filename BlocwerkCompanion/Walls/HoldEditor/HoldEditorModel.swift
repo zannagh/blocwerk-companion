@@ -30,6 +30,8 @@ final class HoldEditorModel {
     private var unanswered: [UUID: UnansweredHold] = [:]
     /// Holds this save had changes for and that somebody else removed: told once the save is over.
     private var gone: [EditedHold] = []
+    /// How many kept suggestions this save did not write: somebody had ended them meanwhile.
+    private var refusedKeeps = 0
     /// How many historic boulders this save brought back, over all its rounds.
     private var restored = 0
     /// A hold that another one was put on here is among those somebody else removed.
@@ -114,6 +116,8 @@ final class HoldEditorModel {
                 }
                 var update = hold.update(from: read)
                 update.dropProposedPull = update.dropProposedPull && endsSuggestions
+                // Also with a mark, which forgets the suggestion: the instance looks before that.
+                update.pullWasSuggested = update.pull != nil && hold.keepsSuggestion(of: asRead)
                 return update.isEmpty ? nil : update
             }, among: holds),
             markedChanged: marked, markedUnchanged: unmarked, deleted: deleted)
@@ -334,6 +338,10 @@ final class HoldEditorModel {
                 failure = [HoldEditorText.gone(gone), failure].compactMap(\.self).joined(separator: " ")
                 gone = []
             }
+            if refusedKeeps > 0 {
+                failure = [HoldEditorText.suggestionGone(refusedKeeps), failure].compactMap(\.self).joined(separator: " ")
+                refusedKeeps = 0
+            }
             if isBaseGone {
                 failure = [HoldEditorText.baseGone, failure].compactMap(\.self).joined(separator: " ")
                 isBaseGone = false
@@ -381,6 +389,7 @@ final class HoldEditorModel {
         switch outcome {
         case .saved(let saved):
             takeSaved(saved)
+            countRefusedKeeps(batch.updated)
             settle()
             knowBoulders(retired: saved.retired, restored: saved.restoredBoulders)
             return saved
@@ -390,6 +399,7 @@ final class HoldEditorModel {
             knowBoulders(retired: stopped.saved.retired, restored: stopped.saved.restoredBoulders)
             failure = stopped.message
             let canGoOn = await takeKept(stopped)
+            countRefusedKeeps(batch.updated.filter { stopped.saved.updated.contains($0.id) })
             let clashes = complete(added, savedIds: stopped.saved.savedIds)
             if clashes > 0 {
                 failure = [failure, HoldEditorText.changedMeanwhile(stale: 0, clashes: clashes)].compactMap(\.self).joined(separator: " ")
@@ -401,6 +411,16 @@ final class HoldEditorModel {
                 return nil
             }
             return PanelHoldSaved(savedIds: rest.savedIds, retired: stopped.saved.retired + rest.retired, holds: rest.holds)
+        }
+    }
+
+    /// A kept suggestion that somebody had ended is no error to the instance: only its holds say that it was not written.
+    private func countRefusedKeeps(_ written: [PanelHoldUpdate]) {
+        refusedKeeps += written.count { update in
+            guard update.pullWasSuggested, let sent = update.pull ?? nil, let hold = holds.first(where: { $0.id == update.id }) else {
+                return false
+            }
+            return hold.pull?.pointsLike(sent) != true
         }
     }
 

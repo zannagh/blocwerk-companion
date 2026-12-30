@@ -159,9 +159,10 @@ final class RecognitionLiveModel {
         layOut()
     }
 
-    /// New holds change the measures, which hold for all; a changed one only its own place and its neighbours'.
+    /// New holds change the measures, which hold for all; a changed one only its own place and its neighbours'. Many at
+    /// once, as after a lost line, are laid out like a new wall.
     private func place(_ changed: [RecognitionHold]) {
-        if show.holds.count != known {
+        if show.holds.count != known || changed.count >= Self.large {
             layOut()
         } else if laying == nil {
             layout.update(changed)
