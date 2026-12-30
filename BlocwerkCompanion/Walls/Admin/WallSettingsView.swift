@@ -71,6 +71,7 @@ struct WallSettingsView: View {
             if let trainingService {
                 TrainingWallCard(model: training, service: trainingService)
             }
+            WallGymCard(wallId: model.wallId)
         } else {
             Text("Only the wall's admins can change its other settings.")
                 .bwFont(.small)

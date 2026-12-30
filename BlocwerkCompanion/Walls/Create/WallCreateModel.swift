@@ -5,14 +5,20 @@ import os
 /// "Create Wall", as the web's create page: the wall first (`POST /api/v1/walls`), then its photo. One request id is
 /// kept for the whole attempt, so a retry after a lost answer gets the same wall instead of a second one. Once the wall
 /// exists the form is gone for good: a photo that fails is said on the next page, never by going back to the form.
+/// With a gym it is "Add a wall" there: the same form without the scan, and three points to confirm.
 @MainActor
 @Observable
 final class WallCreateModel {
     static let goneMessage = "The wall from the earlier try is no longer there. Tap Create Wall to make it again."
     static let noAccountMessage = "The app does not know yet which account is signed in. Try again in a moment."
+    static let pointsMissing = "Confirm each point above to create the wall."
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "blocwerk", category: "wall-create")
 
+    /// The gym the wall is made in; nil for a home wall.
+    let gymId: UUID?
     var form = WallCreateForm()
+    /// What the owner confirms for a wall in a gym.
+    var checklist = PublicWallChecklist()
     /// The wall photo as JPEG, at most `WallCreatePhotoPrep.limit`, with its small preview.
     private(set) var photo: WallCreatePhoto?
     /// Detect the holds on the photo, or leave them to be placed by hand.
@@ -41,14 +47,20 @@ final class WallCreateModel {
     private(set) var requestId = UUID()
     private let photoRequestId = UUID()
 
-    init(memory: ScanFirstMemory) {
+    init(memory: ScanFirstMemory, gymId: UUID? = nil) {
         self.memory = memory
+        self.gymId = gymId
     }
     /// A create with the current `requestId` reached the instance (any answer but "no such route").
     private var sentWithRequestId = false
 
     var canSubmit: Bool {
-        phase == .editing && form.problem == nil
+        phase == .editing && form.problem == nil && !lacksPoints
+    }
+
+    /// A gym's wall is public from the start, so nothing is sent before every point is confirmed.
+    var lacksPoints: Bool {
+        gymId != nil && !checklist.isComplete
     }
 
     func setPhoto(_ photo: WallCreatePhoto?) {
@@ -70,7 +82,7 @@ final class WallCreateModel {
 
     func submit(_ service: (any WallAdminService)?) async {
         guard canSubmit else {
-            failure = form.problem
+            failure = form.problem ?? (lacksPoints ? Self.pointsMissing : nil)
             return
         }
         guard let service else {
@@ -89,7 +101,7 @@ final class WallCreateModel {
         phase = .creating
         let created: WallCreated
         do {
-            created = try await service.createWall(form.request(id: requestId))
+            created = try await create(service)
         } catch {
             fail(error)
             return
@@ -103,6 +115,14 @@ final class WallCreateModel {
             scanFirst = pending
         }
         await sendPhoto(service, to: created.wallId)
+    }
+
+    private func create(_ service: any WallAdminService) async throws -> WallCreated {
+        let request = form.request(id: requestId)
+        guard let gymId else {
+            return try await service.createWall(request)
+        }
+        return try await service.createGymWall(GymWallCreateRequest(request, confirmed: checklist), in: gymId)
     }
 
     private func sendPhoto(_ service: any WallAdminService, to wallId: UUID) async {
@@ -132,18 +152,32 @@ final class WallCreateModel {
             failure = Self.goneMessage
         } else if known == .notAvailable {
             isUnavailable = true
-            failure = "This instance cannot create walls from the app yet. Create the wall on the web."
+            failure = gymId == nil
+                ? "This instance cannot create walls from the app yet. Create the wall on the web."
+                : "This instance cannot add a wall to a gym from the app yet. Add it on the web."
         } else {
             sentWithRequestId = true
             mayHaveCreated = true
-            failure = known?.errorDescription ?? "The wall was not created. Try again."
+            let unclear = gymId == nil ? nil : Self.unclear(error)
+            failure = unclear ?? known?.errorDescription ?? "The wall was not created. Try again."
         }
+    }
+
+    /// Without an answer nobody knows whether the wall is there. The same request id makes the next tap safe.
+    private static func unclear(_ error: any Error) -> String? {
+        let reason: String
+        switch error as? WallAdminError {
+        case .offline, nil: reason = "No answer came."
+        case .failed(let words): reason = words
+        default: return nil
+        }
+        return "\(reason) The wall may or may not have been made. Tap Create Wall again to find out: it is never made twice."
     }
 
     /// The page opened: a scan-first wall still waiting for this account is offered first, once `check` found it still
     /// there, still the reader's and still without a 3D model. The stale ones are forgotten without a word.
     func lookForPendingScan(_ check: ScanFirstCheck) async {
-        guard phase == .editing, scanFirst == nil, pendingScan == nil, !isCheckingPending, let owner else {
+        guard gymId == nil, phase == .editing, scanFirst == nil, pendingScan == nil, !isCheckingPending, let owner else {
             return
         }
         let entries = memory.load(for: owner)

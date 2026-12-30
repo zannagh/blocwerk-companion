@@ -20,6 +20,8 @@ struct WallRouteScreen: View {
             ChooseHomePage()
         case .createWall:
             WallCreateView()
+        case .createGymWall(let gymId, let gymName):
+            WallCreateView(gymId: gymId, gymName: gymName)
         case .gym(let gymId):
             GymPage(gymId: gymId)
         case .gymPlan(let gymId):

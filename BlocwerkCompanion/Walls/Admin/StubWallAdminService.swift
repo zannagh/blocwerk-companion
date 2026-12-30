@@ -17,6 +17,8 @@ actor StubWallAdminService: WallAdminService {
     var runnerCards: [UUID: WallRunners] = [:]
     /// The reader's place on each wall's tablet (StubWallAdminService+KioskMe).
     var kioskPresences: [UUID: KioskPresence] = [:]
+    /// The walls taken out of the sample gym (StubWallAdminService+Gym).
+    var outOfGym: Set<UUID> = []
 
     init(source: any WallDataSource, readerId: UUID = UUID()) {
         self.source = source

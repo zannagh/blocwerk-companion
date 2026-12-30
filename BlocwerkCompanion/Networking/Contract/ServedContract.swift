@@ -12,6 +12,11 @@ struct ServedContract: Equatable, Sendable {
     var takesPlacesInSections: Bool {
         current >= ContractVersion(major: 1, minor: 10)
     }
+
+    /// The people who run a gym may add a wall to it from the app.
+    var takesWallsInGyms: Bool {
+        current >= ContractVersion(major: 1, minor: 11)
+    }
 }
 
 extension ServedContract: Decodable {
