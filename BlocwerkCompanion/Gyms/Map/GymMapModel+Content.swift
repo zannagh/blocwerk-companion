@@ -86,9 +86,16 @@ extension GymMapModel {
         tapped == nil || isFiltering ? nil : boulderHeight
     }
 
-    /// What hangs now, or hung on the day of the past session open for logging.
+    /// What hangs now, or hung on the day of the past session open for logging, with the climbs still to be sent.
     var shown: [GymMapBoulder] {
-        dayBoulders ?? boulders
+        let all = dayBoulders ?? boulders
+        return waiting.isEmpty ? all : all.map { boulder in
+            var boulder = boulder
+            if let mine = waiting[boulder.id], mine.beats(boulder.myBest) {
+                boulder.myBest = mine
+            }
+            return boulder
+        }
     }
 
     func standing(in sectionId: UUID) -> [GymMapBoulder] {

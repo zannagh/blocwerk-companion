@@ -99,6 +99,7 @@ struct GymContent: View {
             }
         }
         .bwToast($toast)
+        .modifier(GymMapWaitingClimbs(map: map, queue: queue))
         .movesClimbs { await model.readClimbs(quietly: true) }
         // Hidden or deleted since it was picked: Home asks for another.
         .onChange(of: model.isMissing) { _, isMissing in

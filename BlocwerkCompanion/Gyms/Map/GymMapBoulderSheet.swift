@@ -11,7 +11,6 @@ struct GymMapBoulderSheet: View {
 
     @Environment(MarkQueue.self) private var queue
     @Environment(TabBarState.self) private var bar: TabBarState?
-    @Environment(WallLiveCenter.self) private var live
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
@@ -19,8 +18,6 @@ struct GymMapBoulderSheet: View {
                 logging
             }
         }
-        // A log that the queue has applied shows on the dots: the map is read again, quietly.
-        .onChange(of: live.revision(of: boulder.sectionId)) { Task { await model.refresh() } }
     }
 
     @ViewBuilder
@@ -47,7 +44,6 @@ struct GymMapBoulderSheet: View {
             QueuedMark(
                 wallId: boulder.sectionId, boulderId: boulder.id,
                 action: .logAttempt(type: type, requestId: UUID(), at: .now, laps: nil, pastSessionId: sessionId)))
-        model.logged(type, on: boulder.id)
         said = "\(type.rawValue) logged"
         PushCenter.shared.noteMeaningfulAction()
     }
