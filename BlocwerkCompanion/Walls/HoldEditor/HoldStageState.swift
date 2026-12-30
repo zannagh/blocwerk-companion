@@ -106,6 +106,11 @@ struct HoldStageState: Equatable {
         showsPulls || aim != nil ? others.filter { $0.pull != nil && isBright($0) } : []
     }
 
+    /// The holds whose suggested pull direction shows, the picked one among them.
+    var suggested: [EditedHold] {
+        aim == .pull ? holds.filter { $0.proposedPull != nil && ($0.id == selectedId || isBright($0)) } : []
+    }
+
     /// The holds that can get a "?" or a dot for their colour: a highlight says its own, and without outlines the photo
     /// stays clear.
     var colourMarked: [EditedHold] {

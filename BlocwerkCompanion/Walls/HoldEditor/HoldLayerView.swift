@@ -18,6 +18,7 @@ final class HoldLayerView: UIView {
     private var lit: [UUID: HighlightLook]?
     private var numbers: [UUID: Int] = [:]
     private var unsaved: Set<UUID> = []
+    private let suggestions = HoldPullSuggestionPlaces()
     private(set) var drawn: StageViewport?
 
     func show(_ state: HoldStageState, viewport: StageViewport) {
@@ -32,6 +33,7 @@ final class HoldLayerView: UIView {
         numbers = state.numbers
         unsaved = state.unsaved
         drawn = viewport
+        suggestions.place(state, size: viewport.size) { [weak self] in self?.setNeedsDisplay() }
         transform = .identity
         setNeedsDisplay()
     }
@@ -63,6 +65,7 @@ final class HoldLayerView: UIView {
             mark.draw()
         }
         HoldPullNotch.draw(pulled, on: photo, in: context)
+        suggestions.places?.draw(on: photo, in: context)
         if !named.isEmpty {
             drawNames(on: photo, rect: rect)
         }

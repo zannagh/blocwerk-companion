@@ -12,6 +12,8 @@ final class HoldEditorModel {
     var offers: HoldEditorOffers
     /// The instance takes pull directions and squeeze axes on a training photo's labels. Said before the first read.
     var hasLabelArrows = false
+    /// The instance can end a suggested pull direction without another one.
+    var endsSuggestions = false
     private let source: PanelHoldSource
     /// The saved holds as the instance has them.
     private(set) var original: [UUID: EditedHold] = [:]
@@ -110,7 +112,8 @@ final class HoldEditorModel {
                 guard read != hold else {
                     return nil
                 }
-                let update = hold.update(from: read)
+                var update = hold.update(from: read)
+                update.dropProposedPull = update.dropProposedPull && endsSuggestions
                 return update.isEmpty ? nil : update
             }, among: holds),
             markedChanged: marked, markedUnchanged: unmarked, deleted: deleted)

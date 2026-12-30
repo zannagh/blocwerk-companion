@@ -23,12 +23,17 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     /// The pull direction and squeeze axis, when changed; nil inside clears.
     var pull: DocumentPoint??
     var squeeze: DocumentPoint??
+    /// `pull` is the suggested one: written only while the hold still has a suggestion. The revision does not say whether it
+    /// has, and where it has none the instance keeps what is there and says so in its answer's holds.
+    var pullWasSuggested = false
+    /// Ends the suggestion without a pull.
+    var dropProposedPull = false
     /// The product, when changed; nil inside clears.
     var productId: UUID??
 
     private enum CodingKeys: String, CodingKey {
         case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType, name
-        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack, pull, squeeze, productId
+        case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack, pull, squeeze, productId, pullWasSuggested, dropProposedPull
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -78,6 +83,12 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
         if let pull {
             try c.encode(pull, forKey: .pull)
         }
+        if pullWasSuggested {
+            try c.encode(true, forKey: .pullWasSuggested)
+        }
+        if dropProposedPull {
+            try c.encode(true, forKey: .dropProposedPull)
+        }
         if let squeeze {
             try c.encode(squeeze, forKey: .squeeze)
         }
@@ -92,5 +103,6 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     var isEmpty: Bool {
         keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
             && outline == nil && name == nil && base == nil && pull == nil && squeeze == nil && productId == nil
+            && !dropProposedPull
     }
 }

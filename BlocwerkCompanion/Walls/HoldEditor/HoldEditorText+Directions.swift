@@ -6,4 +6,27 @@ extension HoldEditorText {
     static let pullAim = "Tap where it is pulled toward."
     static let squeezeAcross = "Drag across a pinch, thumb to fingers."
     static let pullNeedsSave = "Save the new hold first."
+
+    /// Of the chosen hold's suggestion, before what can be done with it.
+    static func suggestion(_ suggested: ProposedPull) -> String {
+        switch suggested.direction {
+        case .sure?: "Suggested, not set yet:"
+        case .unsure?: "A guess, not set yet:"
+        case .unknown?, nil: "No direction was found for this hold (?):"
+        }
+    }
+
+    /// While no hold is chosen; nil without an arrow among them.
+    static func suggestions(_ suggested: [ProposedPull]) -> String? {
+        let arrows = suggested.count { $0.direction != nil && $0.direction != .unknown }
+        guard arrows > 0 else {
+            return nil
+        }
+        return (arrows == 1 ? "1 direction is" : "\(arrows) directions are")
+            + " suggested (blue, dashed for a guess). Tap a hold to keep or remove its own."
+    }
+
+    static func keepSure(_ count: Int) -> String {
+        "Keep the \(count) sure \(count == 1 ? "one" : "ones")"
+    }
 }

@@ -58,6 +58,7 @@ struct HoldEditorStep: Equatable {
             ("name", was.name != now.name), ("material", was.material != now.material), ("colour", was.color != now.color),
             ("type", was.category != now.category), ("kickboard", was.isOnKickboard != now.isOnKickboard),
             ("grip type", was.handType != now.handType), ("pull direction", was.pull != now.pull),
+            ("suggested direction", was.pull == now.pull && was.proposedPull != now.proposedPull),
             ("squeeze", was.squeeze != now.squeeze), ("product", was.productId != now.productId),
             ("size", was.radius != now.radius), ("base", was.base != now.base),
         ].filter(\.1).map(\.0)

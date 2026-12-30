@@ -37,4 +37,6 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     var stackedOnHoldId: UUID? = nil
     /// The pocket holes of the outline, as offsets like it; nil from an instance that does not say.
     @SaidHoles var shapeHoles: [[DocumentPoint]]? = nil
+    /// The pull direction a model suggests while there is no `pull`; nil without one and before 1.20.0.
+    var proposedPull: ProposedPull? = nil
 }

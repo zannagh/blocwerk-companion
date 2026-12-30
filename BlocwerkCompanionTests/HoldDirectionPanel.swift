@@ -19,12 +19,12 @@ struct HoldDirectionPanel {
     nonisolated static func hold(
         _ id: UUID = first, x: Double = 0.5, needsReview: Bool = false, name: String? = nil, pull: DocumentPoint? = nil,
         squeeze: DocumentPoint? = nil, revision: Int? = 3, change: PanelHoldChange? = nil, productId: UUID? = nil,
-        markedChanged: Bool? = nil
+        markedChanged: Bool? = nil, proposedPull: ProposedPull? = nil
     ) -> PanelHold {
         PanelHold(
             id: id, x: x, y: 0.5, radius: 0.05, shapePoints: nil, color: "blue", hasProposedColor: false, category: "Hand",
             material: nil, handType: nil, isOnKickboard: false, needsReview: needsReview, isVirtual: false, markedChanged: markedChanged, revision: revision,
-            pull: pull, productId: productId, squeeze: squeeze, change: change, name: name)
+            pull: pull, productId: productId, squeeze: squeeze, change: change, name: name, proposedPull: proposedPull)
     }
 
     /// Without `save` every save is answered with no holds; with `readsOnce` the panel cannot be read a second time. The photo

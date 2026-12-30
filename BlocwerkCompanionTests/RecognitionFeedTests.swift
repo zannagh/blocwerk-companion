@@ -76,7 +76,7 @@ struct RecognitionFeedTests {
 
     @Test(arguments: [(5.9, false), (6.0, true)])
     func certaintySaysHowADirectionIsDrawn(certainty: Double, isSure: Bool) {
-        let direction = RecognitionAnswer.Pull(dx: 0, dy: 1, certainty: certainty).direction
+        let direction = ProposedPull(dx: 0, dy: 1, certainty: certainty).direction
         #expect((direction == .sure(CGVector(dx: 0, dy: 1))) == isSure)
     }
 

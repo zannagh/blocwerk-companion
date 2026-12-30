@@ -55,7 +55,10 @@ extension HoldEditorSession {
         }
         let value = drag.value(at: point, on: photoSize)
         let key = drag.direction.key
-        model.change(drag.hold.id) { $0[keyPath: key] = value ?? drag.hold[keyPath: key] }
+        model.change(drag.hold.id) {
+            $0[keyPath: key] = value ?? drag.hold[keyPath: key]
+            $0.proposedPull = $0.pull == nil ? drag.hold.proposedPull : nil
+        }
         directionDrag?.isSet = value != nil
     }
 
