@@ -21,7 +21,7 @@ final class GymMapUITests: XCTestCase {
 
         tapMushroom(in: app)
         XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "the section did not open")
-        XCTAssertTrue(app.staticTexts["Mushroom"].exists)
+        XCTAssertEqual(app.buttons["gym-card-name"].label, "Mushroom")
         XCTAssertTrue(app.buttons["Show the whole floor"].isHittable)
         keep(app, "map-section")
 
@@ -56,12 +56,13 @@ final class GymMapUITests: XCTestCase {
         keep(app, "boulder-panel-closed-dark")
     }
 
-    /// Taps over the middle of the stage until a boulder's panel opens.
+    /// Taps on and near the open section, which stands in the middle above the panel, until a boulder's panel opens. A tap
+    /// beside the section closes it, and one on the panel opens a boulder's page.
     private func tapDotSearch(_ map: XCUIElement, _ app: XCUIApplication) -> Bool {
-        for row in stride(from: 0.15, through: 0.6, by: 0.06) {
-            for column in stride(from: 0.2, through: 0.8, by: 0.06) {
+        for row in [0.19, 0.17, 0.21, 0.23, 0.25, 0.27, 0.3, 0.34] {
+            for column in [0.46, 0.44, 0.48, 0.42, 0.5] {
                 map.coordinate(withNormalizedOffset: CGVector(dx: column, dy: row)).tap()
-                if app.staticTexts["Drag up to open"].waitForExistence(timeout: 0.4) {
+                if app.staticTexts["Drag up to open"].waitForExistence(timeout: 0.6) {
                     return true
                 }
             }
