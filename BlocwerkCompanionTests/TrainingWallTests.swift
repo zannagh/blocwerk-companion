@@ -48,6 +48,54 @@ struct TrainingWallTests {
         #expect(model.failure == "The text has changed. Read it again." && !model.isBusy)
     }
 
+    @Test func afterAnUpdateOnlyASwitchThatIsOnIsOffered() async throws {
+        let (service, base) = client(200, Self.off)
+        let model = TrainingWallModel(wallId: wallId)
+        await model.offerAfterUpdate(service)
+        #expect(!model.hasOffer)
+        #expect(StubURLProtocol.recorded(for: base).allSatisfy { $0.url?.lastPathComponent != "offer" })
+    }
+
+    /// A wall with the switch on, one panel to make, and every "Make" refused; each read of the offer is a new generation.
+    private func offering() -> (HTTPWallTrainingService, URL) {
+        let reads = Count()
+        let on = Self.off.replacingOccurrences(of: #""on":false"#, with: #""on":true"#)
+        let panel = WallPaths.id(UUID())
+        let (session, base) = StubURLProtocol.session { request in
+            if request.httpMethod == "POST" {
+                return (409, Data(#"{"message":"The wall has changed."}"#.utf8))
+            }
+            guard request.url?.lastPathComponent == "offer" else {
+                return (200, Data(on.utf8))
+            }
+            let generation = reads.value.withLock { count in
+                count += 1
+                return count
+            }
+            let body = #"{"generation":\#(generation),"panels":[{"panelId":"\#(panel)","col":0,"row":0,"holds":4,"toCheck":0}]}"#
+            return (200, Data(body.utf8))
+        }
+        return (HTTPWallTrainingService(client: APIClient(baseURL: base, session: session)), base)
+    }
+
+    @Test func notThisTimeStaysWhenThePageComesBack() async {
+        let (service, _) = offering()
+        let model = TrainingWallModel(wallId: wallId)
+        await model.offerAfterUpdate(service)
+        #expect(model.hasOffer)
+        model.dismissOffer()
+        await model.offerAfterUpdate(service)
+        #expect(!model.hasOffer)
+    }
+
+    @Test func aRefusedOfferIsReadAgain() async {
+        let (service, _) = offering()
+        let model = TrainingWallModel(wallId: wallId)
+        await model.offerAfterUpdate(service)
+        await model.makePhotos(service)
+        #expect(model.offer?.generation == 2 && model.failure == "The wall has changed." && model.hasOffer)
+    }
+
     /// A wall with the switch on and as many photos as `photos` says at the moment.
     private func switchedOn(_ photos: Count) -> (HTTPWallTrainingService, URL) {
         let on = Self.off.replacingOccurrences(of: #""on":false"#, with: #""on":true"#)
@@ -105,6 +153,16 @@ struct TrainingWallTests {
         let wall = try await service.wall(wallId)
         #expect(wall.canAgreeHere && wall.facts?.used.items == ["The photos"])
         #expect(wall.facts?.notUsed.heading == "What is not" && wall.facts?.note == "Only you can change this.")
+    }
+
+    @Test func theCropStateSaysWhetherATrainingPhotoGoes() throws {
+        let read = { (extra: String) in
+            try DocumentDecoder.decode(PanelCropState.self, from: Data("""
+                {"isCropped":false,"crop":null,"photoRevision":1,"removedHoldCount":0\(extra)}
+                """.utf8))
+        }
+        #expect(try read("").takesTrainingPhotoBack == nil)
+        #expect(try read(#","takesTrainingPhotoBack":true"#).takesTrainingPhotoBack == true)
     }
 
     @Test func theOfferNamesItsPanelsAndWhatIsLeft() throws {

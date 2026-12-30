@@ -203,6 +203,17 @@ struct UpdateApplyModelTests {
         #expect(server.paths.withLock { $0.last?.hasPrefix("DELETE ") == true })
     }
 
+    @Test func trainingPhotosAreOfferedOnlyForAnAppliedUpdate() async {
+        let cases = [(UpdateRunState.done, true), (UpdateRunState.failed, false), (UpdateRunState.discarded, false)]
+        for (status, isOffered) in cases {
+            let server = ApplyStubServer()
+            server.status.withLock { $0 = status }
+            let (model, client) = setUp(server)
+            await model.load(client)
+            #expect(model.offersTraining == isOffered)
+        }
+    }
+
     @Test func theNumbersAreTheWebs() {
         var summary = RefreshSummary()
         summary.refound = 10
