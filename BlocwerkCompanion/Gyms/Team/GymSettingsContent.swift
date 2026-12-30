@@ -65,7 +65,7 @@ struct GymSettingsContent: View {
             VStack(alignment: .leading, spacing: BWSpace.m) {
                 Text(model.isAdmin
                     ? "Invitations, grades, who can climb here and barred people are on the web."
-                    : "Grades, who can climb here and barred people are on the web.")
+                    : "The gym's grades are on the web.")
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
                 Button("Open on the web") { openURL(url) }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))

@@ -89,4 +89,57 @@ struct GymSettingsTests {
         await model.setRole(.admin, of: model.members[0])
         #expect(model.error == GymSettingsModel.readAgain && model.said == nil)
     }
+
+    /// The gym as `address` says it at each read.
+    private func changing(_ address: @escaping @Sendable (Int) -> String, change: Int = 204) async -> (GymSettingsModel, URL) {
+        let reads = Count()
+        let (session, base) = StubURLProtocol.session { request in
+            if request.httpMethod != "GET" {
+                return (change, Data())
+            }
+            if request.url!.path().hasSuffix("/members") {
+                return (200, Data(Self.team.utf8))
+            }
+            let text = Self.details(role: "Admin").replacingOccurrences(of: "Munich", with: address(reads.next()))
+            return (200, Data(text.utf8))
+        }
+        let model = GymSettingsModel(gymId: Self.gym, service: APIGymService(client: APIClient(baseURL: base, session: session)))
+        await model.load()
+        return (model, base)
+    }
+
+    @Test func anUntouchedFieldKeepsWhatAnotherAdminStored() async {
+        let (model, base) = await changing { $0 == 1 ? "Munich" : "Augsburg" }
+        model.name = "New name"
+        await model.save()
+        #expect(body("PUT", from: base)?["address"] as? String == "Augsburg")
+        #expect(model.address == "Augsburg" && model.said == "Saved.")
+    }
+
+    @Test func aFieldChangedByBothIsNotOverwritten() async {
+        let (model, base) = await changing { $0 == 1 ? "Munich" : "Augsburg" }
+        model.address = "Ulm"
+        await model.save()
+        #expect(body("PUT", from: base) == nil)
+        #expect(model.address == "Augsburg" && model.error == GymSettingsModel.changedMeanwhile)
+    }
+
+    @Test func afterALostSaveTheFieldsShowWhatIsStored() async {
+        let (model, _) = await changing({ _ in "Munich" }, change: 502)
+        model.address = "Ulm"
+        await model.save()
+        #expect(model.address == "Munich" && model.error == GymSettingsModel.readAgain)
+    }
+
+    private final class Count: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+
+        func next() -> Int {
+            lock.withLock {
+                value += 1
+                return value
+            }
+        }
+    }
 }

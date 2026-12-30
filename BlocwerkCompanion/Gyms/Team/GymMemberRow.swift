@@ -12,11 +12,10 @@ struct GymMemberRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             Text(member.name).bwFont(.body).foregroundStyle(.bwText)
-            if isAdmin, !member.isOwner, !isReader, let role = GymTeamRole(rawValue: member.role) {
-                Picker("Role of \(member.name)", selection: Binding(get: { role }, set: setRole)) {
+            if isAdmin, !member.isOwner, let role = GymTeamRole(rawValue: member.role) {
+                BWSelectField(title: "Role of \(member.name)", value: role.rawValue, selection: Binding(get: { role }, set: setRole)) {
                     ForEach(GymTeamRole.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                .pickerStyle(.menu)
                 .disabled(isBusy)
             } else {
                 Text(member.roleWords).bwFont(.small).foregroundStyle(.bwTextSecondary)

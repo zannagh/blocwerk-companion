@@ -15,10 +15,9 @@ struct GymSuggestForm: View {
                 .autocorrectionDisabled()
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 label("You and the gym")
-                Picker("You and the gym", selection: $model.relation) {
+                BWSelectField(title: "You and the gym", value: model.relation.words, selection: $model.relation) {
                     ForEach(GymRelation.allCases, id: \.self) { Text($0.words).tag($0) }
                 }
-                .pickerStyle(.menu)
             }
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 label("Why should we add it?")

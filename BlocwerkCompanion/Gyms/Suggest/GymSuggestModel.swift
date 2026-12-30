@@ -16,6 +16,8 @@ final class GymSuggestModel {
     private(set) var similar: [Gym]?
     private(set) var suggestions: [GymSuggestion] = []
     private(set) var readError: String?
+    /// The instance has no route for suggestions.
+    private(set) var isUnsupported = false
     private(set) var error: String?
     private(set) var said: String?
     private(set) var isBusy = false
@@ -45,7 +47,8 @@ final class GymSuggestModel {
     @discardableResult
     func load() async -> Bool {
         do {
-            suggestions = try await service.suggestions() ?? []
+            let found = try await service.suggestions()
+            (suggestions, isUnsupported) = (found ?? [], found == nil)
             readError = nil
             return true
         } catch {
@@ -78,10 +81,15 @@ final class GymSuggestModel {
         }
         let draft = GymSuggestionDraft(
             name: trimmed(name), address: address, website: trimmed(website), relation: relation, reason: trimmed(reason))
+        let known = Set(suggestions.map(\.id))
         await run(failed: "The suggestion was not sent") {
             try await service.suggest(draft)
-            (name, street, town, website, reason, similar) = ("", "", "", "", "", nil)
-            said = "Suggestion sent."
+            sent()
+        }
+        // The answer was lost but it arrived: the form is emptied, so that one more tap does not send it twice.
+        if error == Self.readAgain, suggestions.contains(where: { !known.contains($0.id) && $0.name == draft.name }) {
+            error = nil
+            sent()
         }
     }
 
@@ -90,6 +98,11 @@ final class GymSuggestModel {
             try await service.takeBack(suggestion: id)
             said = "Taken back."
         }
+    }
+
+    private func sent() {
+        (name, street, town, website, reason, similar) = ("", "", "", "", "", nil)
+        said = "Suggestion sent."
     }
 
     private func trimmed(_ text: String) -> String {

@@ -23,6 +23,8 @@ final class GymSettingsModel {
     private(set) var isBusy = false
     /// The reader gave up their role: there is nothing left to show here.
     private(set) var hasLeft = false
+    /// What the fields were filled with: a field that differs from it was typed in.
+    @ObservationIgnored private var filled = (name: "", address: "")
 
     let gymId: UUID
     private let service: any GymService
@@ -37,9 +39,11 @@ final class GymSettingsModel {
     static let readAgain = "No answer came from the instance. The settings were read again and show what stands now."
     static let unknown = "No answer came, so the change may or may not have been made. Pull down to read the settings again."
 
+    static let changedMeanwhile = "Somebody else changed the name or address meanwhile. The fields show what is stored now; nothing was saved."
+
     var isAdmin: Bool { gym?.isAdmin == true }
 
-    /// The fields take what is stored on the first read and after a save, never over what somebody is typing.
+    /// A field nobody typed in takes what is stored; `fillsFields` overwrites typed text too.
     @discardableResult
     func load(fillsFields: Bool = false) async -> Bool {
         do {
@@ -49,9 +53,7 @@ final class GymSettingsModel {
                 return true
             }
             members = try await service.members(of: gymId)
-            if fillsFields || gym == nil {
-                (name, address) = (found.name, found.address)
-            }
+            fill(from: found, all: fillsFields || gym == nil)
             (gym, isMissing, readError) = (found, false, nil)
             return true
         } catch {
@@ -63,14 +65,40 @@ final class GymSettingsModel {
     }
 
     func save() async {
-        await run(at: .details, failed: "The gym was not saved", fillsFields: true) {
-            // Read fresh: the save replaces everything, also what this app does not show.
+        await run(at: .details, failed: "The gym was not saved") {
+            let typed = (name: name, address: address)
+            // Read fresh: the save replaces everything, also what this app does not show or nobody typed in.
             guard var fresh = try await service.details(of: gymId) else {
                 throw APIError.rejected(message: "Gym not found")
             }
-            (fresh.name, fresh.address) = (name, address)
+            if overwrites(typed.name, filled.name, fresh.name) || overwrites(typed.address, filled.address, fresh.address) {
+                fill(from: fresh, all: true)
+                throw APIError.rejected(message: Self.changedMeanwhile)
+            }
+            if typed.name != filled.name {
+                fresh.name = typed.name
+            }
+            if typed.address != filled.address {
+                fresh.address = typed.address
+            }
             try await service.save(fresh)
+            // What was sent counts as untouched now; what is typed during the save stays.
+            filled = typed
             said = "Saved."
+        }
+    }
+
+    /// Typed here, and somebody else stored something different since the field was filled.
+    private func overwrites(_ typed: String, _ before: String, _ stored: String) -> Bool {
+        typed != before && stored != before && stored != typed
+    }
+
+    private func fill(from found: GymDetails, all: Bool) {
+        if all || name == filled.name {
+            (name, filled.name) = (found.name, found.name)
+        }
+        if all || address == filled.address {
+            (address, filled.address) = (found.address, found.address)
         }
     }
 
@@ -86,7 +114,7 @@ final class GymSettingsModel {
 
     /// `isReader` when the reader gives up their own role.
     func remove(_ member: GymMember, isReader: Bool) async {
-        await run(at: .team, failed: isReader ? "You were not removed" : "\(member.name) was not removed") {
+        await run(at: .team, failed: isReader ? "You were not removed" : "\(member.name) was not removed", isLeave: isReader) {
             try await service.removeMember(member.userId, from: gymId)
             said = "Removed."
             hasLeft = isReader
@@ -101,7 +129,7 @@ final class GymSettingsModel {
         }
     }
 
-    private func run(at place: Place, failed: String, fillsFields: Bool = false, _ change: () async throws -> Void) async {
+    private func run(at place: Place, failed: String, isLeave: Bool = false, _ change: () async throws -> Void) async {
         guard !isBusy else {
             return
         }
@@ -110,16 +138,21 @@ final class GymSettingsModel {
         do {
             try await change()
             if !hasLeft {
-                await load(fillsFields: fillsFields)
+                await load()
             }
         } catch {
             if APIError.isRefusal(error) {
                 self.error = Self.message(for: error, failed: failed)
                 await load()
-            } else {
-                // The instance may have done it all the same: what stands is read, never guessed.
-                self.error = await load() ? Self.readAgain : Self.unknown
+                return
             }
+            // The instance may have done it all the same: what stands is read and shown, never guessed.
+            let isRead = await load(fillsFields: place == .details)
+            if isRead, isLeave, isMissing {
+                (said, hasLeft) = ("Removed.", true)
+                return
+            }
+            self.error = isRead ? Self.readAgain : Self.unknown
         }
     }
 }
