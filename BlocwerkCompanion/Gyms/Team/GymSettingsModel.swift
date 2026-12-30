@@ -7,7 +7,7 @@ import Observation
 final class GymSettingsModel {
     /// Where a change was asked for, so what is said of it shows there.
     enum Place: Equatable {
-        case details, team
+        case details, team, climbers
     }
 
     var name = ""
@@ -99,6 +99,13 @@ final class GymSettingsModel {
         }
         if all || address == filled.address {
             (address, filled.address) = (found.address, found.address)
+        }
+    }
+
+    func setClimbersAddBoulders(_ allowed: Bool) async {
+        await run(at: .climbers, failed: "That was not changed") {
+            try await service.setClimbersAddBoulders(allowed, in: gymId)
+            said = "Saved."
         }
     }
 

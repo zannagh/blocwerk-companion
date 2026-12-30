@@ -5,6 +5,7 @@ protocol GymTeaming: Sendable {
     /// Nil for a gym that is not there, or hidden from this reader.
     func details(of gymId: UUID) async throws -> GymDetails?
     func save(_ details: GymDetails) async throws
+    func setClimbersAddBoulders(_ allowed: Bool, in gymId: UUID) async throws
     func members(of gymId: UUID) async throws -> [GymMember]
     func setRole(_ role: GymTeamRole, of userId: UUID, in gymId: UUID) async throws
     /// Takes somebody's role away, or gives up one's own.
@@ -14,6 +15,7 @@ protocol GymTeaming: Sendable {
 extension GymTeaming {
     func details(of gymId: UUID) async throws -> GymDetails? { nil }
     func save(_ details: GymDetails) async throws { throw APIError.status(404) }
+    func setClimbersAddBoulders(_ allowed: Bool, in gymId: UUID) async throws { throw APIError.status(404) }
     func members(of gymId: UUID) async throws -> [GymMember] { throw APIError.status(404) }
     func setRole(_ role: GymTeamRole, of userId: UUID, in gymId: UUID) async throws { throw APIError.status(404) }
     func removeMember(_ userId: UUID, from gymId: UUID) async throws { throw APIError.status(404) }
@@ -29,6 +31,10 @@ extension APIGymService {
             name: details.name, kind: details.kind, address: details.address, latitude: details.latitude,
             longitude: details.longitude, externalGymId: details.externalGymId)
         try await client.wordedAction("PUT", GymPaths.gym(details.id), body: body)
+    }
+
+    func setClimbersAddBoulders(_ allowed: Bool, in gymId: UUID) async throws {
+        try await client.wordedAction("PUT", "\(GymPaths.gym(gymId))/climbers-add-boulders", body: ["allowed": allowed])
     }
 
     func members(of gymId: UUID) async throws -> [GymMember] {

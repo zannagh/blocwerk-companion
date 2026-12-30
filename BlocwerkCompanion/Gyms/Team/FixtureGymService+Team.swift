@@ -6,6 +6,7 @@ actor FixtureGymTeam {
 
     var name = "Boulder Gym"
     var address = "Hallenstraße 4, 80331 Munich"
+    private(set) var climbersAddBoulders = false
     private(set) var members = [
         GymMember(userId: UUID(uuidString: "6b1b0c2e-1111-4a6f-9c11-00000000d001")!, name: "Alex Berger", role: "Admin", isOwner: true),
         GymMember(userId: Account.sample.id, name: Account.sample.displayName, role: FixtureGymTeam.readerRole, isOwner: false),
@@ -15,6 +16,10 @@ actor FixtureGymTeam {
     /// `-bwTabSamples gyms,gymadmin`: the reader is an admin of the sample gym, else a moderator.
     static var readerRole: String {
         DebugLaunch.tabSamples?.contains("gymadmin") == true ? "Admin" : "Moderator"
+    }
+
+    func setClimbersAddBoulders(_ allowed: Bool) {
+        climbersAddBoulders = allowed
     }
 
     func save(name: String, address: String) {
@@ -39,11 +44,17 @@ extension FixtureGymService {
         }
         let team = FixtureGymTeam.shared
         let role = DebugLaunch.sectionRole == "team" ? FixtureGymTeam.readerRole : nil
-        return await GymDetails(id: gymId, name: team.name, kind: "Gym", address: team.address, myRole: role)
+        return await GymDetails(
+            id: gymId, name: team.name, kind: "Gym", address: team.address, myRole: role,
+            climbersAddBoulders: team.climbersAddBoulders)
     }
 
     func save(_ details: GymDetails) async throws {
         await FixtureGymTeam.shared.save(name: details.name, address: details.address)
+    }
+
+    func setClimbersAddBoulders(_ allowed: Bool, in gymId: UUID) async throws {
+        await FixtureGymTeam.shared.setClimbersAddBoulders(allowed)
     }
 
     func members(of gymId: UUID) async throws -> [GymMember] {
