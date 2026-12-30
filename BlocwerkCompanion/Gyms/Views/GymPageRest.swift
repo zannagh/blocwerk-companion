@@ -61,7 +61,7 @@ struct GymPageRest<Sections: View>: View {
     private var settingPlan: some View {
         if let plan = model.settingPlan {
             if plan.runs, !gym.isHidden, !plan.sections.isEmpty {
-                NavigationLink("Setting plan", value: WallRoute.gymPlan(gym.id))
+                NavigationLink("Change the setting plan", value: WallRoute.gymPlan(gym.id))
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
             GymPlanCard(gymId: gym.id, plan: plan)

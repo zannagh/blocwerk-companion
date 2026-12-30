@@ -39,11 +39,23 @@ struct SettingPlanRow: View {
     }
 
     private var tick: some View {
-        Toggle(isOn: Binding(get: { model.ticked.contains(section.sectionId) }, set: { model.tick(section.sectionId, $0) })) {
-            Text(section.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
+        let isTicked = model.ticked.contains(section.sectionId)
+        return Button {
+            model.tick(section.sectionId, !isTicked)
+        } label: {
+            HStack(spacing: BWSpace.m) {
+                Image(systemName: isTicked ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(isTicked ? .bwAccent : .bwTextSecondary)
+                    .accessibilityHidden(true)
+                Text(section.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-        .toggleStyle(.switch)
-        .frame(minHeight: 44)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isTicked ? .isSelected : [])
     }
 
     @ViewBuilder
