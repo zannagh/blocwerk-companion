@@ -10,6 +10,9 @@ final class StubURLProtocol: URLProtocol {
     static let noAnswer = 0
     /// As a status: the instance cannot be reached.
     static let offline = -1
+    /// As a status: the wait for an answer is over, at once. What a test of a lost answer uses, so that it does not
+    /// wait the session's real minute.
+    static let timedOut = -2
 
     private static let handlers = Mutex<[String: Handler]>([:])
     private static let requests = Mutex<[String: [URLRequest]]>([:])
@@ -51,6 +54,10 @@ final class StubURLProtocol: URLProtocol {
         }
         guard status != Self.offline else {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        guard status != Self.timedOut else {
+            client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
             return
         }
         let fields = Self.headers.withLock { $0[host] }
