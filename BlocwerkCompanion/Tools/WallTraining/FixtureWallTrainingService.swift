@@ -14,7 +14,19 @@ struct FixtureWallTrainingService: WallTrainingService {
         TrainingOverview(
             visible: true, enabled: true, usage: nil,
             projects: [TrainingItem(
-                id: Self.id, title: sample.title, state: sample.state, detection: sample.detection, createdAt: .now, storedBytes: 0)])
+                id: Self.id, title: sample.title, state: sample.state, detection: sample.detection, createdAt: .now, storedBytes: 0)],
+            notice: DebugLaunch.trainingNotice && !FixtureTrainingLabels.shared.hasReadNotice ? Self.notice : nil)
+    }
+
+    /// A sample of what an instance sends; the app has no words of its own for it.
+    private static let notice = TrainingNotice(version: 1, title: "Before you add photos", sections: [
+        TrainingNoticeSection(heading: "What the photos are for", text: "They train the detector that finds the holds on a wall."),
+        TrainingNoticeSection(heading: "Who sees them", text: "You, and the administrators who check what is used."),
+        TrainingNoticeSection(heading: "Taking them back", text: "You can withdraw or delete a photo at any time."),
+    ])
+
+    func readNotice(version: Int) async throws {
+        FixtureTrainingLabels.shared.readNotice()
     }
 
     func preview(_ id: UUID) async throws -> Data {

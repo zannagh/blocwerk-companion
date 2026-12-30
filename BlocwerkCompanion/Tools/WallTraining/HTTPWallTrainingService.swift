@@ -15,6 +15,10 @@ struct HTTPWallTrainingService: WallTrainingService {
         try await decode(Self.root, method: "GET")
     }
 
+    func readNotice(version: Int) async throws {
+        _ = try await send("\(Self.root)/notice", method: "POST", body: try JSONEncoder().encode(["version": version]))
+    }
+
     func upload(_ jpeg: Data) async throws -> UUID {
         let boundary = MultipartBody.newBoundary()
         let created: TrainingCreated = try await decode(

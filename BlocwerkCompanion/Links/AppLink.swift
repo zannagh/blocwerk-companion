@@ -1,8 +1,8 @@
 import Foundation
 
 /// A web link of an instance the app opens itself (the instance's `apple-app-site-association` lists `/join/*`,
-/// `/visit/*` and `/walls/*`; a gym's pages come from a tapped notification). Joining by invite is `InviteLinkParser`'s;
-/// these are the rest.
+/// `/visit/*`, `/walls/*` and the gym pages the app has a screen for; from a server before that list, a gym's pages come
+/// from a tapped notification only). Joining by invite is `InviteLinkParser`'s; these are the rest.
 enum AppLink: Equatable {
     /// A one-time visitor link: `/visit/{token}`.
     case visit(token: String, origin: URL)

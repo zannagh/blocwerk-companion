@@ -10,16 +10,59 @@ final class WallTrainingListModel {
     private(set) var overview: TrainingOverview?
     private(set) var isUploading = false
     private(set) var failure: String?
+    private(set) var isReadingNotice = false
+    private var hasAsked = false
 
     init(service: any WallTrainingService) {
         self.service = service
     }
 
     var canUpload: Bool {
-        overview?.enabled == true && !isUploading
+        overview?.enabled == true && notice == nil && !isUploading
     }
 
-    /// Reads the overview; an instance without the routes shows the card nowhere, as for an account that does not see it.
+    /// The notice still to read; only for an account that may add photos.
+    var notice: TrainingNotice? {
+        overview?.enabled == true ? overview?.notice : nil
+    }
+
+    /// True the first time of this visit that there is a notice to read, so that "Not now" lasts until the tool is
+    /// opened anew.
+    func asksForNotice() -> Bool {
+        guard !hasAsked, notice != nil else {
+            return false
+        }
+        hasAsked = true
+        return true
+    }
+
+    /// Stores that the notice in the shown `version` was read; true once it is, also where only the answer was lost. A
+    /// refusal (the text changed meanwhile) reads the new one.
+    func readNotice(version: Int) async -> Bool {
+        guard version == notice?.version, !isReadingNotice else {
+            return false
+        }
+        isReadingNotice = true
+        failure = nil
+        defer { isReadingNotice = false }
+        do {
+            try await service.readNotice(version: version)
+            overview?.notice = nil
+            await load()
+            return true
+        } catch {
+            let refusal = TrainingText.message(for: error)
+            await load()
+            guard overview?.notice != nil else {
+                return true
+            }
+            failure = refusal
+            return false
+        }
+    }
+
+    /// Reads the overview. One that cannot be read leaves what was read before, or nothing: it says nothing about the
+    /// account.
     func load() async {
         do {
             overview = try await service.overview()
@@ -27,7 +70,6 @@ final class WallTrainingListModel {
         } catch is CancellationError {
             return
         } catch {
-            overview = overview ?? .hidden
             failure = TrainingText.message(for: error)
         }
     }
@@ -68,7 +110,10 @@ final class WallTrainingListModel {
             await load()
             return id
         } catch {
-            failure = TrainingText.message(for: error)
+            let refusal = TrainingText.message(for: error)
+            // A newer notice unread refuses the photo, in words that send to the website: read it and ask here.
+            await load()
+            failure = notice == nil ? refusal : TrainingText.noticeChanged
             return nil
         }
     }

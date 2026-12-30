@@ -4,6 +4,8 @@ import Foundation
 /// the instance's sentence; `TrainingText.message(for:)` words the rest.
 protocol WallTrainingService: Sendable {
     func overview() async throws -> TrainingOverview
+    /// The person read the notice in this version; refused for another one than the instance's.
+    func readNotice(version: Int) async throws
     /// Uploads a photo (JPEG) as a new project; answers its id.
     func upload(_ jpeg: Data) async throws -> UUID
     func project(_ id: UUID) async throws -> TrainingProject

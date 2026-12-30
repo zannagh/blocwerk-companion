@@ -9,4 +9,13 @@ extension DebugLaunch {
         false
         #endif
     }
+
+    /// `-bwTrainingNotice YES`: with the sample, the notice before the first use is still to read.
+    static var trainingNotice: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "bwTrainingNotice")
+        #else
+        false
+        #endif
+    }
 }

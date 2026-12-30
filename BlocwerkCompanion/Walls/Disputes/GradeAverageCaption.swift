@@ -18,6 +18,8 @@ struct GradeAverageCaption: View {
                             .bwFont(.chip)
                             .foregroundStyle(.bwTextHeading)
                             .fixedSize()
+                            // Larger still, it would run over the card's edge.
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                             .position(
                                 x: column.size.width / 2 + towards * (column.size.width + spacing), y: column.size.height / 2)
                     }
