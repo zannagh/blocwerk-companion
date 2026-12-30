@@ -99,6 +99,8 @@ struct GymMapStage: View {
                 .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
         }
         .buttonStyle(.plain)
+        // Its symbol grows as far as the button holds it, as those of the other buttons over the map.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityLabel("Show the whole floor")
         .padding(.trailing, BWSpace.l)
         .padding(.bottom, model.covered + BWSpace.l)
