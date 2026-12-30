@@ -39,6 +39,7 @@ final class RecognitionUITests: XCTestCase {
             keep(app, "\(place)-4-done")
             // Tab bars and the page's end may cover it on a small phone.
             scroll(app, to: button)
+            keep(app, "\(place)-4-done-card")
             button.tap()
             XCTAssertTrue(button.waitForNonExistence(timeout: 20), "the live view stayed")
             settle(1)
@@ -51,8 +52,9 @@ final class RecognitionUITests: XCTestCase {
             let app = launch(place, "nothing")
             XCTAssertTrue(app.staticTexts["No holds found on this photo"].waitForExistence(timeout: 60))
             XCTAssertTrue(app.buttons["Use another photo"].exists)
-            XCTAssertTrue(app.buttons["Add holds by hand"].exists)
             keep(app, "\(place)-nothing")
+            scroll(app, to: app.buttons["Add holds by hand"])
+            keep(app, "\(place)-nothing-card")
         }
     }
 
@@ -66,7 +68,17 @@ final class RecognitionUITests: XCTestCase {
     func testAnInstanceWithoutPullDirectionsHasTwoParts() {
         let app = launch(.wall, "nopull")
         XCTAssertTrue(app.staticTexts["You can add pull directions yourself."].waitForExistence(timeout: 90))
+        scroll(app, to: app.buttons["Look it over"])
         keep(app, "wall-nopull")
+    }
+
+    /// The instance lets the watcher go while it still works on the last directions.
+    func testDirectionsStillWorkedOnAreNotCalledMissing() {
+        let app = launch(.wall, "late")
+        let words = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'are still being worked out.'"))
+        XCTAssertTrue(words.firstMatch.waitForExistence(timeout: 120))
+        scroll(app, to: app.buttons["Look it over"])
+        keep(app, "wall-late")
     }
 
     func testALostLineIsSaidAndComesBack() {
@@ -85,6 +97,20 @@ final class RecognitionUITests: XCTestCase {
                 scroll(app, to: name == "done" ? app.buttons["Look it over"] : app.staticTexts["You can leave this page meanwhile."])
                 keep(app, "\(place)-largest-\(name)")
             }
+        }
+    }
+
+    /// On a photo of one's own: `TEST_RUNNER_RECOGNITION_FOLDER` names its folder (see `DebugLaunch.recognition`).
+    func testARealPhoto() throws {
+        guard let folder = ProcessInfo.processInfo.environment["RECOGNITION_FOLDER"] else {
+            throw XCTSkip("no folder given")
+        }
+        for (name, stop) in [("1-search", 1.4), ("2-boxes", 2.9), ("3-outlines", 5.2), ("4-done", nil)] as [(String, Double?)] {
+            let app = launch(.wall, "normal", stop: stop, ["-bwRecognitionFolder", folder])
+            let title = app.staticTexts[stop == 1.4 ? "Looking for holds" : "Tracing outlines"]
+            XCTAssertTrue((stop == nil ? app.buttons["Look it over"] : title).waitForExistence(timeout: 90))
+            settle(2)
+            keep(app, "real-\(name)")
         }
     }
 
@@ -131,12 +157,16 @@ final class RecognitionUITests: XCTestCase {
     /// Wholly between the screen's top and the bottom bar.
     private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         let bar = app.buttons["Activity"].firstMatch
-        for _ in 0..<12 {
-            settle(0.6)
+        for _ in 0..<30 {
+            settle(0.4)
             if element.exists, element.frame.minY >= 60, element.frame.maxY <= bar.frame.minY {
                 return
             }
-            app.swipeUp(velocity: .slow)
+            // Small steps, so that what stands above it stays in view.
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            from.press(
+                forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -130)), withVelocity: .slow,
+                thenHoldForDuration: 0.1)
         }
         XCTFail("\(element) did not come into view")
     }
