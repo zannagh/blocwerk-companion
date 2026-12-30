@@ -19,14 +19,44 @@ struct HoldPullOptions: View {
             clear
             HoldOptionsHint(text: HoldEditorText.squeezeAcross)
         } else if chosen == nil {
-            HoldOptionsHint(text: HoldEditorText.pullChoose)
+            choosing
         } else {
+            suggestion
             HoldPullWays(session: session)
             clear
             Button("Done") { session.model.selectedId = nil }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
                 .accessibilityLabel("Let go of this hold")
             HoldOptionsHint(text: HoldEditorText.pullAim)
+        }
+    }
+
+    @ViewBuilder
+    private var choosing: some View {
+        let suggested = session.suggestedPulls
+        let sure = suggested.count(where: \.isSure)
+        if sure > 0 {
+            Button(HoldEditorText.keepSure(sure)) { session.keepSurePulls() }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        }
+        HoldOptionsHint(text: HoldEditorText.suggestions(suggested) ?? HoldEditorText.pullChoose)
+    }
+
+    /// The chosen hold's; one that is drawn takes its place.
+    @ViewBuilder
+    private var suggestion: some View {
+        if let suggested = chosen?.proposedPull {
+            HoldOptionsHint(text: HoldEditorText.suggestion(suggested))
+            if suggested.direction != .unknown, suggested.direction != nil {
+                Button("Keep") { session.keepSuggestedPull() }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .accessibilityLabel("Keep the suggested direction")
+            }
+            if session.model.endsSuggestions {
+                Button("Remove") { session.removeSuggestedPull() }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    .accessibilityLabel("Remove the suggestion")
+            }
         }
     }
 

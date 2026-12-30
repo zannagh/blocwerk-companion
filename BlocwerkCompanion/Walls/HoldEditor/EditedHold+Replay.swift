@@ -20,7 +20,13 @@ extension EditedHold {
         merged.isOnKickboard = Self.pick(isOnKickboard, base.isOnKickboard, now.isOnKickboard, &clashed)
         merged.material = Self.pick(material, base.material, now.material, &clashed)
         merged.handType = Self.pick(handType, base.handType, now.handType, &clashed)
-        merged.pull = Self.pick(pull, base.pull, now.pull, &clashed)
+        merged.proposedPull = Self.pick(proposedPull, base.proposedPull, now.proposedPull, &clashed)
+        if keepsSuggestion(of: base), now.pull == nil, now.proposedPull == nil {
+            // Somebody set a direction and cleared it, or removed the suggestion: a guess does not overrule that.
+            clashed = true
+        } else {
+            merged.pull = Self.pick(pull, base.pull, now.pull, &clashed)
+        }
         merged.squeeze = Self.pick(squeeze, base.squeeze, now.squeeze, &clashed)
         merged.productId = Self.pick(productId, base.productId, now.productId, &clashed)
         // Undecided is no wish of the reader's.

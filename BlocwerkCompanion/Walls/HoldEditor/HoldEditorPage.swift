@@ -9,6 +9,7 @@ struct HoldEditorPage: View {
 
     @Environment(\.wallDataSource) private var dataSource
     @Environment(InstanceStore.self) private var instances
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
     @State private var panels: [WallPanel] = []
     @State private var data: WallData?
     @State private var session: HoldEditorSession?
@@ -109,6 +110,7 @@ struct HoldEditorPage: View {
             model?.know(uses)
             hasFacts = facts != nil
         }
+        .onChange(of: contract?.served) { knowContract(model) }
         .task(id: usesQuestion) {
             await readUsesAgain()
         }
@@ -248,7 +250,12 @@ struct HoldEditorPage: View {
         opened.croppedPanels = croppedPanels
         session = opened
         next.know(uses)
+        knowContract(next)
         opened.readFirst()
+    }
+
+    private func knowContract(_ model: HoldEditorModel?) {
+        model?.endsSuggestions = contract?.served?.endsPullSuggestions == true || DebugLaunch.hasPullSuggestions
     }
 
     /// Changes whenever the count may have to be read: another photo, boulders that may have changed, "Usage" chosen again.

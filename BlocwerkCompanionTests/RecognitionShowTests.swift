@@ -78,7 +78,7 @@ struct RecognitionShowTests {
         show.take(stream.pulls(.unsure(CGVector(dx: 1, dy: 0))), now: 0, atOnce: true)
         show.take(.finished, now: 0, atOnce: true)
         let words = RecognitionWords(show, now: 0, mayEdit: true)
-        #expect(words.title == "3 holds found" && words.more == RecognitionWords.keep)
+        #expect(words.title == "3 holds found" && words.more.isEmpty)
     }
 
     @Test func nothingFoundAndNoPullsAreSaid() {
@@ -113,7 +113,7 @@ struct RecognitionShowTests {
             let model = RecognitionLiveModel(mayEdit: true, clock: { 0 })
             model.drawn(at: CGSize(width: 400, height: 400), zoom: 1)
             model.take(RecognitionBatch(pieces: [.found(3), .holds(holds), .directing(holds.count), .finished], isBacklog: true))
-            #expect(model.words.title == "3 holds found" && model.words.more == [words, RecognitionWords.keep].filter { !$0.isEmpty }.joined(separator: " "))
+            #expect(model.words.title == "3 holds found" && model.words.more == words)
         }
     }
 
@@ -140,7 +140,7 @@ struct RecognitionShowTests {
         }
         #expect(RecognitionWords(none, now: 90, mayEdit: true).more == missing("3 holds") + " You can add pull directions yourself.")
         let words = RecognitionWords(some, now: 90, mayEdit: true, marks: .init(guessed: 1))
-        #expect(words.more == missing("1 hold") + " 1 arrow is a guess (dashed). " + RecognitionWords.keep)
+        #expect(words.more == missing("1 hold") + " 1 arrow is a guess (dashed).")
         #expect(words.bars.count == 3 && abs((words.bars[2] ?? 0) - 2.0 / 3) < 1e-9)
         #expect(RecognitionWords.announcement(after: .finished, some) == "3 holds to look over. " + missing("1 hold"))
         #expect(RecognitionWords(some, now: 90).more.isEmpty)

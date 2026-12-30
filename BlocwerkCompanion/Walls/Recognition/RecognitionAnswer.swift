@@ -29,7 +29,7 @@ struct RecognitionAnswer: Decodable, Equatable, Sendable {
         var shape: [DocumentPoint]?
         var shapeHoles: [[DocumentPoint]]?
         var color: String?
-        var proposedPull: Pull?
+        var proposedPull: ProposedPull?
 
         var hold: RecognitionHold {
             let ring = { (points: [DocumentPoint]) in points.map { CGPoint(x: x + $0.dx, y: y + $0.dy) } }
@@ -37,26 +37,6 @@ struct RecognitionAnswer: Decodable, Equatable, Sendable {
                 id: id, box: CGRect(x: x - width / 2, y: y - height / 2, width: width, height: height), isVolume: volume,
                 isTraced: traced, outline: shape.map(ring), holes: (shapeHoles ?? []).map(ring), color: color,
                 pull: proposedPull?.direction)
-        }
-    }
-
-    /// The suggested pull direction; `certainty` runs from 0 to 20.
-    struct Pull: Decodable, Equatable, Sendable {
-        let dx: Double
-        let dy: Double
-        let certainty: Double
-
-        /// Nil when it points nowhere.
-        var direction: RecognitionPull? {
-            if dx == 0, dy == 0 {
-                nil
-            } else if certainty >= 6 {
-                .sure(CGVector(dx: dx, dy: dy))
-            } else if certainty >= 3 {
-                .unsure(CGVector(dx: dx, dy: dy))
-            } else {
-                .unknown
-            }
         }
     }
 }

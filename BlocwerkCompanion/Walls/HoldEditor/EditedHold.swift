@@ -27,8 +27,16 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     /// The revision the hold was read at; nil for an added hold or an instance without revisions.
     var revision: Int?
     /// The way it is pulled and a pinch's axis, sent when changed.
-    var pull: DocumentPoint?
+    var pull: DocumentPoint? {
+        didSet {
+            if pull != nil {
+                proposedPull = nil
+            }
+        }
+    }
     var squeeze: DocumentPoint?
+    /// What a model suggests while there is no pull; a pull that is set ends it for good.
+    var proposedPull: ProposedPull?
     /// The shared product it is, sent when changed.
     var productId: UUID?
     /// Not to be seen in the photo (set on the web); never sent.
@@ -55,6 +63,7 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         isMarkedChanged = hold.markedChanged
         revision = hold.revision
         pull = hold.pull
+        proposedPull = hold.pull == nil ? hold.proposedPull : nil
         productId = hold.productId
         squeeze = hold.squeeze
         isVirtual = hold.isVirtual
@@ -146,6 +155,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         update.material = material == read.material ? nil : .some(material)
         update.handType = handType == read.handType ? nil : .some(handType)
         update.pull = pull == read.pull ? nil : .some(pull)
+        update.pullWasSuggested = keepsSuggestion(of: read)
+        update.dropProposedPull = pull == nil && read.proposedPull != nil && proposedPull == nil
         update.squeeze = squeeze == read.squeeze ? nil : .some(squeeze)
         update.productId = productId == read.productId ? nil : .some(productId)
         return update

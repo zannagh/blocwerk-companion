@@ -17,7 +17,8 @@ struct PanelHoldSource: Sendable {
         return PanelHoldSource(
             load: { panelId in
                 DebugLaunch.hasHoldChanges
-                    ? DebugLaunch.changedHolds : holds.filter { $0.panelId == panelId && !$0.kept }.map(PanelHoldSource.panelHold)
+                    ? DebugLaunch.changedHolds : DebugLaunch.suggestingPulls(
+                        for: holds.filter { $0.panelId == panelId && !$0.kept }.map(PanelHoldSource.panelHold))
             },
             save: { _, batch in
                 .saved(PanelHoldSaved(

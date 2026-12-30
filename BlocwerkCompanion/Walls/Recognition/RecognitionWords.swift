@@ -81,12 +81,9 @@ struct RecognitionWords: Equatable, Sendable {
         guard mayEdit else {
             return hasPulls ? doubt(marks) : ""
         }
-        let ways = hasPulls ? [doubt(marks), keep] : ["You can add pull directions yourself."]
-        return ([missing(show)] + ways).filter { !$0.isEmpty }.joined(separator: " ")
+        let ways = hasPulls ? doubt(marks) : "You can add pull directions yourself."
+        return [missing(show), ways].filter { !$0.isEmpty }.joined(separator: " ")
     }
-
-    /// The app's own editor does not show suggested directions yet.
-    static let keep = "Suggested directions can be kept in the wall editor on the website for now."
 
     private static func missing(_ show: RecognitionShow) -> String {
         guard show.missing > 0 else {

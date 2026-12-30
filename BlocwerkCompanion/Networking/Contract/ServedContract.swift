@@ -17,6 +17,11 @@ struct ServedContract: Equatable, Sendable {
     var takesWallsInGyms: Bool {
         current >= ContractVersion(major: 1, minor: 11)
     }
+
+    /// A save can end a hold's suggested pull direction, and say that a pull is a kept one.
+    var endsPullSuggestions: Bool {
+        current >= ContractVersion(major: 1, minor: 21)
+    }
 }
 
 extension ServedContract: Decodable {

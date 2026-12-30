@@ -5,6 +5,7 @@ extension EditedHold {
     var withoutForgotten: EditedHold {
         var copy = self
         copy.pull = nil
+        copy.proposedPull = nil
         copy.squeeze = nil
         copy.productId = nil
         return copy
@@ -15,6 +16,7 @@ extension EditedHold {
         for key in HoldDirection.allCases.map(\.key) where self[keyPath: key] == read[keyPath: key] {
             self[keyPath: key] = nil
         }
+        proposedPull = nil
         if productId == read.productId {
             productId = nil
         }
@@ -25,6 +27,7 @@ extension EditedHold {
         for key in HoldDirection.allCases.map(\.key) where self[keyPath: key] == nil {
             self[keyPath: key] = read[keyPath: key]
         }
+        proposedPull = pull == nil ? read.proposedPull : nil
         productId = productId ?? read.productId
     }
 
