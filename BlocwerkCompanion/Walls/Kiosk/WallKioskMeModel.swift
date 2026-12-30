@@ -22,17 +22,25 @@ final class WallKioskMeModel {
         (4...8).contains(text.utf8.count) && text.utf8.allSatisfy { (48...57).contains($0) }
     }
 
-    func load(_ service: (any WallAdminService)?) async {
+    /// Whether saving this would change what stands: listing somebody new, the PIN switch, or a new PIN.
+    nonisolated static func isChange(_ presence: KioskPresence, usesPin: Bool, pin: String) -> Bool {
+        !presence.appears || usesPin != presence.hasPin || (usesPin && !pin.isEmpty)
+    }
+
+    /// False when nothing was read.
+    @discardableResult
+    func load(_ service: (any WallAdminService)?) async -> Bool {
         guard let service, !isBusy else {
-            return
+            return false
         }
         let before = changes
         do {
             let read = try await service.kioskPresence(wallId)
             guard before == changes else {
-                return
+                return false
             }
             (presence, said) = (read, nil)
+            return true
         } catch WallAdminError.refused, WallAdminError.notAvailable {
             if before == changes {
                 presence = nil
@@ -40,6 +48,7 @@ final class WallKioskMeModel {
         } catch {
             // Not read: what was shown stays, and nothing is offered where nothing was.
         }
+        return false
     }
 
     /// Lists the reader, or changes their PIN; nil: without one, which takes one from before away.
