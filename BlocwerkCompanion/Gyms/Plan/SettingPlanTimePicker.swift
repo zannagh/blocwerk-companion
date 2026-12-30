@@ -7,12 +7,11 @@ struct SettingPlanTimePicker: View {
     let pick: (ClockTime) -> Void
 
     var body: some View {
-        DatePicker(
-            title, selection: Binding(get: { time.date }, set: { pick(ClockTime(of: $0)) }),
-            displayedComponents: .hourAndMinute)
-            .environment(\.timeZone, .gmt)
-            .bwFont(.secondary)
-            .foregroundStyle(.bwText)
-            .frame(minHeight: 44)
+        SettingPlanPickerRow(title: title) {
+            DatePicker(
+                title, selection: Binding(get: { time.date }, set: { pick(ClockTime(of: $0)) }),
+                displayedComponents: .hourAndMinute)
+                .environment(\.timeZone, .gmt)
+        }
     }
 }

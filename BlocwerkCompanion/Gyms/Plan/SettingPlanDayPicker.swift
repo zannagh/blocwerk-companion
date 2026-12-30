@@ -9,12 +9,11 @@ struct SettingPlanDayPicker: View {
     let pick: (CalendarDay) -> Void
 
     var body: some View {
-        DatePicker(
-            title, selection: Binding(get: { day.date }, set: { pick(.today(now: $0)) }),
-            in: CalendarDay.calendar.startOfDay(for: first.date)..., displayedComponents: .date)
-            .environment(\.timeZone, .gmt)
-            .bwFont(.secondary)
-            .foregroundStyle(.bwText)
-            .frame(minHeight: 44)
+        SettingPlanPickerRow(title: title) {
+            DatePicker(
+                title, selection: Binding(get: { day.date }, set: { pick(.today(now: $0)) }),
+                in: CalendarDay.calendar.startOfDay(for: first.date)..., displayedComponents: .date)
+                .environment(\.timeZone, .gmt)
+        }
     }
 }
