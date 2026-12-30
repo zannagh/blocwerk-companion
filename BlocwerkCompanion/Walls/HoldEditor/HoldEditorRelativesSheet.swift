@@ -45,7 +45,7 @@ struct HoldEditorRelativesSheet: View {
         let model = session.model
         let rows = HoldShapeRows(
             selected: model.selected, holds: model.holds, hasChanges: model.hasChanges, hasTools: session.tools != nil,
-            takesVirtual: model.takesDirections)
+            takesVirtual: model.takesDirections && model.offers.products)
         if rows.isForVirtual {
             tool(HoldToolsText.makeRealLabel, "checkmark.circle", on: rows.holdId) { $0.startMakeReal($1) }
             tool(HoldToolsText.joinVirtualLabel, "circle.dashed", on: rows.hasOtherVirtual ? rows.holdId : nil) {

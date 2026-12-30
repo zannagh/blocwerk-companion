@@ -17,6 +17,10 @@ extension FakeWallTrainingService {
         }
     }
 
+    func canArrow() async -> Bool {
+        state.withLock { $0.takesArrows }
+    }
+
     func canSayRight() async -> Bool {
         state.withLock { $0.takesRight }
     }

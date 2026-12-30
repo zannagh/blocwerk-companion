@@ -29,6 +29,8 @@ protocol WallTrainingService: Sendable {
     func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed
     /// Merge and split on the labels; nil where the instance cannot do them.
     func holdRoutes(_ projectId: UUID) async -> TrainingHoldRoutes?
+    /// Whether the instance takes pull directions and squeeze axes on labels.
+    func canArrow() async -> Bool
     /// Whether the instance takes "Right"; an older one is offered nothing.
     func canSayRight() async -> Bool
     /// The hold needs no change and counts as checked; `right: false` takes that back.
@@ -38,6 +40,10 @@ protocol WallTrainingService: Sendable {
 extension WallTrainingService {
     func holdRoutes(_ projectId: UUID) async -> TrainingHoldRoutes? {
         nil
+    }
+
+    func canArrow() async -> Bool {
+        false
     }
 
     func canSayRight() async -> Bool {
