@@ -41,7 +41,7 @@ struct RecognitionTranslator: Sendable {
         if isNews {
             switch answer.stage {
             case "Saving": pieces.append(.saving)
-            case "Done": pieces.append(.finished)
+            case "Done": pieces += (answer.directionsPending.map { [.goesOn($0)] } ?? []) + [.finished]
             case "Failed": pieces.append(.failed)
             default: break
             }

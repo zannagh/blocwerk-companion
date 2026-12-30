@@ -15,7 +15,7 @@ struct RecognitionWords: Equatable, Sendable {
     /// What is drawn that nobody is sure of.
     struct Marks: Equatable, Sendable {
         var guessed = 0
-        var missing = 0
+        var untold = 0
     }
 
     let kind: Kind
@@ -51,7 +51,8 @@ struct RecognitionWords: Equatable, Sendable {
                 .nothing, "No holds found on this photo",
                 "It may be too dark or blurred. Try one taken straight on, in good light.", bars: bars.map { _ in 0 })
         } else if show.isSettled {
-            self.init(.done, "\(Self.holds(total)) found", Self.doubt(show, mayEdit: mayEdit, marks: marks()), bars: bars.map { _ in 1 })
+            let third = directions > 0 ? [1 - Double(show.missing) / Double(directions)] : []
+            self.init(.done, "\(Self.holds(total)) found", Self.end(show, mayEdit: mayEdit, marks: marks()), bars: [1, 1] + third)
         } else if show.isLost {
             self.init(.lost, "Connection lost", "Trying again. Your photo is still being worked on.", bars: bars)
         } else if show.total == nil || boxes < total {
@@ -74,18 +75,38 @@ struct RecognitionWords: Equatable, Sendable {
         count == 1 ? "1 hold" : "\(count) holds"
     }
 
-    /// What the dashed arrows and question marks on the photo are; nothing to say where there is none.
-    private static func doubt(_ show: RecognitionShow, mayEdit: Bool, marks: Marks) -> String {
-        guard show.holds.contains(where: { $0.pull != nil }) else {
-            return mayEdit ? "You can add pull directions yourself." : ""
+    /// What is left to say under a finished photo: directions that are missing, then what the arrows on it are worth.
+    private static func end(_ show: RecognitionShow, mayEdit: Bool, marks: Marks) -> String {
+        let hasPulls = show.holds.contains { $0.pull != nil }
+        guard mayEdit else {
+            return hasPulls ? doubt(marks) : ""
         }
+        let ways = hasPulls ? [doubt(marks), keep] : ["You can add pull directions yourself."]
+        return ([missing(show)] + ways).filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// The app's own editor does not show suggested directions yet.
+    static let keep = "Suggested directions can be kept in the wall editor on the website for now."
+
+    private static func missing(_ show: RecognitionShow) -> String {
+        guard show.missing > 0 else {
+            return ""
+        }
+        let holds = holds(show.missing)
+        return show.goesOn
+            ? "Pull directions for \(holds) are still being worked out."
+            : "Pull directions are still missing for \(holds)."
+    }
+
+    /// Nothing to say where neither a dashed arrow nor a question mark is drawn.
+    private static func doubt(_ marks: Marks) -> String {
         var parts: [String] = []
         if marks.guessed > 0 {
             parts.append(marks.guessed == 1 ? "1 arrow is a guess (dashed)" : "\(marks.guessed) arrows are a guess (dashed)")
         }
-        if marks.missing > 0 {
-            let arrows = marks.guessed > 0 ? "" : marks.missing == 1 ? " arrow" : " arrows"
-            parts.append("\(marks.missing)\(arrows) \(marks.missing == 1 ? "is" : "are") missing (?)")
+        if marks.untold > 0 {
+            let what = marks.guessed > 0 ? "" : marks.untold == 1 ? " pull direction" : " pull directions"
+            parts.append("\(marks.untold)\(what) could not be told (?)")
         }
         return parts.isEmpty ? "" : parts.joined(separator: ", ") + "."
     }
@@ -104,7 +125,10 @@ struct RecognitionWords: Equatable, Sendable {
         case .connection(isLost: true):
             "Connection lost. Trying again."
         case .finished:
-            show.total ?? 0 == 0 ? "No holds found on this photo." : "Done. \(holds(show.total ?? 0)) to look over."
+            show.total ?? 0 == 0
+                ? "No holds found on this photo."
+                : show.missing > 0
+                    ? "\(holds(show.total ?? 0)) to look over. \(missing(show))" : "Done. \(holds(show.total ?? 0)) to look over."
         default:
             nil
         }

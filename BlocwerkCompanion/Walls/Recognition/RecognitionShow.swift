@@ -12,11 +12,20 @@ struct RecognitionShow: Equatable, Sendable {
     private(set) var endedAt: Double?
     /// For how many holds this instance suggests a pull direction.
     private(set) var directions = 0
+    /// The search ended for whoever watches, and the instance still looks for the directions that are missing.
+    private(set) var goesOn = false
     private(set) var isSaving = false
     private(set) var isFinished = false
     private(set) var isLost = false
     private(set) var hasFailed = false
     private var index: [Int: Int] = [:]
+    /// What the instance says about that; an older one says nothing.
+    private var saysItGoesOn: Bool?
+    /// When the pull directions were asked for; long ago when nobody looked.
+    private var directingSince: Double?
+    /// An instance that says nothing lets a watcher go after 30 seconds at the earliest, and goes on without them. An end
+    /// before that is the end of the work. A little less than 30, as it is asked once a second.
+    static let patience = 28.0
 
     /// Reduce Motion: nothing moves, and each of the three parts shows at once when it is complete.
     var isStill = false
@@ -39,10 +48,14 @@ struct RecognitionShow: Equatable, Sendable {
             isSaving = true
         case .directing(let count):
             directions = count
+            directingSince = directingSince ?? (atOnce ? -.infinity : now)
+        case .goesOn(let says):
+            saysItGoesOn = says
         case .connection(let lost):
             isLost = lost
         case .finished:
             (isFinished, isLost) = (true, false)
+            goesOn = saysItGoesOn ?? directingSince.map { now - $0 >= Self.patience } ?? false
             // What was never traced stays the circle it is stored as.
             holds.forEach { show($0.id, .outline, now: now, atOnce: atOnce) }
         case .restart:
@@ -72,6 +85,11 @@ struct RecognitionShow: Equatable, Sendable {
     /// How many holds show at least this much; volumes are not counted, as in `total`.
     func count(showing level: RecognitionLevel, at now: Double) -> Int {
         holds.reduce(0) { $0 + (!$1.isVolume && motion.shows($1.id, level, at: now) ? 1 : 0) }
+    }
+
+    /// The holds whose pull direction was asked for and has not come.
+    var missing: Int {
+        max(directions - holds.count { $0.pull != nil }, 0)
     }
 
     /// Nothing is left to play and nothing more comes.

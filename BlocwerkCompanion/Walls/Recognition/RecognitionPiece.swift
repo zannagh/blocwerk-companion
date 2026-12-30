@@ -13,6 +13,8 @@ enum RecognitionPiece: Equatable, Sendable {
     case saving
     /// The holds are stored, and for this many of them pull directions are being suggested.
     case directing(Int)
+    /// Whether the instance still works on the directions that are missing at the end.
+    case goesOn(Bool)
     /// The line to the instance broke, or is back.
     case connection(isLost: Bool)
     /// Nothing more comes.

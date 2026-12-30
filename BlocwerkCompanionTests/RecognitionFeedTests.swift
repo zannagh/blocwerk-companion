@@ -54,7 +54,12 @@ struct RecognitionFeedTests {
         }
         #expect(holds.first?.pull == .unsure(CGVector(dx: 0, dy: 0.1)))
         #expect(!translator.batch(for: try answer(counted(4))).pieces.contains(.directing(4)))
+        // Only from 1.21.0 does the end say whether the missing ones are still worked on.
+        var later = translator
         #expect(translator.batch(for: try answer(Self.json("Done", 5))).pieces == [.finished])
+        let pending = Self.json("Done", 5)
+            .replacingOccurrences(of: "\"tracedCount\":0", with: "\"tracedCount\":0,\"directionsPending\":true")
+        #expect(later.batch(for: try answer(pending)).pieces == [.goesOn(true), .finished])
     }
 
     @Test func whatIsThereOnTheFirstLookIsABacklog() throws {

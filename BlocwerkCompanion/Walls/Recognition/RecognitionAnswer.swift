@@ -12,6 +12,8 @@ struct RecognitionAnswer: Decodable, Equatable, Sendable {
     var holdCount = 0
     /// For how many holds a pull direction is looked for; nil before 1.20.0.
     var directionCount: Int?
+    /// At the end with some missing: whether the instance still works on them; nil before 1.21.0.
+    var directionsPending: Bool?
     var holds: [Hold] = []
 
     struct Hold: Decodable, Equatable, Sendable {
