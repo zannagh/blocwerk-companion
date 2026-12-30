@@ -31,7 +31,10 @@ struct FixtureWallTrainingService: WallTrainingService {
 
     func preview(_ id: UUID) async throws -> Data {
         await MainActor.run {
-            UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1200)).jpegData(withCompressionQuality: 0.8) { context in
+            if let sample = RecognitionSources.samplePhoto?.jpegData(compressionQuality: 0.9) {
+                return sample
+            }
+            return UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1200)).jpegData(withCompressionQuality: 0.8) { context in
                 Self.paintWall(context)
             }
         }
@@ -58,6 +61,12 @@ struct FixtureWallTrainingService: WallTrainingService {
     func draft(_ id: UUID) async throws -> TrainingDraft {
         FixtureTrainingLabels.shared.draft
     }
+
+    #if DEBUG
+    func recognition(_ id: UUID, attempt: UUID?, since: Int?) async throws -> RecognitionAnswer? {
+        try DebugLaunch.recognition?.answer(attempt: attempt, since: since, isDirecting: false)
+    }
+    #endif
 
     func project(_ id: UUID) async throws -> TrainingProject { sample }
     func versions(_ id: UUID) async throws -> [TrainingVersion] { [] }
