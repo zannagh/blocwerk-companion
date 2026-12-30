@@ -65,7 +65,7 @@ struct WallCreateModelTests {
         }
         let model = model()
         await model.submit(admin)
-        #expect(model.phase == .editing && model.failure == "The instance refused this (500).")
+        #expect(model.phase == .editing && model.failure == "The instance could not do this (500).")
         await model.submit(admin)
         #expect(model.phase == .created(wallId, photoProblem: nil) && model.failure == nil)
         let ids = try StubURLProtocol.recorded(for: base).map {

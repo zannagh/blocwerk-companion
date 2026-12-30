@@ -31,7 +31,7 @@ actor StubWallAdminService: WallAdminService {
             underMaintenance: DebugLaunch.maintenanceSample, myRole: DebugLaunch.adminSampleRole,
             ownerId: DebugLaunch.isPlainMember || DebugLaunch.isModerator ? UUID() : readerId, photoSha: data.wall.photoSha ?? data.wall.panels.first?.sha,
             panelCount: data.wall.panels.count, allowAnonymousKiosk: false, allowKioskKeyboardShortcuts: false,
-            deploymentRunnerOptOut: false, inBetweenGrades: data.wall.inBetweenGrades ?? false)
+            showScanViewOnKiosk: false, deploymentRunnerOptOut: false, inBetweenGrades: data.wall.inBetweenGrades ?? false)
         walls[wallId] = made
         return made
     }
@@ -44,6 +44,7 @@ actor StubWallAdminService: WallAdminService {
         settings.underMaintenance = change.underMaintenance ?? settings.underMaintenance
         settings.allowAnonymousKiosk = change.allowAnonymousKiosk ?? settings.allowAnonymousKiosk
         settings.allowKioskKeyboardShortcuts = change.allowKioskKeyboardShortcuts ?? settings.allowKioskKeyboardShortcuts
+        settings.showScanViewOnKiosk = change.showScanViewOnKiosk ?? settings.showScanViewOnKiosk
         settings.deploymentRunnerOptOut = change.deploymentRunnerOptOut ?? settings.deploymentRunnerOptOut
         walls[wallId] = settings
         return settings

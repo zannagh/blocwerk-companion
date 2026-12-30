@@ -127,6 +127,8 @@ struct HTTPWallAdminService: WallAdminService {
         case 429:
             let wait = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After")
             throw WallAdminError.refused(RetryAfterText.refusal(RefusalMessage.read(from: data), header: wait))
+        case 500...:
+            throw WallAdminError.failed(AdminRefusalText.read(from: data) ?? "The instance could not do this (\(status)).")
         default:
             throw WallAdminError.refused(AdminRefusalText.read(from: data) ?? "The instance refused this (\(status)).")
         }

@@ -51,8 +51,9 @@ final class LinkedHoldWinnerModel {
     }
 
     static func message(_ error: any Error, loading: Bool) -> String {
-        if case WallAdminError.refused(let message) = error {
-            return message
+        switch error as? WallAdminError {
+        case .refused(let message), .failed(let message): return message
+        default: break
         }
         if case WallAdminError.notAvailable = error {
             return "This instance does not let the app choose the panel for linked holds yet."
