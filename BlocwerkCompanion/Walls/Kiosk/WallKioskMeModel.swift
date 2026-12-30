@@ -10,6 +10,8 @@ final class WallKioskMeModel {
     private(set) var presence: KioskPresence?
     private(set) var said: WallKioskMeSaid?
     private(set) var isBusy = false
+    /// Counts the changes: a read that started before one is out of date.
+    @ObservationIgnored private var changes = 0
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -24,11 +26,17 @@ final class WallKioskMeModel {
         guard let service, !isBusy else {
             return
         }
+        let before = changes
         do {
-            presence = try await service.kioskPresence(wallId)
-            said = nil
+            let read = try await service.kioskPresence(wallId)
+            guard before == changes else {
+                return
+            }
+            (presence, said) = (read, nil)
         } catch WallAdminError.refused, WallAdminError.notAvailable {
-            presence = nil
+            if before == changes {
+                presence = nil
+            }
         } catch {
             // Not read: what was shown stays, and nothing is offered where nothing was.
         }
@@ -54,6 +62,7 @@ final class WallKioskMeModel {
             return
         }
         isBusy = true
+        changes += 1
         said = nil
         defer { isBusy = false }
         do {

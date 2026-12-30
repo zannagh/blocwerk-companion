@@ -42,6 +42,10 @@ final class WallGymModel {
         } catch WallAdminError.failed(let reason) {
             await readWhatStands(service, from: gym, reason: reason)
         } catch {
+            // A first send whose answer was lost may have taken it out: the card goes if there is nothing to offer now.
+            do {
+                self.gym = try await service.wallGym(wallId)
+            } catch {}
             message = (error as? WallAdminError)?.errorDescription ?? "That did not work. Try again."
         }
     }
