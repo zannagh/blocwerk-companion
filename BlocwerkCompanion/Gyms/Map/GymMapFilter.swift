@@ -47,30 +47,61 @@ struct GymMapFilter: Equatable, Sendable {
         to = to.flatMap { grades.contains($0) ? $0 : nil }
     }
 
-    func matches(color: String?, grade: String?, usesFont: Bool, tags: SectionTags? = nil) -> Bool {
+    /// `levels` says where each level stands (`LevelFilter.scale`) in a gym with its own grades; empty otherwise.
+    func matches(
+        color: String?, grade: String?, usesFont: Bool, tags: SectionTags? = nil, level: BoulderLevel? = nil,
+        levels: @autoclosure () -> [String: Int] = [:]
+    ) -> Bool {
         guard colors.isEmpty || color.map(colors.contains) == true, like.map({ tags?.has($0) == true }) ?? true else {
             return false
         }
         if from == nil, to == nil {
             return true
         }
-        let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
-        let low = from.flatMap(scale.firstIndex(of:)) ?? 0
-        let high = to.flatMap(scale.firstIndex(of:)) ?? scale.count
-        let places = grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
-        return places.compactMap(scale.firstIndex(of:)).contains { $0 >= low && $0 <= high }
+        let byLevel = levels()
+        let grades = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
+        let place = { (bound: String) in byLevel.isEmpty ? grades.firstIndex(of: bound) : byLevel[bound] }
+        let (first, last) = (from.flatMap(place), to.flatMap(place))
+        // A bound that is not in the scale keeps nothing: left out, it would show what was to be filtered away.
+        guard from == nil || first != nil, to == nil || last != nil else {
+            return false
+        }
+        let (low, high) = (first ?? 0, last ?? Int.max)
+        let places = byLevel.isEmpty
+            ? (grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []).compactMap(grades.firstIndex(of:))
+            : [level.flatMap { byLevel[LevelFilter.value($0)] }].compactMap(\.self)
+        return places.contains { $0 >= low && $0 <= high }
     }
 
     /// "Red, Blue · 6A and up · Dynamic".
     var words: String {
-        let range: String? = switch (from, to) {
+        words(names: [:])
+    }
+
+    /// With a gym's own grades `names` says what each bound is called: "Level 3 and up".
+    func words(names: [String: String]) -> String {
+        let isLevel = [from, to].contains { $0?.hasPrefix(LevelFilter.mark) == true }
+        let range = isLevel ? levelRange(names) : Self.range(from, to)
+        let parts = [colors.map(SectionColor.name).joined(separator: ", "), range ?? "", like?.name ?? ""]
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private static func range(_ from: String?, _ to: String?) -> String? {
+        switch (from, to) {
         case (nil, nil): nil
         case (nil, let to?): "up to \(to)"
         case (let from?, nil): "\(from) and up"
         case (let from?, let to?): from == to ? from : "\(from) to \(to)"
         }
-        let parts = [colors.map(SectionColor.name).joined(separator: ", "), range ?? "", like?.name ?? ""]
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// A level nothing has any more has no name here, and its id says nothing to a reader.
+    private func levelRange(_ names: [String: String]) -> String? {
+        let called = { (bound: String) in names[bound].map { "level \($0)" } ?? "a level that is gone" }
+        // "Level 3 to 5": the word once, where both ends are known.
+        let end = to.map { bound in from.flatMap { names[$0] } != nil ? names[bound] ?? called(bound) : called(bound) }
+        let words = Self.range(from.map(called), from == to ? from.map(called) : end)
+        return words.map { $0.hasPrefix("level ") ? "L" + $0.dropFirst() : $0 }
     }
 
     private func isPast(in grades: [String]) -> Bool {

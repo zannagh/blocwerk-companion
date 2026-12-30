@@ -6,6 +6,7 @@ extension GymPaths {
     }
 
     static func mapFilter(_ id: UUID) -> String {
-        "\(gym(id))/map-filter"
+        // Levels are answered, and can be cleared, only where they are asked for; an older instance ignores it.
+        "\(gym(id))/map-filter?levels=true"
     }
 }

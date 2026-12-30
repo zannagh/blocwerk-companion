@@ -32,7 +32,7 @@ final class GymMapModel {
     var usesFont = true {
         didSet {
             if usesFont != oldValue {
-                (filter.from, filter.to) = (nil, nil)
+                (filter.from, filter.to) = (LevelFilter.kept(filter.from), LevelFilter.kept(filter.to))
             }
         }
     }
@@ -194,9 +194,10 @@ final class GymMapModel {
         }
         pending = nil
         var kept = wanted
+        (kept.from, kept.to) = (LevelFilter.merged(kept.from, in: levels), LevelFilter.merged(kept.to, in: levels))
         kept.dropGone(colors: colors, grades: grades, tags: tags)
         filter = kept
-        goneWords = kept == wanted ? nil : wanted.words
+        goneWords = kept == wanted ? nil : wanted.words(names: LevelFilter.names(levels))
     }
 
     func floorOf(_ sectionId: UUID) -> GymMapFloor? {
