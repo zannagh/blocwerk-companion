@@ -4,10 +4,24 @@ import Synchronization
 /// The samples of `-bwStyles YES`. The vote is remembered, because the page reads itself again after it.
 extension FixtureGymService {
     private static let votes = Mutex<[UUID: SectionStyleChoice]>([:])
+    private static let hidden = Mutex<[UUID: SectionStyleChoice]>([:])
 
     func say(_ choice: SectionStyleChoice, about boulderId: UUID, in gymId: UUID) async throws -> SectionStyleAnswer {
         Self.votes.withLock { $0[boulderId] = choice.tags.isEmpty ? nil : choice }
         return SectionStyleAnswer(tags: Self.sampleTags(boulderId), mine: Self.myStyles(boulderId))
+    }
+
+    func hide(_ choice: SectionStyleChoice, on boulderId: UUID, in gymId: UUID) async throws -> SectionHiddenAnswer {
+        Self.hidden.withLock { $0[boulderId] = choice }
+        return SectionHiddenAnswer(tags: Self.sampleTags(boulderId), hidden: choice)
+    }
+
+    /// For the gym's team only.
+    static func hiddenStyles(_ boulderId: UUID) -> SectionStyleChoice? {
+        guard DebugLaunch.showsStyles, DebugLaunch.sectionRole == "team" else {
+            return nil
+        }
+        return hidden.withLock { $0[boulderId] } ?? SectionStyleChoice([])
     }
 
     static func myStyles(_ boulderId: UUID) -> SectionStyleChoice? {
@@ -29,6 +43,9 @@ extension FixtureGymService {
         for tag in SectionTag.ordered(myStyles(boulderId)?.tags ?? []) where !tags.namedByGym(tag) {
             add(tag, to: &tags)
         }
+        let gone = hidden.withLock { $0[boulderId] }?.tags ?? []
+        tags.votedStyles.removeAll { gone.contains(SectionTag(isStyle: true, name: $0.name)) }
+        tags.votedHoldTypes.removeAll { gone.contains(SectionTag(isStyle: false, name: $0.name)) }
         return tags
     }
 

@@ -108,6 +108,8 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
 - The people who run the gym find *Change this section* under its boulders (`mayManage`): rename, *This section was reset* and
   its undoing (`lastReset`, whose `at` goes back exactly as it came), close and open. On the gym's page they add sections and
   find the closed ones, once `GET .../sections/closed` answered; an older instance answers 404.
+- On a boulder's page they also find *What the gym shows* under *Style*: which of the climbers' tags are hidden from
+  everybody (`hiddenStyles`, `PUT .../styles/hidden`, contract 1.11.0). An older instance sends no `hiddenStyles`.
 - A gym's own grades (contract 1.4.0): while they are on, a boulder of a section shows its level's name instead of the grade,
   in the lists, on its page and on the map, and its page says the level's range, with *hard* or *soft for its level*. Adding
   takes a level; the people who run the gym may also say the grade within it. An edit sends `levelId` only when a level or

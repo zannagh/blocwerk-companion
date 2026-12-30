@@ -23,7 +23,7 @@ extension FixtureGymService {
             mayBringBack: role.map { $0 == "team" && boulder.name == "Project" },
             goneBySamePerson: role.map { $0 == "team" && boulder.name == "Project" ? 3 : 0 },
             tags: Self.sampleTags(id), myStyles: Self.myStyles(id),
-            maySayStyles: DebugLaunch.showsStyles ? boulder.name != "Black" : nil)
+            maySayStyles: DebugLaunch.showsStyles ? boulder.name != "Black" : nil, hiddenStyles: Self.hiddenStyles(id))
     }
 
     func comments(on boulderId: UUID, in gymId: UUID) async throws -> [CommentsDocumentComment]? {

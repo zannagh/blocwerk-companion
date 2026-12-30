@@ -43,6 +43,9 @@ struct SectionBoulderDetail: Codable, Equatable, Sendable {
     /// The reader's vote on them.
     var myStyles: SectionStyleChoice? = nil
     var maySayStyles: Bool? = nil
+    /// What climbers named and the gym does not show, for the people who run it; nil for anybody else and from an instance
+    /// without the route.
+    var hiddenStyles: SectionStyleChoice? = nil
     /// Its level in a gym with its own grades; see `BoulderLevel`.
     var level: BoulderLevel? = nil
     /// As a section's; a retired level the boulder still has is among them.

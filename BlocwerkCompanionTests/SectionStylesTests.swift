@@ -92,6 +92,52 @@ struct SectionStylesTests {
         }
     }
 
+    @Test func whatTheGymHidesIsSentAsTheWholeList() async throws {
+        let answer = #"{"tags":\#(Samples.tags),"hidden":{"styles":["Dynamic","Power"],"holdTypes":[]}}"#
+        let (service, base) = Samples.service { _ in (200, answer) }
+        var detail = try Samples.detail()
+        detail.hiddenStyles = SectionStyleChoice([Samples.power])
+        let card = model(service)
+        #expect(card.mayHide(detail) && card.voted(detail) == [Samples.dynamic, Samples.crimp])
+        var taken: SectionHiddenAnswer?
+        let saved = await card.setHidden(true, Samples.dynamic, on: detail) { taken = $0 }
+        #expect(saved && taken?.hidden == SectionStyleChoice([Samples.dynamic, Samples.power]))
+        let shown = await card.setHidden(false, Samples.power, on: detail) { _ in }
+        #expect(shown)
+        let sent = StubURLProtocol.recorded(for: base)
+        #expect(sent.allSatisfy { $0.httpMethod == "PUT" && $0.url?.path().hasSuffix("/styles/hidden") == true })
+        let bodies = try sent.map { try JSONDecoder().decode([String: [String]].self, from: $0.httpBody ?? Data()) }
+        #expect(bodies == [["styles": ["Dynamic", "Power"], "holdTypes": []], ["styles": [], "holdTypes": []]])
+    }
+
+    @Test func hidingIsOfferedOnlyToWhoRunsTheGymAndMayTakePart() throws {
+        var detail = try Samples.detail()
+        #expect(!model().mayHide(detail), "a climber, or an older instance")
+        detail.hiddenStyles = SectionStyleChoice([])
+        #expect(model().mayHide(detail))
+        detail.tags = SectionTags(styles: ["Technical"])
+        #expect(!model().mayHide(detail), "nothing to hide")
+        let closed = Samples.detailJSON(#","hiddenStyles":{"styles":[],"holdTypes":[]},"tags":\#(Samples.tags)"#)
+            .replacingOccurrences(of: #""mayTakePart":true"#, with: #""mayTakePart":false"#)
+        #expect(try !model().mayHide(Samples.detail(closed)))
+    }
+
+    @Test func aLostAnswerToHidingReadsWhatStands() async throws {
+        let stands = Samples.detailJSON(#","hiddenStyles":{"styles":["Dynamic"],"holdTypes":[]},"tags":\#(Samples.tags)"#)
+        let (service, _) = Samples.service { $0.httpMethod == "GET" ? (200, stands) : (502, "") }
+        var detail = try Samples.detail()
+        detail.hiddenStyles = SectionStyleChoice([])
+        let card = model(service)
+        var taken: SectionHiddenAnswer?
+        let saved = await card.setHidden(true, Samples.dynamic, on: detail) { taken = $0 }
+        #expect(!saved && taken?.hidden == SectionStyleChoice([Samples.dynamic]))
+        #expect(card.error == SectionStylesModel.hiddenLost)
+        let (refusing, _) = Samples.service { _ in (400, #"{"message":"Not now."}"#) }
+        let refused = model(refusing)
+        let hid = await refused.setHidden(true, Samples.dynamic, on: detail) { _ in Issue.record("taken") }
+        #expect(!hid && refused.error == "Not now.")
+    }
+
     @Test func aReadBegunBeforeTheVoteDoesNotPutTheOldOneBack() async throws {
         let (session, base) = HeldURLProtocol.session(answering: Data(Samples.voted.utf8))
         let service = APIGymService(client: APIClient(baseURL: base, session: session))

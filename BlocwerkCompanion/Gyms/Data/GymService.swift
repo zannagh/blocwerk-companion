@@ -47,6 +47,9 @@ extension GymService {
     func setFavourite(_ favourite: Bool, of gymId: UUID) async throws { throw APIError.status(404) }
     func mapFilter(of gymId: UUID) async throws -> GymFilterMemory? { throw APIError.status(404) }
     func keepMapFilter(_ memory: GymFilterMemory?, of gymId: UUID) async throws { throw APIError.status(404) }
+    func hide(_ choice: SectionStyleChoice, on boulderId: UUID, in gymId: UUID) async throws -> SectionHiddenAnswer {
+        throw APIError.status(404)
+    }
     func settingPlan(of gymId: UUID) async throws -> GymSettingPlan? { nil }
     func setResetDates(_ dates: ResetDates, in gymId: UUID) async throws -> [UUID] { throw APIError.status(404) }
     func clearResetDates(of sectionIds: [UUID], in gymId: UUID) async throws { throw APIError.status(404) }
