@@ -32,7 +32,7 @@ struct HoldEditorFields: View {
                 HoldSwatches(selected: HoldPaint(color: hold.color)) { session.paintHold(hold.id, $0) }
             }
             choice("Material", Self.materials, material)
-            if model.takesDirections, !hold.isNew {
+            if model.takesDirections, model.offers.products, !hold.isNew {
                 HoldEditorProductRow(hold: hold, session: session).id(hold.id)
             }
             if hold.shapePoints == nil {

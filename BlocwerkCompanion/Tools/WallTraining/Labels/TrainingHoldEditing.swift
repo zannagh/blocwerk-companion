@@ -66,6 +66,7 @@ final class TrainingHoldEditing {
             let draft = try await service.draft(projectId)
             let next = TrainingLabelHolder(projectId: projectId, service: service, draft: draft)
             let model = HoldEditorModel(panelId: projectId, source: next.source, offers: .labels)
+            model.hasLabelArrows = await service.canArrow()
             await model.load()
             failure = nil
             guard isWanted() else {

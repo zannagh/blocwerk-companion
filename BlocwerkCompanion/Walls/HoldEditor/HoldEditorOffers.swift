@@ -13,8 +13,10 @@ enum HoldEditorOffers: Sendable {
     var boulders: Bool { self == .wall }
     /// Cutting, joining and, on a wall, virtual holds.
     var joins: Bool { self != .labels }
-    /// Pull directions, squeeze axes and products.
+    /// Pull directions, squeeze axes and products; labels have the two arrows where the instance says so.
     var directions: Bool { self == .wall }
+    /// Products and virtual holds.
+    var products: Bool { self == .wall }
 
     /// What VoiceOver calls the photo.
     var photoName: String {
