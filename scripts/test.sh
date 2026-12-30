@@ -38,19 +38,23 @@ start_simulator() {
   took "Simulator start" $((SECONDS - from))
 }
 
-# Passes xcodebuild's lines on, without the line for every test that started or passed, and says when the first test
-# had its result.
+# Passes xcodebuild's lines on, without the line for every test or suite that started or passed, and says when the
+# first test started. The line with the whole run's result stays.
 watch_tests() {
   local from=$SECONDS first="" line
   while IFS= read -r line; do
     case "$line" in
-      "Test case '"* | "Test Case '"*)
-        if [ -z "$first" ] && [[ "$line" != *" started"* ]]; then
+      "◇ Test run started"* | "Test Case '"*)
+        if [ -z "$first" ]; then
           first=yes
-          took "First test result after" $((SECONDS - from))
+          took "First test started after" $((SECONDS - from))
         fi
-        case "$line" in *" passed"* | *" started"*) continue ;; esac
         ;;
+    esac
+    case "$line" in
+      "◇ Test "*" started." | "◇ Suite "*" started." | "◇ Test case passing "*) continue ;;
+      "✔ Test run "*) ;;
+      "✔ Test "*" passed after "* | "✔ Suite "*" passed after "*) continue ;;
     esac
     printf '%s\n' "$line"
   done
