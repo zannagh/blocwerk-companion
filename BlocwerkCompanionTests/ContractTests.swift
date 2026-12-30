@@ -59,6 +59,11 @@ struct ContractTests {
         #expect(served(current, oldest: "1.0.0").takesPlacesInSections == taken)
     }
 
+    @Test(arguments: [("1.10.0", false), ("1.11.0", true), ("2.0.0", true)])
+    func aWallInAGymNeedsContractOneEleven(current: String, taken: Bool) {
+        #expect(served(current, oldest: "1.0.0").takesWallsInGyms == taken)
+    }
+
     @Test @MainActor func whatAnInstanceServesIsKeptUntilAnotherIsAsked() async {
         let new = #"{"contractVersion":"1.2.0","oldestContractVersion":"1.0.0"}"#
         let (session, base) = StubURLProtocol.session { _ in (200, Data(new.utf8)) }

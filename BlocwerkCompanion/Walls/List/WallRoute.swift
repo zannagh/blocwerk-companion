@@ -12,6 +12,8 @@ enum WallRoute: Hashable {
     case chooseHome
     /// "+ New Wall".
     case createWall
+    /// "Add a wall" to a gym, for the people who run it.
+    case createGymWall(gymId: UUID, gymName: String)
     /// A public gym.
     case gym(UUID)
     /// A gym's setting plan, for the people who run it.
@@ -74,6 +76,8 @@ enum WallRoute: Hashable {
             "/home/choose"
         case .createWall:
             "/walls/create"
+        case .createGymWall(let gymId, _):
+            "/gyms/\(WallPaths.id(gymId))/walls/create"
         case .gym(let gymId):
             "/gyms/\(WallPaths.id(gymId))"
         case .gymPlan(let gymId):
@@ -142,8 +146,9 @@ enum WallRoute: Hashable {
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):
             id
-        case .member, .chooseHome, .createWall, .gym, .gymPlan, .gymSettings,
-             .gymReports, .gymInvitation, .suggestGym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
+        case .member, .chooseHome, .createWall, .createGymWall, .gym, .gymPlan, .gymSettings,
+             .gymReports, .gymInvitation, .suggestGym, .gymSection, .sectionBoulder, .addSectionBoulders,
+             .editSectionBoulder:
             nil
         }
     }
