@@ -3,8 +3,8 @@ import SwiftUI
 /// The hold overlay of one panel photo, read-only, drawn at the photo's laid-out size so it stays sharp when zoomed.
 /// On the wall view (`roles` nil) holds are tinted by their paint; kept ones (the last update did not find them) are
 /// hidden unless `showsKept`, then drawn faded and dashed as on the web. On a boulder (`roles` set) only the
-/// boulder's holds are passed in and each is outlined in its role's colour, with its pull arrow and squeeze axis
-/// when the web set them.
+/// boulder's holds are passed in and each is outlined in its role's colour. No pull arrow and no squeeze axis there,
+/// as on the web: only the hold editor's Pull tool draws those.
 struct HoldOverlay: View {
     let holds: [HoldsDocumentHold]
     var roles: [UUID: HoldRole]?
@@ -20,7 +20,6 @@ struct HoldOverlay: View {
                     HoldShine.draw(
                         hold, colour: BoulderHoldColors.outline(roles[hold.id] ?? Self.plainRole),
                         in: &context, size: size)
-                    HoldArrowStroke.draw(hold, in: &context, size: size)
                 } else if Self.draws(hold, every: drawsEveryHold, kept: showsKept) {
                     Self.drawContext(hold, fills: fills, in: &context, size: size)
                 }
