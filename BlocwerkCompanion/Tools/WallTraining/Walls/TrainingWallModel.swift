@@ -16,6 +16,8 @@ final class TrainingWallModel {
     private(set) var switchOffQuestion: TrainingWall?
     /// The number of photos changed between the question and the yes.
     private(set) var hasCountChanged = false
+    /// "Not this time" was said: the offer does not come by itself again.
+    private var isDeclined = false
 
     init(wallId: UUID) {
         self.wallId = wallId
@@ -25,6 +27,21 @@ final class TrainingWallModel {
         if let read = try? await service.wall(wallId) {
             state = read
         }
+    }
+
+    /// Where a wall update ends: what can be made, asked only of an owner whose switch is on and has nothing to read first.
+    /// An offer that cannot be read is no reason to disturb the page.
+    func offerAfterUpdate(_ service: any TrainingWallService) async {
+        await load(service)
+        guard !isDeclined, let state, state.on, state.canSwitchOn, !state.textChanged, state.notice == nil else {
+            return
+        }
+        offer = try? await service.offer(wallId)
+    }
+
+    /// Something to make, or what was just made.
+    var hasOffer: Bool {
+        made != nil || offer?.open.isEmpty == false || (failure != nil && offer != nil)
     }
 
     func readNotice(_ service: any TrainingWallService) async {
@@ -90,6 +107,7 @@ final class TrainingWallModel {
     }
 
     func dismissOffer() {
+        isDeclined = true
         (offer, made, failure) = (nil, nil, nil)
     }
 
@@ -97,8 +115,12 @@ final class TrainingWallModel {
         guard let generation = offer?.generation else {
             return
         }
-        await change(service) {
+        let isMade = await change(service) {
             made = try await service.makePhotos(wallId, generation: generation)
+        }
+        // A refused offer is out of date: the next press is made from what is there now.
+        if !isMade, let read = try? await service.offer(wallId) {
+            offer = read
         }
     }
 

@@ -47,6 +47,11 @@ final class UpdateApplyModel {
         return status >= UpdateRunState.done
     }
 
+    /// Training photos are offered for an update that went live, not for one that failed or was thrown away.
+    var offersTraining: Bool {
+        !isDiscarded && run?.status == UpdateRunState.done
+    }
+
     /// Apply may run: the summary is ready for this version and nothing else is in flight.
     func mayApply(writing: Bool) -> Bool {
         guard let read, let run else {

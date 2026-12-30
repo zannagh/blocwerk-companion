@@ -73,6 +73,10 @@ struct PanelCropSheet: View {
                 Button("Undo crop") { Task { await model.undo() } }.buttonStyle(BWDangerButtonStyle(fullWidth: true))
             }
         } else {
+            if model.state?.takesTrainingPhotoBack == true {
+                Text("Saving a crop takes back the training photo made from this picture.")
+                    .bwFont(.small).foregroundStyle(.bwTextSecondary)
+            }
             actions
         }
     }
