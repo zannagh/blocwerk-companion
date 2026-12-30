@@ -7,19 +7,13 @@ struct WallKioskMeSheet: View {
     let service: (any WallAdminService)?
 
     @Environment(\.dismiss) private var dismiss
-    @State private var usesPin: Bool
+    @State private var usesPin = false
     @State private var pin = ""
+    /// What stands was read for this sheet: only then can it be shown, and saved over.
+    @State private var isRead = false
     @State private var problem: String?
     /// Save was tapped here: only then is what came of it said here.
     @State private var hasTried = false
-
-    init(model: WallKioskMeModel, role: WallRole?, service: (any WallAdminService)?) {
-        self.model = model
-        self.role = role
-        self.service = service
-        // Going without a PIN is a deliberate choice for whoever has one, or has rights that go along.
-        _usesPin = State(initialValue: model.presence?.hasPin == true || Self.warning(for: role) != nil)
-    }
 
     var body: some View {
         ScrollView {
@@ -32,11 +26,14 @@ struct WallKioskMeSheet: View {
                 if let warning = Self.warning(for: role) {
                     BWNotice(text: warning, kind: .warning)
                 }
-                WallToggleRow(
-                    title: "Protect my pick with a PIN",
-                    hint: "With a PIN, only someone who knows it can pick you at the tablet.", isOn: usesPin, set: choosePin)
-                if usesPin {
-                    pinField
+                if isRead {
+                    WallToggleRow(
+                        title: "Protect my pick with a PIN",
+                        hint: "With a PIN, only someone who knows it can pick you at the tablet.",
+                        isOn: usesPin, set: choosePin)
+                    if usesPin {
+                        pinField
+                    }
                 }
                 if let words = problem ?? unsaved {
                     BWNotice(text: words, kind: .danger)
@@ -53,6 +50,20 @@ struct WallKioskMeSheet: View {
         .presentationBackground(.bwBgSurface)
         .presentationDetents([.large])
         .interactiveDismissDisabled(model.isBusy)
+        .task { await read() }
+    }
+
+    /// The PIN may have been set or taken away elsewhere since the page was read.
+    private func read() async {
+        guard await model.load(service), let presence = model.presence else {
+            let words = "Your place on the kiosk could not be read. Close this and try again."
+            problem = words
+            AccessibilityNotification.Announcement(words).post()
+            return
+        }
+        // Somebody not listed yet, with rights that go along, is offered a PIN: going without is a deliberate choice.
+        usesPin = presence.appears ? presence.hasPin : Self.warning(for: role) != nil
+        isRead = true
     }
 
     private var pinField: some View {
@@ -73,6 +84,7 @@ struct WallKioskMeSheet: View {
             .buttonStyle(BWSecondaryButtonStyle())
         Button(saveTitle, action: save)
             .buttonStyle(BWPrimaryButtonStyle())
+            .disabled(!isRead)
     }
 
     private var saveTitle: String {
@@ -97,6 +109,11 @@ struct WallKioskMeSheet: View {
 
     private func save() {
         problem = nil
+        // Nothing changed here: sending it all the same could undo what was changed elsewhere.
+        if let presence = model.presence, !WallKioskMeModel.isChange(presence, usesPin: usesPin, pin: pin) {
+            dismiss()
+            return
+        }
         if usesPin, !WallKioskMeModel.isPin(pin) {
             let words = "The PIN has to be 4 to 8 digits."
             problem = words
