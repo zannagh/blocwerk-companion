@@ -13,7 +13,7 @@ struct SectionBoulderContent: View {
     @State private var actions: SectionBoulderActionsModel
     @State private var styles: SectionStylesModel
     @State private var toast: String?
-    /// Counts the pulls to refresh, which read the beta videos again too.
+    /// Counts the pulls to refresh, which read the beta videos and whether the reader may bar again too.
     @State private var pulls = 0
 
     @Environment(MarkQueue.self) private var queue
@@ -58,7 +58,7 @@ struct SectionBoulderContent: View {
         .movesClimbs { await reload() }
         .refreshable { await readAgain() }
         .modifier(RemembersBoulder(route: route, isThere: model.isThere))
-        .modifier(GymBarOffer(gymId: gymId, service: service, mayModerate: model.detail?.mayModerate == true))
+        .modifier(GymBarOffer(gymId: gymId, service: service, mayModerate: model.detail?.mayModerate == true, reads: pulls))
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await readAgain() } }
         // The queue raises the revision when a write of this section was applied.

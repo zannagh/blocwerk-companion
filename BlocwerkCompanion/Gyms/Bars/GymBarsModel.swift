@@ -36,6 +36,10 @@ final class GymBarsModel {
             (bars, isUnsupported, readError) = (found ?? [], found == nil, nil)
             return true
         } catch {
+            // No admin any more: the names are not theirs to see.
+            if case APIError.status(let status) = error, status == 403 || status == 404 {
+                bars = []
+            }
             if !Task.isCancelled {
                 readError = ActivityError.message(for: error, doing: "load who is barred")
             }
