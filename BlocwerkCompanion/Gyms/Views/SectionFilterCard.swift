@@ -40,7 +40,7 @@ struct SectionFilterCard: View {
             }
             .bwCard(padding: BWSpace.xl)
             // The bounds are labels of the scale they were picked in.
-            .onChange(of: prefersFont) { (filter.from, filter.to) = (nil, nil) }
+            .onChange(of: prefersFont) { (filter.from, filter.to) = (LevelFilter.kept(filter.from), LevelFilter.kept(filter.to)) }
         }
     }
 

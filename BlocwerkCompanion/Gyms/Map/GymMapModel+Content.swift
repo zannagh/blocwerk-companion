@@ -24,7 +24,8 @@ extension GymMapModel {
     var grades: [String] {
         let levels = levels
         return levels.isEmpty
-            ? GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont) : levels.map(LevelFilter.value)
+            ? GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont)
+            : LevelFilter.offered(levels).map(LevelFilter.value)
     }
 
     var tags: [SectionTag] {
@@ -38,9 +39,18 @@ extension GymMapModel {
     }
 
     func matches(_ boulder: GymMapBoulder) -> Bool {
-        filter.matches(
-            color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags, level: boulder.level,
-            levels: levels.map(LevelFilter.value))
+        matcher()(boulder)
+    }
+
+    /// The filter as it stands, for a whole list: the gym's levels are sorted once, and only where a bound asks for them.
+    func matcher() -> (GymMapBoulder) -> Bool {
+        let (filter, usesFont) = (filter, usesFont)
+        let scale = filter.from == nil && filter.to == nil ? [:] : LevelFilter.scale(levels)
+        return { boulder in
+            filter.matches(
+                color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags,
+                level: boulder.level, levels: scale)
+        }
     }
 
     /// What hangs now, or hung on the day of the past session open for logging.
@@ -70,12 +80,13 @@ extension GymMapModel {
     }
 
     var matching: Int {
-        hanging.count(where: matches)
+        hanging.count(where: matcher())
     }
 
     func matching(on floor: GymMapFloor) -> Int {
         let here = Set(floor.sections.map(\.id))
-        return hanging.count { here.contains($0.sectionId) && matches($0) }
+        let keeps = matcher()
+        return hanging.count { here.contains($0.sectionId) && keeps($0) }
     }
 
     /// The floor's sections, the latest set first.
@@ -97,9 +108,10 @@ extension GymMapModel {
     /// Only boulders whose place lies inside their section as it is drawn now.
     func dots(of floor: GymMapFloor) -> [GymMapDot] {
         let listed = Set(sections.map(\.id))
+        let keeps = matcher()
         return floor.sections.filter { listed.contains($0.id) }.flatMap { area -> [GymMapDot] in
             let ring = area.points?.map(\.cg) ?? []
-            return shown(in: area.id).filter(matches).compactMap { boulder in
+            return shown(in: area.id).filter(keeps).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
                     grade: BoulderLevel.onDot(grade: boulder.grade, level: boulder.level, usesFont: usesFont), best: boulder.myBest,
@@ -127,11 +139,12 @@ extension GymMapModel {
         guard let floor else {
             return nil
         }
+        let keeps = matcher()
         let patches = floor.sections.compactMap { area -> GymMapPatch? in
             guard let section = sections.first(where: { $0.id == area.id }), let points = area.points else {
                 return nil
             }
-            let left = shown(in: area.id).filter(matches)
+            let left = shown(in: area.id).filter(keeps)
             return GymMapPatch(
                 id: area.id, name: section.name, points: points.map(\.cg),
                 age: age(of: section, today: today),
@@ -156,7 +169,7 @@ extension GymMapModel {
         let total = standing(in: section.id)
         return GymMapAge.meta(
             section, lastSet: lastSet(of: section), today: today ?? asOf, onPastDay: day != nil,
-            matching: filter.isSet ? total.count(where: matches) : nil, of: total.count)
+            matching: filter.isSet ? total.count(where: matcher()) : nil, of: total.count)
     }
 
     /// The panel's head: what it is about, and a line under it.

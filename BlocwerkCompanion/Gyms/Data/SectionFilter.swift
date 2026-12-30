@@ -19,7 +19,7 @@ struct SectionFilter: Equatable, Sendable {
     static func grades(of boulders: [SectionBoulder], usesFont: Bool) -> [String] {
         let levels = LevelFilter.there(boulders.map(\.level))
         if !levels.isEmpty {
-            return levels.map(LevelFilter.value)
+            return LevelFilter.offered(levels).map(LevelFilter.value)
         }
         let there = Set(boulders.compactMap(\.grade).flatMap { GradeScale.filedUnder($0, usesFont: usesFont) })
         return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
@@ -43,21 +43,23 @@ struct SectionFilter: Equatable, Sendable {
     }
 
     func matches(in boulders: [SectionBoulder], usesFont: Bool) -> [SectionBoulder] {
-        let levels = LevelFilter.there(boulders.map(\.level)).map(LevelFilter.value)
-        let scale = levels.isEmpty ? (usesFont ? GradeScale.fontGrades : GradeScale.vGrades) : levels
-        let low = from.flatMap(scale.firstIndex(of:))
-        let high = to.flatMap(scale.firstIndex(of:))
+        let byLevel = LevelFilter.scale(LevelFilter.there(boulders.map(\.level)))
+        let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
+        let place = { (bound: String) in byLevel.isEmpty ? scale.firstIndex(of: bound) : byLevel[bound] }
+        let (low, high) = (from.flatMap(place), to.flatMap(place))
+        // As on the map: a bound that is not there keeps nothing.
+        let isGone = (from != nil && low == nil) || (to != nil && high == nil)
         return boulders.filter { boulder in
-            guard color == nil || boulder.holdColor == color, like.map({ boulder.tags?.has($0) == true }) ?? true else {
+            guard !isGone, color == nil || boulder.holdColor == color, like.map({ boulder.tags?.has($0) == true }) ?? true else {
                 return false
             }
             if low == nil, high == nil {
                 return true
             }
-            let places = levels.isEmpty
-                ? boulder.grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
-                : boulder.level.map { [LevelFilter.value($0)] } ?? []
-            return places.compactMap(scale.firstIndex(of:)).contains { $0 >= low ?? 0 && $0 <= high ?? scale.count }
+            let places = byLevel.isEmpty
+                ? (boulder.grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []).compactMap(scale.firstIndex(of:))
+                : [boulder.level.flatMap { byLevel[LevelFilter.value($0)] }].compactMap(\.self)
+            return places.contains { $0 >= low ?? 0 && $0 <= high ?? Int.max }
         }
     }
 }

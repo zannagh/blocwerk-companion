@@ -6,7 +6,7 @@ struct GymMapSectionCard: View {
     let section: GymSection
 
     var body: some View {
-        let left = model.standing(in: section.id).filter(model.matches)
+        let left = model.standing(in: section.id).filter(model.matcher())
         let colors = model.filter.isSet
             ? section.holdColors.filter { key in left.contains { $0.holdColor == key } } : section.holdColors
         Button {
