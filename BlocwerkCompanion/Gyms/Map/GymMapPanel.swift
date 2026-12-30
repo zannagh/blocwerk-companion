@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The panel over the lower part of the map, as a part of the page and no system sheet: the tab bar has to
-/// stay usable.
+/// stay usable. It comes with what was tapped and goes with its cross or a drag down.
 struct GymMapPanel<Content: View>: View {
     let model: GymMapModel
     @ViewBuilder let content: Content
@@ -11,9 +11,8 @@ struct GymMapPanel<Content: View>: View {
     @Environment(\.pushWallRoute) private var push
 
     var body: some View {
-        let isShut = model.level == .low && dragged == nil
         VStack(spacing: 0) {
-            GymMapPanelHead(model: model, showsGrip: true)
+            GymMapPanelHead(model: model, showsGrip: true, raise: raise)
                 .fixedSize(horizontal: false, vertical: true)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { model.headHeight = $0 }
@@ -26,8 +25,6 @@ struct GymMapPanel<Content: View>: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .holdsStillUnderLens()
-            .opacity(isShut ? 0 : 1)
-            .accessibilityHidden(isShut)
         }
         .frame(height: dragged ?? height(model.level), alignment: .top)
         .background(.bwBgSurface)
@@ -47,11 +44,22 @@ struct GymMapPanel<Content: View>: View {
             }
             .onEnded { value in
                 let went = -value.translation.height
-                model.level = model.level.snapped(
+                let level = model.level.snapped(
                     ended: dragged ?? height(model.level), went: went, stage: model.stage.height, head: model.headHeight)
                 dragged = nil
-                opensTapped()
+                if level == .low {
+                    model.leaveCard()
+                } else {
+                    model.level = level
+                    opensTapped()
+                }
             }
+    }
+
+    /// A tap on the grip: all of the map, or half of it.
+    private func raise() {
+        model.level = model.level == .full ? .half : .full
+        opensTapped()
     }
 
     /// A boulder in the panel dragged to the top opens its page; coming back, the panel stands at half height again.

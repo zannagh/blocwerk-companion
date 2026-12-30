@@ -68,9 +68,10 @@ final class PastBoulderUITests: XCTestCase {
         XCTAssertTrue(gym.waitForExistence(timeout: 5))
         reach(gym, in: app)
         gym.tap()
-        let list = app.buttons["List"]
-        XCTAssertTrue(list.waitForExistence(timeout: 10))
-        list.tap()
+        app.turnGym(to: "Sections")
+        let fold = app.buttons["Not in a section? Log by grade"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 5))
+        fold.tap()
         let past = app.buttons["Log a past session"]
         for _ in 0..<8 where !past.waitForExistence(timeout: 1) {
             app.swipeUp(velocity: .slow)

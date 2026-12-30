@@ -120,8 +120,14 @@ struct GymMapModelTests {
 
     @Test func aTallerHeadMakesRoomUnlessTheViewWasMoved() async {
         let model = await loaded()
-        let before = model.viewport
+        let whole = model.viewport
         model.headHeight = 200
+        #expect(model.viewport == whole, "no panel is up")
+        model.headHeight = 74
+        model.toggleFiltering()
+        let before = model.viewport
+        #expect(before.scale < whole.scale)
+        model.headHeight = 300
         #expect(model.viewport.scale < before.scale)
         // The whole floor stands in the middle of the free part and is not dragged; zoomed in, a drag moves it.
         model.zoom(by: 1.5, around: CGPoint(x: 100, y: 200))

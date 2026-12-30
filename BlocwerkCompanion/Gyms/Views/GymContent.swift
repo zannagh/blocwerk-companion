@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A gym's sections, logging by grade, the reader's climbs there, and its walls. With sections the grade pad stands folded
-/// under them. Every climb belongs to a session: a grade tapped while none is open here asks for one first.
+/// A gym's pages: info, map and sections, with logging by grade above the sections. Every climb belongs to a session: a
+/// grade tapped while none is open here asks for one first.
 struct GymContent: View {
     private let log: any ActivityService
     private let queue: MarkQueue?
@@ -13,7 +13,9 @@ struct GymContent: View {
     @State private var pad: GradeLogModel
     @State private var session: GymSessionModel
     @State private var asksSession = false
-    /// The grade pad under the sections is unfolded.
+    /// The page the reader turned to.
+    @State private var page: GymPageTab?
+    /// The grade pad above the sections is unfolded.
     @State private var showsPad = false
     /// "Log a past session" was tapped: its sheet opens once the one it is on has closed.
     @State private var wantsPast = false
@@ -39,15 +41,12 @@ struct GymContent: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            let reveal = { proxy.scrollTo(GradeLogCard.answer) }
-            // One view whichever page shows, so what hangs on it is not set up twice.
-            ZStack {
-                if map.isShown, map.hasRead, model.hasReadSections, !model.lacksSections, let gym = model.gym {
-                    mapPage(of: gym, reveal: reveal)
-                } else {
-                    BWPage { page(reveal: reveal) }
-                }
+        // One view whichever page shows, so what hangs on it is not set up twice.
+        ZStack {
+            if let gym = model.gym, model.hasReadSections, map.hasRead {
+                pager(of: gym)
+            } else {
+                BWPage { waiting }
             }
         }
         .bwTopBar()
@@ -128,8 +127,18 @@ struct GymContent: View {
         bar.logging.day(of: model.gymId).map { $0.sections(from: model.sections) } ?? model.sections
     }
 
-    private var dayNotice: GymMapNotice? {
-        loggingHere.map { GymMapNotice(text: "Showing the gym as it was on \($0.shortDay).", isError: false) }
+    /// Said above all pages.
+    private var notices: [GymMapNotice] {
+        guard let gym = model.gym else {
+            return []
+        }
+        return GymMapNotice.of(gym: gym, error: model.error, sectionsError: showsMap ? model.sectionsError : nil, mapFailed: map.failed)
+            + (loggingHere.map { [GymMapNotice(text: "Showing the gym as it was on \($0.shortDay).", isError: false)] } ?? [])
+    }
+
+    /// A map with nothing to open would hide that the sections could not be read.
+    private var showsMap: Bool {
+        map.isShown && !model.lacksSections
     }
 
     private func readDay() async {
@@ -151,15 +160,10 @@ struct GymContent: View {
     }
 
     @ViewBuilder
-    private func page(reveal: @escaping () -> Void) -> some View {
+    private var waiting: some View {
         if let gym = model.gym {
-            VStack(alignment: .leading, spacing: BWSpace.xs) {
-                GymPageHead(gym: gym, star: star)
-            }
-            rest(of: gym, reveal: reveal) {
-                mapNotice
-                GymSectionsList(gymId: model.gymId, sections: shownSections, error: model.sectionsError)
-            }
+            GymPageHead(gym: gym, star: star)
+            BWLoadingText()
         } else if model.isMissing {
             BWPageTitle("Gym")
             BWEmptyState(message: "Gym not found.")
@@ -173,35 +177,40 @@ struct GymContent: View {
         }
     }
 
-    private func mapPage(of gym: Gym, reveal: @escaping () -> Void) -> some View {
-        GymMapPage(
-            model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden,
-            notices: GymMapNotice.of(gym: gym, error: model.error, sectionsError: model.sectionsError, mapFailed: map.failed)
-                + [dayNotice].compactMap(\.self)
+    private func pager(of gym: Gym) -> some View {
+        GymPager(map: showsMap ? map : nil, asked: $page) {
+            GymPageHead(gym: gym, star: star, isOpenHere: isOpenHere, notices: notices)
+            if showsMap, let words = map.goneWords {
+                GymMapKeptNote(words: words) { map.narrow(GymMapFilter()) }
+            }
+        } info: {
+            GymInfoPage(gym: gym, model: model, service: gyms, hasMap: showsMap)
+        } mapPage: {
+            GymMapPage(model: map, service: gyms, loads: model.loads, isLoggable: !gym.isHidden)
+        } sections: {
+            ScrollViewReader { proxy in
+                list(of: gym) { proxy.scrollTo(GradeLogCard.answer) }
+            }
+        }
+    }
+
+    private func list(of gym: Gym, reveal: @escaping () -> Void) -> some View {
+        GymListPage(
+            model: map, service: gyms, loads: model.loads, hasMap: showsMap, error: model.sectionsError, showOnMap: showOnMap
         ) {
-            GymPageHead(gym: gym, star: star)
-        } rest: {
-            rest(of: gym, showsNotices: false, reveal: reveal) { EmptyView() }
+            GymLogBox(
+                gym: gym, pad: pad, hasSections: !model.sections.isEmpty, canLog: isOpenHere || loggingHere != nil,
+                isOpen: $showsPad, reveal: reveal, logPast: logPast)
+        } more: {
+            if gym.myRole != nil, !gym.isHidden {
+                GymSectionAdd(gym: model, model: addition)
+            }
         }
     }
 
-    @ViewBuilder
-    private var mapNotice: some View {
-        if map.failed {
-            BWNotice(text: "The map could not be loaded.", kind: .danger)
-        }
-        if let dayNotice {
-            BWNotice(text: dayNotice.text, kind: .info)
-        }
-    }
-
-    private func rest<Sections: View>(
-        of gym: Gym, showsNotices: Bool = true, reveal: @escaping () -> Void, @ViewBuilder sections: () -> Sections
-    ) -> some View {
-        GymPageRest(
-            gym: gym, model: model, addition: addition, pad: pad, isOpenHere: isOpenHere,
-            isLoggingHere: loggingHere != nil, isReady: model.hasReadSections && map.hasRead, showsPad: $showsPad,
-            showsNotices: showsNotices, reveal: reveal, logPast: logPast, sections: sections)
+    private func showOnMap() {
+        map.showOnMap()
+        withAnimation(.easeOut(duration: 0.18)) { page = .map }
     }
 
     /// Without a grade tapped first.

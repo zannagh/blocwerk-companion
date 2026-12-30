@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A boulder tapped on the map, in the panel: Attempt, Send and Flash to log it without leaving the map, and the way to its
-/// page. As the web's sheet.
+/// A boulder tapped on the map, in the panel: Attempt, Send and Flash to log it without leaving the map. Its name in the
+/// panel's head, or a drag up, leads to its page. As the web's sheet.
 struct GymMapBoulderSheet: View {
     let model: GymMapModel
     let boulder: GymMapBoulder
@@ -18,13 +18,6 @@ struct GymMapBoulderSheet: View {
             if isLoggable, !model.isVisitor {
                 logging
             }
-            NavigationLink(value: WallRoute.sectionBoulder(gymId: model.gymId, sectionId: boulder.sectionId, boulderId: boulder.id)) {
-                Text("Open the boulder's page")
-            }
-            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-            Text("Drag the panel up to open it too.")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
         }
         // A log that the queue has applied shows on the dots: the map is read again, quietly.
         .onChange(of: live.revision(of: boulder.sectionId)) { Task { await model.refresh() } }

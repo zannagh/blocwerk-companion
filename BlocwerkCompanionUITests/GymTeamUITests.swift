@@ -182,6 +182,7 @@ final class GymTeamUITests: XCTestCase {
         XCTAssertTrue(gym.waitForExistence(timeout: 10))
         scroll(to: gym, in: app, tries: 14)
         gym.tap()
+        app.turnGym(to: "Info")
         let page = app.buttons[button]
         XCTAssertTrue(page.waitForExistence(timeout: 10))
         scroll(to: page, in: app, tries: 25)

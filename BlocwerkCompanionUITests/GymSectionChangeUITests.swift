@@ -100,16 +100,17 @@ final class GymSectionChangeUITests: XCTestCase {
 
     func testASectionIsAddedAndOpens() {
         let app = openGym("team")
-        let add = app.buttons["Add a section"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10))
-        scroll(to: add, in: app)
-        add.tap()
+        app.turnGym(to: "Info")
+        app.buttons["gym-sections"].tap()
         let field = app.textFields["Name of the section"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("Roof")
         keep(app, "gym-add")
         app.buttons["Add"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Roof is added."].waitForExistence(timeout: 5))
+        keep(app, "gym-added")
+        app.buttons["Add its boulders"].tap()
         XCTAssertTrue(app.staticTexts["No boulders here right now."].waitForExistence(timeout: 5))
     }
 

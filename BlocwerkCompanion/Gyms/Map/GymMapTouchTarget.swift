@@ -4,6 +4,8 @@ import UIKit
 @MainActor
 final class GymMapTouchTarget: NSObject, UIGestureRecognizerDelegate {
     var touches: GymMapTouches
+    /// The drag, which takes one finger or two.
+    weak var drag: UIPanGestureRecognizer?
     private var moving: Set<ObjectIdentifier> = []
     /// The page that was stopped.
     private weak var page: UIScrollView?
@@ -68,7 +70,7 @@ final class GymMapTouchTarget: NSObject, UIGestureRecognizerDelegate {
         if touches.isHeld == moving.isEmpty {
             touches.isHeld = !moving.isEmpty
         }
-        if touches.leavesOneFinger {
+        if touches.leavesOneFinger || touches.isInPager {
             stopPage(!moving.isEmpty, above: recognizer.view)
         }
     }
@@ -76,6 +78,12 @@ final class GymMapTouchTarget: NSObject, UIGestureRecognizerDelegate {
     /// A finger from the screen's edge is the swipe back's: it may tap, and moves nothing.
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         !(recognizer is UIPanGestureRecognizer) || touch.location(in: nil).x >= SwipeBackRule.edge
+    }
+
+    /// A finger that moves the map does not turn the page around it.
+    func gestureRecognizer(_ first: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        touches.isInPager && !touches.leavesOneFinger && first === drag
+            && other is UIPanGestureRecognizer && other.view is UIScrollView
     }
 
     func gestureRecognizer(_ first: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {

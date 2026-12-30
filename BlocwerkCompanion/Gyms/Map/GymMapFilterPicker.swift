@@ -3,6 +3,8 @@ import SwiftUI
 /// The filter's pickers. They offer only what hangs in the gym.
 struct GymMapFilterPicker: View {
     let model: GymMapModel
+    /// The picking is done.
+    let done: () -> Void
 
     var body: some View {
         let grades = model.grades
@@ -27,7 +29,7 @@ struct GymMapFilterPicker: View {
             Button("Clear") { model.narrow(GymMapFilter()) }
                 .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 .disabled(!model.filter.isSet)
-            Button("Show \(SectionSet.count(model.matching).lowercased())", action: model.toggleFiltering)
+            Button("Show \(SectionSet.count(model.matching).lowercased())", action: done)
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
         }
     }

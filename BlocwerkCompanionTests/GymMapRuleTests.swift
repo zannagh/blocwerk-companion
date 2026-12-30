@@ -54,7 +54,6 @@ struct GymMapRuleTests {
         let end = { (from: GymMapLevel, height: CGFloat, went: CGFloat) in from.snapped(ended: height, went: went, stage: 600, head: 74) }
         #expect(end(.low, 300, 226) == .half && end(.low, 130, 56) == .half && end(.low, 100, 26) == .low)
         #expect(end(.half, 100, -236) == .low && end(.full, 80, -512) == .low && end(.full, 600, 50) == .full)
-        #expect(GymMapLevel.full.next == .low)
     }
 
     @Test func aSmallFloorStandsInTheFreePartNotUnderThePanel() {

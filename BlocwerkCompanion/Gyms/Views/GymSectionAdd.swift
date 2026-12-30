@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Under a gym's sections, for the people who run it: one more, and the way back to the closed ones.
+/// Under a gym's sections, for the people who run it: the first one, and the way back to the closed ones. More are added on
+/// the page with all of them (`GymManageSectionsPage`).
 struct GymSectionAdd: View {
     let gym: GymPageModel
     @Bindable var model: SectionAddModel
@@ -12,10 +13,12 @@ struct GymSectionAdd: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             if let closed = model.closed {
-                if isAdding {
+                if !gym.sections.isEmpty {
+                    EmptyView()
+                } else if isAdding {
                     form
                 } else {
-                    Button(gym.sections.isEmpty && closed.isEmpty ? "Add your first section" : "Add a section") { isAdding = true }
+                    Button(closed.isEmpty ? "Add your first section" : "Add a section") { isAdding = true }
                         .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 }
                 if !closed.isEmpty {
