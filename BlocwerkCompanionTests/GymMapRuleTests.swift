@@ -83,6 +83,15 @@ struct GymMapRuleTests {
             GymMapDot(id: GymMapSamples.id(end), sectionId: section, at: CGPoint(x: x, y: 0), colors: ["red"], grade: nil)
         }
         let dots = [dot("d001", GymMapSamples.cave, 1), dot("d002", GymMapSamples.slab, 3)]
+        var picture = GymMapPicture(floorId: GymMapSamples.ground, outline: nil, walls: [], labels: [], patches: [], dots: dots)
+        #expect(GymMapDot.shown(in: picture, scale: 10).count == dots.count, "the whole floor's scale is not known")
+        picture.wholeScale = 10
+        #expect(GymMapDot.shown(in: picture, scale: 11.4).isEmpty, "the whole floor has names alone")
+        #expect(GymMapDot.shown(in: picture, scale: 11.6).count == dots.count)
+        picture.isFiltered = true
+        #expect(GymMapDot.shown(in: picture, scale: 10).count == dots.count)
+        (picture.isFiltered, picture.open) = (false, dots[0].sectionId)
+        #expect(GymMapDot.shown(in: picture, scale: 10) == dots.filter { $0.sectionId == dots[0].sectionId })
         let shown = { GymMapDot.tappable(dots, scale: $0, open: $1, isFiltered: $2).count }
         #expect(shown(10, nil, false) == 0 && shown(10, GymMapSamples.cave, false) == 1)
         #expect(shown(21, nil, false) == 2 && shown(10, nil, true) == 2)

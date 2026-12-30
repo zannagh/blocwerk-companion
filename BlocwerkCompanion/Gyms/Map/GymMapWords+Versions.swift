@@ -19,6 +19,28 @@ extension GymMapWords {
         picture.cutsNames ? nil : picture.patches.first { $0.id == picture.open }
     }
 
+    /// Where a pill may stand: on the canvas and, on the gym's map, on the floor.
+    static func frame(of picture: GymMapPicture, in size: CGSize, at viewport: GymMapViewport) -> CGRect {
+        let canvas = CGRect(origin: .zero, size: size)
+        guard !picture.cutsNames, let outline = picture.outline, outline.count > 2 else {
+            return canvas
+        }
+        return canvas.intersection(GymMapGeometry.box(outline.map(viewport.screen)).insetBy(dx: -3, dy: -3))
+    }
+
+    /// The spot, moved so far that a pill on it stays in the frame. Only a spot that is in the frame itself: a section off the
+    /// screen pulls no name in.
+    func movedIn(_ spot: CGPoint, half: CGSize) -> CGPoint {
+        let at = viewport.screen(spot)
+        guard let canvas, canvas.contains(at), half.width * 2 <= canvas.width, half.height * 2 <= canvas.height else {
+            return spot
+        }
+        let to = CGPoint(
+            x: min(max(at.x, canvas.minX + half.width), canvas.maxX - half.width),
+            y: min(max(at.y, canvas.minY + half.height), canvas.maxY - half.height))
+        return to == at ? spot : viewport.floor(to)
+    }
+
     static func alpha(of picture: GymMapPicture, scale: CGFloat) -> CGFloat {
         picture.cutsNames || openPatch(of: picture) != nil ? 1 : alpha(scale: scale, whole: picture.wholeScale)
     }
