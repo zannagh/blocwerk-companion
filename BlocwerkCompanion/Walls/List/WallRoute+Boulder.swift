@@ -30,7 +30,7 @@ extension WallRoute {
     /// A page where something is being made or changed, as against one to look at.
     var isWork: Bool {
         switch self {
-        case .wall, .wallPage, .boulder, .member, .chooseHome, .gym, .gymSection, .sectionBoulder, .view3D, .holdInventory:
+        case .wall, .wallPage, .boulder, .member, .chooseHome, .gym, .gymPlan, .gymSection, .sectionBoulder, .view3D, .holdInventory:
             false
         case .createWall, .addSectionBoulders, .editSectionBoulder, .newBoulder, .editBoulder, .markVariants, .wallSettings,
              .wallScan, .scanFirst, .panelPhotos, .wallDangerZone, .wallUpdate, .wallReports, .wallBorder,

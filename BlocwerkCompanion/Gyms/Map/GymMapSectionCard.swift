@@ -18,6 +18,9 @@ struct GymMapSectionCard: View {
                 VStack(alignment: .leading, spacing: BWSpace.xs) {
                     Text(section.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)
                     Text(model.meta(section)).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    if let next = section.nextReset {
+                        Text(SettingPlanWords.newOn(next)).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    }
                     if !colors.isEmpty {
                         HStack(spacing: BWSpace.xs) {
                             ForEach(colors, id: \.self) { HoldColorDot(color: $0) }

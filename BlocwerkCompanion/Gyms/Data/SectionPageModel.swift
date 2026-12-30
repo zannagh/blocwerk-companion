@@ -13,6 +13,9 @@ final class SectionPageModel {
     private(set) var error: String?
     /// The instance has the boulder's own page, so a row leads there.
     private(set) var opensBoulders = false
+    /// This section in the gym's setting plan, and whether the reader may change it.
+    private(set) var plan: SectionPlan?
+    private(set) var runsGym = false
 
     /// The instances that answered for a boulder, so they are not asked again.
     private static var answering: Set<String> = []
@@ -43,12 +46,27 @@ final class SectionPageModel {
             (section, opensBoulders, isMissing, error) = (found, opens, found == nil, nil)
             filter.dropGone(from: found?.boulders ?? [])
             SectionTagSupport.note(found?.boulders.map(\.tags) ?? [], from: service.cacheIdentity)
+            await readPlan(for: day == nil ? found : nil)
             await readMarks(of: found?.boulders ?? [])
         } catch {
             if !Task.isCancelled {
                 self.error = ActivityError.message(for: error, doing: "load the boulders")
             }
         }
+    }
+
+    /// Not on the archive's page, a closed section or a past day. An error keeps what is shown.
+    private func readPlan(for found: SectionBoulders?) async {
+        guard let found, !found.isClosed, !isArchive else {
+            (plan, runsGym) = (nil, false)
+            return
+        }
+        do {
+            let read = try await service.settingPlan(of: gymId)
+            if !Task.isCancelled {
+                (plan, runsGym) = (read?.section(sectionId), read?.runs == true)
+            }
+        } catch {}
     }
 
     private func readMarks(of boulders: [SectionBoulder]) async {

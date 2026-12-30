@@ -14,6 +14,8 @@ enum WallRoute: Hashable {
     case createWall
     /// A public gym.
     case gym(UUID)
+    /// A gym's setting plan, for the people who run it.
+    case gymPlan(UUID)
     /// The boulders of a gym's section, or those that stood there before.
     case gymSection(gymId: UUID, sectionId: UUID, isArchive: Bool = false)
     /// A boulder of a gym's section; without the section from a link, which does not name it.
@@ -66,6 +68,8 @@ enum WallRoute: Hashable {
             "/walls/create"
         case .gym(let gymId):
             "/gyms/\(WallPaths.id(gymId))"
+        case .gymPlan(let gymId):
+            "/gyms/\(WallPaths.id(gymId))/plan"
         case .gymSection(let gymId, let sectionId, let isArchive):
             "/gyms/\(WallPaths.id(gymId))/sections/\(WallPaths.id(sectionId))" + (isArchive ? "?archive=true" : "")
         case .sectionBoulder(let gymId, _, let boulderId):
@@ -121,7 +125,7 @@ enum WallRoute: Hashable {
         case .wallPage(let id, _), .boulder(let id, _), .newBoulder(let id, _), .editBoulder(let id, _),
              .markVariants(let id, _), .view3D(let id, _):
             id
-        case .member, .chooseHome, .createWall, .gym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
+        case .member, .chooseHome, .createWall, .gym, .gymPlan, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
             nil
         }
     }

@@ -70,6 +70,9 @@ struct SectionBoulderContent: View {
         SectionBoulderHead(
             boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms),
             marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: inBetween))
+        if let until = model.upUntil {
+            Text("Up until \(SettingPlanWords.day(until))").bwFont(.button).foregroundStyle(.bwTextHeading)
+        }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }

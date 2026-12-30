@@ -6,4 +6,5 @@ struct VisitorGymBoulderAnswer: Codable, Equatable, Sendable {
     let sectionId: UUID
     let sectionName: String
     let boulder: VisitorGymBoulder
+    var nextReset: CalendarDay? = nil
 }

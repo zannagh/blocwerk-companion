@@ -16,4 +16,6 @@ struct SectionBoulders: Codable, Equatable, Sendable {
     var lastReset: SectionLastReset? = nil
     /// The levels a form offers; nil while the gym's own grades are off.
     var levels: [GradeLevel]? = nil
+    /// Only in a visitor's read; who is signed in has it from the setting plan.
+    var nextReset: CalendarDay? = nil
 }

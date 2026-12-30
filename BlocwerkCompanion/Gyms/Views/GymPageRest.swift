@@ -36,6 +36,7 @@ struct GymPageRest<Sections: View>: View {
         }
         GymTeamRow(gym: gym)
         if isReady {
+            settingPlan
             sections
             if gym.myRole != nil, !gym.isHidden {
                 GymSectionAdd(gym: model, model: addition)
@@ -53,6 +54,17 @@ struct GymPageRest<Sections: View>: View {
             }
         } else {
             BWLoadingText()
+        }
+    }
+
+    @ViewBuilder
+    private var settingPlan: some View {
+        if let plan = model.settingPlan {
+            if plan.runs, !gym.isHidden, !plan.sections.isEmpty {
+                NavigationLink("Setting plan", value: WallRoute.gymPlan(gym.id))
+                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+            }
+            GymPlanCard(gymId: gym.id, plan: plan)
         }
     }
 

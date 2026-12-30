@@ -38,6 +38,9 @@ struct VisitorBoulderPage: View {
     @ViewBuilder
     private func loaded(_ boulder: SectionBoulderDetail) -> some View {
         SectionBoulderHead(boulder: boulder, note: nil, offersReport: false)
+        if let next = boulder.nextReset {
+            Text(SettingPlanWords.newOn(next)).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
+        }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }

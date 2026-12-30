@@ -16,6 +16,8 @@ final class GymPageModel {
     private(set) var wallsError: String?
     private(set) var sections: [GymSection] = []
     private(set) var sectionsError: String?
+    /// Nil where the instance has none.
+    private(set) var settingPlan: GymSettingPlan?
     /// The read of the sections has ended, also with none or an error: only then does the page know where its grade pad goes.
     private(set) var hasReadSections = false
     /// Their read failed and there are none: a map with nothing to open would hide that.
@@ -97,6 +99,7 @@ final class GymPageModel {
         async let climbs: Void = readClimbs()
         async let walls: Void = readWalls()
         async let sections: Void = readSections()
+        async let plan: Void = readSettingPlan()
         do {
             let found = try await service.gym(gymId)
             (gym, isMissing, error) = (found, found == nil, nil)
@@ -105,7 +108,7 @@ final class GymPageModel {
                 self.error = ActivityError.message(for: error, doing: "load the gym")
             }
         }
-        _ = await (climbs, walls, sections)
+        _ = await (climbs, walls, sections, plan)
     }
 
     /// `quietly` says nothing of a read that failed, as it does without a connection.
@@ -147,6 +150,13 @@ final class GymPageModel {
 
     private func queuedMark(of climb: GymClimb) -> UUID? {
         climb.clientRequestId.flatMap { key in queue?.gradeClimbs(in: gymId).first { $0.requestId == key }?.id }
+    }
+
+    /// An extra of the page: it stands without it, and an error keeps what is shown.
+    private func readSettingPlan() async {
+        do {
+            settingPlan = try await service.settingPlan(of: gymId)
+        } catch {}
     }
 
     /// An instance older than the sections shows the gym without them.
