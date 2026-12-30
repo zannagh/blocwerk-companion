@@ -49,11 +49,13 @@ struct HoldEditorPage: View {
             topBar
             // The wall could not be read again (after a crop): the photo shown may be the old one.
             if session != nil, let failure {
-                Button { self.failure = nil } label: { BWNotice(text: failure, kind: .danger) }
+                Button { if panels.contains(where: { $0.id == model?.panelId }) { self.failure = nil } } label: { BWNotice(text: failure, kind: .danger) }
                     .buttonStyle(.plain)
                     .padding(BWSpace.m)
             }
-            workArea
+            HoldEditorArea(
+                wallId: wallId, session: session, panel: panels.first { $0.id == model?.panelId }, failure: failure,
+                reload: { await loadWall() })
             if let session {
                 if session.carded == nil {
                     HoldEditorOptionsRow(session: session).disabled(session.isLocked)
@@ -174,26 +176,6 @@ struct HoldEditorPage: View {
         Task { [session] in await session?.readAfterLinks() }
     }
 
-    @ViewBuilder
-    private var workArea: some View {
-        if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
-            HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
-                .disabled(session.isLocked)
-                .overlay(alignment: .top) { HoldUnreadNotice(session: session, reload: { await loadWall() }) }
-                // A panel opened anew starts over: its own stage and zoom.
-                .id(ObjectIdentifier(session))
-        } else {
-            Group {
-                if let failure {
-                    BWNotice(text: failure, kind: .danger).padding(BWSpace.xl)
-                } else {
-                    BWLoadingText()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
     /// While the panel has unsaved changes, the swipe back and clearing the Walls stack ask first.
     private func armGuard(_ unsaved: Bool) {
         WallsLeaveGuard.armBack(guardToken, unsaved ? { leave(then: nil) } : nil, walls: true)
@@ -220,7 +202,7 @@ struct HoldEditorPage: View {
         do {
             let loaded = try await dataSource.wall(wallId)
             let wasSavedCopy = croppedPanels.isSavedCopy
-            guard croppedPanels.wallRead(isSavedCopy: loaded.savedAt != nil) else {
+            guard croppedPanels.wallRead(isSavedCopy: loaded.isIndexSaved) else {
                 return
             }
             data = loaded
@@ -228,13 +210,12 @@ struct HoldEditorPage: View {
             failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
             // A panel opened on the saved copy is opened anew, so that its holds are read after its photo.
-            let shown = wasSavedCopy && !croppedPanels.isSavedCopy ? model?.panelId : nil
-            if let reopened = panels.first(where: { $0.id == shown }), shown != nil {
-                open(reopened)
-            } else if session == nil, let first = panels.first(where: { $0.id == startPanelId }) ?? panels.first {
-                open(first)
-            } else if panels.isEmpty {
+            let reopens = wasSavedCopy && !croppedPanels.isSavedCopy
+            if panels.isEmpty {
                 failure = "This wall has no panel photo to edit holds on."
+            } else if let panel = HoldPanelChoice.toOpen(
+                in: panels, shown: model?.panelId, start: startPanelId, reopens: reopens) {
+                open(panel)
             }
         } catch {
             failure = WallListModel.message(for: error)

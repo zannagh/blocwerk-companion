@@ -74,7 +74,7 @@ struct WallStandingCard: View {
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
         if scan.scanAgain {
-            Button("Scan again") { sheet = .scanAgain }
+            Button("Scan again") { sheet = .scanAgain(since: .now) }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
         if scan.checkModel, let scanId = scan.scanId {
@@ -92,13 +92,13 @@ struct WallStandingCard: View {
         switch sheet {
         case .process(let scanId):
             ScanProcessSheet(wallId: wallId, scanId: scanId) { self.sheet = nil }
-        case .scanAgain:
+        case .scanAgain(let since):
             NavigationStack {
                 WallScanView()
                     .toolbarVisibility(.hidden, for: .navigationBar)
             }
             // An upload started from here begins with this wall chosen.
-            .environment(\.scanAgainWallId, wallId)
+            .environment(\.scanAgain, ScanAgain(wallId: wallId, since: since))
         case .checkModel(let scanId):
             BWPage {
                 BWCard(title: "The wall's 3D model") {

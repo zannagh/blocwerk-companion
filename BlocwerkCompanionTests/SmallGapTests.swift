@@ -11,17 +11,41 @@ struct SmallGapTests {
         WallSummary(id: UUID(), name: name, photoSha: nil, boulderCount: nil)
     }
 
+    private let tapped = Date(timeIntervalSince1970: 1_000)
+
+    private func chosen(_ current: UUID?, again wallId: UUID?, started: Date?) -> UUID? {
+        ScanUploadWall.chosen(
+            current, scanningAgain: wallId.map { ScanAgain(wallId: $0, since: tapped) }, scanStartedAt: started, in: walls)
+    }
+
     @Test func theWallScannedAgainIsChosen() {
-        #expect(ScanUploadWall.chosen(nil, scanningAgain: walls[1].id, in: walls) == walls[1].id)
+        #expect(chosen(nil, again: walls[1].id, started: tapped.addingTimeInterval(60)) == walls[1].id)
     }
 
     @Test func whatIsChosenAlreadyStays() {
-        #expect(ScanUploadWall.chosen(walls[0].id, scanningAgain: walls[1].id, in: walls) == walls[0].id)
+        #expect(chosen(walls[0].id, again: walls[1].id, started: tapped.addingTimeInterval(60)) == walls[0].id)
     }
 
-    @Test func nothingIsChosenFromElsewhereOrForAWallThatIsNotListed() {
-        #expect(ScanUploadWall.chosen(nil, scanningAgain: nil, in: walls) == nil)
-        #expect(ScanUploadWall.chosen(nil, scanningAgain: UUID(), in: walls) == nil)
+    @Test func nothingIsChosenForAnOlderScanElsewhereOrAWallThatIsNotListed() {
+        #expect(chosen(nil, again: walls[1].id, started: tapped.addingTimeInterval(-60)) == nil)
+        #expect(chosen(nil, again: walls[1].id, started: nil) == nil)
+        #expect(chosen(nil, again: nil, started: tapped) == nil)
+        #expect(chosen(nil, again: UUID(), started: tapped) == nil)
+    }
+
+    @Test func theEditorOpensAPhotoThatIsThere() {
+        let ids = [UUID(), UUID()]
+        let panels = ids.map { WallPanel(id: $0, col: 0, row: 0, sha: nil, isOutdated: false) }
+        let open = { (shown: UUID?, start: UUID?, reopens: Bool) in
+            HoldPanelChoice.toOpen(in: panels, shown: shown, start: start, reopens: reopens)?.id
+        }
+        #expect(open(nil, ids[1], false) == ids[1])
+        #expect(open(nil, nil, false) == ids[0])
+        #expect(open(ids[1], nil, false) == nil)
+        #expect(open(ids[1], nil, true) == ids[1])
+        // Gone from the wall that was read: the first one, not a page that loads for good.
+        #expect(open(UUID(), nil, false) == ids[0])
+        #expect(open(UUID(), nil, true) == ids[0])
     }
 
     @Test func toolsAsksOnlyWithTheActiveInstancesOwnKey() {

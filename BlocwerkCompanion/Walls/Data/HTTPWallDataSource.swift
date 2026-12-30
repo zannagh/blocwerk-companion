@@ -47,6 +47,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         let marker = SavedReadMarker()
         var data = try await SavedReadMarker.$current.withValue(marker) { try await readWall(id) }
         data.savedAt = marker.savedAt
+        data.isIndexSaved = marker.isIndexSaved
         return data
     }
 
@@ -123,7 +124,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         guard let savedKey, let saved = store.data(for: savedKey) else {
             throw error
         }
-        SavedReadMarker.current?.note(store.savedAt(for: savedKey) ?? .distantPast)
+        SavedReadMarker.current?.note(store.savedAt(for: savedKey) ?? .distantPast, isIndex: savedKey.hasPrefix("index-"))
         return saved
     }
 

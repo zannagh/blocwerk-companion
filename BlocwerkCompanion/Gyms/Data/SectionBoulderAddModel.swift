@@ -50,6 +50,7 @@ final class SectionBoulderAddModel {
                 return
             }
             (section, isMissing, loadError) = (found, found == nil, nil)
+            form.offer(found?.levels)
             if dayIsKnown {
                 form.setOn = today
             }
@@ -84,8 +85,10 @@ final class SectionBoulderAddModel {
         asked += 1
         let mine = asked
         var found: [SectionBoulder] = []
-        if let color = form.color, let grade = form.grade.grade {
-            found = (try? await service.similar(grade: grade, holdColor: color, in: sectionId, of: gymId)) ?? []
+        let (grade, levelId) = (form.grade.grade, form.levels == nil ? nil : form.levelId)
+        if let color = form.color, grade != nil || levelId != nil {
+            found = (try? await service.similar(
+                grade: grade, levelId: levelId, holdColor: color, in: sectionId, of: gymId)) ?? []
         }
         if mine == asked {
             similar = found
@@ -120,7 +123,17 @@ final class SectionBoulderAddModel {
             self.error = mayHaveArrived
                 ? "No answer came, so the boulder may not be added. Please try again and change nothing here: then it won't be added twice."
                 : SectionChangeError.message(for: error, failed: "The boulder was not added")
+            // A refusal may say that the gym changed its levels: they are read again, the rest of the form stays.
+            if case APIError.rejected = error {
+                await readLevels()
+            }
             return nil
+        }
+    }
+
+    private func readLevels() async {
+        if let found = try? await service.boulders(of: sectionId, in: gymId, archived: false) {
+            form.offer(found.levels)
         }
     }
 

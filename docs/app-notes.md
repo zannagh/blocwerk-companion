@@ -108,6 +108,12 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
 - The people who run the gym find *Change this section* under its boulders (`mayManage`): rename, *This section was reset* and
   its undoing (`lastReset`, whose `at` goes back exactly as it came), close and open. On the gym's page they add sections and
   find the closed ones, once `GET .../sections/closed` answered; an older instance answers 404.
+- A gym's own grades (contract 1.4.0): while they are on, a boulder of a section shows its level's name instead of the grade,
+  in the lists, on its page and on the map, and its page says the level's range, with *hard* or *soft for its level*. Adding
+  takes a level; the people who run the gym may also say the grade within it. An edit sends `levelId` only when a level or
+  grade was picked there: with an unchanged boulder and no `grade` it would make an exact one rough. An older instance sends
+  none of the fields, and nothing changes. The grade filters still go by Font and V; votes and the Profile choice between
+  Font, V and the gym's grades are not in the app. The table of levels is edited on the web.
 - Suggesting a gym and its settings are on the web.
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`. `-bwSectionRole climber|team`: what a climber or the gym's team may change in its sections.

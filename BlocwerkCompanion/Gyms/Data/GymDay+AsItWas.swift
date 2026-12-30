@@ -21,7 +21,7 @@ extension GymDay {
             section.boulders.map {
                 GymMapBoulder(
                     id: $0.id, sectionId: section.id, name: $0.name, grade: $0.grade, holdColor: $0.holdColor,
-                    setOn: $0.setOn, place: $0.place, myBest: $0.loggedThatDay, tags: tags[$0.id] ?? nil)
+                    setOn: $0.setOn, place: $0.place, myBest: $0.loggedThatDay, tags: tags[$0.id] ?? nil, level: $0.level)
             }
         }
     }

@@ -1,8 +1,8 @@
 import Foundation
 
 extension APIGymService {
-    func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
-        try await client.getDocument(GymPaths.similar(grade: grade, holdColor: holdColor, in: sectionId, of: gymId))
+    func similar(grade: String?, levelId: UUID?, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
+        try await client.getDocument(GymPaths.similar(grade: grade, levelId: levelId, holdColor: holdColor, in: sectionId, of: gymId))
     }
 
     func add(_ boulder: SectionBoulderInput, to sectionId: UUID, in gymId: UUID) async throws -> SectionBoulder {

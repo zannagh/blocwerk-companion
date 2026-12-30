@@ -12,4 +12,6 @@ struct VisitorGymBoulder: Codable, Equatable, Identifiable, Sendable {
     /// The gym's word only; an older instance sends neither.
     var styles: [String]? = nil
     var holdTypes: [String]? = nil
+    /// Its level in a gym with its own grades; see `BoulderLevel`.
+    var level: BoulderLevel? = nil
 }

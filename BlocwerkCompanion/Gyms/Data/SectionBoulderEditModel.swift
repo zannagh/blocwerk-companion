@@ -71,6 +71,9 @@ final class SectionBoulderEditModel {
             return true
         } catch {
             self.error = SectionChangeError.message(for: error, failed: "The boulder was not saved")
+            if case APIError.rejected = error, let found = try? await service.boulder(boulderId, in: gymId) {
+                self.form?.offer(found.levels)
+            }
             return false
         }
     }

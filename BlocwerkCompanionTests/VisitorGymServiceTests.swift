@@ -32,7 +32,7 @@ struct VisitorGymServiceTests {
         #expect(try await service.walls(of: gym).isEmpty)
         #expect(try await service.closedSections(of: gym) == nil)
         #expect(try await service.search(name: "ha", town: "").isEmpty)
-        #expect(try await service.similar(grade: "6A", holdColor: "red", in: id, of: gym).isEmpty)
+        #expect(try await service.similar(grade: "6A", levelId: nil, holdColor: "red", in: id, of: gym).isEmpty)
         #expect(StubURLProtocol.recorded(for: base).isEmpty)
     }
 

@@ -40,7 +40,7 @@ struct HoldEditorTopBar: View {
         }
         .padding(.horizontal, BWSpace.xs)
         .frame(minHeight: 52)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .dynamicTypeSize(...(isNarrow ? DynamicTypeSize.xLarge : .xxLarge))
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: Bool.self) { Self.isNarrow(width: $0.size.width) } action: { isNarrow = $0 }
         .background(.bwBgSurface)
@@ -51,7 +51,7 @@ struct HoldEditorTopBar: View {
         if panels.count > 1, let index = panels.firstIndex(where: { $0.id == panelId }) {
             icon("Photo before", "chevron.left", width: isNarrow ? 28 : 36) { show(panels[index - 1]) }
                 .disabled(index == 0)
-            Text("\(index + 1) of \(panels.count)")
+            Text(isNarrow && panels.count > 9 ? "\(index + 1)/\(panels.count)" : "\(index + 1) of \(panels.count)")
                 .bwFont(.secondary).foregroundStyle(.bwText).lineLimit(1).fixedSize()
                 .accessibilityLabel("Photo \(index + 1) of \(panels.count)")
             icon("Next photo", "chevron.right", width: isNarrow ? 28 : 36) { show(panels[index + 1]) }

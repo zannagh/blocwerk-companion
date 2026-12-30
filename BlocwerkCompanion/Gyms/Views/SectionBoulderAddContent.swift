@@ -46,6 +46,7 @@ struct SectionBoulderAddContent: View {
         .task { await model.load() }
         .onChange(of: model.form.color) { look() }
         .onChange(of: model.form.grade.grade) { look() }
+        .onChange(of: model.form.levelId) { look() }
         .onChange(of: model.error) { _, error in
             if let error {
                 AccessibilityNotification.Announcement(error).post()
@@ -55,7 +56,7 @@ struct SectionBoulderAddContent: View {
 
     @ViewBuilder
     private func form(_ section: SectionBoulders, toTop: @escaping () -> Void) -> some View {
-        Text("\(section.name): pick the colour and the grade, add it, and go on with the next one.")
+        Text("\(section.name): pick the colour and the \(model.form.levels == nil ? "grade" : "level"), add it, and go on with the next one.")
             .bwFont(.secondary)
             .foregroundStyle(.bwTextSecondary)
         SectionBoulderFields(form: $model.form, dayIsKnown: model.dayIsKnown)
@@ -104,7 +105,8 @@ struct SectionBoulderAddContent: View {
         guard let boulder = await model.add() else {
             return
         }
-        let grade = boulder.grade.map { ", \(GradeScale.label($0, usesFont: prefersFont))" } ?? ""
+        let grade = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont)
+            .map { boulder.level == nil ? ", \($0)" : ", level \($0)" } ?? ""
         toast = "Added: \(boulder.name)\(grade)"
         // The section's page behind this one reads itself again.
         live.bump(sectionId)

@@ -43,4 +43,8 @@ struct SectionBoulderDetail: Codable, Equatable, Sendable {
     /// The reader's vote on them.
     var myStyles: SectionStyleChoice? = nil
     var maySayStyles: Bool? = nil
+    /// Its level in a gym with its own grades; see `BoulderLevel`.
+    var level: BoulderLevel? = nil
+    /// As a section's; a retired level the boulder still has is among them.
+    var levels: [GradeLevel]? = nil
 }

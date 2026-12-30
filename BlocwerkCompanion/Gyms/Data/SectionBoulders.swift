@@ -14,4 +14,6 @@ struct SectionBoulders: Codable, Equatable, Sendable {
     var mayManage: Bool? = nil
     /// For whoever runs the gym: the reset they can undo.
     var lastReset: SectionLastReset? = nil
+    /// The levels a form offers; nil while the gym's own grades are off.
+    var levels: [GradeLevel]? = nil
 }

@@ -26,6 +26,9 @@ struct SectionBoulderHead: View {
                     trailing
                 }
             }
+            if let level = boulder.level {
+                Text(level.text(grade: boulder.grade, usesFont: prefersFont)).bwFont(.secondary).foregroundStyle(.bwText)
+            }
             if !facts.isEmpty {
                 Text(facts).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
@@ -49,10 +52,11 @@ struct SectionBoulderHead: View {
 
     @ViewBuilder
     private var trailing: some View {
-        if let grade = boulder.grade, !grade.isEmpty {
-            let shown = GradeScale.label(grade, usesFont: prefersFont)
-            BWGradePill(grade: shown)
-                .disputeMark(marks.on(shown, boulder: boulder.id, lapGrades: nil))
+        if let shown = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont) {
+            BWGradePill(grade: shown, isLevel: boulder.level != nil)
+                .disputeMark(marks.on(
+                    BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: prefersFont) ?? shown,
+                    boulder: boulder.id, lapGrades: nil), level: boulder.level?.name)
         }
         if offersReport, !boulder.addedByMe, !boulder.isTakenDown {
             ModerationMenu(target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: nil, isInGym: true))

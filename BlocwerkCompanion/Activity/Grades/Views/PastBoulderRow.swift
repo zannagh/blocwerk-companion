@@ -35,7 +35,8 @@ struct PastBoulderRow: View {
     }
 
     private var facts: String {
-        let grade = boulder.grade.flatMap { $0.isEmpty ? nil : GradeScale.label($0, usesFont: prefersFont) }
+        let grade = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont)
+            .map { boulder.level == nil ? $0 : "Level \($0)" }
         return [grade, boulder.isGone ? "gone" : nil].compactMap(\.self).joined(separator: " · ")
     }
 
