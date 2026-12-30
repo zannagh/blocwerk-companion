@@ -10,7 +10,7 @@ final class HoldPullSuggestionUITests: XCTestCase {
 
     func testSuggestionsAreKeptAndRemoved() {
         let app = launch()
-        let keepSure = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Keep the' AND label CONTAINS 'sure'")).firstMatch
+        let keepSure = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Keep' AND label CONTAINS ' sure one'")).firstMatch
         XCTAssertTrue(keepSure.waitForExistence(timeout: 10), "the row offers no suggestions")
         settle()
         keep("suggested-all", of: app)

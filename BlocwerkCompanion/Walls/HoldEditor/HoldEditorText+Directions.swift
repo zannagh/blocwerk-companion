@@ -16,7 +16,7 @@ extension HoldEditorText {
         }
     }
 
-    /// While no hold is chosen; nil without an arrow among them.
+    /// While no hold is chosen, also those without room for an arrow; nil without an arrow among them.
     static func suggestions(_ suggested: [ProposedPull]) -> String? {
         let arrows = suggested.count { $0.direction != nil && $0.direction != .unknown }
         guard arrows > 0 else {
@@ -27,6 +27,13 @@ extension HoldEditorText {
     }
 
     static func keepSure(_ count: Int) -> String {
-        "Keep the \(count) sure \(count == 1 ? "one" : "ones")"
+        count == 1 ? "Keep the 1 sure one" : "Keep all \(count) sure ones"
+    }
+
+    /// After a save, for kept suggestions that somebody had set, removed or replaced meanwhile.
+    static func suggestionGone(_ count: Int) -> String {
+        count == 1
+            ? "The suggested direction of 1 hold was gone meanwhile, so it was not set."
+            : "The suggested directions of \(count) holds were gone meanwhile, so they were not set."
     }
 }

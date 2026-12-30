@@ -118,6 +118,25 @@ struct HoldPullSuggestionTests {
         panel.session.keepSuggestedPull()
         await panel.model.save()
         #expect(try first(panel).pull == nil && first(panel).proposedPull == nil && !panel.model.hasChanges)
+        #expect(panel.model.failure == HoldEditorText.suggestionGone(1))
+    }
+
+    @Test func aWrittenOneIsSaidToBeSaved() async throws {
+        let panel = await open { _, batch in
+            .saved(PanelHoldSaved(savedIds: [:], retired: [], holds: [Panel.hold(pull: batch.updated[0].pull ?? nil, revision: 4)]))
+        }
+        panel.session.keepSuggestedPull()
+        await panel.model.save()
+        #expect(try first(panel).pull != nil && panel.model.failure == nil && !panel.model.hasChanges)
+    }
+
+    /// The mark forgets the suggestion, but one that somebody removed before must not come back with it.
+    @Test func aKeptOneOnAMarkedHoldIsStillSentAsWhatItIs() async throws {
+        let panel = await open()
+        panel.session.keepSuggestedPull()
+        panel.model.toggleMarked(Panel.first)
+        let update = try #require(panel.model.batch.updated.first)
+        #expect(update.pullWasSuggested && update.pull != nil && panel.model.batch.markedChanged == [Panel.first])
     }
 
     /// A hold marked as changed is another one: the suggestion was for the old one.

@@ -21,6 +21,8 @@ struct WallStandingCard: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: WallStandingModel?
     @State private var sheet: WallStandingSheet?
+    /// The holds are stored, but the instance still suggests pull directions for them: the reader came back meanwhile.
+    @State private var isDirected = false
 
     private var current: WallStandingModel? {
         model?.wallId == wallId ? model : nil
@@ -32,7 +34,7 @@ struct WallStandingCard: View {
 
     /// While the photo is searched, and after that until the reader goes on. The line itself may be left to another card.
     private var search: (sha: String, ask: RecognitionFeed.Ask)? {
-        let isSearched = current?.standing?.photo.map(\.busy) ?? isWatched
+        let isSearched = isDirected || current?.standing?.photo.map(\.busy) ?? isWatched
         guard isSearched, let photoSha, let ask = RecognitionSources.wall(wallId, client: instances.client) else {
             return nil
         }
@@ -57,6 +59,7 @@ struct WallStandingCard: View {
         .padding(.top, lines.isEmpty && current?.failure == nil && !isWatched ? 0 : BWSpace.xxl)
         .sheet(item: $sheet, onDismiss: { Task { await current?.refresh() } }, content: page)
         .task(id: WallProgressCard.PollKey(wallId: wallId, isActive: scenePhase == .active)) { await follow() }
+        .task(id: mayEditHolds ? wallId : nil) { await askForDirections() }
     }
 
     private func line(_ photo: PhotoStanding) -> some View {
@@ -84,21 +87,29 @@ struct WallStandingCard: View {
 
     private var ways: RecognitionWays {
         RecognitionWays(
-            goOn: .init(title: mayEditHolds ? "Look it over" : "Show the wall") { leave(to: mayEditHolds ? .holdEditor(wallId) : nil) },
-            anotherPhoto: isAdmin ? .init(title: "Use another photo") { leave(to: .panelPhotos(wallId)) } : nil,
+            goOn: .init(title: mayEditHolds ? "Look it over" : "Show the wall") {
+                await leave(to: mayEditHolds ? .holdEditor(wallId) : nil)
+            },
+            anotherPhoto: isAdmin ? .init(title: "Use another photo") { await leave(to: .panelPhotos(wallId)) } : nil,
             withoutHolds: .init(title: mayEditHolds ? "Add holds by hand" : "Show the wall") {
-                leave(to: mayEditHolds ? .holdEditor(wallId) : nil)
+                await leave(to: mayEditHolds ? .holdEditor(wallId) : nil)
             })
     }
 
     /// On from the end of the search. The page may not have read the stored holds yet.
-    private func leave(to route: WallRoute?) {
-        isWatched = false
-        Task {
-            await current?.refresh()
-            if let route {
-                showWallRoutes([.wall(wallId), route])
-            }
+    private func leave(to route: WallRoute?) async {
+        await current?.refresh()
+        (isWatched, isDirected) = (false, false)
+        if let route {
+            showWallRoutes([.wall(wallId), route])
+        }
+    }
+
+    /// The wall's standing says nothing of the directions. Asked once, and only for who gets to see them.
+    private func askForDirections() async {
+        isDirected = false
+        if mayEditHolds, let ask = RecognitionSources.wall(wallId, client: instances.client) {
+            isDirected = (try? await ask(nil, nil))?.isRunning == true
         }
     }
 

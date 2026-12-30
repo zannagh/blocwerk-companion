@@ -1,5 +1,13 @@
 import Foundation
 
+extension DocumentPoint {
+    /// Whether both point the same way, whatever their lengths.
+    func pointsLike(_ other: DocumentPoint) -> Bool {
+        let along = dx * other.dx + dy * other.dy
+        return along > 0 && abs(dx * other.dy - dy * other.dx) < along * 1e-6
+    }
+}
+
 /// The pull direction a model suggests: kept as it is, it becomes the hold's own.
 extension EditedHold {
     mutating func keepSuggestion() {
@@ -13,8 +21,7 @@ extension EditedHold {
         guard read.pull == nil, let pull, let suggested = read.proposedPull else {
             return false
         }
-        let along = pull.dx * suggested.dx + pull.dy * suggested.dy
-        return along > 0 && abs(pull.dx * suggested.dy - pull.dy * suggested.dx) < along * 1e-6
+        return pull.pointsLike(DocumentPoint(dx: suggested.dx, dy: suggested.dy))
     }
 
     private static func way(_ suggested: ProposedPull, radius: Double) -> DocumentPoint? {

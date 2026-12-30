@@ -49,9 +49,9 @@ struct TrainingLabelEditor: View {
             ask: { try await service.recognition(id, attempt: $0, since: $1) },
             mayEdit: draft.editable,
             ways: RecognitionWays(
-                goOn: .init(title: "Look it over") { leaveSearch(edits: false) },
+                goOn: .init(title: "Look it over") { await leaveSearch(edits: false) },
                 anotherPhoto: .init(title: "Use another photo") { dismiss() },
-                withoutHolds: .init(title: "Add holds by hand") { leaveSearch(edits: true) }),
+                withoutHolds: .init(title: "Add holds by hand") { await leaveSearch(edits: true) }),
             watched: { model.isWatched = $0 }
         ) {
             BWNotice(text: "Detecting holds. This can take a minute; you may leave the page meanwhile.", kind: .info)
@@ -60,13 +60,11 @@ struct TrainingLabelEditor: View {
     }
 
     /// On from the end of the search: the labels may not have been read again yet.
-    private func leaveSearch(edits: Bool) {
-        Task {
-            await model.load()
-            model.isWatched = false
-            if edits, model.editable {
-                opening = .edit
-            }
+    private func leaveSearch(edits: Bool) async {
+        await model.load()
+        model.isWatched = false
+        if edits, model.editable {
+            opening = .edit
         }
     }
 

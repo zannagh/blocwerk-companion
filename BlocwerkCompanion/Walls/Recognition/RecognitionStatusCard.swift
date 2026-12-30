@@ -4,7 +4,8 @@ import SwiftUI
 struct RecognitionWays {
     struct Way {
         let title: String
-        let action: @MainActor () -> Void
+        /// May have to read something first: its button shows that.
+        let action: @MainActor () async -> Void
     }
 
     /// Once holds were found.
@@ -20,6 +21,8 @@ struct RecognitionStatusCard: View {
     let ways: RecognitionWays
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The way that was chosen, while it still reads what it needs.
+    @State private var going: String?
 
     private var words: RecognitionWords { model.words }
 
@@ -98,7 +101,22 @@ struct RecognitionStatusCard: View {
     }
 
     private func button(_ way: RecognitionWays.Way) -> some View {
-        Button(way.title, action: way.action)
+        Button {
+            going = way.title
+            Task {
+                await way.action()
+                going = nil
+            }
+        } label: {
+            HStack(spacing: BWSpace.s) {
+                if going == way.title {
+                    ProgressView().tint(.primary)
+                }
+                Text(way.title)
+            }
+        }
+        .disabled(going != nil)
+        .accessibilityValue(going == way.title ? "Loading" : "")
     }
 
     private var symbol: String {

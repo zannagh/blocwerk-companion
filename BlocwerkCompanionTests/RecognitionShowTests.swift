@@ -117,9 +117,9 @@ struct RecognitionShowTests {
         }
     }
 
-    /// The website's cases. What the instance says counts; one that says nothing lets nobody go before 30 seconds.
-    @Test(arguments: [(29.5, nil, true), (3.0, nil, false), (29.5, false, false), (3.0, true, true)] as [(Double, Bool?, Bool)])
-    func directionsStillWorkedOnAreNotCalledMissing(end: Double, says: Bool?, goesOn: Bool) {
+    /// The website's cases. Only an instance that says so has given up.
+    @Test(arguments: [(nil, true), (true, true), (false, false)] as [(Bool?, Bool)])
+    func directionsStillWorkedOnAreNotCalledMissing(says: Bool?, goesOn: Bool) {
         let stream = RecognitionMadeUpStream(holds: 3)
         var none = RecognitionShow()
         for piece in [.found(3), stream.boxes, stream.outlines, .directing(3)] {
@@ -128,8 +128,8 @@ struct RecognitionShowTests {
         var some = none
         some.take(RecognitionMadeUpStream(holds: 2).pulls(), now: 2)
         for piece in (says.map { [.goesOn($0)] } ?? []) + [RecognitionPiece.finished] {
-            none.take(piece, now: end)
-            some.take(piece, now: end)
+            none.take(piece, now: 3)
+            some.take(piece, now: 3)
         }
         some.advance(to: 90)
         none.advance(to: 90)
