@@ -261,6 +261,10 @@ A wall admin changes a member's role on the wall's Members page, including *Gues
 (see the server's `docs/hidden-accounts.md`) shows there for admins only, marked *Hidden*; it is left out of the
 count and of the setter picker.
 
+On the same page members decide for themselves whether the wall's kiosk tablet lists them, and with which PIN
+(`GET`, `PUT` and `DELETE /api/v1/walls/{w}/kiosk/me`, contract 1.11.0). An older instance answers 404 and nothing is
+offered. The instance never says which PIN stands: after a lost answer the app asks to save it again.
+
 ## Report and block
 
 Signed in, other people's comments, beta videos, gallery snapshots and profiles have a ⋯ menu with *Report* and
