@@ -61,7 +61,8 @@ final class WallTrainingListModel {
         }
     }
 
-    /// Reads the overview; an instance without the routes shows the card nowhere, as for an account that does not see it.
+    /// Reads the overview. One that cannot be read leaves what was read before, or nothing: it says nothing about the
+    /// account.
     func load() async {
         do {
             overview = try await service.overview()
@@ -69,7 +70,6 @@ final class WallTrainingListModel {
         } catch is CancellationError {
             return
         } catch {
-            overview = overview ?? .hidden
             failure = TrainingText.message(for: error)
         }
     }

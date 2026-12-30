@@ -22,18 +22,14 @@ struct WallTrainingListView: View {
                 content(overview)
             } else if let failure = model.failure {
                 BWNotice(text: failure, kind: .danger)
+                Button("Try again") { Task { await appear() } }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
             } else {
                 BWLoadingText()
             }
         }
         .bwTopBar()
-        .task {
-            await model.load()
-            // Asked once per visit; after "Not now" the card in the place of "New photo" opens it.
-            if !Task.isCancelled, model.asksForNotice() {
-                showsNotice = true
-            }
-        }
+        .task { await appear() }
         .sheet(isPresented: $showsNotice) { TrainingNoticeSheet(model: model) }
         // Not a task on `picked`: clearing it would cancel the upload under way.
         .onChange(of: picked) { _, item in
@@ -49,6 +45,14 @@ struct WallTrainingListView: View {
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .systemSwipeBack()
                 .onDisappear { Task { await model.load() } }
+        }
+    }
+
+    private func appear() async {
+        await model.load()
+        // Asked once per visit; after "Not now" the card in the place of "New photo" opens it.
+        if !Task.isCancelled, model.asksForNotice() {
+            showsNotice = true
         }
     }
 
