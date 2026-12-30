@@ -15,6 +15,8 @@ struct HoldHighlight: Equatable, Sendable {
     private var place: Int?
     /// The holds of this walk that were answered, the last one at the end: the way back still leads to them.
     private(set) var answered: [UUID] = []
+    /// The walk's own order, where the instance names one; rows otherwise.
+    var ranks: [UUID: Int] = [:]
     /// The last step was one back.
     private(set) var wentBack = false
 
@@ -39,6 +41,15 @@ struct HoldHighlight: Equatable, Sendable {
 
     mutating func stop() {
         self = HoldHighlight()
+    }
+
+    /// A hold of this walk was answered here, or the answer taken back.
+    mutating func note(_ id: UUID, isAnswered: Bool) {
+        answered.removeAll { $0 == id }
+        if isAnswered {
+            answered.append(id)
+            wentBack = false
+        }
     }
 
     /// Only this chip, or all again.
@@ -66,14 +77,14 @@ struct HoldHighlight: Equatable, Sendable {
     /// The bright holds in the order of the walk.
     func lit(_ holds: [EditedHold], by highlight: EditorHighlight?) -> [EditedHold] {
         let ids = Set(highlight.map { chips(of: $0).flatMap(\.lines.keys) } ?? [])
-        return holds.filter { ids.contains($0.id) }.sorted(by: Self.comesBefore)
+        return holds.filter { ids.contains($0.id) }.sorted(by: comesBefore)
     }
 
     /// The next hold of the walk (1) or the one before (-1); nil when there is none to go to. The way back leads to the
     /// answered ones too.
     mutating func step(_ way: Int, in walk: [EditedHold], answered past: [EditedHold] = []) -> UUID? {
         let lit = Set(walk.map(\.id))
-        let places = past.isEmpty ? walk : (walk + past.filter { !lit.contains($0.id) }).sorted(by: Self.comesBefore)
+        let places = past.isEmpty ? walk : (walk + past.filter { !lit.contains($0.id) }).sorted(by: comesBefore)
         let target: EditedHold
         if let index = places.firstIndex(where: { $0.id == current }) {
             let ahead = (1...places.count).lazy.map { places[Self.wrapped(index + way * $0, places.count)] }
@@ -89,7 +100,7 @@ struct HoldHighlight: Equatable, Sendable {
             let next = if let place { way > 0 ? place : place - 1 } else { way > 0 ? 0 : -1 }
             target = walk[Self.wrapped(next, walk.count)]
         }
-        place = walk.firstIndex { $0.id == target.id } ?? walk.count { Self.comesBefore($0, target) }
+        place = walk.firstIndex { $0.id == target.id } ?? walk.count { comesBefore($0, target) }
         current = target.id
         wentBack = way < 0
         return current
@@ -119,7 +130,7 @@ struct HoldHighlight: Equatable, Sendable {
         }
         // Holds before it may have opened again: its place is taken anew. A removed one keeps the last.
         if let hold = holds.first(where: { $0.id == current }) {
-            place = walk.firstIndex { $0.id == current } ?? walk.count { Self.comesBefore($0, hold) }
+            place = walk.firstIndex { $0.id == current } ?? walk.count { comesBefore($0, hold) }
         }
         guard !open.contains(current), !answered.contains(current) else {
             return false
@@ -141,9 +152,12 @@ struct HoldHighlight: Equatable, Sendable {
         (index % count + count) % count
     }
 
-    private static func comesBefore(_ a: EditedHold, _ b: EditedHold) -> Bool {
-        let rowA = Int(a.y / row)
-        let rowB = Int(b.y / row)
+    private func comesBefore(_ a: EditedHold, _ b: EditedHold) -> Bool {
+        if let first = ranks[a.id], let second = ranks[b.id] {
+            return first < second
+        }
+        let rowA = Int(a.y / Self.row)
+        let rowB = Int(b.y / Self.row)
         guard rowA == rowB else {
             return rowA < rowB
         }

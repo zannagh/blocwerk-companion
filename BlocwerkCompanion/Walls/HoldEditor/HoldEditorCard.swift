@@ -21,6 +21,7 @@ struct HoldEditorCard: View {
             if hold.colorStillProposed || session.isSuggesting {
                 HoldColourRow(hold: hold, session: session, isLargeText: isLargeText)
             }
+            HoldRightRow(hold: hold, session: session)
             actions
             if session.showsMore {
                 HoldEditorFields(hold: hold, session: session)
