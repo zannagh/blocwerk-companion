@@ -10,4 +10,9 @@ struct TrainingItem: Codable, Hashable, Identifiable, Sendable {
     let detection: String
     let createdAt: Date
     let storedBytes: Int64
+    /// What became of it, what that leaves out and why the newest version was kept out, as keys the app words; nil
+    /// from an instance before contract 1.7, which says only `state`.
+    var stage: String? = nil
+    var note: String? = nil
+    var reason: String? = nil
 }
