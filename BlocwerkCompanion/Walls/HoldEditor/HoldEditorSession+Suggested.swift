@@ -16,7 +16,7 @@ extension HoldEditorSession {
 
     /// A finger still drags, or the holds are being saved, cut or joined: the walk waits.
     var isEditUnderWay: Bool {
-        model.history.isOpen || model.isSaving || isToolBusy
+        model.history.isOpen || model.isSaving || isSayingRight || isToolBusy
     }
 
     /// The walk's answered holds that are still there.

@@ -16,7 +16,7 @@ extension HoldEditorSession {
     /// The editor takes no finger: a save or a tool's call is under way, the holds were never read, or the photo that
     /// shows may be the one from before a crop.
     var isLocked: Bool {
-        model.isSaving || isToolWorking || isUnread || isPhotoOld
+        model.isSaving || isSayingRight || isToolWorking || isUnread || isPhotoOld
     }
 
     var isPhotoOld: Bool {

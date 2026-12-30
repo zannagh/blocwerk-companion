@@ -12,6 +12,6 @@ extension EditorHighlight {
         return EditorHighlight(
             key: .unchecked, name: "Not checked",
             about: "Holds nobody has looked at yet. A hold you change or that lies in a checked area counts as checked.",
-            nothing: "Every hold is checked", word: "not checked", chips: [chip])
+            nothing: "Every hold is checked", word: "not checked", chips: [chip], answered: "You said it is right")
     }
 }

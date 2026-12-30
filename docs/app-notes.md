@@ -131,6 +131,10 @@ newest version out. The versions of a photo say the same, and one that a later o
 come with server contract 1.7.0 (zannagh/blocwerk#1061); from an older server, and for a stage the app does not know,
 the list shows `state` as before.
 
+In the label editor, the card of a hold nobody has checked asks whether it is a hold with the right outline; *Right*
+brings the next one, in the instance's order (the unsure ones first), and *Not sure after all* takes it back. Offered
+from server contract 1.7.0. A hold changed and not saved yet is not asked about.
+
 ## Apple Health
 
 Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.
