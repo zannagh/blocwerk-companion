@@ -104,7 +104,8 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
 - Adding a boulder, editing it, *It's gone from the wall* and bringing it back are offered only by what the instance says the
   reader may do (`mayAdd` of the section; `mayEdit`, `mayGrade`, `mayArchive`, `mayBringBack` and `goneBySamePerson` of the
   boulder). An older instance sends none of them and nothing is offered. These changes need a connection; they do not go
-  through the queue. An add keeps its `clientRequestId` until it is confirmed, so trying again adds no second boulder.
+  through the queue. Where the published map draws the section, both forms also take the boulder's place by a tap (`place`,
+  contract 1.10.0); an edit sends it only when it was moved, and `clearPlace` to take it off. An add keeps its `clientRequestId` until it is confirmed, so trying again adds no second boulder.
 - The people who run the gym find *Change this section* under its boulders (`mayManage`): rename, *This section was reset* and
   its undoing (`lastReset`, whose `at` goes back exactly as it came), close and open. On the gym's page they add sections and
   find the closed ones, once `GET .../sections/closed` answered; an older instance answers 404.

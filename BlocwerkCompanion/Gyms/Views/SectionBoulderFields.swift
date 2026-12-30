@@ -1,19 +1,29 @@
 import SwiftUI
 
-/// The fields of a boulder of a section: colour and grade to tap, the day, and the name and rule folded away.
+/// The fields of a boulder of a section: colour and grade to tap, the day, its place on the map, and the name and rule
+/// folded away.
 struct SectionBoulderFields: View {
     @Binding private var form: SectionBoulderForm
     /// Off for whoever may change a boulder but not its grade.
     private let gradeIsOpen: Bool
     /// Whoever fills this in set the boulder.
     private let dayIsKnown: Bool
+    /// The map its place is tapped on; nil where the instance takes none.
+    private let spot: SectionSpotModel?
+    /// What was added since that map was read.
+    private let added: [SectionBoulder]
 
     @State private var showsMore: Bool
 
-    init(form: Binding<SectionBoulderForm>, gradeIsOpen: Bool = true, dayIsKnown: Bool = false) {
+    init(
+        form: Binding<SectionBoulderForm>, gradeIsOpen: Bool = true, dayIsKnown: Bool = false, spot: SectionSpotModel? = nil,
+        added: [SectionBoulder] = []
+    ) {
         _form = form
         self.gradeIsOpen = gradeIsOpen
         self.dayIsKnown = dayIsKnown
+        self.spot = spot
+        self.added = added
         _showsMore = State(initialValue: form.wrappedValue.hasNameOrRule)
     }
 
@@ -31,6 +41,9 @@ struct SectionBoulderFields: View {
                     .foregroundStyle(.bwTextSecondary)
             }
             day
+            if let spot {
+                SectionBoulderSpot(form: $form, model: spot, added: added)
+            }
             if form.tagger != nil {
                 SectionTagsField(form: $form)
             }

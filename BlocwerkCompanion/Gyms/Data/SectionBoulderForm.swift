@@ -25,6 +25,9 @@ struct SectionBoulderForm {
     private(set) var levelId: UUID?
     private var openedLevelId: UUID?
     private var openedGrade: String?
+    /// Its place on the gym's map.
+    private(set) var place: GymMapPoint?
+    private(set) var placeWasTouched = false
 
     /// A new boulder, which opens on `setOn`.
     init(usesFont: Bool, setOn: CalendarDay? = nil, levels: [GradeLevel]? = nil) {
@@ -50,6 +53,7 @@ struct SectionBoulderForm {
         name = boulder.holdColor.map(SectionColor.name) == boulder.name ? "" : boulder.name
         rule = boulder.rule ?? ""
         tags = Set(boulder.tags?.gym ?? [])
+        place = boulder.place
     }
 
     var isNewBoulder: Bool { isNew }
@@ -79,6 +83,11 @@ struct SectionBoulderForm {
         }
         tags.formSymmetricDifference([tag])
         tagsWereTouched = true
+    }
+
+    /// Another place on the map; nil takes it off.
+    mutating func put(_ spot: GymMapPoint?) {
+        (place, placeWasTouched) = (spot, true)
     }
 
     /// Nil, with levels only, takes the boulder's own grade off: it is as rough as its level.
@@ -130,14 +139,16 @@ struct SectionBoulderForm {
         tagger = kept
     }
 
-    /// Nil without a colour. The grade of a boulder that is changed goes along only when it was picked here.
+    /// Nil without a colour. The grade of a boulder that is changed goes along only when it was picked here, and its place
+    /// only when it was moved: the old one may lie outside the section on a newer map, and would undo somebody else's.
     func input(requestId: UUID? = nil) -> SectionBoulderInput? {
         let word = tagger == .gym && tagsWereTouched ? SectionStyleChoice(tags) : nil
         return color.map {
             SectionBoulderInput(
                 clientRequestId: requestId, grade: sentGrade, levelId: sentLevelId, holdColor: $0,
                 name: Self.trimmed(name), setOn: setOn, rule: Self.trimmed(rule), styles: word?.styles,
-                holdTypes: word?.holdTypes)
+                holdTypes: word?.holdTypes, place: placeWasTouched ? place : nil,
+                clearPlace: !isNew && placeWasTouched && place == nil ? true : nil)
         }
     }
 
