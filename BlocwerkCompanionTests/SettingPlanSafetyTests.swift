@@ -27,7 +27,7 @@ struct SettingPlanSafetyTests {
                 return (404, Data())
             }
             if request.httpMethod != "GET" {
-                return (change, Data(#"{"message":"Pick a day after today."}"#.utf8))
+                return (change, Data(change == 400 ? #"{"message":"Pick a day after today."}"#.utf8 : "".utf8))
             }
             let (status, text) = reads.next() == 1 ? (200, Self.plan(caveDay: nil)) : later()
             return (status, Data(text.utf8))
