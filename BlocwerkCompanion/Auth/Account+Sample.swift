@@ -1,8 +1,7 @@
 import Foundation
 
-#if DEBUG
 extension Account {
-    /// The account debug screenshots show.
+    /// The account debug screenshots show. In every build, because the sample gym's team names it.
     static let sample = Account(
         id: UUID(uuidString: "00000000-0000-0000-0000-00000000B10C") ?? UUID(),
         displayName: "Alex Climber",
@@ -11,6 +10,7 @@ extension Account {
         keyName: "iPhone: Alex's iPhone")
 }
 
+#if DEBUG
 extension DeviceLink {
     /// The RFC 7636 example verifier, so the screenshots show the match code `1MM-SP7`.
     static func sample(instance: URL) -> DeviceLink {

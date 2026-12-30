@@ -33,7 +33,7 @@ jobs:
       - name: Compile the app and its tests for the simulator
         run: scripts/test.sh build
 
-      - name: Compile the app for the iPhone
+      - name: Compile the app for the iPhone, as it is released
         run: scripts/build.sh device
 
       - name: Run the unit tests
