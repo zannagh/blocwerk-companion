@@ -66,12 +66,12 @@ struct GymMapPainter {
             let (from, to) = (viewport.floor(canvas.origin), viewport.floor(CGPoint(x: canvas.maxX, y: canvas.maxY)))
             finder.shown = CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y)
         }
-        // The pills fade as the dots take over, and are not searched once gone; the section page keeps its names.
-        let alpha = picture.cutsNames ? 1 : GymMapWords.alpha(scale: viewport.scale, whole: picture.wholeScale)
-        let again = !isMoving || memo.floorId != picture.floorId || memo.isNamed != (alpha > 0)
+        // The pills are not searched once they have faded away.
+        let alpha = GymMapWords.alpha(of: picture, scale: viewport.scale)
+        let again = !isMoving || memo.floorId != picture.floorId || memo.isNamed != (alpha > 0) || memo.open != picture.open
         if again {
             let found = finder.search(picture, taken: taken, isNamed: alpha > 0)
-            (memo.floorId, memo.isNamed, memo.words) = (picture.floorId, alpha > 0, found)
+            (memo.floorId, memo.isNamed, memo.open, memo.words) = (picture.floorId, alpha > 0, picture.open, found)
         }
         for word in again ? memo.words : finder.stillFitting(memo.words, in: picture, taken: taken) {
             write(word, alpha: word.fades ? alpha : 1, in: context)

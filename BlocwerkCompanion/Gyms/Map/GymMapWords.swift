@@ -40,7 +40,8 @@ struct GymMapWords {
     /// The sections' words, then the floor's labels where they are still free.
     func search(_ picture: GymMapPicture, taken: [CGRect], isNamed: Bool = true) -> [GymMapWord] {
         var taken = taken
-        var found = picture.patches.compactMap { patch -> GymMapWord? in
+        let patches = Self.openPatch(of: picture).map { [$0] } ?? picture.patches
+        var found = patches.compactMap { patch -> GymMapWord? in
             let points = shown.map { GymMapGeometry.cut(patch.points, to: $0) } ?? patch.points
             guard isNamed, !patch.name.isEmpty || patch.count != nil, points.count > 2 else {
                 return nil
