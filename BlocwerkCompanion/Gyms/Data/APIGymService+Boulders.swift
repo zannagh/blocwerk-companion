@@ -24,4 +24,8 @@ extension APIGymService {
     func say(_ choice: SectionStyleChoice, about boulderId: UUID, in gymId: UUID) async throws -> SectionStyleAnswer {
         try await client.worded("PUT", GymPaths.boulder(boulderId, in: gymId) + "/styles", body: choice)
     }
+
+    func hide(_ choice: SectionStyleChoice, on boulderId: UUID, in gymId: UUID) async throws -> SectionHiddenAnswer {
+        try await client.worded("PUT", GymPaths.boulder(boulderId, in: gymId) + "/styles/hidden", body: choice)
+    }
 }

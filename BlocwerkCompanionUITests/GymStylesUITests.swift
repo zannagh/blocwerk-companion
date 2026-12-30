@@ -50,6 +50,22 @@ final class GymStylesUITests: XCTestCase {
         keep(app, "styles-list")
     }
 
+    func testTheGymHidesATag() {
+        let yellow = "\(Self.gym)/boulders/6b1b0c2e-1111-4a6f-9c11-00000000f001"
+        let app = launch(["-bwTabSamples", "gyms", "-bwSectionRole", "team", "-bwOpenLink", yellow])
+        let shown = app.buttons["What the gym shows"]
+        XCTAssertTrue(shown.waitForExistence(timeout: 20))
+        scroll(to: shown, in: app, tries: 14)
+        shown.tap()
+        let hide = app.buttons["Hide Power"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        scroll(to: hide, in: app)
+        keep(app, "styles-shown")
+        hide.tap()
+        XCTAssertTrue(app.buttons["Show Power again"].waitForExistence(timeout: 5))
+        keep(app, "styles-hidden")
+    }
+
     func testTheMapIsFilteredAndShowsPaleDots() {
         let app = launch(["-bwTabSamples", "gyms,map", "-bwOpenLink", Self.gym])
         XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 20))

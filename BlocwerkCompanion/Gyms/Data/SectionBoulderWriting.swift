@@ -13,4 +13,6 @@ protocol SectionBoulderWriting: Sendable {
     func bringBackAll(with boulderId: UUID, in gymId: UUID) async throws -> SectionBringBack
     /// Sets the reader's whole vote on what the boulder is like; an empty one takes it back.
     func say(_ choice: SectionStyleChoice, about boulderId: UUID, in gymId: UUID) async throws -> SectionStyleAnswer
+    /// Sets all that the gym does not show of what climbers named; an empty choice shows everything again.
+    func hide(_ choice: SectionStyleChoice, on boulderId: UUID, in gymId: UUID) async throws -> SectionHiddenAnswer
 }

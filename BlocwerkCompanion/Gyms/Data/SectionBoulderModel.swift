@@ -88,6 +88,17 @@ final class SectionBoulderModel {
         }
     }
 
+    /// The answer to hiding or showing a tag, in the same way.
+    func take(_ answer: SectionHiddenAnswer) {
+        turn += 1
+        if let hidden = answer.hidden {
+            detail?.hiddenStyles = hidden
+        }
+        if let tags = answer.tags {
+            detail?.tags = tags
+        }
+    }
+
     private func readComments() async -> Result<[CommentsDocumentComment]?, any Error> {
         do {
             return .success(try await service.comments(on: boulderId, in: gymId))
