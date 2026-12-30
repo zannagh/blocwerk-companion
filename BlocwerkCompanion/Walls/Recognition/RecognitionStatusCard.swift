@@ -126,22 +126,39 @@ private struct RecognitionBar: View {
     let share: Double?
     let isDone: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
-    @State private var runs = false
-
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            Capsule()
-                .fill(isDone ? Color.bwSuccessText : .bwAccent)
-                .frame(width: width * (share ?? 0.35))
-                .offset(x: share == nil && runs ? width * 0.65 : 0)
-                .animation(share == nil && runs ? .easeInOut(duration: 1.1).repeatForever() : .default, value: runs)
+            if let share {
+                Capsule()
+                    .fill(isDone ? Color.bwSuccessText : .bwAccent)
+                    .frame(width: proxy.size.width * share)
+                    .animation(.default, value: share)
+            } else {
+                RecognitionOpenBar(width: proxy.size.width)
+            }
         }
         .frame(height: 4)
         .background(.bwBorder, in: .capsule)
         .clipShape(.capsule)
-        .onAppear { runs = share == nil && !reducesMotion }
-        .onChange(of: share == nil) { _, isOpen in runs = isOpen && !reducesMotion }
+    }
+}
+
+/// Under way, and nobody knows how far. A view of its own, so that its endless motion ends with it.
+private struct RecognitionOpenBar: View {
+    let width: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @State private var isAcross = false
+
+    var body: some View {
+        Capsule()
+            .fill(.bwAccent)
+            .frame(width: width * 0.35)
+            .offset(x: isAcross ? width * 0.65 : 0)
+            .onAppear {
+                if !reducesMotion {
+                    withAnimation(.easeInOut(duration: 1.1).repeatForever()) { isAcross = true }
+                }
+            }
     }
 }

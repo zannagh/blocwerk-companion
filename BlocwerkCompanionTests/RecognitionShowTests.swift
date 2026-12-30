@@ -78,7 +78,7 @@ struct RecognitionShowTests {
         show.take(stream.pulls(.unsure(CGVector(dx: 1, dy: 0))), now: 0, atOnce: true)
         show.take(.finished, now: 0, atOnce: true)
         let words = RecognitionWords(show, now: 0, mayEdit: true)
-        #expect(words.title == "3 holds found" && words.more.isEmpty)
+        #expect(words.title == "3 holds found" && words.more == RecognitionWords.keep)
     }
 
     @Test func nothingFoundAndNoPullsAreSaid() {
@@ -100,9 +100,9 @@ struct RecognitionShowTests {
     @MainActor @Test func theEndCountsTheGuessesThatAreDrawn() {
         let way = CGVector(dx: 0, dy: 1)
         for (pulls, words) in [
-            ([.sure(way), .sure(way)], ""), ([.unknown, .sure(way)], "1 arrow is missing (?)."),
+            ([.sure(way), .sure(way)], ""), ([.unknown, .sure(way)], "1 pull direction could not be told (?)."),
             ([.unsure(way), .sure(way)], "1 arrow is a guess (dashed)."),
-            ([.unsure(way), .unknown, .unknown], "1 arrow is a guess (dashed), 2 are missing (?)."),
+            ([.unsure(way), .unknown, .unknown], "1 arrow is a guess (dashed), 2 could not be told (?)."),
         ] as [([RecognitionPull], String)] {
             // The last one's arrow would leave the photo.
             let holds = (pulls + [.unsure(way)]).enumerated().map { place, pull in
@@ -112,9 +112,38 @@ struct RecognitionShowTests {
             }
             let model = RecognitionLiveModel(mayEdit: true, clock: { 0 })
             model.drawn(at: CGSize(width: 400, height: 400), zoom: 1)
-            model.take(RecognitionBatch(pieces: [.found(3), .holds(holds), .directing(3), .finished], isBacklog: true))
-            #expect(model.words.title == "3 holds found" && model.words.more == words)
+            model.take(RecognitionBatch(pieces: [.found(3), .holds(holds), .directing(holds.count), .finished], isBacklog: true))
+            #expect(model.words.title == "3 holds found" && model.words.more == [words, RecognitionWords.keep].filter { !$0.isEmpty }.joined(separator: " "))
         }
+    }
+
+    /// The website's cases. What the instance says counts; one that says nothing lets nobody go before 30 seconds.
+    @Test(arguments: [(29.5, nil, true), (3.0, nil, false), (29.5, false, false), (3.0, true, true)] as [(Double, Bool?, Bool)])
+    func directionsStillWorkedOnAreNotCalledMissing(end: Double, says: Bool?, goesOn: Bool) {
+        let stream = RecognitionMadeUpStream(holds: 3)
+        var none = RecognitionShow()
+        for piece in [.found(3), stream.boxes, stream.outlines, .directing(3)] {
+            none.take(piece, now: 0)
+        }
+        var some = none
+        some.take(RecognitionMadeUpStream(holds: 2).pulls(), now: 2)
+        for piece in (says.map { [.goesOn($0)] } ?? []) + [RecognitionPiece.finished] {
+            none.take(piece, now: end)
+            some.take(piece, now: end)
+        }
+        some.advance(to: 90)
+        none.advance(to: 90)
+        let missing = { (holds: String) in
+            goesOn
+                ? "Pull directions for \(holds) are still being worked out."
+                : "Pull directions are still missing for \(holds)."
+        }
+        #expect(RecognitionWords(none, now: 90, mayEdit: true).more == missing("3 holds") + " You can add pull directions yourself.")
+        let words = RecognitionWords(some, now: 90, mayEdit: true, marks: .init(guessed: 1))
+        #expect(words.more == missing("1 hold") + " 1 arrow is a guess (dashed). " + RecognitionWords.keep)
+        #expect(words.bars.count == 3 && abs((words.bars[2] ?? 0) - 2.0 / 3) < 1e-9)
+        #expect(RecognitionWords.announcement(after: .finished, some) == "3 holds to look over. " + missing("1 hold"))
+        #expect(RecognitionWords(some, now: 90).more.isEmpty)
     }
 
     /// The instance sends suggested pull directions only to who may edit the holds.

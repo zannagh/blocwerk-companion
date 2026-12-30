@@ -84,7 +84,7 @@ struct RecognitionLayout: Sendable {
         arrows.keys.reduce(into: .init()) { marks, id in
             switch pulled[id]?.pull {
             case .unsure?: marks.guessed += 1
-            case .unknown?: marks.missing += 1
+            case .unknown?: marks.untold += 1
             default: break
             }
         }
