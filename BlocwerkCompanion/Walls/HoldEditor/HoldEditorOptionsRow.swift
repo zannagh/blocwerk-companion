@@ -5,6 +5,7 @@ struct HoldEditorOptionsRow: View {
     @Bindable var session: HoldEditorSession
 
     @State private var showsMore = false
+    @State private var position = ScrollPosition(edge: .leading)
 
     private var model: HoldEditorModel {
         session.model
@@ -24,6 +25,10 @@ struct HoldEditorOptionsRow: View {
                 }
                 .padding(.horizontal, BWSpace.xl)
             }
+            .scrollPosition($position)
+            // Other options begin at their start, wherever the last ones were left.
+            .onChange(of: session.tool) { position.scrollTo(edge: .leading) }
+            .onChange(of: model.selectedId) { position.scrollTo(edge: .leading) }
             .modifier(MoreToTheRight())
             if session.isShaping {
                 Button { showsMore = true } label: {
