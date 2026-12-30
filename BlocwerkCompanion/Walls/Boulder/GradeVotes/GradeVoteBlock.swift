@@ -21,4 +21,6 @@ struct GradeVoteBlock: Codable, Hashable, Sendable {
     var above: GradeLabel?
     var canVote = false
     var canDecide = false
+    /// What it counts as by the instance's own rule, a gym's open top level included; nil from an older instance.
+    var countsAs: ServerCountsAs? = nil
 }

@@ -13,7 +13,8 @@ struct GradeAverage: Hashable, Sendable {
             return nil
         }
         let votes = block.votes.flatMap { Array(repeating: $0.grade, count: $0.count) }
-        let counted = DisputedGrade.countsAs(set: set, votes: votes, inBetween: inBetween)
+        // The instance's rule wins where it says one: the app's own average is wrong at a gym's open top level.
+        let counted = block.countsAs.map(\.grade) ?? DisputedGrade.countsAs(set: set, votes: votes, inBetween: inBetween)
         let label = GradeScale.label(counted ?? set, usesFont: GradeScale.isFont(setLabel) ?? true)
         return GradeAverage(label: label, score: DisputedGrade.score(set: set, votes: votes), countsAs: counted)
     }
