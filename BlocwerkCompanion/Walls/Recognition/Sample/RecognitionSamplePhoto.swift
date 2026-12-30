@@ -5,19 +5,23 @@ import UIKit
 @MainActor
 enum RecognitionSamplePhoto {
     static func image(of wall: RecognitionSampleWall) -> UIImage {
+        if let photo = wall.photo.flatMap({ UIImage(contentsOfFile: $0.path) }) {
+            // As wide as an instance sends it.
+            let size = CGSize(width: 1600, height: 1600 * photo.size.height / photo.size.width)
+            return photo.preparingThumbnail(of: size) ?? photo
+        }
         let format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque) = (1, true)
-        return UIGraphicsImageRenderer(size: RecognitionSampleWall.size, format: format).image { renderer in
+        return UIGraphicsImageRenderer(size: wall.size, format: format).image { renderer in
             let context = renderer.cgContext
-            paintWood(context)
+            paintWood(context, wall.size)
             for hold in wall.holds {
                 paint(hold, context)
             }
         }
     }
 
-    private static func paintWood(_ context: CGContext) {
-        let size = RecognitionSampleWall.size
+    private static func paintWood(_ context: CGContext, _ size: CGSize) {
         var random = RecognitionSampleWall.Seeded(state: 7)
         let (width, height) = (size.width / 3, size.height / 2)
         for sheet in 0..<6 {
@@ -47,7 +51,7 @@ enum RecognitionSamplePhoto {
         let path = CGMutablePath()
         path.addLines(between: hold.outline)
         path.closeSubpath()
-        let base = HoldPalette.color(hold.color).hex
+        let base = HoldPalette.color(hold.color ?? "white").hex
         let color = UIColor(
             red: Double(base >> 16 & 0xFF) / 255, green: Double(base >> 8 & 0xFF) / 255, blue: Double(base & 0xFF) / 255, alpha: 1)
         let radius = hold.radius

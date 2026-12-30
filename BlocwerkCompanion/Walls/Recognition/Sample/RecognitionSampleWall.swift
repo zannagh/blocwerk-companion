@@ -5,18 +5,16 @@ import Foundation
 /// A made-up wall for screenshots: holds of the usual kinds, always the same for the same number.
 struct RecognitionSampleWall: Sendable {
     struct Hold: Sendable {
-        let kind: Kind
         let centre: CGPoint
         let radius: Double
-        let color: String
+        let color: String?
         /// The way of the pull in the photo's pixels, 1 long.
         let pull: CGVector
         let certainty: Double
         /// In the photo's pixels.
         let outline: [CGPoint]
-
         /// Nobody asks which way a foothold is pulled.
-        var isFoothold: Bool { kind.across < 20 && kind.down < 20 }
+        var isFoothold = false
     }
 
     struct Kind: Sendable {
@@ -31,8 +29,10 @@ struct RecognitionSampleWall: Sendable {
         var isDoubtful = false
     }
 
-    static let size = CGSize(width: 1400, height: 1120)
+    let size: CGSize
     let holds: [Hold]
+    /// A photo of its own; else the wall is painted.
+    var photo: URL?
 
     private static let kinds = [
         Kind(share: 5, across: 58, down: 47, square: 2.1, wobble: 0.05, isDoubtful: true),
@@ -49,27 +49,32 @@ struct RecognitionSampleWall: Sendable {
     ]
 
     init(count: Int) {
+        let size = CGSize(width: 1400, height: 1120)
         var random = Seeded(state: 41)
         let all = Self.kinds.flatMap { Array(repeating: $0, count: $0.share) }
+        self.size = size
         let scale = min(sqrt(62 / Double(max(count, 1))) * 1.05, 1)
         var holds: [Hold] = []
         for number in 0..<count {
             let kind = all[number * 37 % all.count]
-            let size = scale * random.next(0.86...1.2)
+            let grown = scale * random.next(0.86...1.2)
             let turn = (kind.direction + random.next(-19...19)) * .pi / 180
-            let radius = max(kind.across, kind.down) * size
-            let centre = Self.place(radius, among: holds, scale: scale, &random)
+            let radius = max(kind.across, kind.down) * grown
+            let centre = Self.place(radius, among: holds, on: size, scale: scale, &random)
             let way = turn + .pi / 2
             holds.append(Hold(
-                kind: kind, centre: centre, radius: radius, color: Self.colors[Int(random.next(0...11.99))],
+                centre: centre, radius: radius, color: Self.colors[Int(random.next(0...11.99))],
                 pull: CGVector(dx: cos(way), dy: sin(way)),
                 certainty: number % 31 == 30 ? 1 : kind.isDoubtful && random.next(0...1) < 0.7 ? 4 : 12,
-                outline: Self.outline(kind, size: size, turn: turn, centre: centre, &random)))
+                outline: Self.outline(kind, size: grown, turn: turn, centre: centre, &random),
+                isFoothold: kind.across < 20 && kind.down < 20))
         }
         self.holds = holds
     }
 
-    private static func place(_ radius: Double, among holds: [Hold], scale: Double, _ random: inout Seeded) -> CGPoint {
+    private static func place(
+        _ radius: Double, among holds: [Hold], on size: CGSize, scale: Double, _ random: inout Seeded
+    ) -> CGPoint {
         var place = CGPoint.zero
         for tries in 0..<300 {
             place = CGPoint(
