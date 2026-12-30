@@ -70,6 +70,9 @@ struct SectionBoulderContent: View {
         SectionBoulderHead(
             boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms),
             marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: inBetween))
+        if let until = model.upUntil {
+            Text("Up until \(SettingPlanWords.day(until))").bwFont(.button).foregroundStyle(.bwTextHeading)
+        }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
@@ -164,6 +167,7 @@ struct SectionBoulderContent: View {
         // A go that was sent or deleted changes who may vote.
         await votes.load(source.map(GradeVoteServices.service(for:)))
         await discussion.load(source.map(GradeDiscussionServices.service(for:)), after: votes)
+        await model.readUntil()
     }
 
     /// Takes a waiting go out of the queue again.

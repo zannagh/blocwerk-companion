@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the gyms are read: the active instance (`APIGymService`), or samples for screenshots (`FixtureGymService`).
-protocol GymService: SectionBoulderWriting, SectionManaging {
+protocol GymService: SectionBoulderWriting, SectionManaging, SettingPlanning {
     /// What a screen reloads on when it changes (the instance).
     var cacheIdentity: String { get }
 
@@ -46,4 +46,8 @@ extension GymService {
     func setFavourite(_ favourite: Bool, of gymId: UUID) async throws { throw APIError.status(404) }
     func mapFilter(of gymId: UUID) async throws -> GymFilterMemory? { throw APIError.status(404) }
     func keepMapFilter(_ memory: GymFilterMemory?, of gymId: UUID) async throws { throw APIError.status(404) }
+    func settingPlan(of gymId: UUID) async throws -> GymSettingPlan? { nil }
+    func setResetDates(_ dates: ResetDates, in gymId: UUID) async throws -> [UUID] { throw APIError.status(404) }
+    func clearResetDates(of sectionIds: [UUID], in gymId: UUID) async throws { throw APIError.status(404) }
+    func setUsualFinish(_ time: ClockTime?, in gymId: UUID) async throws { throw APIError.status(404) }
 }

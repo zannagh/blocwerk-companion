@@ -10,6 +10,8 @@ final class SectionBoulderModel {
     private(set) var comments: [CommentsDocumentComment]?
     private(set) var isMissing = false
     private(set) var error: String?
+    /// Until when it stands, where its section has a date.
+    private(set) var upUntil: CalendarDay?
 
     let gymId: UUID
     let boulderId: UUID
@@ -60,6 +62,21 @@ final class SectionBoulderModel {
             }
             return .nothing
         }
+    }
+
+    /// Read after the boulder, which does not wait for it. Not for one that is gone already, nor in a closed section.
+    /// An error keeps what is shown.
+    func readUntil() async {
+        guard let found = detail, !found.isArchived, !found.isSectionClosed else {
+            upUntil = nil
+            return
+        }
+        do {
+            let plan = try await service.settingPlan(of: gymId)
+            if !Task.isCancelled {
+                upUntil = plan?.section(found.sectionId)?.day
+            }
+        } catch {}
     }
 
     /// The answer to a vote. A read begun before it must not put the old one back.

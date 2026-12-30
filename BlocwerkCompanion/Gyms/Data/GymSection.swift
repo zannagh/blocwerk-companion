@@ -9,4 +9,6 @@ struct GymSection: Codable, Hashable, Identifiable, Sendable {
     let lastSet: CalendarDay?
     /// The colours there (`SectionColor`), in the order of the palette.
     let holdColors: [String]
+    /// The day it gets new boulders, by the gym's setting plan; nil without a date and from an older instance.
+    var nextReset: CalendarDay? = nil
 }

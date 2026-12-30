@@ -38,6 +38,9 @@ struct SectionContent: View {
                     NavigationLink("Add boulders", value: WallRoute.addSectionBoulders(gymId: gymId, sectionId: sectionId))
                         .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
                 }
+                if let plan = model.plan, plan.day != nil || plan.isBeingSet || model.runsGym {
+                    SectionPlanNote(gymId: gymId, plan: plan, runs: model.runsGym, section: section, model: manage)
+                }
                 boulders(section)
                 foot(section)
             } else if model.isMissing {

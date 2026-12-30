@@ -34,6 +34,9 @@ struct GymSectionsList: View {
                 Text(Self.facts(of: section))
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
+                if let next = section.nextReset {
+                    Text(SettingPlanWords.newOn(next)).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                }
                 if !section.holdColors.isEmpty {
                     HStack(spacing: BWSpace.xs) {
                         ForEach(section.holdColors, id: \.self) { HoldColorDot(color: $0) }

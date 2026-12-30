@@ -47,4 +47,6 @@ struct SectionBoulderDetail: Codable, Equatable, Sendable {
     var level: BoulderLevel? = nil
     /// As a section's; a retired level the boulder still has is among them.
     var levels: [GradeLevel]? = nil
+    /// Only in a visitor's read, as a section's.
+    var nextReset: CalendarDay? = nil
 }
