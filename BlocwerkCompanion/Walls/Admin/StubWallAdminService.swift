@@ -15,6 +15,8 @@ actor StubWallAdminService: WallAdminService {
     private var winners: [UUID: LinkedHoldCell] = [:]
     /// The runner card's sample, per wall; changes stay in memory.
     var runnerCards: [UUID: WallRunners] = [:]
+    /// The reader's place on each wall's tablet (StubWallAdminService+KioskMe).
+    var kioskPresences: [UUID: KioskPresence] = [:]
 
     init(source: any WallDataSource, readerId: UUID = UUID()) {
         self.source = source

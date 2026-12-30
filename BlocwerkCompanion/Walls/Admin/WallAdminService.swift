@@ -52,6 +52,12 @@ protocol WallAdminService: Sendable {
 
     /// Approves the kiosk tablet that shows `code` for this wall; the tablet then sets itself up.
     func approveKioskPairing(_ wallId: UUID, code: String) async throws
+    /// Whether the wall's tablet lists the reader; `refused` for somebody who is no member.
+    func kioskPresence(_ wallId: UUID) async throws -> KioskPresence
+    /// Lists the reader on the tablet, or changes their PIN there; nil: without a PIN.
+    func appearOnKiosk(_ wallId: UUID, pin: String?) async throws
+    /// Takes the reader off the tablet; their PIN is forgotten.
+    func leaveKiosk(_ wallId: UUID) async throws
 
     /// "Find colours": a proposed colour for every hold without one, read from its photo.
     func suggestHoldColors(_ wallId: UUID) async throws -> HoldColorSuggestion
@@ -74,6 +80,9 @@ extension WallAdminService {
         throw WallAdminError.notAvailable
     }
     func approveKioskPairing(_ wallId: UUID, code: String) async throws { throw WallAdminError.notAvailable }
+    func kioskPresence(_ wallId: UUID) async throws -> KioskPresence { throw WallAdminError.notAvailable }
+    func appearOnKiosk(_ wallId: UUID, pin: String?) async throws { throw WallAdminError.notAvailable }
+    func leaveKiosk(_ wallId: UUID) async throws { throw WallAdminError.notAvailable }
     func proposedModel(_ wallId: UUID, scanId: UUID) async throws -> ScanModelProposal { throw WallAdminError.notAvailable }
     func confirmProposal(_ wallId: UUID, scanId: UUID, _ confirmation: ScanModelConfirmation) async throws {
         throw WallAdminError.notAvailable
