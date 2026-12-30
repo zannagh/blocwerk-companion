@@ -8,12 +8,21 @@ final class SavedReadMarker: Sendable {
     @TaskLocal static var current: SavedReadMarker?
 
     private let oldest = Mutex<Date?>(nil)
+    private let index = Mutex(false)
 
     var savedAt: Date? {
         oldest.withLock { $0 }
     }
 
-    func note(_ date: Date) {
+    /// The wall's index was among them: its photos and holds are those of the saved copy.
+    var isIndexSaved: Bool {
+        index.withLock { $0 }
+    }
+
+    func note(_ date: Date, isIndex: Bool = false) {
+        if isIndex {
+            index.withLock { $0 = true }
+        }
         oldest.withLock { current in
             current = min(current ?? date, date)
         }

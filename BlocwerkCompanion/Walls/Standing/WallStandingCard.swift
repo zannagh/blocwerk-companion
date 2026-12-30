@@ -15,6 +15,7 @@ struct WallStandingCard: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: WallStandingModel?
     @State private var sheet: WallStandingSheet?
+    @State private var scanAgainTapped = Date.distantFuture
 
     private var current: WallStandingModel? {
         model?.wallId == wallId ? model : nil
@@ -74,7 +75,7 @@ struct WallStandingCard: View {
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
         if scan.scanAgain {
-            Button("Scan again") { sheet = .scanAgain }
+            Button("Scan again") { (scanAgainTapped, sheet) = (.now, .scanAgain) }
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
         if scan.checkModel, let scanId = scan.scanId {
@@ -98,7 +99,7 @@ struct WallStandingCard: View {
                     .toolbarVisibility(.hidden, for: .navigationBar)
             }
             // An upload started from here begins with this wall chosen.
-            .environment(\.scanAgainWallId, wallId)
+            .environment(\.scanAgain, ScanAgain(wallId: wallId, since: scanAgainTapped))
         case .checkModel(let scanId):
             BWPage {
                 BWCard(title: "The wall's 3D model") {

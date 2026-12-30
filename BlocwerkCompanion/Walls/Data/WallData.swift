@@ -14,6 +14,8 @@ struct WallData: Hashable, Sendable {
     var cursor: String?
     /// When what is shown was saved, if the instance could not be reached; nil for a fresh read.
     var savedAt: Date?
+    /// The photos and holds are those of the saved copy, not just a part beside them.
+    var isIndexSaved = false
 
     var visibleBoulders: [BouldersDocumentBoulder] {
         boulders?.boulders ?? []
