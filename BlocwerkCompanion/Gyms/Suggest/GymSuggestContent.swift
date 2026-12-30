@@ -68,6 +68,8 @@ struct GymSuggestContent: View {
         if let similar = model.similar {
             GymSimilarList(gyms: similar, town: model.town)
             Button {
+                // The keyboard would stay over half of a small screen, and over what came of it.
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 Task { await model.send() }
             } label: {
                 Text(similar.isEmpty ? "Send the suggestion" : "None of these: send the suggestion")
