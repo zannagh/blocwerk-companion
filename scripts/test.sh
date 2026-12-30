@@ -22,21 +22,58 @@ if [ "${device#* }" = Shutdown ]; then
   trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
 fi
 
+# A line for the log and for the job's summary: how long a part took.
+took() {
+  echo "Time: $1: $2 s"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "- $1: $2 s" >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
 start_simulator() {
+  local from=$SECONDS
   xcrun simctl boot "$udid" 2>/dev/null || true
   # At most five minutes, then the tests try anyway.
   perl -e 'alarm 300; exec @ARGV' xcrun simctl bootstatus "$udid" >/dev/null || echo "The simulator is not up after five minutes." >&2
+  took "Simulator start" $((SECONDS - from))
 }
 
+# Passes xcodebuild's lines on, without the line for every test that started or passed, and says when the first test
+# had its result.
+watch_tests() {
+  local from=$SECONDS first="" line
+  while IFS= read -r line; do
+    case "$line" in
+      "Test case '"* | "Test Case '"*)
+        if [ -z "$first" ] && [[ "$line" != *" started"* ]]; then
+          first=yes
+          took "First test result after" $((SECONDS - from))
+        fi
+        case "$line" in *" passed"* | *" started"*) continue ;; esac
+        ;;
+    esac
+    printf '%s\n' "$line"
+  done
+  took "Running the tests" $((SECONDS - from))
+}
+
+# Built first and tested afterwards, so that each has its own time.
 run_tests() {
   bundle="build/UnitTests-$(date +%Y%m%d-%H%M%S)-$1.xcresult"
-  xcodebuild test -quiet \
-    -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion \
-    -destination "platform=iOS Simulator,id=$udid" \
-    -derivedDataPath build/DerivedData -parallel-testing-enabled NO \
-    -resultBundlePath "$bundle" \
-    CODE_SIGNING_ALLOWED=NO || tests=$?
+  local options=(
+    -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion
+    -destination "platform=iOS Simulator,id=$udid"
+    -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
+  )
+  local from=$SECONDS
+  xcodebuild build-for-testing -quiet "${options[@]}" || tests=$?
+  took "Build for this simulator" $((SECONDS - from))
+  if [ "$tests" -eq 0 ]; then
+    NSUnbufferedIO=YES xcodebuild test-without-building "${options[@]}" -parallel-testing-enabled NO \
+      -resultBundlePath "$bundle" 2>&1 | watch_tests || tests=$?
+  fi
   scripts/test-count.sh "$bundle" || count=$?
+  scripts/test-times.sh "$bundle" || true
 }
 
 for try in 1 2; do
