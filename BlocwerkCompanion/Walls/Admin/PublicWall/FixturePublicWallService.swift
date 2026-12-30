@@ -6,8 +6,12 @@ actor FixturePublicWallService: PublicWallService {
 
     private var current = PublicWallSetting(available: true, isPublic: false, switchedOn: true, leaderboardShown: false)
 
+    /// With `-bwTabSamples gyms` the sample walls stand in a gym, and a gym's wall has no such setting.
     func setting(wallId: UUID) async throws -> PublicWallSetting? {
-        current
+        if DebugLaunch.tabSamples?.contains("gyms") == true {
+            return PublicWallSetting(available: false, isPublic: false)
+        }
+        return current
     }
 
     func change(wallId: UUID, _ change: PublicWallChange) async throws -> PublicWallSetting {

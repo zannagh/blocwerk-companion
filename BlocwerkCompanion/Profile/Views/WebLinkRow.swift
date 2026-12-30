@@ -8,6 +8,7 @@ struct WebLinkRow: View {
 
     @Environment(InstanceStore.self) private var instances
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button {
@@ -15,19 +16,28 @@ struct WebLinkRow: View {
                 openURL(url)
             }
         } label: {
-            HStack(spacing: BWSpace.xl) {
+            layout {
                 VStack(alignment: .leading, spacing: BWSpace.xxs) {
                     Text(title).bwFont(.body).foregroundStyle(.bwText)
                     Text(hint).bwFont(.small).foregroundStyle(.bwTextSecondary)
                 }
-                Spacer(minLength: 0)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                }
                 Image(systemName: "arrow.up.right.square").foregroundStyle(.bwTextSecondary)
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(instances.pageURL(path) == nil)
         .accessibilityHint("Opens in the browser")
+    }
+
+    /// At the largest texts the arrow goes below, so that the words have the whole width and none breaks inside.
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.m))
+            : AnyLayout(HStackLayout(spacing: BWSpace.xl))
     }
 }
