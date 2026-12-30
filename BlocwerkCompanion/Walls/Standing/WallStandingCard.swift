@@ -3,6 +3,8 @@ import SwiftUI
 /// On a wall's page, for its members: where the first photo's hold search and the newest 3D scan stand, with the ways on.
 struct WallStandingCard: View {
     let wallId: UUID
+    /// The first panel's photo, for the live view of its hold search.
+    var photoSha: String?
     /// What the page's other cards say already.
     let cards: WallCardsShown
     /// The wall has something new.
@@ -27,7 +29,11 @@ struct WallStandingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             if let photo = lines.photo {
-                WallStandingLine(text: photo.text, busy: photo.busy, alert: photo.alert) { retry(photo) }
+                if photo.busy, let photoSha, let client = instances.client {
+                    watch(photo, sha: photoSha, client: client)
+                } else {
+                    line(photo)
+                }
             }
             if let failure = current?.failure {
                 BWNotice(text: failure, kind: .danger)
@@ -40,6 +46,20 @@ struct WallStandingCard: View {
         .padding(.top, lines.isEmpty && current?.failure == nil ? 0 : BWSpace.xxl)
         .sheet(item: $sheet, onDismiss: { Task { await current?.refresh() } }, content: page)
         .task(id: WallProgressCard.PollKey(wallId: wallId, isActive: scenePhase == .active)) { await follow() }
+    }
+
+    private func line(_ photo: PhotoStanding) -> some View {
+        WallStandingLine(text: photo.text, busy: photo.busy, alert: photo.alert) { retry(photo) }
+    }
+
+    private func watch(_ photo: PhotoStanding, sha: String, client: APIClient) -> some View {
+        let (wall, source) = (wallId, dataSource)
+        return RecognitionWatch(
+            load: { (try? await source?.image(wallId: wall, sha: sha, width: 1600)).flatMap(UIImage.init(data:)) },
+            ask: { try await client.recognition(.wall(wall), attempt: $0, since: $1) }
+        ) {
+            line(photo)
+        }
     }
 
     private func follow() async {

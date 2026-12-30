@@ -24,6 +24,7 @@ protocol WallTrainingService: Sendable {
     func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved
     func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved
     func detectAgain(_ id: UUID) async throws
+    func recognition(_ id: UUID, attempt: UUID?, since: Int?) async throws -> RecognitionAnswer?
     /// What Confirm would say if `everyHold` were saved as given.
     func check(_ id: UUID, everyHold: Bool) async throws -> TrainingCheck
     func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed
@@ -52,5 +53,12 @@ extension WallTrainingService {
 
     func sayRight(_ id: UUID, hold: UUID, stamp: Int, right: Bool) async throws -> TrainingRightSaved {
         throw APIError.status(404)
+    }
+}
+
+extension WallTrainingService {
+    /// What changed of a running hold search; nil where there is nothing to watch.
+    func recognition(_ id: UUID, attempt: UUID?, since: Int?) async throws -> RecognitionAnswer? {
+        nil
     }
 }

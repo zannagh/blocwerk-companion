@@ -43,6 +43,10 @@ struct HTTPWallTrainingService: WallTrainingService {
         _ = try await send(Self.projectPath(id), method: "DELETE")
     }
 
+    func recognition(_ id: UUID, attempt: UUID?, since: Int?) async throws -> RecognitionAnswer? {
+        try await client.recognition(.training(id), attempt: attempt, since: since)
+    }
+
     func preview(_ id: UUID) async throws -> Data {
         try await send(Self.projectPath(id, "/preview"), method: "GET")
     }
