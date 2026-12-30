@@ -3,8 +3,25 @@ import Foundation
 
 /// The plane geometry the live view needs.
 enum RecognitionGeometry {
-    static func edges(_ polygon: [CGPoint]) -> [(CGPoint, CGPoint)] {
-        polygon.indices.map { (polygon[$0], polygon[($0 + 1) % polygon.count]) }
+    /// A place given in shares of the photo, on a photo of this size.
+    static func point(_ share: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: share.x * size.width, y: share.y * size.height)
+    }
+
+    static func bounds(_ points: [CGPoint]) -> CGRect {
+        guard let first = points.first else {
+            return .null
+        }
+        var (low, high) = (first, first)
+        for point in points {
+            low = CGPoint(x: min(low.x, point.x), y: min(low.y, point.y))
+            high = CGPoint(x: max(high.x, point.x), y: max(high.y, point.y))
+        }
+        return CGRect(x: low.x, y: low.y, width: high.x - low.x, height: high.y - low.y)
+    }
+
+    static func edges(_ polygon: [CGPoint]) -> some Sequence<(CGPoint, CGPoint)> {
+        polygon.indices.lazy.map { (polygon[$0], polygon[$0 + 1 < polygon.count ? $0 + 1 : 0]) }
     }
 
     /// How far from `centre` the outline reaches in the direction of the unit vector; 0 when it is not crossed.

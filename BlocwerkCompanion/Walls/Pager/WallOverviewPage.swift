@@ -15,6 +15,8 @@ struct WallOverviewPage: View {
     @State private var showsKeptHolds = false
     /// What the cards above and below the standing lines say already.
     @State private var cards = WallCardsShown()
+    /// The first photo's hold search shows on the photo itself, which then is not here a second time.
+    @State private var watchesSearch = false
     /// Counts what the standing lines saw happen, so the update banner looks again.
     @State private var wallNews = 0
     /// The page was shown before: coming back (from the link tool, say) reads the link facts again.
@@ -32,15 +34,9 @@ struct WallOverviewPage: View {
                 WallLookOverBanner(
                     wallId: model.wallId, mayEditHolds: mayEditHolds)
             }
-            VStack(alignment: .leading, spacing: BWSpace.xl) {
-                if let description = data.wall.description, !description.isEmpty {
-                    Text(description).bwFont(.secondary).foregroundStyle(.bwText)
-                }
-                PanelViewer(
-                    wallId: model.wallId, grid: grid, usageCounts: model.usageCounts, knowsUsage: model.knowsUsage,
-                    showsKeptHolds: showsKeptHolds, offersEdit: mayEditHolds)
+            if !watchesSearch {
+                photos
             }
-            .bwCard(padding: BWSpace.xl)
             WallStatsBar(
                 holds: model.holdCount, boulders: model.boulderCount, members: model.facts.memberCount, open: open)
             WallMeasuredAngleLines(wall: data.wall)
@@ -85,6 +81,18 @@ struct WallOverviewPage: View {
         .task(id: model.facts.isAdmin) { await loadSuggestions() }
     }
 
+    private var photos: some View {
+        VStack(alignment: .leading, spacing: BWSpace.xl) {
+            if let description = data.wall.description, !description.isEmpty {
+                Text(description).bwFont(.secondary).foregroundStyle(.bwText)
+            }
+            PanelViewer(
+                wallId: model.wallId, grid: grid, usageCounts: model.usageCounts, knowsUsage: model.knowsUsage,
+                showsKeptHolds: showsKeptHolds, offersEdit: mayEditHolds)
+        }
+        .bwCard(padding: BWSpace.xl)
+    }
+
     /// What waits on the wall. No spacing in the outer stack: a card with nothing to say adds no gap, and one that
     /// shows brings its own above itself.
     private var notes: some View {
@@ -93,13 +101,16 @@ struct WallOverviewPage: View {
                 wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures,
                 boulders: data.visibleBoulders, news: wallNews) { cards.tell($0) }
             ScanFirstWallBanner(wallId: model.wallId)
-            WallStandingCard(wallId: model.wallId, photoSha: grid.panels.compactMap(\.sha).first, cards: cards) {
+            WallStandingCard(
+                wallId: model.wallId, photoSha: grid.panels.compactMap(\.sha).first, mayEditHolds: mayEditHolds,
+                isAdmin: isAdmin == true, isWatched: $watchesSearch, cards: cards
+            ) {
                 wallNews += 1
                 await model.load(from: dataSource)
             }
             // Wall admins only, as the route is; the card shows nothing while no job is queued or running.
             if model.facts.isAdmin == true, !DebugLaunch.usesWallFixtures {
-                WallProgressCard(wallId: model.wallId) { cards.tell($0) }
+                WallProgressCard(wallId: model.wallId, hidesPhotos: watchesSearch) { cards.tell($0) }
             }
         }
         // The progress card goes without a word when its reader is no admin any more.

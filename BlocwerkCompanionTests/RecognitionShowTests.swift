@@ -14,7 +14,7 @@ struct RecognitionShowTests {
         #expect(!show.isSettled)
         show.advance(to: 1 + RecognitionMotion.lagAtEnd + 0.01)
         #expect(show.isSettled)
-        #expect(show.count(showing: .pull) == 1200)
+        #expect(show.count(showing: .pull, at: 5) == 1200)
     }
 
     @Test func aStepUnderWayKeepsItsPlaceWhenItIsHurried() {
@@ -32,11 +32,11 @@ struct RecognitionShowTests {
     @Test func comingBackShowsTheStateReached() {
         let stream = RecognitionMadeUpStream(holds: 20)
         var show = RecognitionShow()
-        for piece in [stream.boxes, .found(20), stream.outlines] {
+        for piece in [.found(20), stream.boxes, stream.outlines] {
             show.take(piece, now: 0, atOnce: true)
         }
         #expect(show.motion.isStill)
-        #expect(show.count(showing: .outline) == 20)
+        #expect(show.count(showing: .outline, at: 0) == 20)
     }
 
     @Test func withLessMotionEachPartComesAtOnceWhenItIsComplete() {
@@ -44,45 +44,117 @@ struct RecognitionShowTests {
         var show = RecognitionShow()
         show.isStill = true
         show.take(stream.boxes, now: 0)
-        #expect(show.count(showing: .box) == 0)
+        #expect(show.count(showing: .box, at: 0) == 0)
         show.take(.found(2), now: 0)
-        #expect(show.count(showing: .box) == 2 && show.count(showing: .outline) == 0)
+        #expect(show.count(showing: .box, at: 0) == 2 && show.count(showing: .outline, at: 0) == 0)
         show.take(stream.outlines, now: 1)
-        #expect(show.count(showing: .outline) == 2 && show.count(showing: .pull) == 0)
+        #expect(show.count(showing: .outline, at: 1) == 2 && show.count(showing: .pull, at: 1) == 0)
         show.take(stream.pulls(), now: 2)
-        show.take(.finished(hasPulls: true), now: 3)
-        #expect(show.count(showing: .pull) == 2 && show.motion.isStill)
+        #expect(show.count(showing: .pull, at: 2) == 0)
+        show.take(.finished, now: 3)
+        #expect(show.count(showing: .pull, at: 3) == 2 && show.motion.isStill && show.isSettled)
     }
 
     @Test func theCardGoesFromLookingToDone() {
         let stream = RecognitionMadeUpStream(holds: 3)
         var show = RecognitionShow()
-        #expect(RecognitionWords(show).title == "Looking for holds")
-        show.take(stream.boxes, now: 0, atOnce: true)
+        #expect(RecognitionWords(show, now: 0).title == "Looking for holds")
         show.take(.found(3), now: 0, atOnce: true)
-        #expect(RecognitionWords(show).title == "Tracing outlines")
+        show.take(stream.boxes, now: 0, atOnce: true)
+        #expect(RecognitionWords(show, now: 0).title == "Tracing outlines")
         show.take(stream.outlines, now: 0, atOnce: true)
-        #expect(RecognitionWords(show).title == "Finding pull directions")
+        // Nobody knows yet whether pull directions will come.
+        #expect(RecognitionWords(show, now: 0).title == "Tracing outlines")
+        show.take(.saving, now: 0, atOnce: true)
+        #expect(RecognitionWords(show, now: 0).title == "Saving the holds" && RecognitionWords(show, now: 0).bars.count == 2)
+        show.take(.directing(2), now: 0, atOnce: true)
+        show.take(RecognitionMadeUpStream(holds: 1).pulls(), now: 0, atOnce: true)
+        #expect(RecognitionWords(show, now: 0, mayEdit: true).title == "Finding pull directions")
+        // Footholds and volumes are never asked about.
+        #expect(RecognitionWords(show, now: 0, mayEdit: true).count == .init(number: 1, of: "of 2")
+            && RecognitionWords(show, now: 0, mayEdit: true).bars == [1, 1, 0.5])
         show.take(.connection(isLost: true), now: 0)
-        #expect(RecognitionWords(show).kind == .lost)
+        #expect(RecognitionWords(show, now: 0, mayEdit: true).kind == .lost)
         show.take(stream.pulls(.unsure(CGVector(dx: 1, dy: 0))), now: 0, atOnce: true)
-        show.take(.finished(hasPulls: true), now: 0, atOnce: true)
-        let words = RecognitionWords(show)
-        #expect(words.title == "3 holds found" && words.more == "3 arrows are a guess (dashed), 0 are missing (?).")
+        show.take(.finished, now: 0, atOnce: true)
+        let words = RecognitionWords(show, now: 0, mayEdit: true)
+        #expect(words.title == "3 holds found" && words.more.isEmpty)
     }
 
     @Test func nothingFoundAndNoPullsAreSaid() {
         var nothing = RecognitionShow()
         nothing.take(.found(0), now: 0)
-        nothing.take(.finished(hasPulls: true), now: 0)
-        #expect(RecognitionWords(nothing).kind == .nothing)
+        nothing.take(.finished, now: 0)
+        #expect(RecognitionWords(nothing, now: 0).kind == .nothing)
         let stream = RecognitionMadeUpStream(holds: 1)
         var plain = RecognitionShow()
-        for piece in [stream.boxes, .found(1), stream.outlines, .finished(hasPulls: false)] {
+        for piece in [.found(1), stream.boxes, stream.outlines, .finished] {
             plain.take(piece, now: 0, atOnce: true)
         }
-        #expect(RecognitionWords(plain).bars.count == 2)
-        #expect(RecognitionWords(plain).more.hasPrefix("No pull directions this time."))
+        #expect(RecognitionWords(plain, now: 0).bars.count == 2 && RecognitionWords(plain, now: 0).title == "1 hold found")
+        #expect(RecognitionWords(plain, now: 0).more.isEmpty)
+        #expect(RecognitionWords(plain, now: 0, mayEdit: true).more == "You can add pull directions yourself.")
+    }
+
+    /// Only what is on the photo counts: one without room is not among them.
+    @MainActor @Test func theEndCountsTheGuessesThatAreDrawn() {
+        let way = CGVector(dx: 0, dy: 1)
+        for (pulls, words) in [
+            ([.sure(way), .sure(way)], ""), ([.unknown, .sure(way)], "1 arrow is missing (?)."),
+            ([.unsure(way), .sure(way)], "1 arrow is a guess (dashed)."),
+            ([.unsure(way), .unknown, .unknown], "1 arrow is a guess (dashed), 2 are missing (?)."),
+        ] as [([RecognitionPull], String)] {
+            // The last one's arrow would leave the photo.
+            let holds = (pulls + [.unsure(way)]).enumerated().map { place, pull in
+                RecognitionHold(
+                    id: place, box: CGRect(x: 0.2 * Double(place), y: place == pulls.count ? 0.9 : 0.4, width: 0.1, height: 0.1),
+                    pull: pull)
+            }
+            let model = RecognitionLiveModel(mayEdit: true, clock: { 0 })
+            model.drawn(at: CGSize(width: 400, height: 400), zoom: 1)
+            model.take(RecognitionBatch(pieces: [.found(3), .holds(holds), .directing(3), .finished], isBacklog: true))
+            #expect(model.words.title == "3 holds found" && model.words.more == words)
+        }
+    }
+
+    /// The instance sends suggested pull directions only to who may edit the holds.
+    @MainActor @Test(arguments: [true, false])
+    func whoMayNotEditWaitsForNoPullDirections(mayEdit: Bool) {
+        let stream = RecognitionMadeUpStream(holds: 4)
+        let model = RecognitionLiveModel(mayEdit: mayEdit, clock: { 0 })
+        model.take(RecognitionBatch(
+            pieces: [.found(4), stream.boxes, stream.outlines, .saving, .directing(4)], isBacklog: true))
+        #expect(model.words.title == (mayEdit ? "Finding pull directions" : "Saving the holds"))
+        #expect(model.words.bars.count == (mayEdit ? 3 : 2))
+        // It can turn out while the search runs.
+        model.mayEdit.toggle()
+        #expect(model.words.bars.count == (mayEdit ? 2 : 3))
+        model.mayEdit.toggle()
+        model.take(RecognitionBatch(pieces: [.finished], isBacklog: true))
+        #expect(model.layout.arrows.isEmpty && model.words.bars.count == (mayEdit ? 3 : 2))
+        #expect(mayEdit || model.words.more.isEmpty)
+    }
+
+    @Test func volumesAreShownAndNotCounted() {
+        var show = RecognitionShow()
+        let box = CGRect(x: 0.1, y: 0.1, width: 0.1, height: 0.1)
+        show.take(.found(1), now: 0, atOnce: true)
+        show.take(.holds([RecognitionHold(id: 0, box: box), RecognitionHold(id: 1, box: box, isVolume: true)]), now: 0, atOnce: true)
+        #expect(show.holds.count == 2 && show.count(showing: .box, at: 0) == 1)
+        show.take(.finished, now: 0, atOnce: true)
+        #expect(RecognitionWords(show, now: 0).title == "1 hold found")
+        // Never traced: it stays the circle it is stored as.
+        #expect(show.count(showing: .outline, at: 0) == 1)
+    }
+
+    @Test func aHoldSentAgainIsReplacedAndNotPlayedAgain() {
+        let stream = RecognitionMadeUpStream(holds: 5)
+        var show = RecognitionShow()
+        for piece in [.found(5), stream.boxes, stream.outlines] {
+            show.take(piece, now: 0, atOnce: true)
+        }
+        show.take(stream.outlines, now: 1)
+        #expect(show.motion.isStill && show.holds.count == 5)
     }
 
     @Test func voiceOverHearsFewLines() {
@@ -92,7 +164,7 @@ struct RecognitionShowTests {
             show.take(piece, now: 0, atOnce: true)
             return RecognitionWords.announcement(after: piece, show)
         }
-        #expect(lines.count == 2)
+        #expect(lines.count == 4)
     }
 
     @MainActor @Test func theModelSettlesAndRests() {
@@ -103,14 +175,37 @@ struct RecognitionShowTests {
         #expect(!model.isIdle)
         time = 2
         model.step()
-        #expect(model.isIdle && model.words.kind == .done)
+        // The frame closes round the photo, then all is still.
+        #expect(!model.isIdle && model.words.kind == .done)
+        time = 3
+        model.step()
+        #expect(model.isIdle)
         #expect(model.kept.levels.count == 10)
+    }
+
+    /// 1,200 holds are laid out beside the main actor; what arrives meanwhile is not lost.
+    @MainActor @Test func aLargeWallIsLaidOutWithWhatCameMeanwhile() async throws {
+        let model = RecognitionLiveModel(clock: { 0 })
+        let stream = RecognitionMadeUpStream(holds: 1200, columns: 40)
+        model.drawn(at: CGSize(width: 390, height: 390), zoom: 1)
+        model.take(RecognitionBatch(pieces: [.found(1200), stream.boxes], isBacklog: true))
+        #expect(model.layout.outlines.isEmpty)
+        model.take(RecognitionBatch(pieces: [stream.outlines, stream.pulls()], isBacklog: true))
+        for _ in 0..<500 where model.kept.levels.count < 1200 || model.layout.outlines.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.layout.outlines[5]?.points.count == 48)
+        model.drawn(at: CGSize(width: 1170, height: 1170), zoom: 3)
+        for _ in 0..<500 where model.layout.size.width < 1000 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.layout.size.width == 1170 && !model.layout.arrows.isEmpty)
     }
 
     @MainActor @Test func aBacklogIsTakenOverAtOnce() {
         let model = RecognitionLiveModel(clock: { 0 })
         let stream = RecognitionMadeUpStream(holds: 4)
-        model.take(RecognitionBatch(pieces: [stream.boxes, .found(4), stream.outlines], isBacklog: true))
+        model.take(RecognitionBatch(pieces: [.found(4), stream.boxes, stream.outlines], isBacklog: true))
         #expect(model.show.motion.isStill && model.announcement == "4 holds found so far.")
     }
 }

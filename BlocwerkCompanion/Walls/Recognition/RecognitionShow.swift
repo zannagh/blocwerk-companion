@@ -5,15 +5,17 @@ import Foundation
 struct RecognitionShow: Equatable, Sendable {
     private(set) var holds: [RecognitionHold] = []
     private(set) var motion = RecognitionMotion()
-    /// The parts of the photo searched so far, the one being searched last.
-    private(set) var searched: [CGRect] = []
-    /// Set once the search is over.
+    /// The holds found, without the volumes; set once the search is over.
     private(set) var total: Int?
-    private(set) var hasPulls = true
+    /// When the search was over, and when all of it had been shown.
+    private(set) var foundAt: Double?
+    private(set) var endedAt: Double?
+    /// For how many holds this instance suggests a pull direction.
+    private(set) var directions = 0
+    private(set) var isSaving = false
     private(set) var isFinished = false
     private(set) var isLost = false
     private(set) var hasFailed = false
-    private(set) var isUnavailable = false
     private var index: [Int: Int] = [:]
 
     /// Reduce Motion: nothing moves, and each of the three parts shows at once when it is complete.
@@ -26,75 +28,79 @@ struct RecognitionShow: Equatable, Sendable {
     /// `atOnce` for what arrived while the page was away: taken over without playing it.
     mutating func take(_ piece: RecognitionPiece, now: Double, atOnce: Bool = false) {
         switch piece {
-        case .searching(let area):
-            searched.append(area)
-        case .boxes(let found):
-            for box in found where index[box.id] == nil {
-                index[box.id] = holds.count
-                holds.append(RecognitionHold(id: box.id, box: box.box))
-                show(box.id, .box, now: now, atOnce: atOnce)
-            }
+        case .searching, .unavailable:
+            break
         case .found(let count):
             total = count
-        case .outlines(let outlines):
-            for outline in outlines {
-                change(outline.id) { ($0.outline, $0.color) = (outline.points, outline.color) }
-                show(outline.id, .outline, now: now, atOnce: atOnce)
-            }
-        case .pulls(let guesses):
-            for guess in guesses {
-                change(guess.id) { $0.pull = guess.direction }
-                show(guess.id, .pull, now: now, atOnce: atOnce)
-            }
+            foundAt = foundAt ?? (atOnce ? -.infinity : now)
+        case .holds(let next):
+            take(next, now: now, atOnce: atOnce)
+        case .saving:
+            isSaving = true
+        case .directing(let count):
+            directions = count
         case .connection(let lost):
             isLost = lost
-        case .finished(let withPulls):
-            (isFinished, hasPulls, isLost) = (true, withPulls, false)
+        case .finished:
+            (isFinished, isLost) = (true, false)
+            // What was never traced stays the circle it is stored as.
+            holds.forEach { show($0.id, .outline, now: now, atOnce: atOnce) }
         case .restart:
             let still = isStill
             self = RecognitionShow()
             isStill = still
         case .failed:
             (isFinished, hasFailed, isLost) = (true, true, false)
-        case .unavailable:
-            isUnavailable = true
-        }
-        if !atOnce {
-            motion.hurry(now: now, within: isFinished ? RecognitionMotion.lagAtEnd : RecognitionMotion.lag)
         }
         if isStill {
             showCompleteParts()
+        } else if !atOnce {
+            motion.hurry(now: now, within: isFinished ? RecognitionMotion.lagAtEnd : RecognitionMotion.lag)
         }
+        advance(to: now)
     }
 
     @discardableResult
     mutating func advance(to now: Double) -> Bool {
-        motion.advance(to: now)
+        let changed = motion.advance(to: now)
+        if isFinished, endedAt == nil, motion.isStill {
+            endedAt = now
+        }
+        return changed
     }
 
-    /// How many holds show at least this much.
-    func count(showing level: RecognitionLevel) -> Int {
-        holds.reduce(0) { $0 + (motion.level(of: $1.id) >= level ? 1 : 0) }
-    }
-
-    /// The frame runs over the photo: nothing found yet to count.
-    var isSearching: Bool {
-        !searched.isEmpty && total == nil && !isFinished && !isLost && !isUnavailable && !isStill
+    /// How many holds show at least this much; volumes are not counted, as in `total`.
+    func count(showing level: RecognitionLevel, at now: Double) -> Int {
+        holds.reduce(0) { $0 + (!$1.isVolume && motion.shows($1.id, level, at: now) ? 1 : 0) }
     }
 
     /// Nothing is left to play and nothing more comes.
     var isSettled: Bool {
-        isFinished && motion.isStill
+        endedAt != nil
     }
 
-    private mutating func change(_ id: Int, _ edit: (inout RecognitionHold) -> Void) {
-        if let place = index[id] {
-            edit(&holds[place])
+    /// From the top left to the bottom right, so that what arrives together runs over the photo.
+    private mutating func take(_ next: [RecognitionHold], now: Double, atOnce: Bool) {
+        let ordered = next.sorted { $0.box.midX + $0.box.midY < $1.box.midX + $1.box.midY }
+        for hold in ordered {
+            if let place = index[hold.id] {
+                holds[place] = hold
+            } else {
+                index[hold.id] = holds.count
+                holds.append(hold)
+            }
+            show(hold.id, .box, now: now, atOnce: atOnce)
+        }
+        for hold in ordered where hold.isTraced {
+            show(hold.id, .outline, now: now, atOnce: atOnce)
+        }
+        for hold in ordered where hold.pull != nil {
+            show(hold.id, .pull, now: now, atOnce: atOnce)
         }
     }
 
     private mutating func show(_ id: Int, _ level: RecognitionLevel, now: Double, atOnce: Bool) {
-        guard index[id] != nil, !isStill else {
+        guard !isStill, motion.planned(id) < level else {
             return
         }
         if atOnce {
@@ -105,15 +111,13 @@ struct RecognitionShow: Equatable, Sendable {
     }
 
     private mutating func showCompleteParts() {
-        guard let total, total > 0 else {
+        guard total != nil, !holds.isEmpty else {
             return
         }
-        let outlined = holds.count { $0.outline != nil }
-        let pulled = holds.count { $0.pull != nil }
-        let level: RecognitionLevel = isFinished && hasPulls && pulled > 0 ? .pull
-            : outlined >= total || isFinished && outlined > 0 ? .outline : .box
+        let isTraced = isFinished || holds.allSatisfy(\.isTraced)
+        let level: RecognitionLevel = isFinished ? .pull : isTraced ? .outline : .box
         for hold in holds {
-            motion.set(hold.id, level)
+            motion.set(hold.id, hold.pull == nil ? min(level, .outline) : level)
         }
     }
 }

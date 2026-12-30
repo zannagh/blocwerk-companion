@@ -12,34 +12,45 @@ struct RecognitionMadeUpStream {
         self.columns = columns
     }
 
-    func box(_ place: Int) -> CGRect {
+    private func hold(_ place: Int) -> RecognitionHold {
         let cell = 1 / Double(columns)
-        return CGRect(
+        return RecognitionHold(id: place, box: CGRect(
             x: Double(place % columns) * cell + cell / 4, y: Double(place / columns) * cell + cell / 4,
-            width: cell / 2, height: cell / 2)
+            width: cell / 2, height: cell / 2))
+    }
+
+    private var traced: [RecognitionHold] {
+        ids.map { place in
+            var hold = hold(place)
+            hold.isTraced = true
+            // As many points as a real outline has.
+            hold.outline = (0..<48).map { step in
+                let angle = Double(step) / 48 * 2 * .pi
+                let far = 0.42 + 0.08 * sin(3 * angle)
+                return CGPoint(
+                    x: hold.box.midX + hold.box.width * far * cos(angle), y: hold.box.midY + hold.box.height * far * sin(angle))
+            }
+            return hold
+        }
     }
 
     var boxes: RecognitionPiece {
-        .boxes(ids.enumerated().map { RecognitionBox(id: $0.element, box: box($0.offset)) })
+        .holds(ids.map(hold))
     }
 
     var outlines: RecognitionPiece {
-        .outlines(ids.enumerated().map { place, id in
-            let box = box(place)
-            let points = [
-                CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY),
-                CGPoint(x: box.maxX, y: box.maxY), CGPoint(x: box.minX, y: box.maxY),
-            ]
-            return RecognitionOutline(id: id, points: points, color: nil)
+        .holds(traced)
+    }
+
+    func pulls(_ direction: RecognitionPull = .sure(CGVector(dx: 0, dy: 1))) -> RecognitionPiece {
+        .holds(traced.map { hold in
+            var hold = hold
+            hold.pull = direction
+            return hold
         })
     }
 
-    func pulls(_ direction: RecognitionPullGuess.Direction = .sure(CGVector(dx: 0, dy: 1))) -> RecognitionPiece {
-        .pulls(ids.map { RecognitionPullGuess(id: $0, direction: direction) })
-    }
-
     var whole: [RecognitionPiece] {
-        [.searching(CGRect(x: 0, y: 0, width: 1, height: 1)), boxes, .found(ids.count), outlines, pulls(),
-         .finished(hasPulls: true)]
+        [.searching, .found(ids.count), boxes, outlines, .saving, .directing(ids.count), pulls(), .finished]
     }
 }
