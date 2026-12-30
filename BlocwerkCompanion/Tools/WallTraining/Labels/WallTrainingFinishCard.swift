@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The way to the Finish sheet, under the photo.
-struct TrainingFinishCard: View {
+struct WallTrainingFinishCard: View {
     let project: TrainingProject
     let labels: TrainingLabelModel
     /// After sending: the page reads the project and the labels again.

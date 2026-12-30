@@ -65,7 +65,7 @@ struct TrainingLabelEditor: View {
         // While a save is read back, nothing is edited (it would be lost).
         .disabled(model.isSaving)
         if model.editable, let project {
-            TrainingFinishCard(project: project, labels: model, changed: confirmed, markPeople: markPeople)
+            WallTrainingFinishCard(project: project, labels: model, changed: confirmed, markPeople: markPeople)
         }
     }
 
