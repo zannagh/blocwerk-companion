@@ -38,6 +38,7 @@ struct HoldEditorPage: View {
     @State private var isAdmin = false
     /// This page's token for the shared swipe-back guard: leaving clears only the guard it set.
     @State private var guardToken = UUID()
+    @State private var croppedPanels = HoldCroppedPanels()
 
     private var model: HoldEditorModel? {
         session?.model
@@ -124,7 +125,7 @@ struct HoldEditorPage: View {
             }
         }
         // An applied re-detect changed the panel's holds: they are read again when the review closes.
-        .sheet(item: $redetecting, onDismiss: { Task { await model?.load() } }) { panel in
+        .sheet(item: $redetecting, onDismiss: { _ = session?.readAfterRedetect() }) { panel in
             if let panelId = panel.id, let client = instances.client {
                 RedetectSheet(wallId: wallId, panelId: panelId, sha: panel.sha, client: client)
             }
@@ -178,6 +179,7 @@ struct HoldEditorPage: View {
         if let session, let panel = panels.first(where: { $0.id == session.model.panelId }) {
             HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
                 .disabled(session.isLocked)
+                .overlay(alignment: .top) { HoldUnreadNotice(session: session, reload: { await loadWall() }) }
                 // A panel opened anew starts over: its own stage and zoom.
                 .id(ObjectIdentifier(session))
         } else {
@@ -218,6 +220,7 @@ struct HoldEditorPage: View {
         do {
             let loaded = try await dataSource.wall(wallId)
             data = loaded
+            croppedPanels.wallRead(isSavedCopy: loaded.savedAt != nil)
             isUsesOld = false
             failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
@@ -231,20 +234,19 @@ struct HoldEditorPage: View {
         }
     }
 
+    /// After a crop the panel has a new photo: the wall is read again and the panel opened afresh, unless another one was
+    /// opened meanwhile.
     private func reopenAfterCrop() {
-        guard cropChanged, let panelId = model?.panelId else {
+        guard cropChanged, let cropped = session else {
             return
         }
         cropChanged = false
-        Task { await reopen(panelId) }
-    }
-
-    /// After a crop the panel has a new photo: the wall is read again and the panel opened afresh.
-    private func reopen(_ panelId: UUID) async {
-        await loadWall()
-        if let panel = panels.first(where: { $0.id == panelId }) {
-            open(panel)
-        }
+        croppedPanels.crop(cropped.model.panelId)
+        _ = cropped.holdForReopen(isCurrent: { session === cropped }, read: { await loadWall() }, open: {
+            if let panel = panels.first(where: { $0.id == cropped.model.panelId }) {
+                open(panel)
+            }
+        })
     }
 
     private func open(_ panel: WallPanel) {
@@ -254,9 +256,11 @@ struct HoldEditorPage: View {
         let tools = DebugLaunch.usesWallFixtures ? nil : instances.client.map { HoldToolsModel(wallId: wallId, client: $0) }
         isUsesOld = isUsesOld || model?.isUsesOld == true
         let next = HoldEditorModel(panelId: panelId, source: source)
-        session = HoldEditorSession(model: next, tools: tools, after: session)
+        let opened = HoldEditorSession(model: next, tools: tools, after: session)
+        opened.croppedPanels = croppedPanels
+        session = opened
         next.know(uses)
-        Task { await next.load() }
+        opened.readFirst()
     }
 
     /// Changes whenever the count may have to be read: another photo, boulders that may have changed, "Usage" chosen again.
@@ -291,9 +295,6 @@ struct HoldEditorPage: View {
     }
 
     private var holdSource: PanelHoldSource? {
-        if DebugLaunch.usesWallFixtures, let data {
-            return .fixture(data)
-        }
-        return instances.client.map { PanelHoldSource.instance($0, wallId: wallId) }
+        DebugLaunch.usesWallFixtures ? data.map { .fixture($0) } : instances.client.map { .instance($0, wallId: wallId) }
     }
 }

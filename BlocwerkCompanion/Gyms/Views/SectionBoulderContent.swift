@@ -20,6 +20,7 @@ struct SectionBoulderContent: View {
     @Environment(WallLiveCenter.self) private var live
     @Environment(WallNavigator.self) private var navigator
     @Environment(TabBarState.self) private var bar: TabBarState?
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
     @Environment(\.wallDataSource) private var source
 
     init(gymId: UUID, sectionId: UUID, boulderId: UUID, service: any GymService) {
@@ -68,7 +69,7 @@ struct SectionBoulderContent: View {
     private func loaded(_ boulder: SectionBoulderDetail) -> some View {
         SectionBoulderHead(
             boulder: boulder, note: SectionBoulderNote.of(boulder, mustAgreeToTerms: auth.mustAgreeToTerms),
-            marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: false))
+            marks: GradeMarks(boulderId: boulderId, blocks: votes.blocks, inBetween: inBetween))
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }
@@ -95,8 +96,7 @@ struct SectionBoulderContent: View {
                 toast = "\(type.rawValue) logged"
             }
         }
-        // A section has no grades in between.
-        GradeVoteCard(model: votes, inBetween: false, showsMarks: true) { await reload() }
+        GradeVoteCard(model: votes, inBetween: inBetween, showsMarks: true) { await reload() }
         GradeDiscussionCard(
             model: discussion, place: place, leading: votes.blocks.first { $0.leading != nil }?.leading?.label)
         if styles.shows(boulder) {
@@ -131,6 +131,11 @@ struct SectionBoulderContent: View {
             }
         }
         return boulder.rating.mine
+    }
+
+    /// Every section takes grades in between, on a server new enough to; whole grades until it has said so.
+    private var inBetween: Bool {
+        contract?.served?.takesInBetweenGradesInGyms == true
     }
 
     private var readerId: UUID? {

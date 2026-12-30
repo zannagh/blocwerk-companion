@@ -8,14 +8,18 @@ struct ServerContractCheck: Sendable {
     var session: URLSession = VisitAPI.plainSession(requestTimeout: 12)
 
     /// Nil when there is no saying: offline, a failing instance, or one that states no version (no such route).
-    func standing(of instance: URL) async -> ContractStanding? {
+    func served(by instance: URL) async -> ServedContract? {
         let client = APIClient(baseURL: instance, session: session)
         guard let (data, http) = try? await client.response(Self.path, method: "GET") else {
             return nil
         }
-        guard http.statusCode == 200, let served = try? JSONDecoder().decode(ServedContract.self, from: data) else {
+        guard http.statusCode == 200 else {
             return nil
         }
-        return .of(app: app, served: served)
+        return try? JSONDecoder().decode(ServedContract.self, from: data)
+    }
+
+    func standing(of instance: URL) async -> ContractStanding? {
+        await served(by: instance).map { .of(app: app, served: $0) }
     }
 }

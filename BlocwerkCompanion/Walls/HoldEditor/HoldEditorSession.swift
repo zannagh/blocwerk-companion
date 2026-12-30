@@ -11,8 +11,12 @@ final class HoldEditorSession {
     /// The merge and split tools; nil where they cannot be used (the fixtures), and on a training photo until the
     /// instance said it has them.
     private(set) var tools: HoldToolsModel?
-    /// The holds are being read after a tool changed them, or the newest labels are being loaded.
+    /// The holds are being read, or read again: after a tool, a re-detect or a crop, or for the newest labels.
     var isReadingChange = false
+    /// The read the panel was opened with did not get its holds.
+    var hasFailedFirstRead = false
+    /// The wall editor's cropped panels; nil where photos are not cropped.
+    var croppedPanels: HoldCroppedPanels?
     /// Of a training photo, what its labels say beyond what a hold says; nil on a wall.
     var labels: TrainingLabelHolder?
     private static let pickColour = "Pick a colour first, then tap holds."
@@ -118,7 +122,7 @@ final class HoldEditorSession {
 
     /// The picked hold whose card shows; it takes the options' place.
     var carded: EditedHold? {
-        tool == .select && !isToolBusy ? model.selected : nil
+        tool == .select && !isAnsweringTool ? model.selected : nil
     }
 
     /// Undo, redo, a save and another tool end a drag that a finger still holds: what it moves from then on is not counted.

@@ -13,9 +13,19 @@ extension HoldEditorSession {
         isReadingChange || tools?.isBusy == true
     }
 
-    /// The editor takes no finger: a save or a tool's call is under way.
+    /// The editor takes no finger: a save or a tool's call is under way, the holds were never read, or the photo that
+    /// shows may be the one from before a crop.
     var isLocked: Bool {
-        model.isSaving || isToolWorking
+        model.isSaving || isToolWorking || isUnread || isPhotoOld
+    }
+
+    var isPhotoOld: Bool {
+        croppedPanels?.isOld(model.panelId) ?? false
+    }
+
+    /// A tool waits for the reader's answer over the photo. A call or a read under way is not this: what shows stays.
+    var isAnsweringTool: Bool {
+        tools.map { $0.step != .idle } ?? false
     }
 
     /// Reads the holds again after a tool changed them. Of two joined holds the one that stays is picked, so that the

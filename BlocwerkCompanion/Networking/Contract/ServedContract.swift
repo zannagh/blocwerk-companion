@@ -2,6 +2,11 @@
 struct ServedContract: Equatable, Sendable {
     let current: ContractVersion
     let oldest: ContractVersion
+
+    /// A vote in a gym section may be a grade in between. A server below 1.2.0 refuses one there.
+    var takesInBetweenGradesInGyms: Bool {
+        current >= ContractVersion(major: 1, minor: 2)
+    }
 }
 
 extension ServedContract: Decodable {
