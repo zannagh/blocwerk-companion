@@ -1,44 +1,47 @@
 import CoreGraphics
 import Foundation
 
-struct RecognitionOutline: Equatable, Sendable {
-    let id: Int
-    /// At least three points, as shares of the photo.
-    let points: [CGPoint]
-    /// The hold's colour key, when it was told.
-    let color: String?
-}
-
 /// The direction a climber would pull on a hold, as an offset in shares of the photo.
-struct RecognitionPullGuess: Equatable, Sendable {
-    enum Direction: Equatable, Sendable {
-        case sure(CGVector)
-        /// A guess: drawn dashed.
-        case unsure(CGVector)
-        /// Nobody can tell: drawn as a question mark.
-        case unknown
-    }
-
-    let id: Int
-    let direction: Direction
+enum RecognitionPull: Equatable, Sendable {
+    case sure(CGVector)
+    /// A guess: drawn dashed.
+    case unsure(CGVector)
+    /// Nobody can tell: drawn as a question mark.
+    case unknown
 }
 
-/// A found hold as far as it is known.
+/// A found hold or volume as far as it is known. All places are shares of the photo, 0 to 1 across and down.
 struct RecognitionHold: Equatable, Identifiable, Sendable {
     let id: Int
     var box: CGRect
+    var isVolume = false
+    /// Its outline was looked for. Without one it stays a circle.
+    var isTraced = false
     var outline: [CGPoint]?
+    /// The outline's inner rings.
+    var holes: [[CGPoint]] = []
+    /// The colour key, when it is clear.
     var color: String?
-    var pull: RecognitionPullGuess.Direction?
+    var pull: RecognitionPull?
 
-    /// The outline, else the oval in the box.
-    var shape: [CGPoint] {
+    /// The outline on a photo of this size, else the circle the hold is stored as.
+    func shape(in size: CGSize) -> [CGPoint] {
         if let outline, outline.count >= 3 {
-            return outline
+            return outline.map { RecognitionGeometry.point($0, in: size) }
         }
+        let (centre, radius) = (centre(in: size), radius(in: size))
         return (0..<24).map { step in
             let angle = Double(step) / 24 * 2 * .pi
-            return CGPoint(x: box.midX + box.width / 2 * cos(angle), y: box.midY + box.height / 2 * sin(angle))
+            return CGPoint(x: centre.x + radius * cos(angle), y: centre.y + radius * sin(angle))
         }
+    }
+
+    func centre(in size: CGSize) -> CGPoint {
+        RecognitionGeometry.point(CGPoint(x: box.midX, y: box.midY), in: size)
+    }
+
+    /// Half the longer side.
+    func radius(in size: CGSize) -> Double {
+        max(box.width * size.width, box.height * size.height) / 2
     }
 }

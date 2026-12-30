@@ -9,13 +9,15 @@ struct WallProgressCard: View {
     let wallId: UUID
     /// Inside another card: no card of its own.
     var embedded = false
+    /// The photos' progress shows on the photo itself.
+    var hidesPhotos = false
     /// Told what shows, nil for nothing.
     var tells: (OnboardingProgress?) -> Void = { _ in }
 
     var body: some View {
         // A stack, not a Group: without a view the task below would never run.
         VStack(alignment: .leading, spacing: BWSpace.xl) {
-            if let progress = model?.progress {
+            if let progress = shown {
                 if embedded {
                     rows(progress)
                 } else {
@@ -24,7 +26,7 @@ struct WallProgressCard: View {
             }
         }
         // On the wall's page: the gap above, only with something to show (the page stacks this without spacing).
-        .padding(.top, model?.progress == nil || embedded ? 0 : BWSpace.xxl)
+        .padding(.top, shown == nil || embedded ? 0 : BWSpace.xxl)
         .onChange(of: model?.progress, initial: true) { _, progress in tells(progress) }
         // Another wall: the old wall's numbers go at once. Not in the foreground: nothing is asked.
         .task(id: PollKey(wallId: wallId, isActive: scenePhase == .active)) {
@@ -42,6 +44,13 @@ struct WallProgressCard: View {
 }
 
 extension WallProgressCard {
+    private var shown: OnboardingProgress? {
+        guard let progress = model?.progress, !hidesPhotos || progress.scan != nil else {
+            return nil
+        }
+        return progress
+    }
+
     struct PollKey: Hashable {
         let wallId: UUID
         let isActive: Bool
@@ -49,10 +58,10 @@ extension WallProgressCard {
 
     @ViewBuilder
     func rows(_ progress: OnboardingProgress) -> some View {
-        if let photos = progress.holdDetection {
+        if !hidesPhotos, let photos = progress.holdDetection {
             PhotosProgressRow(title: "Finding holds in the photos", photos: photos)
         }
-        if let photos = progress.holdOutline {
+        if !hidesPhotos, let photos = progress.holdOutline {
             PhotosProgressRow(title: "Tracing the hold outlines", photos: photos)
         }
         if let scan = progress.scan {

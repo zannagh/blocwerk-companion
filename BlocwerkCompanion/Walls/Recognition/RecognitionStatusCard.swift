@@ -1,48 +1,147 @@
 import SwiftUI
 
+/// The ways on from the end of a recognition; each place has its own.
+struct RecognitionWays {
+    struct Way {
+        let title: String
+        let action: @MainActor () -> Void
+    }
+
+    /// Once holds were found.
+    let goOn: Way
+    /// Once none was found.
+    var anotherPhoto: Way?
+    let withoutHolds: Way
+}
+
 /// The words under the photo: what is being done, how far it is, and at the end what to do next.
 struct RecognitionStatusCard: View {
-    let words: RecognitionWords
-    /// Look the holds over; nil where the place offers it elsewhere.
-    var lookOver: (() -> Void)?
-    var anotherPhoto: (() -> Void)?
-    var addByHand: (() -> Void)?
+    let model: RecognitionLiveModel
+    let ways: RecognitionWays
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var words: RecognitionWords { model.words }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             HStack(spacing: BWSpace.s) {
                 ForEach(Array(words.bars.enumerated()), id: \.offset) { _, share in
-                    ProgressView(value: share).tint(words.kind == .done ? .bwSuccessText : .bwAccent)
+                    RecognitionBar(share: share, isDone: words.kind == .done)
                 }
             }
             .accessibilityHidden(true)
-            HStack(alignment: .firstTextBaseline, spacing: BWSpace.m) {
-                VStack(alignment: .leading, spacing: BWSpace.xs) {
-                    Text(words.title).bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(words.more).bwFont(.small).foregroundStyle(.bwTextSecondary)
-                }
-                Spacer(minLength: 0)
-                Text(words.count).bwFont(.secondary).monospacedDigit().foregroundStyle(.bwText)
-            }
+            line
             actions
         }
         .padding(BWSpace.l)
         .background(.bwBgSurface, in: .rect(cornerRadius: BWRadius.card))
+        .overlay { RoundedRectangle(cornerRadius: BWRadius.card).strokeBorder(.bwBorder) }
+    }
+
+    private var line: some View {
+        let isLarge = typeSize.isAccessibilitySize
+        let layout = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.s))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: BWSpace.m))
+        return layout {
+            Image(systemName: symbol)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(tint)
+                .frame(minWidth: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: BWSpace.xs) {
+                Text(words.title).bwFont(.sectionTitle).foregroundStyle(.bwTextHeading)
+                    .accessibilityAddTraits(.isHeader)
+                if !words.more.isEmpty {
+                    Text(words.more).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if !isLarge {
+                Spacer(minLength: 0)
+            }
+            if let count = words.count {
+                HStack(alignment: .firstTextBaseline, spacing: BWSpace.xs) {
+                    Text("\(count.number)").bwFont(.sectionTitle).monospacedDigit().foregroundStyle(.bwTextHeading)
+                    Text(count.of).bwFont(.small).monospacedDigit().foregroundStyle(.bwTextSecondary)
+                }
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     @ViewBuilder
     private var actions: some View {
-        if words.kind == .done, let lookOver {
-            Button("Look it over", action: lookOver).buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-        }
-        if words.kind == .nothing {
-            if let anotherPhoto {
-                Button("Use another photo", action: anotherPhoto).buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        switch words.kind {
+        case .done:
+            button(ways.goOn).buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        case .nothing:
+            // Beside each other where both titles have room.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: BWSpace.m) { nothingFound }
+                VStack(spacing: BWSpace.m) { nothingFound }
             }
-            if let addByHand {
-                Button("Add holds by hand", action: addByHand).buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-            }
+        default:
+            EmptyView()
         }
+    }
+
+    @ViewBuilder
+    private var nothingFound: some View {
+        if let another = ways.anotherPhoto {
+            button(another).buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        }
+        button(ways.withoutHolds).buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+    }
+
+    private func button(_ way: RecognitionWays.Way) -> some View {
+        Button(way.title, action: way.action)
+    }
+
+    private var symbol: String {
+        switch words.kind {
+        case .finding: "viewfinder"
+        case .outlining: "lasso"
+        case .pulling: "arrow.down"
+        case .saving: "tray.and.arrow.down"
+        case .done: "checkmark"
+        case .nothing, .lost, .failed: "exclamationmark.triangle"
+        }
+    }
+
+    private var tint: Color {
+        switch words.kind {
+        case .done: .bwSuccessText
+        case .nothing, .lost, .failed: .bwWarningText
+        default: .bwAccent
+        }
+    }
+}
+
+/// How far one part is; without a share a piece runs through it, or stands in it with Reduce Motion.
+private struct RecognitionBar: View {
+    let share: Double?
+    let isDone: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @State private var runs = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            Capsule()
+                .fill(isDone ? Color.bwSuccessText : .bwAccent)
+                .frame(width: width * (share ?? 0.35))
+                .offset(x: share == nil && runs ? width * 0.65 : 0)
+                .animation(share == nil && runs ? .easeInOut(duration: 1.1).repeatForever() : .default, value: runs)
+        }
+        .frame(height: 4)
+        .background(.bwBorder, in: .capsule)
+        .clipShape(.capsule)
+        .onAppear { runs = share == nil && !reducesMotion }
+        .onChange(of: share == nil) { _, isOpen in runs = isOpen && !reducesMotion }
     }
 }

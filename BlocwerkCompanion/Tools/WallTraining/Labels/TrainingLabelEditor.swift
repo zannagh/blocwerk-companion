@@ -11,12 +11,14 @@ struct TrainingLabelEditor: View {
 
     @State private var tab = TrainingEditorTab.holds
     @State private var opening: TrainingEditorOpening?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             if let draft = model.draft {
-                if draft.isDetecting {
-                    detecting
+                // A failed search is the editor's to show, which can start it again.
+                if draft.isDetecting || (model.isWatched && !draft.detectionFailed) {
+                    detecting(draft)
                 } else {
                     editor(draft)
                 }
@@ -40,16 +42,32 @@ struct TrainingLabelEditor: View {
         }
     }
 
-    private var detecting: some View {
+    private func detecting(_ draft: TrainingDraft) -> some View {
         let (service, id) = (model.service, model.projectId)
         return RecognitionWatch(
             load: { (try? await service.preview(id)).flatMap(UIImage.init(data:)) },
             ask: { try await service.recognition(id, attempt: $0, since: $1) },
+            mayEdit: draft.editable,
+            ways: RecognitionWays(
+                goOn: .init(title: "Look it over") { leaveSearch(edits: false) },
+                anotherPhoto: .init(title: "Use another photo") { dismiss() },
+                withoutHolds: .init(title: "Add holds by hand") { leaveSearch(edits: true) }),
             watched: { model.isWatched = $0 }
         ) {
             BWNotice(text: "Detecting holds. This can take a minute; you may leave the page meanwhile.", kind: .info)
         }
         .onDisappear { model.isWatched = false }
+    }
+
+    /// On from the end of the search: the labels may not have been read again yet.
+    private func leaveSearch(edits: Bool) {
+        Task {
+            await model.load()
+            model.isWatched = false
+            if edits, model.editable {
+                opening = .edit
+            }
+        }
     }
 
     @ViewBuilder

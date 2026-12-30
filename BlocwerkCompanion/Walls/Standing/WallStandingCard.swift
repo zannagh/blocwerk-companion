@@ -5,6 +5,10 @@ struct WallStandingCard: View {
     let wallId: UUID
     /// The first panel's photo, for the live view of its hold search.
     var photoSha: String?
+    var mayEditHolds = false
+    var isAdmin = false
+    /// The live view of the hold search is showing, with the photo in it.
+    @Binding var isWatched: Bool
     /// What the page's other cards say already.
     let cards: WallCardsShown
     /// The wall has something new.
@@ -26,14 +30,21 @@ struct WallStandingCard: View {
         current?.standing?.shown(beside: cards) ?? WallPageStanding()
     }
 
+    /// While the photo is searched, and after that until the reader goes on. The line itself may be left to another card.
+    private var search: (sha: String, ask: RecognitionFeed.Ask)? {
+        let isSearched = current?.standing?.photo.map(\.busy) ?? isWatched
+        guard isSearched, let photoSha, let ask = RecognitionSources.wall(wallId, client: instances.client) else {
+            return nil
+        }
+        return (photoSha, ask)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            if let photo = lines.photo {
-                if photo.busy, let photoSha, let client = instances.client {
-                    watch(photo, sha: photoSha, client: client)
-                } else {
-                    line(photo)
-                }
+            if let search {
+                watch(sha: search.sha, ask: search.ask)
+            } else if let photo = lines.photo {
+                line(photo)
             }
             if let failure = current?.failure {
                 BWNotice(text: failure, kind: .danger)
@@ -43,7 +54,7 @@ struct WallStandingCard: View {
             }
         }
         // The gap above, only with something to say (the page stacks this without spacing).
-        .padding(.top, lines.isEmpty && current?.failure == nil ? 0 : BWSpace.xxl)
+        .padding(.top, lines.isEmpty && current?.failure == nil && !isWatched ? 0 : BWSpace.xxl)
         .sheet(item: $sheet, onDismiss: { Task { await current?.refresh() } }, content: page)
         .task(id: WallProgressCard.PollKey(wallId: wallId, isActive: scenePhase == .active)) { await follow() }
     }
@@ -52,13 +63,42 @@ struct WallStandingCard: View {
         WallStandingLine(text: photo.text, busy: photo.busy, alert: photo.alert) { retry(photo) }
     }
 
-    private func watch(_ photo: PhotoStanding, sha: String, client: APIClient) -> some View {
+    private func watch(sha: String, ask: @escaping RecognitionFeed.Ask) -> some View {
         let (wall, source) = (wallId, dataSource)
         return RecognitionWatch(
-            load: { (try? await source?.image(wallId: wall, sha: sha, width: 1600)).flatMap(UIImage.init(data:)) },
-            ask: { try await client.recognition(.wall(wall), attempt: $0, since: $1) }
+            load: {
+                if let sample = RecognitionSources.samplePhoto {
+                    return sample
+                }
+                return (try? await source?.image(wallId: wall, sha: sha, width: 1600)).flatMap(UIImage.init(data:))
+            },
+            ask: ask, mayEdit: mayEditHolds, ways: ways, watched: { isWatched = $0 }
         ) {
-            line(photo)
+            if let photo = lines.photo {
+                line(photo)
+            }
+        }
+        .id(wall)
+        .onDisappear { isWatched = false }
+    }
+
+    private var ways: RecognitionWays {
+        RecognitionWays(
+            goOn: .init(title: mayEditHolds ? "Look it over" : "Show the wall") { leave(to: mayEditHolds ? .holdEditor(wallId) : nil) },
+            anotherPhoto: isAdmin ? .init(title: "Use another photo") { leave(to: .panelPhotos(wallId)) } : nil,
+            withoutHolds: .init(title: mayEditHolds ? "Add holds by hand" : "Show the wall") {
+                leave(to: mayEditHolds ? .holdEditor(wallId) : nil)
+            })
+    }
+
+    /// On from the end of the search. The page may not have read the stored holds yet.
+    private func leave(to route: WallRoute?) {
+        isWatched = false
+        Task {
+            await current?.refresh()
+            if let route {
+                showWallRoutes([.wall(wallId), route])
+            }
         }
     }
 

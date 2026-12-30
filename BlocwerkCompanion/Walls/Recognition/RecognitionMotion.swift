@@ -50,6 +50,22 @@ struct RecognitionMotion: Equatable, Sendable {
         reached[id] ?? .hidden
     }
 
+    /// The last level a hold is on its way to, or has reached.
+    func planned(_ id: Int) -> RecognitionLevel {
+        steps[id]?.last?.level ?? level(of: id)
+    }
+
+    /// Whether the hold is seen at this level: one that is half way there counts.
+    func shows(_ id: Int, _ wanted: RecognitionLevel, at now: Double) -> Bool {
+        if level(of: id) >= wanted {
+            return true
+        }
+        guard let step = steps[id]?.first else {
+            return false
+        }
+        return step.level >= wanted && step.share(at: now) > 0.5
+    }
+
     mutating func plan(_ id: Int, _ level: RecognitionLevel, now: Double) {
         slot = max(now, slot + Self.stagger)
         let start = max(slot, steps[id]?.last?.end ?? 0)
