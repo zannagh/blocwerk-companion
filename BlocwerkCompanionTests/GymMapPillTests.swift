@@ -69,6 +69,23 @@ struct GymMapPillTests {
         #expect(word?.lines.map(\.text) != [name, "3"], "the one-line name is wider than the canvas")
     }
 
+    @Test func aPillAtTheFloorsEdgeMovesInAndASectionOffTheScreenPullsNoneIn() throws {
+        // 20 wide on the screen, at the floor's left edge; "Cave" is wider.
+        let strip = [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 10), CGPoint(x: 0, y: 10)]
+        let floor = [CGPoint(x: 0, y: 0), CGPoint(x: 20, y: 0), CGPoint(x: 20, y: 20), CGPoint(x: 0, y: 20)]
+        let picture = GymMapPicture(floorId: GymMapSamples.ground, outline: floor, walls: [], labels: [], patches: [], dots: [])
+        var finder = words(20)
+        let frame = GymMapWords.frame(of: picture, in: CGSize(width: 390, height: 600), at: finder.viewport)
+        #expect(frame == CGRect(x: 0, y: 0, width: 390, height: 403))
+        finder.canvas = frame
+        var taken: [CGRect] = []
+        let word = try #require(finder.place(GymMapWords.versions(name: "Cave", count: "3"), inside: strip, taken: &taken))
+        #expect(word.lines.map(\.text) == ["Cave", "3"] && abs(word.box(in: finder.viewport).minX) < 0.02)
+        finder.canvas = CGRect(x: 100, y: 0, width: 290, height: 403)
+        taken = []
+        #expect(finder.place(GymMapWords.versions(name: "Cave", count: "3"), inside: strip, taken: &taken) == nil)
+    }
+
     @Test func aSectionWithoutRoomHasNoPill() {
         let all = [CGRect(x: -1000, y: -1000, width: 3000, height: 3000)]
         #expect(place("Cave", scale: 20, taken: all) == nil)

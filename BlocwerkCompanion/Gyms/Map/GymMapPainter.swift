@@ -21,7 +21,7 @@ struct GymMapPainter {
             case .outline: outline(in: context)
             case .walls: walls(in: context)
             case .open: openLine(in: context)
-            case .dots: picture.dots.forEach { dot($0, in: context) }
+            case .dots: GymMapDot.shown(in: picture, scale: viewport.scale).forEach { dot($0, in: context) }
             case .words: words(in: context, isMoving: isMoving, memo: memo)
             }
         }
@@ -60,7 +60,7 @@ struct GymMapPainter {
         var finder = GymMapWords(viewport: viewport) { line in
             (line.text as NSString).size(withAttributes: [.font: Self.font(size: line.size, weight: line.weight)]).width
         }
-        finder.canvas = size.map { CGRect(origin: .zero, size: $0) }
+        finder.canvas = size.map { GymMapWords.frame(of: picture, in: $0, at: viewport) }
         if picture.cutsNames, let size {
             let canvas = CGRect(origin: .zero, size: size).insetBy(dx: -2, dy: -2)
             let (from, to) = (viewport.floor(canvas.origin), viewport.floor(CGPoint(x: canvas.maxX, y: canvas.maxY)))

@@ -127,8 +127,8 @@ final class GymMapUITests: XCTestCase {
         keep(app, "wide-zoomed-in-pulled-down")
     }
 
-    /// Every dot shows at every zoom: tiny on the whole floor, growing as one zooms in.
-    func testDotsShowFullyZoomedOutAndGrowOnTheWayIn() {
+    /// The whole floor has the names alone; the dots come as one zooms in, and grow. Look at the pictures.
+    func testDotsComeAndGrowOnTheWayIn() {
         let app = launch()
         let map = map(in: app)
         var seen = [keep(app, "dots-0-whole-floor")]
