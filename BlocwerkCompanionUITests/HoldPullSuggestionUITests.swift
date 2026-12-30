@@ -14,42 +14,53 @@ final class HoldPullSuggestionUITests: XCTestCase {
         XCTAssertTrue(keepSure.waitForExistence(timeout: 10), "the row offers no suggestions")
         settle()
         keep("suggested-all", of: app)
-        let hold = chooseSuggested(in: app)
+        chooseSuggested(in: app)
         keep("suggested-chosen", of: app)
         app.buttons["Keep the suggested direction"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Save 1 change"].waitForExistence(timeout: 5), "keeping it changed nothing")
         XCTAssertFalse(app.buttons["Remove the suggestion"].exists)
         keep("suggested-kept", of: app)
         app.buttons["Undo"].firstMatch.tap()
-        app.coordinate(withNormalizedOffset: hold).tap()
+        // The hold is still chosen: another tap would draw a direction.
         let remove = app.buttons["Remove the suggestion"].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "undo did not bring the suggestion back")
         remove.tap()
         XCTAssertTrue(app.buttons["Save 1 change"].waitForExistence(timeout: 5), "removing it changed nothing")
         XCTAssertFalse(app.buttons["Keep the suggested direction"].exists)
-        app.buttons["Let go of this hold"].firstMatch.tap()
+        app.buttons["Undo"].firstMatch.tap()
+        letGo(in: app)
+        XCTAssertTrue(keepSure.waitForExistence(timeout: 5), "undo did not bring the sure one back")
         keepSure.tap()
         XCTAssertTrue(keepSure.waitForNonExistence(timeout: 5), "sure ones are left")
         settle()
         keep("suggested-sure-kept", of: app)
     }
 
-    /// Taps over the photo until a hold with a suggestion that can be kept is chosen; says where.
-    private func chooseSuggested(in app: XCUIApplication) -> CGVector {
+    /// Taps over the photo until a hold with a suggestion that can be kept is chosen.
+    private func chooseSuggested(in app: XCUIApplication) {
         let keep = app.buttons["Keep the suggested direction"].firstMatch
-        let done = app.buttons["Let go of this hold"].firstMatch
         for spot in 0..<60 {
             let place = CGVector(dx: 0.15 + 0.08 * Double(spot % 10), dy: 0.3 + 0.06 * Double(spot / 10))
             app.coordinate(withNormalizedOffset: place).tap()
             if keep.waitForExistence(timeout: 0.4) {
-                return place
+                return
             }
-            if done.exists {
-                done.tap()
+            if app.buttons["Let go of this hold"].exists {
+                letGo(in: app)
             }
         }
         XCTFail("no hold with a suggestion was found")
-        return .zero
+    }
+
+    /// Its button is at the end of the row, which has to be pulled there first.
+    private func letGo(in app: XCUIApplication) {
+        let done = app.buttons["Let go of this hold"].firstMatch
+        let width = app.frame.width
+        for _ in 0..<6 where done.frame.maxX > width - 40 {
+            let row = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width - 60, dy: done.frame.midY))
+            row.press(forDuration: 0.05, thenDragTo: row.withOffset(CGVector(dx: -width * 0.3, dy: 0)))
+        }
+        done.tap()
     }
 
     private func settle() {

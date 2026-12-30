@@ -42,11 +42,10 @@ struct HoldPullOptions: View {
         HoldOptionsHint(text: HoldEditorText.suggestions(suggested) ?? HoldEditorText.pullChoose)
     }
 
-    /// The chosen hold's; one that is drawn takes its place.
+    /// The chosen hold's; one that is drawn takes its place. The buttons come first, in view also on a small iPhone.
     @ViewBuilder
     private var suggestion: some View {
         if let suggested = chosen?.proposedPull {
-            HoldOptionsHint(text: HoldEditorText.suggestion(suggested))
             if suggested.direction != .unknown, suggested.direction != nil {
                 Button("Keep") { session.keepSuggestedPull() }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
@@ -57,6 +56,7 @@ struct HoldPullOptions: View {
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .accessibilityLabel("Remove the suggestion")
             }
+            HoldOptionsHint(text: HoldEditorText.suggestion(suggested))
         }
     }
 
