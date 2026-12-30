@@ -24,7 +24,7 @@ if [ -z "$device" ]; then
 fi
 udid="${device%% *}"
 
-if [ "${device#* }" = Shutdown ] && [ "$what" != build ]; then
+if [ "${device#* }" = Shutdown ]; then
   # Started here, so also stopped here.
   trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
 fi
@@ -90,11 +90,6 @@ run_tests() {
 }
 
 if [ "$what" != run ]; then
-  # A simulator is slow for some minutes after its start. Started before the build (in CI, where the tests follow),
-  # it has that behind it when they run.
-  if [ "$what" = all ] || [ -n "${CI:-}" ]; then
-    xcrun simctl boot "$udid" 2>/dev/null || true
-  fi
   build_tests
 fi
 if [ "$what" = build ]; then
