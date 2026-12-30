@@ -14,10 +14,14 @@ struct RecognitionReader: Sendable {
     private var translator = RecognitionTranslator()
     private var isLost = false
     private var isWaiting = false
+    /// Failures in a row.
+    private var failures = 0
 
     mutating func read(_ ask: RecognitionFeed.Ask) async -> Step {
         do {
-            guard let answer = try await ask(translator.attempt, translator.version) else {
+            let answer = try await ask(translator.attempt, translator.version)
+            failures = 0
+            guard let answer else {
                 return none()
             }
             return take(answer)
@@ -30,7 +34,10 @@ struct RecognitionReader: Sendable {
         } catch {
             defer { isLost = true }
             let isNews = !isLost && translator.attempt != nil
-            return Step(batch: isNews ? RecognitionBatch(pieces: [.connection(isLost: true)]) : nil)
+            failures += 1
+            // Longer each time: 1, 2, 4, 8, then 10 seconds.
+            let wait = Duration.seconds(min(1 << min(failures - 1, 4), 10))
+            return Step(batch: isNews ? RecognitionBatch(pieces: [.connection(isLost: true)]) : nil, wait: wait)
         }
     }
 
