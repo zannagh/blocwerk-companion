@@ -24,6 +24,8 @@ final class RecognitionLiveModel {
     /// What the lower layer draws: brought up a few times a second, so that a frame only pays for what moves.
     private(set) var kept = RecognitionKept()
     var tapped: Int?
+    /// The instance has answered about a running recognition.
+    private(set) var isWatching = false
 
     @ObservationIgnored private var size = CGSize.zero
     @ObservationIgnored private var zoomStep = 1.0
@@ -61,6 +63,7 @@ final class RecognitionLiveModel {
 
     func take(_ batch: RecognitionBatch) {
         now = clock() - start
+        isWatching = !batch.pieces.contains(.unavailable)
         for piece in batch.pieces {
             show.take(piece, now: now, atOnce: batch.isBacklog)
             if case .searching = piece {

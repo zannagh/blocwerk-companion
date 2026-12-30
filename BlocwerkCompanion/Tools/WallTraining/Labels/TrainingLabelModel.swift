@@ -17,6 +17,8 @@ final class TrainingLabelModel {
     /// The labels were saved meanwhile from another page: only "Load the newest labels" goes on.
     private(set) var isStale = false
     var notice: String?
+    /// The live view of the hold search is showing, with the photo in it.
+    var isWatched = false
     var failure: String?
 
     // The areas (see TrainingLabelModel+Areas).
@@ -59,7 +61,7 @@ final class TrainingLabelModel {
         guard let draft else {
             return failure != nil
         }
-        return draft.isDetecting
+        return draft.isDetecting && !isWatched
     }
 
     /// Reads the labels; unsaved areas are dropped.
