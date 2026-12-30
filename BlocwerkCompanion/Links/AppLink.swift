@@ -52,6 +52,9 @@ enum AppLink: Equatable {
         if parts.count == 2 {
             return [.gym(gymId)]
         }
+        if parts.count == 3, parts[2] == "plan" {
+            return [.gym(gymId), .gymPlan(gymId)]
+        }
         guard parts.count == 4, let id = UUID(uuidString: parts[3]) else {
             return nil
         }

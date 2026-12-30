@@ -49,6 +49,9 @@ struct VisitorSectionPage: View {
                 Text(SectionSet.count(section.boulders.count)).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
         }
+        if let next = section.nextReset {
+            Text(SettingPlanWords.newOn(next)).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
+        }
         if let error = model.error {
             BWNotice(text: error, kind: .danger)
         }

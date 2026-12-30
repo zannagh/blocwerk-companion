@@ -36,7 +36,7 @@ struct GymLinkTests {
 
     @Test func theAddressesTheAppGivesOutComeBackAsTheSamePages() {
         for route in [WallRoute.gym(gym), .gymSection(gymId: gym, sectionId: section, isArchive: true),
-                      .sectionBoulder(gymId: gym, sectionId: nil, boulderId: boulder)] {
+                      .sectionBoulder(gymId: gym, sectionId: nil, boulderId: boulder), .gymPlan(gym)] {
             let url = URL(string: "https://blocwerk.app\(route.webPath)")!
             guard case .pages(let pages, _) = AppLink.parse(url) else {
                 Issue.record("\(url) is no gym link")

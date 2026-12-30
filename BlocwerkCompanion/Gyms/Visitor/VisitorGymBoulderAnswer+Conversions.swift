@@ -6,7 +6,8 @@ extension VisitorGymBoulderAnswer {
             isSectionClosed: false, name: boulder.name, grade: boulder.grade, holdColor: boulder.holdColor,
             setOn: boulder.setOn, rule: boulder.rule, isArchived: false, isTakenDown: false, addedBy: nil,
             addedByMe: false, mayTakePart: false, mayModerate: false, shownAs: .unknown,
-            rating: SectionBoulderRating(average: nil, count: 0, mine: nil), logs: [], tags: tags, level: boulder.level)
+            rating: SectionBoulderRating(average: nil, count: 0, mine: nil), logs: [], tags: tags, level: boulder.level,
+            nextReset: nextReset)
     }
 
     /// The gym's word without any votes; nil from an instance without styles.

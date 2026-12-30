@@ -22,7 +22,7 @@ extension FixtureGymService {
             let boulders = standing(index)
             return GymSection(
                 id: id("e1", index), name: parts[index].name, boulderCount: boulders.count, lastSet: boulders.first?.setOn,
-                holdColors: SectionFilter.colors(of: boulders))
+                holdColors: SectionFilter.colors(of: boulders), nextReset: sampleReset(index))
         }
     }
 
