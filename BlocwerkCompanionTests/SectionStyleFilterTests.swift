@@ -63,8 +63,8 @@ struct SectionStyleFilterTests {
         listed.place = GymMapPoint(x: 2, y: 2)
         await piece.load(for: SectionBoulders(
             id: GymMapSamples.cave, name: "Cave", isClosed: false, hasArchive: false, boulders: [listed]))
-        #expect(piece.dots(of: [listed], usesFont: true, like: Samples.dynamic).map(\.isPale) == [true])
-        #expect(piece.dots(of: [listed], usesFont: true).map(\.isPale) == [false])
+        #expect(piece.dots(of: [listed], reader: GradeReader(), like: Samples.dynamic).map(\.isPale) == [true])
+        #expect(piece.dots(of: [listed], reader: GradeReader()).map(\.isPale) == [false])
     }
 
     @Test func aPaleDotKeepsLessThanADoneOneAndPaleWins() {

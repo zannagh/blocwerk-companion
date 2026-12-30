@@ -6,10 +6,11 @@ struct SectionFilterCard: View {
     @Binding var filter: SectionFilter
 
     @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.seesGymLevels) private var seesLevels
 
     var body: some View {
         let colors = SectionFilter.colors(of: boulders)
-        let grades = SectionFilter.grades(of: boulders, usesFont: prefersFont)
+        let grades = SectionFilter.grades(of: boulders, usesFont: prefersFont, seesLevels: seesLevels)
         let tags = SectionFilter.tags(of: boulders)
         let names = LevelFilter.names(LevelFilter.there(boulders.map(\.level)))
         if colors.count > 1 || grades.count > 1 || !tags.isEmpty {

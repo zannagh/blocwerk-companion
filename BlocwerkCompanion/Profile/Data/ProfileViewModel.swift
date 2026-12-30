@@ -46,7 +46,7 @@ final class ProfileViewModel {
         do {
             let loaded = try await service.profile()
             stored = loaded
-            GradeScalePreference.remember(loaded.gradeScale, instance: service.cacheIdentity)
+            GradeScalePreference.remember(loaded, instance: service.cacheIdentity)
             state = .loaded(loaded)
             await loadWalls()
         } catch is CancellationError {
@@ -73,6 +73,11 @@ final class ProfileViewModel {
     func setGradeScale(preferFont: Bool) async {
         let patch = ProfilePatch(gradeScale: preferFont ? "font" : "v")
         await save(patch, field: .gradeScale, failure: "Couldn't update your preferred grading system. Please try again.")
+    }
+
+    func setGymGrades(usual: Bool) async {
+        let patch = ProfilePatch(gymGrades: usual ? "usual" : "gym")
+        await save(patch, field: .gymGrades, failure: "Couldn't update the grades gyms show you. Please try again.")
     }
 
     func setNotification(_ option: NotificationOption, enabled: Bool) async {
@@ -214,7 +219,7 @@ final class ProfileViewModel {
             errors[field] = Self.refusal(error) ?? failure
         }
         if let stored {
-            GradeScalePreference.remember(stored.gradeScale, instance: service.cacheIdentity)
+            GradeScalePreference.remember(stored, instance: service.cacheIdentity)
         }
         if waiting == 1, let stored {
             state = .loaded(stored)

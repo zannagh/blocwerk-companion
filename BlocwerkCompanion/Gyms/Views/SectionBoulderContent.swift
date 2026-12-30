@@ -99,7 +99,10 @@ struct SectionBoulderContent: View {
                 toast = "\(type.rawValue) logged"
             }
         }
-        GradeVoteCard(model: votes, inBetween: inBetween, showsMarks: true) { await reload() }
+        GradeVoteCard(
+            model: votes, inBetween: inBetween, showsMarks: true,
+            gym: GymVoteContext(offered: boulder.levels ?? [], boulder: boulder.level)
+        ) { await reload() }
         GradeDiscussionCard(
             model: discussion, place: place, leading: votes.blocks.first { $0.leading != nil }?.leading?.label)
         if styles.shows(boulder) {

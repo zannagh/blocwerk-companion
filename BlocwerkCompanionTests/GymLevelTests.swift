@@ -23,19 +23,19 @@ struct GymLevelTests {
 
     @Test func theLevelsNameStandsForTheGrade() {
         let level = Self.level(Self.three, exact: false)
-        #expect(BoulderLevel.shown(grade: "5+", level: level, usesFont: true) == "3")
-        #expect(BoulderLevel.shown(grade: "5+", level: nil, usesFont: true) == "5+")
-        #expect(BoulderLevel.shown(grade: nil, level: nil, usesFont: true) == nil)
+        #expect(GradeReader().shown(grade: "5+", level: level) == "3")
+        #expect(GradeReader().shown(grade: "5+", level: nil) == "5+")
+        #expect(GradeReader().shown(grade: nil, level: nil) == nil)
     }
 
     @Test func theRangeSaysWhereAnOwnGradeLiesOutside() {
-        #expect(Self.level(Self.three, exact: false).text(grade: "5+", usesFont: true) == "Level 3: 5 to 6A")
+        #expect(GradeReader().about(Self.level(Self.three, exact: false), grade: "5+") == "Level 3: 5 to 6A")
         #expect(Self.level(Self.three, exact: true).side(of: "6B") == "hard")
         #expect(Self.level(Self.three, exact: true).side(of: "4+") == "soft")
         #expect(Self.level(Self.three, exact: true).side(of: "6A") == nil)
         #expect(Self.level(Self.three, exact: false).side(of: "7A") == nil)
         #expect(Self.level(Self.top, exact: true).side(of: "8A") == nil)
-        #expect(Self.level(Self.top, exact: false).text(grade: "7B", usesFont: true) == "Level 8: at least 7B")
+        #expect(GradeReader().about(Self.level(Self.top, exact: false), grade: "7B") == "Level 8: at least 7B")
     }
 
     @Test func aNewBoulderNeedsALevelAndNoGrade() {
@@ -89,8 +89,8 @@ struct GymLevelTests {
 
     @Test func aDotHoldsTheStartOfALongName() {
         let level = BoulderLevel(id: UUID(), name: "Yellow", from: "4", to: "5", exact: false)
-        #expect(BoulderLevel.onDot(grade: "4+", level: level, usesFont: true) == "Yel")
-        #expect(BoulderLevel.onDot(grade: "6A/6A+", level: nil, usesFont: true) == "6A/6A+")
+        #expect(GradeReader().onDot(grade: "4+", level: level) == "Yel")
+        #expect(GradeReader().onDot(grade: "6A/6A+", level: nil) == "6A/6A+")
     }
 
     @Test func aLevelTheGymNoLongerOffersIsLetGo() {

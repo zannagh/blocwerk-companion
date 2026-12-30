@@ -3,18 +3,22 @@ import SwiftUI
 /// The votes on one grade as columns, the set grade with a dashed line.
 struct GradeVoteBars: View {
     let block: GradeVoteBlock
+    /// Not drawn among levels, which the average is no one of.
     var average: GradeAverage?
+    var levels: GradeLevelVotes?
+    var gym: GymVoteContext?
 
     @ScaledMetric(relativeTo: .footnote) private var columnWidth = 56.0
 
     var body: some View {
-        let columns = GradeVoteColumns.columns(block)
+        let columns = GradeVoteColumns.shown(block, levels: levels, gym: gym)
+        let average = GradeVoteColumns.byLevel(levels, gym: gym) == nil ? average : nil
         let most = columns.map(\.count).max() ?? 1
         let place = GradeVoteColumns.place(columns, score: average?.score ?? 0)
         HStack(alignment: .bottom, spacing: BWSpace.s) {
-            ForEach(Array(columns.enumerated()), id: \.element.label) { at, column in
+            ForEach(Array(columns.enumerated()), id: \.offset) { at, column in
                 let isLine = average != nil && at == place.column
-                bar(column, share: Double(column.count) / Double(most), towards: isLine ? place.towards : nil)
+                bar(column, share: Double(column.count) / Double(most), average: average, towards: isLine ? place.towards : nil)
                     .frame(maxWidth: columnWidth)
                     // The line reaches into the next column.
                     .zIndex(isLine ? 1 : 0)
@@ -26,7 +30,7 @@ struct GradeVoteBars: View {
     }
 
     /// `towards` places the average's line from this column's centre; nil in the other columns.
-    private func bar(_ column: GradeVoteColumn, share: Double, towards: Double?) -> some View {
+    private func bar(_ column: GradeVoteColumn, share: Double, average: GradeAverage?, towards: Double?) -> some View {
         VStack(spacing: BWSpace.xs) {
             if let average {
                 GradeAverageCaption(label: towards == nil ? nil : average.label, towards: towards ?? 0, spacing: BWSpace.s)

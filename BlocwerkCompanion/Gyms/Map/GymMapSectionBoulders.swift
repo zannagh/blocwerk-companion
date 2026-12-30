@@ -39,7 +39,7 @@ struct GymMapSectionBoulders: View {
     @ViewBuilder
     private func boulders(_ all: [SectionBoulder]) -> some View {
         // The gym's levels together with this section's: one with only the easy levels keeps none from a harder one up.
-        let scale = LevelFilter.scale(LevelFilter.there(model.levels.map(Optional.some) + all.map(\.level)))
+        let scale = LevelFilter.scale(LevelFilter.there(model.levels.map(Optional.some) + all.map { model.reader.level($0.level) }))
         let shown = all.filter {
             model.filter.matches(
                 color: $0.holdColor, grade: $0.grade, usesFont: model.usesFont, tags: $0.tags, level: $0.level,

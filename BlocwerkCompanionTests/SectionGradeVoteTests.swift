@@ -68,7 +68,7 @@ struct SectionGradeVoteTests {
         guard inSection else {
             return
         }
-        await votes.vote(service, on: block, grade: nil)
+        await votes.vote(service, on: block, pick: nil)
         #expect(!votes.isShown && recorder.all == ["GET", "DELETE"])
         #expect(StubURLProtocol.recorded(for: base).last?.url?.path()
             == "\(Self.gymPath)/boulders/6b1b0c2e-1111-4a6f-9c11-00000000f001/grade-vote")

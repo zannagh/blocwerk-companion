@@ -52,7 +52,7 @@ struct GymMapMarkTests {
             myBest: .send)
         await piece.load(for: SectionBoulders(
             id: Samples.cave, name: "Cave", isClosed: false, hasArchive: false, boulders: [listed]))
-        #expect(piece.dots(of: [listed], usesFont: true).map(\.checks) == [1])
+        #expect(piece.dots(of: [listed], reader: GradeReader()).map(\.checks) == [1])
     }
 
     @Test func aVisitorsDotsHaveNone() async throws {
@@ -66,6 +66,6 @@ struct GymMapMarkTests {
 
         let piece = SectionMapModel(gymId: Samples.gym, sectionId: Samples.cave, service: visitor.service)
         await piece.load(for: section)
-        #expect(piece.dots(of: section.boulders, usesFont: true).map(\.checks) == [0])
+        #expect(piece.dots(of: section.boulders, reader: GradeReader()).map(\.checks) == [0])
     }
 }

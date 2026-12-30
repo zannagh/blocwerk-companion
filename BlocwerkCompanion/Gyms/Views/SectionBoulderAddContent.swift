@@ -11,7 +11,7 @@ struct SectionBoulderAddContent: View {
     @State private var toast: String?
 
     @Environment(WallLiveCenter.self) private var live
-    @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.gradeReader) private var reader
 
     init(gymId: UUID, sectionId: UUID, usesFont: Bool, service: any GymService) {
         self.sectionId = sectionId
@@ -105,8 +105,8 @@ struct SectionBoulderAddContent: View {
         guard let boulder = await model.add() else {
             return
         }
-        let grade = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont)
-            .map { boulder.level == nil ? ", \($0)" : ", level \($0)" } ?? ""
+        let grade = reader.shown(grade: boulder.grade, level: boulder.level)
+            .map { reader.level(boulder.level) == nil ? ", \($0)" : ", level \($0)" } ?? ""
         toast = "Added: \(boulder.name)\(grade)"
         // The section's page behind this one reads itself again.
         live.bump(sectionId)

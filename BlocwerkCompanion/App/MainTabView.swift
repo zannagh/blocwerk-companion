@@ -42,7 +42,8 @@ struct MainTabView: View {
                 }
             }
         }
-        .modifier(GradeScaleReader(instance: SessionServices.service(for: instances)?.cacheIdentity))
+        .modifier(GradeScaleReader(
+            instance: SessionServices.service(for: instances)?.cacheIdentity, isSignedIn: auth.state.isSignedIn))
         .environment(navigator)
         .environment(resets)
         .environment(profileNavigator)

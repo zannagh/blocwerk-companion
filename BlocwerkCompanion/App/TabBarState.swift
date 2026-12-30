@@ -118,7 +118,7 @@ final class TabBarState {
             session: answer)
         if let profile = home?.profile {
             takesHomeGym = profile.homeGym != .unsupported
-            GradeScalePreference.remember(profile.gradeScale, instance: profiles.cacheIdentity)
+            GradeScalePreference.remember(profile, instance: profiles.cacheIdentity)
             await takeZone(of: profile) { try await profiles.update($0) }
         }
     }

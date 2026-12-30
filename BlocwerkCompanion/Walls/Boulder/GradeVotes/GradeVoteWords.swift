@@ -15,15 +15,27 @@ enum GradeVoteWords {
         block.setLabel.map { "Keep \($0)" } ?? "Leave it without"
     }
 
-    static func said(_ mine: GradeLabel, on block: GradeVoteBlock) -> String {
-        "Your vote: \(mine.label)\(mine.label == block.setLabel ? ", felt right" : "")\(laps(block))"
+    /// A decision is a grade beside the gym's level, which it never moves.
+    static func move(_ block: GradeVoteBlock, to grade: GradeLabel, in levels: GradeLevelVotes?) -> String {
+        guard let levels else {
+            return move(block, to: grade)
+        }
+        let shown = grade.label == block.setLabel ? grade.grade : grade.label
+        return levels.set.map { "Set \(shown), stays level \($0.name)" } ?? "Set \(shown)"
+    }
+
+    static func keep(_ block: GradeVoteBlock, in levels: GradeLevelVotes?, isOpenTop: Bool) -> String {
+        if isOpenTop, let set = block.setLabel {
+            return "Keep ≥ \(set)"
+        }
+        return levels?.set.map { "Keep \($0.name)" } ?? keep(block)
     }
 
     static func question(_ block: GradeVoteBlock) -> String {
         (block.setLabel == nil ? "Which grade?" : "Felt like…") + laps(block)
     }
 
-    private static func laps(_ block: GradeVoteBlock) -> String {
+    static func laps(_ block: GradeVoteBlock) -> String {
         block.lap == 1 ? "" : " (\(block.lap) laps)"
     }
 }

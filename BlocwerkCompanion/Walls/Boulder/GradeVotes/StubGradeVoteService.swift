@@ -25,8 +25,12 @@ actor StubGradeVoteService: GradeVoteService {
 
     func vote(_ boulder: String, _ request: GradeVoteRequest) async throws -> GradeVotes {
         try change(boulder, lap: request.lap) { block in
-            let font = GradeScale.toFont(request.grade) ?? request.grade
-            block.mine = GradeLabel(grade: font, label: request.grade)
+            if let level = request.levelId {
+                let chosen = block.levels?.votes.first { $0.id == level }
+                block.levels?.mine = chosen.map { GradeLevelName(id: $0.id, name: $0.name) }
+            }
+            let grade = request.grade ?? block.setGrade ?? ""
+            block.mine = GradeLabel(grade: GradeScale.toFont(grade) ?? grade, label: grade)
         }
     }
 

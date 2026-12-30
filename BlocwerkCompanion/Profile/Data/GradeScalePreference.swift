@@ -26,6 +26,37 @@ enum GradeScalePreference {
     }
 }
 
+extension GradeScalePreference {
+    private static func gymKey(_ instance: String) -> String {
+        "gymGrades.\(instance)"
+    }
+
+    /// All the profile says about grades: the scale, and whether gyms with their own grades are read in it too.
+    static func remember(_ profile: MeProfile, instance: String, defaults: UserDefaults = .standard) {
+        let usual = profile.gymGrades == "usual"
+        guard defaults.bool(forKey: gymKey(instance)) != usual else {
+            return remember(profile.gradeScale, instance: instance, defaults: defaults)
+        }
+        defaults.set(usual, forKey: gymKey(instance))
+        // Told once for both, after both are written.
+        defaults.set(profile.gradeScale, forKey: key(instance))
+        NotificationCenter.default.post(name: .gradeScaleChanged, object: nil)
+    }
+
+    /// False only once the account chose its usual scale in gyms.
+    static func seesLevels(instance: String, defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: gymKey(instance))
+    }
+
+    /// The same for the screens: the choice is the signed-in account's, and a visitor sees the gym's levels.
+    static func seesLevels(instance: String?, isSignedIn: Bool, defaults: UserDefaults = .standard) -> Bool {
+        guard isSignedIn, let instance else {
+            return true
+        }
+        return seesLevels(instance: instance, defaults: defaults)
+    }
+}
+
 extension Notification.Name {
     /// Posted when the scale remembered for an instance is another one.
     static let gradeScaleChanged = Notification.Name("gradeScaleChanged")

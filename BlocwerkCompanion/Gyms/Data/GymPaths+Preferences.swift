@@ -5,8 +5,8 @@ extension GymPaths {
         "\(gym(id))/favourite"
     }
 
-    static func mapFilter(_ id: UUID) -> String {
+    static func mapFilter(_ id: UUID, levels: Bool = true) -> String {
         // Levels are answered, and can be cleared, only where they are asked for; an older instance ignores it.
-        "\(gym(id))/map-filter?levels=true"
+        "\(gym(id))/map-filter\(levels ? "?levels=true" : "")"
     }
 }

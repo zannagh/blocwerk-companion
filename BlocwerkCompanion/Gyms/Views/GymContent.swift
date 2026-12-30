@@ -25,6 +25,7 @@ struct GymContent: View {
     @Environment(TabBarState.self) private var bar
     @Environment(WallNavigator.self) private var navigator
     @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.seesGymLevels) private var seesLevels
 
     init(gymId: UUID, gyms: any GymService, log: any ActivityService, queue: MarkQueue? = nil) {
         self.log = log
@@ -62,6 +63,7 @@ struct GymContent: View {
         .onChange(of: bar.logging.session?.id) { Task { await readDay() } }
         .onChange(of: loggingHere?.id, initial: true) { pad.sessionId = loggingHere?.id }
         .onChange(of: prefersFont, initial: true) { map.usesFont = prefersFont }
+        .onChange(of: seesLevels, initial: true) { map.seesLevels = seesLevels }
         .onReceive(NotificationCenter.default.publisher(for: .climbingSessionChanged)) { _ in
             Task { await model.readClimbs() }
         }

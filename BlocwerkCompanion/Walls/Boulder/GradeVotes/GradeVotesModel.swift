@@ -50,13 +50,14 @@ final class GradeVotesModel {
         } catch {}
     }
 
-    /// Sets the reader's vote, or takes it back with nil.
-    func vote(_ service: (any GradeVoteService)?, on block: GradeVoteBlock, grade: String?) async {
+    /// Sets the reader's vote, or takes it back with nil; true once it is stored.
+    @discardableResult
+    func vote(_ service: (any GradeVoteService)?, on block: GradeVoteBlock, pick: GradeVotePick?) async -> Bool {
         await save(service) { service in
-            guard let grade else {
+            guard let pick else {
                 return try await service.withdraw(boulder, lap: block.lap)
             }
-            return try await service.vote(boulder, GradeVoteRequest(grade: grade, setGradeSeen: block.setGrade, lap: block.lap))
+            return try await service.vote(boulder, GradeVoteRequest(pick: pick, on: block))
         }
     }
 

@@ -8,6 +8,8 @@ struct ProfilePatch: Encodable, Sendable {
     /// Clears the wall, and the wall this. An older instance refuses a patch with it.
     var homeGym = PatchField<UUID>.absent
     var gradeScale: String?
+    /// `gym` or `usual`. Only for an instance that sends it: an older one refuses the whole patch.
+    var gymGrades: String?
     var notifications: [String: Bool]?
     var sharesInfoOnPublicWalls: Bool?
     /// Never sent together with the switch of the same place: the instance refuses that.
@@ -18,7 +20,8 @@ struct ProfilePatch: Encodable, Sendable {
 
     init(
         displayName: PatchField<String> = .absent, homeWall: PatchField<UUID> = .absent,
-        homeGym: PatchField<UUID> = .absent, gradeScale: String? = nil, notifications: [String: Bool]? = nil,
+        homeGym: PatchField<UUID> = .absent, gradeScale: String? = nil, gymGrades: String? = nil,
+        notifications: [String: Bool]? = nil,
         sharesInfoOnPublicWalls: Bool? = nil, shownOnPublicWalls: ShownAs? = nil, shownInGyms: ShownAs? = nil,
         timeZone: String? = nil
     ) {
@@ -26,6 +29,7 @@ struct ProfilePatch: Encodable, Sendable {
         self.homeWall = homeWall
         self.homeGym = homeGym
         self.gradeScale = gradeScale
+        self.gymGrades = gymGrades
         self.notifications = notifications
         self.sharesInfoOnPublicWalls = sharesInfoOnPublicWalls
         self.shownOnPublicWalls = shownOnPublicWalls
@@ -38,6 +42,7 @@ struct ProfilePatch: Encodable, Sendable {
         case homeWallId
         case homeGymId
         case gradeScale
+        case gymGrades
         case notifications
         case sharesInfoOnPublicWalls
         case shownOnPublicWalls
@@ -51,6 +56,7 @@ struct ProfilePatch: Encodable, Sendable {
         try Self.encode(homeWall, for: .homeWallId, in: &container)
         try Self.encode(homeGym, for: .homeGymId, in: &container)
         try container.encodeIfPresent(gradeScale, forKey: .gradeScale)
+        try container.encodeIfPresent(gymGrades, forKey: .gymGrades)
         try container.encodeIfPresent(notifications, forKey: .notifications)
         try container.encodeIfPresent(sharesInfoOnPublicWalls, forKey: .sharesInfoOnPublicWalls)
         try container.encodeIfPresent(shownOnPublicWalls, forKey: .shownOnPublicWalls)

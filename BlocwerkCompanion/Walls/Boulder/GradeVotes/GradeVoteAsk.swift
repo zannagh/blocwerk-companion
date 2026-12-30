@@ -7,13 +7,18 @@ struct GradeVoteAsk: View {
     let isBusy: Bool
     /// The reader can't vote any more.
     var onlyTakesBack = false
-    /// The grade picked, or nil to take the vote back.
-    let pick: (String?) -> Void
+    var gym: GymVoteContext?
+    /// What was picked, or nil to take the vote back.
+    let pick: (GradeVotePick?) -> Void
 
-    @Environment(\.prefersFontGrades) private var usesFont
+    @Environment(\.gradeReader) private var reader
     @State private var isChanging = false
     /// Chosen in the list and not sent yet: a choice alone sends nothing.
-    @State private var other: String?
+    @State private var other: GradeVoteChoice?
+
+    private var offer: GradeVoteChoices {
+        GradeVoteChoices(block: block, gym: gym, reader: reader, inBetween: inBetween)
+    }
 
     var body: some View {
         if let mine = block.mine, onlyTakesBack || !isChanging {
@@ -32,7 +37,7 @@ struct GradeVoteAsk: View {
 
     @ViewBuilder
     private func saidParts(_ mine: GradeLabel) -> some View {
-        Text(GradeVoteWords.said(mine, on: block))
+        Text(offer.said(mine))
             .bwFont(.small)
             .foregroundStyle(.bwTextSecondary)
         if onlyTakesBack {
@@ -52,8 +57,12 @@ struct GradeVoteAsk: View {
                 VStack(alignment: .leading, spacing: BWSpace.m) { head(spread: false) }
             }
             choices
+                // Offered no more (another scale, other levels): nothing to send.
+                .onChange(of: offer.others) { _, others in
+                    other = other.flatMap { others.contains($0) ? $0 : nil }
+                }
             if let other {
-                Button("Vote \(other)") { send(other) }
+                Button("Vote \(other.label)") { send(other.pick) }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true, fullWidth: true))
             }
             if block.mine != nil {
@@ -78,9 +87,9 @@ struct GradeVoteAsk: View {
         if spread {
             Spacer(minLength: 0)
         }
-        if let set = block.setGrade {
+        if let right = offer.right {
             Button {
-                send(set)
+                send(right)
             } label: {
                 Text("Felt right!")
                     .bwFont(.compactButton)
@@ -102,21 +111,21 @@ struct GradeVoteAsk: View {
 
     @ViewBuilder
     private var choiceButtons: some View {
-        if let below = block.below {
+        if let below = offer.below {
             choice(below)
         }
-        BWSelectField(title: "Another grade", value: other ?? "Other", selection: $other) {
-            ForEach(GradeScale.offered(usesFont: usesFont, inBetween: inBetween, keeping: [block.setGrade]), id: \.self) {
-                Text($0).tag(String?.some($0))
+        BWSelectField(title: offer.otherTitle, value: other?.label ?? "Other", selection: $other) {
+            ForEach(offer.others, id: \.self) {
+                Text($0.label).tag(GradeVoteChoice?.some($0))
             }
         }
-        if let above = block.above {
+        if let above = offer.above {
             choice(above)
         }
     }
 
-    private func choice(_ grade: GradeLabel) -> some View {
-        Button(grade.label) { send(grade.grade) }
+    private func choice(_ choice: GradeVoteChoice) -> some View {
+        Button(choice.label) { send(choice.pick) }
             .buttonStyle(BWSecondaryButtonStyle(compact: true, fullWidth: true))
     }
 
@@ -129,9 +138,9 @@ struct GradeVoteAsk: View {
             .disabled(isBusy)
     }
 
-    private func send(_ grade: String?) {
+    private func send(_ picked: GradeVotePick?) {
         isChanging = false
         other = nil
-        pick(grade)
+        pick(picked)
     }
 }

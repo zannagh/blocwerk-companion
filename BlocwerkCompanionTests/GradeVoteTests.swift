@@ -30,8 +30,8 @@ struct GradeVoteTests {
         await votes.load(service)
         let block = try #require(votes.blocks.first)
         #expect(votes.isShown && !votes.isMissing && block.leading?.grade == "6C" && block.mine == nil)
-        await votes.vote(service, on: block, grade: "6C")
-        await votes.vote(service, on: block, grade: nil)
+        await votes.vote(service, on: block, pick: .grade("6C"))
+        await votes.vote(service, on: block, pick: nil)
         #expect(await votes.decide(service, on: block, moveTo: "6C"))
         #expect(await votes.decide(service, on: block, moveTo: nil))
         let path = "/api/v1/walls/\(WallPaths.id(wall))/boulders/\(WallPaths.id(boulder))/grade-vote"
@@ -66,7 +66,7 @@ struct GradeVoteTests {
                 ? (409, Data(#"{"message":"\#(changed)"}"#.utf8)) : (200, Data(answer.utf8))
         }
         await votes.load(service)
-        await votes.vote(service, on: try #require(votes.blocks.first), grade: "6C")
+        await votes.vote(service, on: try #require(votes.blocks.first), pick: .grade("6C"))
         #expect(votes.refusal == changed)
         #expect(StubURLProtocol.recorded(for: base).map(\.httpMethod) == ["GET", "PUT", "GET"])
     }
@@ -85,7 +85,7 @@ struct GradeVoteTests {
         #expect(GradeVoteWords.heading(set) == "Grade votes for 2 laps")
         #expect(GradeVoteWords.move(set, to: GradeLabel(grade: "5+", label: "V2")) == "Move to 5+")
         #expect(GradeVoteWords.keep(set) == "Keep V2")
-        #expect(GradeVoteWords.said(GradeLabel(grade: "6A", label: "V2"), on: set) == "Your vote: V2, felt right (2 laps)")
+        #expect(GradeVoteChoices(block: set).said(GradeLabel(grade: "6A", label: "V2")) == "Your vote: V2, felt right (2 laps)")
         #expect(GradeVoteWords.question(set) == "Felt like… (2 laps)")
         let none = GradeVoteBlock(lap: 1)
         #expect(GradeVoteWords.question(none) == "Which grade?" && GradeVoteWords.keep(none) == "Leave it without")

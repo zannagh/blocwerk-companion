@@ -17,7 +17,7 @@ extension GymMapModel {
 
     /// The gym's own grades that hang there; empty where it grades by Font and V.
     var levels: [BoulderLevel] {
-        LevelFilter.there(hanging.map(\.level))
+        LevelFilter.there(hanging.map { reader.level($0.level) })
     }
 
     /// The bounds the filter offers, the easiest first: levels, else grades in the reader's scale.
@@ -51,6 +51,21 @@ extension GymMapModel {
                 color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags,
                 level: boulder.level, levels: scale)
         }
+    }
+
+    func floorOf(_ sectionId: UUID) -> GymMapFloor? {
+        floors.first { $0.sections.contains { $0.id == sectionId } }
+    }
+
+    /// What the legend, the sides and the panel leave of the canvas.
+    var freeInsets: EdgeInsets {
+        EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+    }
+
+    /// How much of the canvas the panel covers, at most half.
+    var covered: CGFloat {
+        let level = level == .full ? .half : level
+        return isBeside ? 0 : min(level.height(stage: stage.height, head: headHeight), stage.height * 0.7)
     }
 
     /// What hangs now, or hung on the day of the past session open for logging.
@@ -114,7 +129,7 @@ extension GymMapModel {
             return shown(in: area.id).filter(keeps).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
-                    grade: BoulderLevel.onDot(grade: boulder.grade, level: boulder.level, usesFont: usesFont), best: boulder.myBest,
+                    grade: reader.onDot(grade: boulder.grade, level: boulder.level), best: boulder.myBest,
                     isPale: GymMapDot.isPale(for: filter.like, on: boulder.tags))
             }
         }
