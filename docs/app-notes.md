@@ -135,6 +135,9 @@ In the label editor, the card of a hold nobody has checked asks whether it is a 
 brings the next one, in the instance's order (the unsure ones first), and *Not sure after all* takes it back. Offered
 from server contract 1.7.0. A hold changed and not saved yet is not asked about.
 
+From contract 1.12.0 the label editor has the wall editor's *Pull* tool too (pull direction and a pinch's squeeze axis;
+no products). An arrow says nothing about the outline: it checks no hold.
+
 *Finish this photo* opens one sheet, as the web's: does every hold have an outline, is a person in the photo, who took
 it; then the instance's statement and *Send for training*. Sending saves where the photo is from and the answer about
 the holds, then confirms the labels as a version; a send that stopped halfway is sent again. It takes the place of the

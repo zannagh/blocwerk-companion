@@ -29,6 +29,13 @@ extension TrainingLabelHold {
         if let name = update.name {
             hold.name = name
         }
+        // Nil inside clears.
+        if let pull = update.pull {
+            hold.pull = pull
+        }
+        if let squeeze = update.squeeze {
+            hold.squeeze = squeeze
+        }
         // A circle has no points.
         if let outline = update.outline {
             hold.shape = outline.points
@@ -40,6 +47,6 @@ extension TrainingLabelHold {
         PanelHold(
             id: id, x: x, y: y, radius: radius, shapePoints: shape, color: color, hasProposedColor: false, category: category,
             material: material, handType: handType, isOnKickboard: onKickboard, needsReview: false, isVirtual: false,
-            shapeControlPoints: control, name: name)
+            pull: pull, squeeze: squeeze, shapeControlPoints: control, name: name)
     }
 }

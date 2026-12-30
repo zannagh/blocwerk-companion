@@ -10,6 +10,8 @@ final class HoldEditorModel {
     let panelId: UUID
     /// Changes once, when the instance says it can cut and join a training photo's labels.
     var offers: HoldEditorOffers
+    /// The instance takes pull directions and squeeze axes on a training photo's labels. Said before the first read.
+    var hasLabelArrows = false
     private let source: PanelHoldSource
     /// The saved holds as the instance has them.
     private(set) var original: [UUID: EditedHold] = [:]
@@ -500,7 +502,7 @@ final class HoldEditorModel {
         let edited = loaded.map(EditedHold.init)
         original = Dictionary(uniqueKeysWithValues: edited.map { ($0.id, $0) })
         holds = edited
-        takesDirections = offers.directions && !loaded.isEmpty && loaded.allSatisfy(\.$shapeHoles)
+        takesDirections = (offers.directions || hasLabelArrows) && !loaded.isEmpty && loaded.allSatisfy(\.$shapeHoles)
         settle()
         deleted = []
         (marked, unmarked) = ([], [])

@@ -19,4 +19,8 @@ struct TrainingLabelHold: Codable, Hashable, Identifiable, Sendable {
     var name: String?
     var detected: Bool = false
     var volumeHint: Bool = false
+    /// The direction a climber pulls on it and a pinch's axis, as offsets from the centre; nil while nobody said one, and
+    /// from an instance before contract 1.12.
+    var pull: DocumentPoint? = nil
+    var squeeze: DocumentPoint? = nil
 }
