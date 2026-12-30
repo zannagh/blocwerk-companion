@@ -7,6 +7,8 @@ import Observation
 final class SectionPageModel {
     var filter = SectionFilter()
     private(set) var section: SectionBoulders?
+    /// When the read that is shown started.
+    private(set) var readAt = Date.distantPast
     /// The disputed grades of the list: an extra, empty when they could not be read.
     private(set) var marks = GradeMarks()
     private(set) var isMissing = false
@@ -34,6 +36,7 @@ final class SectionPageModel {
 
     /// With `day`, the boulders that hung then in place of those that hang now (not on the archive's page).
     func load(asOf day: GymDay? = nil) async {
+        let from = Date.now
         do {
             var found = try await service.boulders(of: sectionId, in: gymId, archived: isArchive)
             if let day, !isArchive, let now = found {
@@ -43,7 +46,7 @@ final class SectionPageModel {
             guard !Task.isCancelled else {
                 return
             }
-            (section, opensBoulders, isMissing, error) = (found, opens, found == nil, nil)
+            (section, opensBoulders, isMissing, error, readAt) = (found, opens, found == nil, nil, from)
             filter.dropGone(from: found?.boulders ?? [])
             SectionTagSupport.note(found?.boulders.map(\.tags) ?? [], from: service.cacheIdentity)
             await readPlan(for: day == nil ? found : nil)

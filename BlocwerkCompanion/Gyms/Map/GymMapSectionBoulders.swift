@@ -10,6 +10,7 @@ struct GymMapSectionBoulders: View {
     @State private var list: SectionPageModel
 
     @Environment(WallLiveCenter.self) private var live
+    @Environment(MarkQueue.self) private var queue: MarkQueue?
 
     init(model: GymMapModel, sectionId: UUID, service: any GymService, loads: Int, showOnMap: (() -> Void)? = nil) {
         self.model = model
@@ -26,7 +27,7 @@ struct GymMapSectionBoulders: View {
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
             if let section = list.section {
-                boulders(section.boulders)
+                boulders(section.boulders(with: climbs))
             } else if list.error != nil || list.isMissing {
                 note("Could not read its boulders.")
             } else {
@@ -35,6 +36,11 @@ struct GymMapSectionBoulders: View {
         }
         // A log sent from a boulder's page shows here too.
         .task(id: "\(live.revision(of: sectionId)) \(loads) \(model.day?.day.text ?? "")") { await list.load(asOf: model.day) }
+    }
+
+    /// The reader's climbs that the list does not have yet: a climb shows at once, also without signal.
+    private var climbs: [UUID: AscentType] {
+        queue?.climbs(since: list.readAt, onPastDay: model.day != nil) ?? [:]
     }
 
     @ViewBuilder

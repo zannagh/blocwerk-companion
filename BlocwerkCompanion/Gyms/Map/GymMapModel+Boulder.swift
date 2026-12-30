@@ -47,38 +47,14 @@ extension GymMapModel {
         }
     }
 
-    /// Takes a log at once into the dot, before the instance has answered; the best one stays.
-    func logged(_ type: AscentType, on id: UUID) {
-        if Self.betters(type, loggedBest[id]) {
-            loggedBest[id] = type
-        }
-        if let at = boulders.firstIndex(where: { $0.id == id }), Self.betters(type, boulders[at].myBest) {
-            boulders[at].myBest = type
-        }
-        if let at = dayBoulders?.firstIndex(where: { $0.id == id }), Self.betters(type, dayBoulders?[at].myBest) {
-            dayBoulders?[at].myBest = type
-        }
-    }
-
-    /// Reads the map again without a word of it: a read that fails changes nothing, and what was logged here and may still
-    /// wait to be sent stays on its dot.
+    /// Reads the map again without a word of it: a read that fails changes nothing.
     func refresh() async {
+        let from = Date.now
         guard let response = try? await service.map(of: gymId) else {
             return
         }
-        boulders = response.boulders.map { boulder in
-            guard let mine = loggedBest[boulder.id], Self.betters(mine, boulder.myBest) else {
-                return boulder
-            }
-            var kept = boulder
-            kept.myBest = mine
-            return kept
-        }
+        (boulders, readAt) = (response.boulders, from)
         takeDay()
-    }
-
-    private static func betters(_ type: AscentType, _ best: AscentType?) -> Bool {
-        GymMapDot.checks(for: type) > GymMapDot.checks(for: best) || best == nil
     }
 
     /// Pans the map so that the dot does not lie under the panel.

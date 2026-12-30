@@ -58,8 +58,10 @@ final class GymMapModel {
     var tappedId: UUID?
     /// The filter picker was open when the dot was tapped.
     var cameFromFilter = false
-    /// The best log taken from the panel, until the map is read as a whole again.
-    var loggedBest: [UUID: AscentType] = [:]
+    /// The reader's climbs that the boulders read do not have yet (`MarkQueue.climbs`).
+    var waiting: [UUID: AscentType] = [:]
+    /// When the read that is shown started.
+    var readAt = Date.distantPast
     /// The open section stands on the page with the sections, in the list's place; the map shows nothing of it.
     var isList = false
     var isFiltering = false
@@ -138,9 +140,9 @@ final class GymMapModel {
     /// A failed read keeps the map that is up.
     func load() async {
         do {
+            let from = Date.now
             let response = try await service.map(of: gymId)
-            boulders = response?.boulders ?? []
-            loggedBest = [:]
+            (boulders, readAt) = (response?.boulders ?? [], from)
             takeDay()
             show(response?.map)
         } catch {

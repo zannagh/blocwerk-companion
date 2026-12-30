@@ -26,7 +26,7 @@ struct GymMapBoulderPanelTests {
     }
 
     private func best(_ model: GymMapModel) -> AscentType? {
-        model.boulders.first { $0.id == d001 }?.myBest
+        model.shown.first { $0.id == d001 }?.myBest
     }
 
     @Test func aTapOnADotOpensItInThePanelAndOpensNoPage() async throws {
@@ -76,16 +76,14 @@ struct GymMapBoulderPanelTests {
         #expect(model.level == .half, "the open section keeps the panel up")
     }
 
-    @Test func aLogShowsOnTheDotAtOnceAndTheBestOneStays() async {
+    @Test func aWaitingClimbShowsOnTheDotAndIsGoneWithIt() async {
         let model = await loaded()
-        model.logged(.send, on: d001)
-        #expect(best(model) == .send)
-        model.logged(.attempt, on: d001)
-        #expect(best(model) == .send, "an attempt does not take a send's place")
-        model.logged(.flash, on: d001)
+        model.waiting = [d001: .flash]
         #expect(best(model) == .flash)
         let dot = model.floor.flatMap { model.dots(of: $0).first { $0.id == d001 } }
         #expect(dot?.checks == 2)
+        model.waiting = [:]
+        #expect(best(model) == nil, "refused or taken back, nothing of it stays")
     }
 
     @Test func closingThePanelDoesNotRefitTheMap() async {
@@ -125,21 +123,9 @@ struct GymMapBoulderPanelTests {
 
     @Test func aFailedQuietReadSaysNothingAndKeepsTheMap() async {
         let model = await reading((200, Samples.json), (500, ""))
-        model.logged(.send, on: d001)
+        let read = model.readAt
         await model.refresh()
-        #expect(!model.failed && model.isShown)
-        #expect(best(model) == .send)
-    }
-
-    @Test func aQuietReadKeepsALogThatIsNotSentYetAndTakesAnythingBetter() async {
-        let model = await reading((200, Samples.json))
-        model.logged(.send, on: d001)
-        await model.refresh()
-        #expect(best(model) == .send, "the instance does not know the send yet")
-        model.logged(.flash, on: d001)
-        await model.refresh()
-        #expect(best(model) == .flash)
-        await model.load()
-        #expect(best(model) == nil, "a whole read is the instance's word")
+        #expect(!model.failed && model.isShown && !model.boulders.isEmpty)
+        #expect(model.readAt == read, "what is shown is still the read before")
     }
 }

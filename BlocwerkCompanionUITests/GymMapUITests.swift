@@ -51,6 +51,9 @@ final class GymMapUITests: XCTestCase {
         closes.tap()
         XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "closing did not go back to the section")
         XCTAssertTrue(map.exists)
+        // Not sent yet, it stands in the section's list too.
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Green' AND label CONTAINS 'Send'")).firstMatch.exists)
         keep(app, "boulder-panel-closed")
         XCUIDevice.shared.appearance = .dark
         keep(app, "boulder-panel-closed-dark")
