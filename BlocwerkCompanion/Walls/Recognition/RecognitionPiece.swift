@@ -16,9 +16,14 @@ enum RecognitionPiece: Equatable, Sendable {
     case connection(isLost: Bool)
     /// Nothing more comes. `hasPulls` is false where no pull directions were asked for or made.
     case finished(hasPulls: Bool)
+    /// The instance started over: every hold is forgotten.
+    case restart
+    case failed
+    /// Nothing to watch: an older instance, or none running any more. The place says what it said before there was this.
+    case unavailable
 }
 
 struct RecognitionBox: Equatable, Sendable {
-    let id: UUID
+    let id: Int
     let box: CGRect
 }

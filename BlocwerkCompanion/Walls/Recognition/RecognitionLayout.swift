@@ -5,9 +5,9 @@ import Foundation
 struct RecognitionLayout: Equatable, Sendable {
     let size: CGSize
     let measures: RecognitionArrow.Measures
-    private(set) var outlines: [UUID: [CGPoint]] = [:]
+    private(set) var outlines: [Int: [CGPoint]] = [:]
     /// Missing where the arrow would lie over another hold at this zoom.
-    private(set) var arrows: [UUID: RecognitionArrow] = [:]
+    private(set) var arrows: [Int: RecognitionArrow] = [:]
 
     /// `size` is the photo's at the zoom step, not at the zoom of this moment.
     init(holds: [RecognitionHold], size: CGSize) {
@@ -64,7 +64,7 @@ struct RecognitionLayout: Equatable, Sendable {
 
 /// Which holds lie near which, by a grid: 1,200 holds are not held against each other one by one.
 private struct Neighbours {
-    private var cells: [SIMD2<Int>: [UUID]] = [:]
+    private var cells: [SIMD2<Int>: [Int]] = [:]
     private let size: CGSize
     private let side: Double
 
@@ -77,9 +77,9 @@ private struct Neighbours {
         }
     }
 
-    func ids(around hold: RecognitionHold) -> [UUID] {
+    func ids(around hold: RecognitionHold) -> [Int] {
         let middle = cell(hold)
-        var found: [UUID] = []
+        var found: [Int] = []
         for x in -1...1 {
             for y in -1...1 {
                 found += cells[middle &+ SIMD2(x, y)] ?? []

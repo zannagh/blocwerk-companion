@@ -23,7 +23,7 @@ struct RecognitionPainter {
     }
 
     /// Finished outlines and arrows, one path for each look, so that 1,200 holds stay a handful of strokes.
-    func settled(_ context: GraphicsContext, _ holds: [RecognitionHold], levels: [UUID: RecognitionLevel]) {
+    func settled(_ context: GraphicsContext, _ holds: [RecognitionHold], levels: [Int: RecognitionLevel]) {
         var outlines: [String: Path] = [:]
         var sure = (shaft: Path(), head: Path())
         var unsure = (shaft: Path(), head: Path())

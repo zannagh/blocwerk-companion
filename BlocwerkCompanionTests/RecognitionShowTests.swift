@@ -18,7 +18,7 @@ struct RecognitionShowTests {
     }
 
     @Test func aStepUnderWayKeepsItsPlaceWhenItIsHurried() {
-        let id = UUID()
+        let id = 1
         var motion = RecognitionMotion()
         motion.plan(id, .box, now: 0)
         motion.plan(id, .outline, now: 0)

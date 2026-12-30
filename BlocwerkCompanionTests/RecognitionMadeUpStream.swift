@@ -4,11 +4,11 @@ import Foundation
 
 /// A made-up recognition: holds in rows, and the pieces a run of it brings.
 struct RecognitionMadeUpStream {
-    let ids: [UUID]
+    let ids: [Int]
     let columns: Int
 
     init(holds: Int, columns: Int = 10) {
-        ids = (0..<holds).map { _ in UUID() }
+        ids = Array(0..<holds)
         self.columns = columns
     }
 

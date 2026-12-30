@@ -12,12 +12,14 @@ struct RecognitionShow: Equatable, Sendable {
     private(set) var hasPulls = true
     private(set) var isFinished = false
     private(set) var isLost = false
-    private var index: [UUID: Int] = [:]
+    private(set) var hasFailed = false
+    private(set) var isUnavailable = false
+    private var index: [Int: Int] = [:]
 
     /// Reduce Motion: nothing moves, and each of the three parts shows at once when it is complete.
     var isStill = false
 
-    subscript(id: UUID) -> RecognitionHold? {
+    subscript(id: Int) -> RecognitionHold? {
         index[id].map { holds[$0] }
     }
 
@@ -48,6 +50,14 @@ struct RecognitionShow: Equatable, Sendable {
             isLost = lost
         case .finished(let withPulls):
             (isFinished, hasPulls, isLost) = (true, withPulls, false)
+        case .restart:
+            let still = isStill
+            self = RecognitionShow()
+            isStill = still
+        case .failed:
+            (isFinished, hasFailed, isLost) = (true, true, false)
+        case .unavailable:
+            isUnavailable = true
         }
         if !atOnce {
             motion.hurry(now: now, within: isFinished ? RecognitionMotion.lagAtEnd : RecognitionMotion.lag)
@@ -67,18 +77,23 @@ struct RecognitionShow: Equatable, Sendable {
         holds.reduce(0) { $0 + (motion.level(of: $1.id) >= level ? 1 : 0) }
     }
 
+    /// The frame runs over the photo: nothing found yet to count.
+    var isSearching: Bool {
+        !searched.isEmpty && total == nil && !isFinished && !isLost && !isUnavailable && !isStill
+    }
+
     /// Nothing is left to play and nothing more comes.
     var isSettled: Bool {
         isFinished && motion.isStill
     }
 
-    private mutating func change(_ id: UUID, _ edit: (inout RecognitionHold) -> Void) {
+    private mutating func change(_ id: Int, _ edit: (inout RecognitionHold) -> Void) {
         if let place = index[id] {
             edit(&holds[place])
         }
     }
 
-    private mutating func show(_ id: UUID, _ level: RecognitionLevel, now: Double, atOnce: Bool) {
+    private mutating func show(_ id: Int, _ level: RecognitionLevel, now: Double, atOnce: Bool) {
         guard index[id] != nil, !isStill else {
             return
         }

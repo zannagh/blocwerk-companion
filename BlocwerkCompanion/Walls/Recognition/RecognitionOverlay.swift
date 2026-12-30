@@ -45,7 +45,7 @@ struct RecognitionOverlay: View {
     /// What is not searched yet lies in shade; a frame marks the part in work, with a line running through it.
     private func search(_ context: GraphicsContext) {
         let show = model.show
-        guard show.total == nil, !show.isFinished, !show.isStill, let area = show.searched.last else {
+        guard show.isSearching, let area = show.searched.last else {
             return
         }
         let painter = RecognitionPainter(layout: model.kept.layout, size: size)
@@ -55,7 +55,8 @@ struct RecognitionOverlay: View {
         }
         context.fill(shade, with: .color(RecognitionInk.dark.opacity(0.44)))
         let frame = painter.box(area).insetBy(dx: 4, dy: 4)
-        let share = min((model.now - model.searchedSince) / RecognitionLiveModel.sweep, 1)
+        let share = (model.now - model.searchedSince).truncatingRemainder(dividingBy: RecognitionLiveModel.sweep)
+            / RecognitionLiveModel.sweep
         context.fill(
             Path(CGRect(x: frame.minX + frame.width * share, y: frame.minY, width: 1.5, height: frame.height)),
             with: .color(.white))
