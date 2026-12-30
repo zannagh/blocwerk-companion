@@ -14,7 +14,14 @@ final class TrainingFinishModel {
 
     var everyHold: Bool?
     var person: Bool?
-    var ownPhoto: Bool?
+    var ownPhoto: Bool? {
+        didSet {
+            // "Somebody else" withdraws a stored "my own photo", so that nothing is sent that was not chosen.
+            if ownPhoto == false && rights.source == .ownPhoto {
+                rights.source = .notStated
+            }
+        }
+    }
     var rights: TrainingRights
     private(set) var warnings: [String] = []
     private(set) var failure: String?
@@ -45,6 +52,10 @@ final class TrainingFinishModel {
 
     /// Asked each time the sheet opens: what to know before answering.
     func open() async {
+        // "Every hold has an outline" was said about the labels as they were then.
+        if stamp != labels.stamp {
+            everyHold = nil
+        }
         stamp = labels.stamp
         savedEveryHold = labels.wholeImageChecked
         isStale = false
@@ -102,6 +113,8 @@ final class TrainingFinishModel {
                 let areas = TrainingAreasSave(stamp: stamp, areas: labels.areas, wholeImageChecked: everyHold)
                 stamp = try await service.saveAreas(projectId, areas).stamp
                 savedEveryHold = everyHold
+                // The page goes on from this save, also when the confirm does not.
+                await labels.load()
             }
             return "Version \(try await service.confirm(projectId, stamp: stamp).version) confirmed."
         } catch {

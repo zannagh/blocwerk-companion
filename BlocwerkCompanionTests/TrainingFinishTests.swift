@@ -8,10 +8,10 @@ struct TrainingFinishTests {
     private let service = FakeWallTrainingService()
     private let id = UUID()
 
-    private func open(_ fake: FakeLabels = .detected(3)) async throws -> (TrainingFinishModel, TrainingLabelModel) {
+    private func open(rights: TrainingRights = .empty) async throws -> (TrainingFinishModel, TrainingLabelModel) {
         service.state.withLock { state in
-            state.projects = [FakeWallTrainingService.project(id)]
-            state.labels[id] = fake
+            state.projects = [FakeWallTrainingService.project(id, rights: rights)]
+            state.labels[id] = .detected(3)
         }
         let labels = TrainingLabelModel(projectId: id, service: service)
         await labels.load()
@@ -62,6 +62,37 @@ struct TrainingFinishTests {
         (model.everyHold, model.person, model.ownPhoto) = (true, false, true)
         service.state.withLock { $0.labels[id]?.stamp = 9 }
         #expect(await model.send() == nil && model.isStale && model.failure == TrainingText.savedMeanwhile)
+    }
+
+    @Test func somebodyElseWithdrawsAStoredOwnPhoto() async throws {
+        var stored = TrainingRights.empty
+        stored.source = .ownPhoto
+        let (model, _) = try await open(rights: stored)
+        (model.everyHold, model.person) = (true, false)
+        #expect(model.ownPhoto == true && model.missing == nil)
+        model.ownPhoto = false
+        #expect(model.rights.source == .notStated && model.missing == "Say where the photo comes from.")
+    }
+
+    @Test func yesToEveryHoldIsAskedAgainAfterTheLabelsChanged() async throws {
+        let (model, labels) = try await open()
+        model.everyHold = true
+        await model.open()
+        #expect(model.everyHold == true)
+        service.state.withLock { $0.labels[id]?.stamp = 5 }
+        await labels.load()
+        await model.open()
+        #expect(model.everyHold == nil)
+    }
+
+    @Test func afterAHalfSendThePageGoesOnFromTheSavedAreas() async throws {
+        let (model, labels) = try await open()
+        (model.everyHold, model.person, model.ownPhoto) = (true, false, true)
+        service.state.withLock { $0.checkBlocks = ["Not yet."] }
+        #expect(await model.send() == nil)
+        labels.addArea(from: TrainingAreaPoint(x: 0.1, y: 0.1), to: TrainingAreaPoint(x: 0.3, y: 0.3))
+        await labels.saveAreas()
+        #expect(!labels.isStale && labels.failure == nil && labels.areas.count == 1)
     }
 
     @Test func theStatementsVersionGoesBackWithTheAnswer() throws {
