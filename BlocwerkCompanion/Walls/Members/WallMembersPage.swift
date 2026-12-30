@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The wall carousel's Members page: the count and the members, each a link to their profile. An admin also changes
-/// roles, removes members and renews the invite link. The leaderboard follows.
+/// roles, removes members and renews the invite link. Members decide about their own place on the wall's kiosk tablet. The
+/// leaderboard follows.
 struct WallMembersPage: View {
     let wallId: UUID
 
@@ -16,6 +17,10 @@ struct WallMembersPage: View {
         BWPage {
             BWPageTitle(WallPage.members.title)
             content
+            // As on the web, a read-only guest is offered no place on the tablet.
+            if let adminModel, adminModel.settings?.myRole != .guest {
+                WallKioskMeCard(wallId: wallId, role: adminModel.settings?.myRole)
+            }
             if adminModel?.isAdmin == true {
                 InviteRotateCard(newLink: adminModel?.newInvite) { Task { await adminModel?.rotateInvite(admin) } }
             }
