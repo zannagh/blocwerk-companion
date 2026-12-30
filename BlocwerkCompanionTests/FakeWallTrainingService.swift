@@ -19,6 +19,12 @@ final class FakeWallTrainingService: WallTrainingService {
         /// The labels of each project, as the instance keeps them.
         var labels: [UUID: FakeLabels] = [:]
         var drafts = 0
+        /// Whether the instance takes "Right".
+        var takesRight = false
+        /// The next presses are one too many.
+        var rateLimitsRight = 0
+        /// Every "Right" sent, also the refused ones: its stamp.
+        var rightStamps: [Int] = []
         var checkBlocks: [String] = []
         var saves = 0
         /// Every draft save sent, also the refused ones.

@@ -76,6 +76,7 @@ final class TrainingHoldEditing {
             opened.labels = next
             session = opened
             toolsAnswer = Task { [service, projectId] in
+                opened.offersRight = await service.canSayRight()
                 if let routes = await service.holdRoutes(projectId) {
                     opened.offerTools(HoldToolsModel(source: next.toolSource(routes)))
                 }

@@ -13,6 +13,8 @@ final class TrainingLabelHolder {
     private(set) var unchecked: [UUID]
     /// The labels were saved from another page: nothing is saved from here any more.
     private(set) var isStale = false
+    /// The holds said to be right from here: each can be taken back.
+    private(set) var saidRight: Set<UUID> = []
 
     @ObservationIgnored private let projectId: UUID
     @ObservationIgnored private let service: any WallTrainingService
@@ -41,6 +43,45 @@ final class TrainingLabelHolder {
     /// What the detector made of a hold it found.
     func detection(of id: UUID) -> String? {
         holds.first { $0.id == id && $0.detected }.map { $0.volumeHint ? "Detected as a volume" : "Detected" }
+    }
+
+    /// Says that a hold is right, or takes that back; its refusals are worded for labels. A press that was one too many
+    /// for the instance is sent again after the wait it names.
+    func sayRight(_ id: UUID, _ right: Bool, pause: (Int) async throws -> Void = TrainingLabelHolder.wait) async throws {
+        guard !isStale else {
+            throw APIError.rejected(message: TrainingText.savedMeanwhile)
+        }
+        let saved = try await sendRight(id, right, pause: pause)
+        stamp = saved.stamp
+        if right {
+            saidRight.insert(id)
+        } else {
+            saidRight.remove(id)
+        }
+        guard let left = saved.unchecked else {
+            isStale = true
+            return
+        }
+        unchecked = left
+    }
+
+    static func wait(seconds: Int) async throws {
+        try await Task.sleep(for: .seconds(seconds))
+    }
+
+    private func sendRight(_ id: UUID, _ right: Bool, pause: (Int) async throws -> Void) async throws -> TrainingRightSaved {
+        var waits = 0
+        while true {
+            do {
+                return try await service.sayRight(projectId, hold: id, stamp: stamp, right: right)
+            } catch APIError.rateLimited(let retryAfter) where waits < 5 {
+                waits += 1
+                try await pause(max(retryAfter ?? 1, 1))
+            } catch APIError.rejected(let message) {
+                isStale = TrainingText.isSavedMeanwhile(message) || TrainingText.isHoldGone(message)
+                throw APIError.rejected(message: isStale ? TrainingText.savedMeanwhile : message)
+            }
+        }
     }
 
     func markStale() {
