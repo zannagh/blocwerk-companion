@@ -121,6 +121,8 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   the web.
 - *Suggest a gym* and *Gym settings* (name and address, the team, what climbers can do) are in the app; the gym's own
   grades are edited on the web.
+- *Reports* on a gym's page lists what was reported in its sections (`.../gyms/{g}/reports`, contract 1.11.0), with *Keep it*
+  and deleting it or taking it down. An older instance answers 404 and the page leads to the web.
 - A gym's admins make and take back invitations in its settings (`.../gyms/{g}/invitations`, contract 1.11.0). The link is
   shown once, when it is made. `/gyms/invitation#{token}` opens a page that says what is offered and asks; pasted under
   *Join a wall* it opens the same page. A tapped link still opens the website, as the association file does not list it.
