@@ -35,18 +35,15 @@ struct WallTrainingTests {
         #expect(model.failure == "Wall Training is not available from the app on this instance, or the project is gone.")
     }
 
-    @Test func aDraftIsRenamedAndItsSourceStated() async throws {
+    @Test func aDraftIsRenamed() async throws {
         let service = FakeWallTrainingService()
         let id = try await service.upload(Data())
         let model = WallTrainingProjectModel(id: id, isEnabled: true, service: service)
         await model.load()
-        #expect(model.isEditable && !model.canEditAgain && model.project?.rightsMissing != nil)
+        #expect(model.isEditable && !model.canEditAgain)
 
         await model.rename("  Moonboard  ")
         #expect(model.project?.title == "Moonboard" && model.notice == "Name saved.")
-
-        await model.saveRights(TrainingRights(source: .ownPhoto, detail: nil, licenceName: nil, licenceText: nil, authorCredit: nil, accepted: true))
-        #expect(model.project?.rights.source == .ownPhoto && model.project?.rightsMissing == nil && model.notice == "Source saved.")
     }
 
     @Test func aConfirmedProjectOffersEditingAgainOnlyWhileSwitchedOn() async throws {

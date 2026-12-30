@@ -24,7 +24,8 @@ protocol WallTrainingService: Sendable {
     func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved
     func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved
     func detectAgain(_ id: UUID) async throws
-    func check(_ id: UUID) async throws -> TrainingCheck
+    /// What Confirm would say if `everyHold` were saved as given.
+    func check(_ id: UUID, everyHold: Bool) async throws -> TrainingCheck
     func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed
     /// Merge and split on the labels; nil where the instance cannot do them.
     func holdRoutes(_ projectId: UUID) async -> TrainingHoldRoutes?

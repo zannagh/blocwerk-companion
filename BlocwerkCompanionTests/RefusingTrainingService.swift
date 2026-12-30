@@ -18,6 +18,6 @@ struct RefusingTrainingService: WallTrainingService {
     func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved { throw APIError.status(404) }
     func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved { throw APIError.status(404) }
     func detectAgain(_ id: UUID) async throws { throw APIError.status(404) }
-    func check(_ id: UUID) async throws -> TrainingCheck { throw APIError.status(404) }
+    func check(_ id: UUID, everyHold: Bool) async throws -> TrainingCheck { throw APIError.status(404) }
     func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed { throw APIError.status(404) }
 }

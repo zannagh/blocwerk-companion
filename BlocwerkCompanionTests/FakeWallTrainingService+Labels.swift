@@ -94,7 +94,7 @@ extension FakeWallTrainingService {
         state.withLock { $0.labels[id]?.detection = "Pending" }
     }
 
-    func check(_ id: UUID) async throws -> TrainingCheck {
+    func check(_ id: UUID, everyHold: Bool) async throws -> TrainingCheck {
         state.withLock { s in
             let holds = s.labels[id]?.holds.count ?? 0
             return TrainingCheck(blocks: s.checkBlocks, warnings: [], holds: holds, checkedHolds: holds, rejected: 0, canConfirm: s.checkBlocks.isEmpty)
