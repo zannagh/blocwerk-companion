@@ -23,20 +23,20 @@ final class RecognitionLiveModel {
     private(set) var announcement: String?
     /// What the lower layer draws: brought up a few times a second, so that a frame only pays for what moves.
     private(set) var kept = RecognitionKept()
-    var tapped: UUID?
+    var tapped: Int?
 
     @ObservationIgnored private var size = CGSize.zero
     @ObservationIgnored private var zoomStep = 1.0
     @ObservationIgnored private var keptAt = -1.0
     @ObservationIgnored private var isDirty = false
-    @ObservationIgnored private var isTicking = false
+    @ObservationIgnored private var ticker: Task<Void, Never>?
     private let clock: @MainActor () -> Double
     private let start: Double
 
     static let keepEvery = 0.25
     static let frame = Duration.milliseconds(33)
-    /// Seconds the line takes through a part that is searched.
-    static let sweep = 0.5
+    /// Seconds the line takes through the searched part, again and again while it is searched.
+    static let sweep = 1.2
 
     init(isStill: Bool = false, clock: @escaping @MainActor () -> Double = { Date.now.timeIntervalSinceReferenceDate }) {
         self.clock = clock
@@ -52,6 +52,10 @@ final class RecognitionLiveModel {
         for await batch in feed {
             take(batch)
             tick()
+        }
+        // The view went away: the clock stops with the feed.
+        if Task.isCancelled {
+            ticker?.cancel()
         }
     }
 
@@ -85,7 +89,7 @@ final class RecognitionLiveModel {
     /// Nothing to draw anew until something arrives: nothing moves, the line through the searched part has run its way,
     /// and the lower layer is up to date (or there is no photo on screen yet).
     var isIdle: Bool {
-        show.motion.isStill && now - searchedSince >= Self.sweep && (!isDirty || size.width == 0)
+        show.motion.isStill && !show.isSearching && (!isDirty || size.width == 0)
     }
 
     func drawn(at size: CGSize, zoom: Double) {
@@ -119,16 +123,15 @@ final class RecognitionLiveModel {
     }
 
     private func tick() {
-        guard !isTicking else {
+        guard ticker == nil else {
             return
         }
-        isTicking = true
-        Task {
+        ticker = Task {
             while !isIdle, !Task.isCancelled {
                 step()
                 try? await Task.sleep(for: Self.frame)
             }
-            isTicking = false
+            ticker = nil
         }
     }
 }
@@ -138,7 +141,7 @@ struct RecognitionKept: Equatable, Sendable {
     var revision = 0
     var layout = RecognitionLayout(holds: [], size: .zero)
     var holds: [RecognitionHold] = []
-    var levels: [UUID: RecognitionLevel] = [:]
+    var levels: [Int: RecognitionLevel] = [:]
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.revision == rhs.revision

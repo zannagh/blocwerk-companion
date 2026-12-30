@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 struct RecognitionOutline: Equatable, Sendable {
-    let id: UUID
+    let id: Int
     /// At least three points, as shares of the photo.
     let points: [CGPoint]
     /// The hold's colour key, when it was told.
@@ -19,13 +19,13 @@ struct RecognitionPullGuess: Equatable, Sendable {
         case unknown
     }
 
-    let id: UUID
+    let id: Int
     let direction: Direction
 }
 
 /// A found hold as far as it is known.
 struct RecognitionHold: Equatable, Identifiable, Sendable {
-    let id: UUID
+    let id: Int
     var box: CGRect
     var outline: [CGPoint]?
     var color: String?
