@@ -29,8 +29,10 @@ struct WallTrainingListView: View {
         .bwTopBar()
         .task {
             await model.load()
-            // Asked once on coming in; after "Not now" the card in the place of "New photo" opens it.
-            showsNotice = model.notice != nil
+            // Asked once per visit; after "Not now" the card in the place of "New photo" opens it.
+            if !Task.isCancelled, model.asksForNotice() {
+                showsNotice = true
+            }
         }
         .sheet(isPresented: $showsNotice) { TrainingNoticeSheet(model: model) }
         // Not a task on `picked`: clearing it would cancel the upload under way.
@@ -116,6 +118,8 @@ struct WallTrainingListView: View {
         if let id = await model.uploadPicked({ try await item.loadTransferable(type: Data.self) }),
            let project = model.overview?.projects.first(where: { $0.id == id }) {
             opened = project
+        } else if model.notice != nil {
+            showsNotice = true
         }
     }
 }

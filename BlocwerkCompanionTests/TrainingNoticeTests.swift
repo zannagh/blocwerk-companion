@@ -26,6 +26,23 @@ struct TrainingNoticeTests {
         #expect(service.state.withLock { $0.read.isEmpty && $0.uploads == 0 })
     }
 
+    @Test func afterNotNowItIsNotAskedAgainInThisVisit() async {
+        let model = await model()
+        #expect(model.asksForNotice())
+        // Back from a photo the list is read again.
+        await model.load()
+        #expect(!model.asksForNotice() && model.notice != nil)
+    }
+
+    @Test func anUploadRefusedForANewNoticeShowsIt() async {
+        let model = WallTrainingListModel(service: service)
+        await model.load()
+        service.state.withLock { $0.notice = Self.notice(2) }
+        #expect(await model.upload(Data([1])) == nil)
+        #expect(model.notice?.version == 2 && !model.canUpload)
+        #expect(model.failure == TrainingText.noticeChanged)
+    }
+
     @Test func readingItOnceAllowsPhotos() async {
         let model = await model()
         #expect(await model.readNotice())

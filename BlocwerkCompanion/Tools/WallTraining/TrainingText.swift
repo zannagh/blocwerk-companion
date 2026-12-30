@@ -8,6 +8,7 @@ enum TrainingText {
     static let switchedOff = "Wall Training is switched off for your account. You can still look at and delete your photos."
     static let switchedOffProject = "Wall Training is switched off for your account. You can still delete this project."
     static let noticeFirst = "Read what your photos are used for. Until then you can look at your photos and delete them."
+    static let noticeChanged = "The notice has changed. Read it, then choose the photo again."
     static let noticeFirstProject = "Read the notice on the Wall Training page before you change this photo."
     static let notEnabled = "Wall Training is not switched on for this account."
     static let boxDuringSave = "The box was not added: a save was under way. Draw it again."

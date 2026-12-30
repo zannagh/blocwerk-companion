@@ -79,6 +79,9 @@ final class FakeWallTrainingService: WallTrainingService {
             guard s.enabled else {
                 throw APIError.rejected(message: "Wall Training is not switched on for this account.")
             }
+            guard s.notice == nil else {
+                throw APIError.rejected(message: "Read the notice on the website first.")
+            }
             s.uploads += 1
             let id = UUID()
             s.projects.insert(Self.project(id), at: 0)

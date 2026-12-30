@@ -11,6 +11,7 @@ final class WallTrainingListModel {
     private(set) var isUploading = false
     private(set) var failure: String?
     private(set) var isReadingNotice = false
+    private var hasAsked = false
 
     init(service: any WallTrainingService) {
         self.service = service
@@ -23,6 +24,16 @@ final class WallTrainingListModel {
     /// The notice still to read; only for an account that may add photos.
     var notice: TrainingNotice? {
         overview?.enabled == true ? overview?.notice : nil
+    }
+
+    /// True the first time of this visit that there is a notice to read, so that "Not now" lasts until the tool is
+    /// opened anew.
+    func asksForNotice() -> Bool {
+        guard !hasAsked, notice != nil else {
+            return false
+        }
+        hasAsked = true
+        return true
     }
 
     /// Stores that the shown notice was read; true once it is. A refusal (the text changed meanwhile) reads the new one.
@@ -95,7 +106,10 @@ final class WallTrainingListModel {
             await load()
             return id
         } catch {
-            failure = TrainingText.message(for: error)
+            let refusal = TrainingText.message(for: error)
+            // A newer notice unread refuses the photo, in words that send to the website: read it and ask here.
+            await load()
+            failure = notice == nil ? refusal : TrainingText.noticeChanged
             return nil
         }
     }
