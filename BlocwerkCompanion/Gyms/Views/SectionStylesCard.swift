@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What a gym's boulder is like: the gym's word, what climbers say beside it, and the reader's vote.
+/// What a gym's boulder is like: the gym's word, what climbers voted beside it, and the reader's vote.
 struct SectionStylesCard: View {
     let detail: SectionBoulderDetail
     let model: SectionStylesModel
@@ -15,6 +15,10 @@ struct SectionStylesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
+            Text("Style")
+                .bwFont(.sectionTitle)
+                .foregroundStyle(.bwTextHeading)
+                .accessibilityAddTraits(.isHeader)
             if let gym = detail.tags?.gym, !gym.isEmpty {
                 GymSaysChips(tags: gym)
             }
@@ -41,7 +45,7 @@ struct SectionStylesCard: View {
     @ViewBuilder
     private var climbers: some View {
         let listed = model.listed(detail)
-        title("Climbers say")
+        title("Climbers voted")
         if listed.isEmpty {
             note("Nothing yet.")
         } else {
