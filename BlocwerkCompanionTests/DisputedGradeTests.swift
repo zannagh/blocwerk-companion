@@ -132,7 +132,7 @@ struct DisputedGradeTests {
         let still = try #require(GradeAverage.of(try block(#","countsAs":null"#), inBetween: false))
         #expect(still.label == "V8" && still.score == GradeScoring.score("7B"))
         // Where both say the same, the line stays between the columns as before.
-        let same = try #require(GradeAverage.of(try block(#","countsAs":"\(older.countsAs ?? "")""#), inBetween: false))
+        let same = try #require(GradeAverage.of(try block(#","countsAs":"\#(older.countsAs ?? "")""#), inBetween: false))
         #expect(same.score == own)
     }
 
