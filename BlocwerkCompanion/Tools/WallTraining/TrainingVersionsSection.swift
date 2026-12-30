@@ -15,7 +15,10 @@ struct TrainingVersionsSection: View {
                         Text("Version \(version.version), confirmed \(version.confirmedAt.formatted(date: .numeric, time: .shortened))")
                             .bwFont(.secondary)
                             .foregroundStyle(.bwText)
-                        Text(version.status).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                        Text(version.status(among: model.versions)).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                        if let reason = version.reasonText {
+                            Text(reason).bwFont(.small).foregroundStyle(.bwText)
+                        }
                     }
                 }
                 if model.project?.isWithdrawn == true {
