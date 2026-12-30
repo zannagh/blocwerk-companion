@@ -32,8 +32,8 @@ final class GymSettingsModel {
         self.service = service
     }
 
-    static let gone = "They don't help run this gym any more."
-    static let adminsOnly = "Only the gym's admins can change this."
+    nonisolated static let gone = "They don't help run this gym any more."
+    nonisolated static let adminsOnly = "Only the gym's admins can change this."
     static let readAgain = "No answer came from the instance. The settings were read again and show what stands now."
     static let unknown = "No answer came, so the change may or may not have been made. Pull down to read the settings again."
 
