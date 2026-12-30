@@ -75,8 +75,8 @@ struct HTTPWallTrainingService: WallTrainingService {
         _ = try await send(Self.projectPath(id, "/detect-again"), method: "POST")
     }
 
-    func check(_ id: UUID) async throws -> TrainingCheck {
-        try await decode(Self.projectPath(id, "/confirm-check"), method: "GET")
+    func check(_ id: UUID, everyHold: Bool) async throws -> TrainingCheck {
+        try await decode(Self.projectPath(id, "/confirm-check?wholeImageChecked=\(everyHold)"), method: "GET")
     }
 
     func confirm(_ id: UUID, stamp: Int) async throws -> TrainingConfirmed {

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One training project, as the web's page: the photo and its facts, the name and source statement while a draft, the
-/// versions, deleting it, and labelling its holds and areas with Confirm.
+/// One training project, as the web's page: the photo and its facts, the name while a draft, the
+/// versions, deleting it, and labelling its holds and areas with Finish.
 struct WallTrainingProjectView: View {
     let service: any WallTrainingService
 
@@ -80,7 +80,7 @@ struct WallTrainingProjectView: View {
             fallback(project)
         }
         if !project.isWithdrawn {
-            TrainingLabelEditor(model: labels) {
+            TrainingLabelEditor(model: labels, project: project) {
                 await model.load()
                 await labels.load()
             }
@@ -93,7 +93,6 @@ struct WallTrainingProjectView: View {
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || title.count > 200)
             }
-            TrainingRightsForm(project: project) { rights in Task { await model.saveRights(rights) } }
         }
         TrainingVersionsSection(model: model)
         BWCard(title: "Delete") {
