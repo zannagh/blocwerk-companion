@@ -23,6 +23,21 @@ final class TrainingWallModel {
         }
     }
 
+    /// Where a wall update ends: what can be made, asked only of an owner whose switch is on and has nothing to read first.
+    /// An offer that cannot be read is no reason to disturb the page.
+    func offerAfterUpdate(_ service: any TrainingWallService) async {
+        await load(service)
+        guard let state, state.on, state.canSwitchOn, !state.textChanged, state.notice == nil else {
+            return
+        }
+        offer = try? await service.offer(wallId)
+    }
+
+    /// Something to make, or what was just made.
+    var hasOffer: Bool {
+        made != nil || offer?.open.isEmpty == false
+    }
+
     func readNotice(_ service: any TrainingWallService) async {
         guard let version = state?.notice?.version else {
             return

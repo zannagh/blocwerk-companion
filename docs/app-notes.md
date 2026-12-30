@@ -145,6 +145,10 @@ anybody else, and an older one has no route: no card then). Switching on shows t
 wall's text, both from the instance; switching off names how many training photos are taken back. *Make training photos
 now* lists the panels before it makes them.
 
+Where the app ends a wall update (the look-over is finished, or the update is applied) the same list is offered with
+*Make training photos of this update?*, only to an owner whose switch is on. The crop sheet says when saving takes the
+panel's training photo back.
+
 ## Apple Health
 
 Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.

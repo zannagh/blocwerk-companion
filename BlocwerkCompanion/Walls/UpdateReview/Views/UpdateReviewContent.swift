@@ -44,6 +44,9 @@ struct UpdateReviewContent: View {
             }
             if apply.isDiscarded || apply.isFinished || apply.run?.isWorking == true {
                 UpdateRunStatusCard(apply: apply)
+                if apply.isFinished {
+                    TrainingUpdateOfferCard(wallId: wallId)
+                }
             } else if let board = model.board {
                 content(board)
                 UpdateApplyPanel(

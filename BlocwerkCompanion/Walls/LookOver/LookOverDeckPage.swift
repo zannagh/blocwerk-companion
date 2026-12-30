@@ -37,6 +37,7 @@ struct LookOverDeckPage: View {
                 }
                 if model.isFinished {
                     BWNotice(text: "The look-over is finished.", kind: .success)
+                    TrainingUpdateOfferCard(wallId: wallId)
                 } else if let deck = model.deck {
                     content(deck)
                         .disabled(model.isStale)

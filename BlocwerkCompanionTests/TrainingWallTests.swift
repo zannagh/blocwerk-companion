@@ -44,6 +44,24 @@ struct TrainingWallTests {
         #expect(model.failure == "The text has changed. Read it again." && !model.isBusy)
     }
 
+    @Test func afterAnUpdateOnlyASwitchThatIsOnIsOffered() async throws {
+        let (service, base) = client(200, Self.off)
+        let model = TrainingWallModel(wallId: wallId)
+        await model.offerAfterUpdate(service)
+        #expect(!model.hasOffer)
+        #expect(StubURLProtocol.recorded(for: base).allSatisfy { $0.url?.lastPathComponent != "offer" })
+    }
+
+    @Test func theCropStateSaysWhetherATrainingPhotoGoes() throws {
+        let read = { (extra: String) in
+            try DocumentDecoder.decode(PanelCropState.self, from: Data("""
+                {"isCropped":false,"crop":null,"photoRevision":1,"removedHoldCount":0\(extra)}
+                """.utf8))
+        }
+        #expect(try read("").takesTrainingPhotoBack == nil)
+        #expect(try read(#","takesTrainingPhotoBack":true"#).takesTrainingPhotoBack == true)
+    }
+
     @Test func theOfferNamesItsPanelsAndWhatIsLeft() throws {
         let made = UUID(), open = UUID()
         let offer = TrainingWallOffer(generation: 3, panels: [
