@@ -74,6 +74,28 @@ final class GymTeamUITests: XCTestCase {
         keep(app, "\(name)-accept")
     }
 
+    func testAReportIsKeptAndOneRemoved() {
+        let app = openTeamPage("gym-reports", "gyms,gymadmin")
+        XCTAssertTrue(app.staticTexts["Beta video"].waitForExistence(timeout: 5))
+        keep(app, "reports")
+        keepDark(app, "reports-dark")
+        app.buttons["Keep it"].firstMatch.tap()
+        let video = app.buttons["Delete video"]
+        scroll(to: video, in: app)
+        video.tap()
+        XCTAssertTrue(app.staticTexts["Delete this video? It can't be brought back."].waitForExistence(timeout: 5))
+        keep(app, "reports-delete-question")
+    }
+
+    func testReportsWithTheLargestText() {
+        let app = openTeamPage("gym-reports", "gyms,gymadmin", Self.largest)
+        keep(app, "reports-largest-top")
+        for step in 1...3 {
+            app.swipeUp()
+            keep(app, "reports-largest-\(step)")
+        }
+    }
+
     func testAModeratorLeaves() {
         let app = openSettings("gyms")
         let leave = app.buttons["Leave"]
@@ -127,15 +149,19 @@ final class GymTeamUITests: XCTestCase {
     }
 
     private func openSettings(_ samples: String, _ more: [String] = []) -> XCUIApplication {
+        openTeamPage("gym-settings", samples, more)
+    }
+
+    private func openTeamPage(_ button: String, _ samples: String, _ more: [String] = []) -> XCUIApplication {
         let app = openGyms(samples, role: "team", more)
         let gym = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Boulder Gym")).firstMatch
         XCTAssertTrue(gym.waitForExistence(timeout: 10))
         scroll(to: gym, in: app, tries: 14)
         gym.tap()
-        let settings = app.buttons["gym-settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10))
-        scroll(to: settings, in: app, tries: 25)
-        settings.tap()
+        let page = app.buttons[button]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        scroll(to: page, in: app, tries: 25)
+        page.tap()
         return app
     }
 
