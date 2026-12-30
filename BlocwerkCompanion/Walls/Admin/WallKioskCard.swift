@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The wall tablet's registration and its two switches, with the web's warnings.
+/// The wall tablet's registration and its switches, with the web's warnings.
 struct WallKioskCard: View {
     let wallId: UUID
     let settings: WallSettings
     let change: (WallSettingsChange) -> Void
+    let setScanView: @MainActor (Bool) async -> WallScanViewSaid
 
     var body: some View {
         BWCard(title: "Kiosk tablet") {
@@ -22,6 +23,9 @@ struct WallKioskCard: View {
                     + "deletes a hold. A running tablet picks the change up when it reloads.",
                 isOn: settings.allowKioskKeyboardShortcuts
             ) { change(WallSettingsChange(allowKioskKeyboardShortcuts: $0)) }
+            if let shown = settings.showScanViewOnKiosk {
+                WallScanViewRow(isOn: shown, set: setScanView)
+            }
         }
     }
 }

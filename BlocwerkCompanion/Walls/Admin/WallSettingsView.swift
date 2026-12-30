@@ -52,7 +52,10 @@ struct WallSettingsView: View {
             WallGradesCard(isAllowed: settings.inBetweenGrades) { allowed in Task { await allowGrades(allowed) } }
         }
         if model.isAdmin {
-            WallKioskCard(wallId: model.wallId, settings: settings) { change in Task { await model.change(service, change) } }
+            WallKioskCard(
+                wallId: model.wallId, settings: settings,
+                change: { change in Task { await model.change(service, change) } },
+                setScanView: { await model.setScanViewOnKiosk(service, $0) })
             WallRunnersCard(wallId: model.wallId, neverUsesServersOwn: settings.deploymentRunnerOptOut) { never in
                 Task { await model.change(service, WallSettingsChange(deploymentRunnerOptOut: never)) }
             }

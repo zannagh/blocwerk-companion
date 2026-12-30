@@ -46,6 +46,37 @@ final class WallAdminModel {
         await run(service) { settings = try await $0.change(wallId, change) }
     }
 
+    /// What came of it is said at the switch, not at the top of the page.
+    func setScanViewOnKiosk(_ service: (any WallAdminService)?, _ shown: Bool) async -> WallScanViewSaid {
+        failure = nil
+        guard let service else {
+            return .notSaved(WallAdminError.notAvailable.errorDescription)
+        }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            settings = try await service.change(wallId, WallSettingsChange(showScanViewOnKiosk: shown))
+            return .saved(shown)
+        } catch WallAdminError.offline {
+            return await scanViewStands(service, shown, reason: nil)
+        } catch WallAdminError.failed(let reason) {
+            return await scanViewStands(service, shown, reason: reason)
+        } catch let refusal as WallAdminError {
+            return .notSaved(refusal.errorDescription)
+        } catch {
+            return await scanViewStands(service, shown, reason: "The answer could not be read.")
+        }
+    }
+
+    /// A change that may have been saved all the same: what stands is read. `reason` is nil when no answer came.
+    private func scanViewStands(_ service: any WallAdminService, _ shown: Bool, reason: String?) async -> WallScanViewSaid {
+        guard let read = try? await service.settings(wallId) else {
+            return .unknown(reason)
+        }
+        settings = read
+        return read.showScanViewOnKiosk == shown ? .saved(shown) : .notSaved(reason)
+    }
+
     /// True when the instance changed it.
     func setInBetweenGrades(_ service: (any WallAdminService)?, allowed: Bool) async -> Bool {
         await run(service) { settings = try await $0.setInBetweenGrades(wallId, allowed: allowed) }

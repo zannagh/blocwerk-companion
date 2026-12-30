@@ -119,7 +119,7 @@ struct ScanProcessTests {
         await model.load(admin)
         await model.follow(admin)
         #expect(pauses.withLock { $0 } == WallScanListModel.pollFailureLimit && calls.withLock { $0 } == 4)
-        #expect(model.failure == "The instance refused this (500)." && model.hasScanInProgress)
+        #expect(model.failure == "The instance could not do this (500)." && model.hasScanInProgress)
     }
 
     @Test func aFailedReadBetweenGoodOnesDoesNotStopThePoll() async {
