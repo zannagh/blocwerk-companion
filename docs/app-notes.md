@@ -123,6 +123,14 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`. `-bwSectionRole climber|team`: what a climber or the gym's team may change in its sections.
 
+## Wall Training
+
+*Tools > Wall Training* lists each photo with what became of it in the web list's words: its stage, a note where the
+stage leaves something out (changes not sent, a newer version waiting or not taken) and why an administrator kept the
+newest version out. The versions of a photo say the same, and one that a later one took the place of says so. The keys
+come with server contract 1.7.0 (zannagh/blocwerk#1061); from an older server, and for a stage the app does not know,
+the list shows `state` as before.
+
 ## Apple Health
 
 Off until switched on under *Profile > App > Apple Health*, and only against an instance with the Health routes.

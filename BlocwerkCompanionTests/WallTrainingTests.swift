@@ -79,7 +79,8 @@ struct WallTrainingTests {
 
     @Test func versionsReadAsTheWebWordsThem() {
         let version = { (approved: Bool, rejected: Bool, withdrawn: Bool) in
-            TrainingVersion(id: UUID(), version: 1, confirmedAt: .now, approved: approved, rejected: rejected, withdrawn: withdrawn).status
+            TrainingVersion(id: UUID(), version: 1, confirmedAt: .now, approved: approved, rejected: rejected, withdrawn: withdrawn)
+                .status(among: [])
         }
         #expect(version(false, false, false) == "waiting for an administrator")
         #expect(version(true, false, false) == "approved for training")
