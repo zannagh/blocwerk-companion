@@ -16,7 +16,7 @@ extension FixtureGymService {
             isSectionClosed: false, name: boulder.name, grade: boulder.grade, holdColor: boulder.holdColor,
             setOn: boulder.setOn, rule: boulder.rule, isArchived: boulder.name == "Project", isTakenDown: false,
             addedBy: isYellow ? "Kim Setter" : nil, addedByMe: false, mayTakePart: boulder.name != "Black",
-            mayModerate: false, shownAs: .named,
+            mayModerate: DebugLaunch.tabSamples?.contains("gymadmin") == true, shownAs: .named,
             rating: SectionBoulderRating(average: isYellow ? DebugLaunch.averageSample : nil, count: isYellow ? 5 : 0, mine: isYellow ? 4 : nil),
             logs: isYellow ? Self.logs : [], mayEdit: role.map { $0 == "team" || isYellow },
             mayGrade: role.map { $0 == "team" }, mayArchive: role.map { _ in boulder.name != "Project" },

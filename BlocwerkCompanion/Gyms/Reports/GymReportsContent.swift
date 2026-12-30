@@ -2,12 +2,15 @@ import SwiftUI
 
 /// What `GymReportsPage` shows once it knows where to read, in the website's words.
 struct GymReportsContent: View {
+    private let service: any GymService
     @State private var model: GymReportsModel
+    @State private var barring: GymBarSubject?
 
     @Environment(\.openURL) private var openURL
     @Environment(InstanceStore.self) private var instances
 
     init(gymId: UUID, service: any GymService) {
+        self.service = service
         _model = State(initialValue: GymReportsModel(gymId: gymId, service: service))
     }
 
@@ -39,6 +42,7 @@ struct GymReportsContent: View {
         .refreshable { await model.load() }
         // Also once more when the page comes back from a boulder that was opened here.
         .task(id: model.openOnly) { await model.load() }
+        .sheet(item: $barring) { GymBarSheet(subject: $0, gymId: model.gymId, service: service) }
         .onChange(of: model.error) { announce(model.error) }
         .onChange(of: model.removed) { announce(model.removed.map { Self.done($0) }) }
     }
@@ -60,6 +64,10 @@ struct GymReportsContent: View {
         }
         if let removed = model.removed {
             BWNotice(text: Self.done(removed), kind: .success)
+            if isAdmin {
+                Button("Bar whoever it was by") { barring = GymBarSubject(removed) }
+                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            }
         }
         if model.reports.isEmpty {
             BWEmptyState(message: model.openOnly ? "No open reports." : "No reports.")
@@ -68,9 +76,12 @@ struct GymReportsContent: View {
             GymReportRow(
                 gymId: model.gymId, report: report, isBusy: model.isBusy,
                 keep: { Task { await model.keep(report) } },
-                remove: { Task { await model.remove(report) } })
+                remove: { Task { await model.remove(report) } },
+                bar: isAdmin ? { barring = GymBarSubject(report) } : nil)
         }
     }
+
+    private var isAdmin: Bool { model.gym?.isAdmin == true }
 
     /// An older instance: its website has the reports.
     @ViewBuilder
