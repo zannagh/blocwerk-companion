@@ -32,7 +32,7 @@ final class GymJoinModel {
     }
 
     static let alreadyHeld = "You help run this gym already."
-    static let notYet = "No answer came from the instance, and you don't help run the gym yet. Please try again."
+    static let notYet = "No answer came from the instance, and the invitation is not accepted yet. Please try again."
     static let unknown = "No answer came, so you may or may not have accepted. Check your connection and try again."
 
     func load() async {

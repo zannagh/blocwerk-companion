@@ -9,6 +9,8 @@ final class GymInvitationsModel {
     private(set) var open: [GymInvitation] = []
     /// Shown this once: the instance does not say it again.
     private(set) var link: GymInvitationLink?
+    /// The role that link gives: the picker may say another by now.
+    private(set) var linkRole = GymTeamRole.moderator
     /// The instance has no route for invitations.
     private(set) var isUnsupported = false
     private(set) var readError: String?
@@ -49,7 +51,16 @@ final class GymInvitationsModel {
 
     func invite() async {
         await run(failed: "The invitation was not made") {
-            link = try await service.invite(as: role, to: gymId)
+            let asked = role
+            do {
+                (link, linkRole) = (try await service.invite(as: asked, to: gymId), asked)
+            } catch {
+                // A lost answer may have made another one: the link from before must not pass for it.
+                if !APIError.isRefusal(error) {
+                    link = nil
+                }
+                throw error
+            }
         }
     }
 
