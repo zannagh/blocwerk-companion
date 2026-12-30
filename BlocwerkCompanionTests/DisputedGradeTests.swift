@@ -88,6 +88,33 @@ struct DisputedGradeTests {
         #expect(GradeAverage.of(block, inBetween: false) == GradeAverage(label: "6B+", score: 6585, countsAs: nil))
     }
 
+    /// In a gym's open top level the instance counts a vote further up than the app's own average does.
+    @Test func theInstancesOwnWordOnWhatItCountsAsWins() throws {
+        func block(_ extra: String) throws -> GradeVoteBlock {
+            let json = """
+                {"lap":1,"setGrade":"7B","setLabel":"7B","disputed":true,
+                 "votes":[{"grade":"7C+","label":"7C+","count":1}],"canVote":true,"canDecide":false\(extra)}
+                """
+            return try DocumentDecoder.decode(GradeVoteBlock.self, from: Data(json.utf8))
+        }
+        let said = try block(#","countsAs":"7C+""#)
+        #expect(GradeAverage.of(said, inBetween: false)?.label == "7C+")
+        #expect(GradeAverage.of(said, inBetween: false)?.countsAs == "7C+")
+        // Null is the instance saying "still the set grade", whatever the app would make of the votes.
+        let still = try block(#","countsAs":null"#)
+        #expect(still.countsAs == ServerCountsAs(grade: nil))
+        #expect(GradeAverage.of(still, inBetween: false)?.label == "7B")
+        // An older instance leaves it out: the app's own rule, as before.
+        let older = try block("")
+        #expect(older.countsAs == nil)
+        #expect(GradeAverage.of(older, inBetween: false)?.countsAs
+            == DisputedGrade.countsAs(set: "7B", votes: ["7C+"], inBetween: false))
+        // Kept and read again, the three stay apart.
+        for kept in [said, still, older] {
+            #expect(try JSONDecoder().decode(GradeVoteBlock.self, from: JSONEncoder().encode(kept)) == kept)
+        }
+    }
+
     @Test func theAverageStandsBetweenTheColumns() {
         let columns = [6330, 6670].map { GradeVoteColumn(label: "\($0)", count: 1, isSet: false, score: $0) }
         let place = GradeVoteColumns.place(columns, score: 6500)
