@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Unit tests on a simulator, with the count of tests at the end; red when none ran. SIMULATOR picks another device name.
-# The simulator is up before the tests start. When it does not answer and no test ran, there is one more try; a test
-# that failed is never run again.
+# The simulator is up before the tests start. When it does not answer and no test ran, there is one more try with it
+# started again. When the only failure is "The test runner hung before establishing connection" (xcodebuild waits 600 s,
+# and a slow simulator can take longer), there is one more try of the whole suite on the same simulator, which has
+# settled by then. A test that failed is never run again.
 # Usage: scripts/test.sh [build|run] - "build" only compiles, "run" only tests what was built; neither word does both.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -81,6 +83,15 @@ build_tests() {
   took "Build of the app and its tests" $((SECONDS - from))
 }
 
+# Loud: a run that is green on its second try must not look like any other.
+say_retry() {
+  local said="THE TEST RUNNER HUNG before establishing connection (no test failed). ONE MORE TRY of the whole suite."
+  echo "::warning::$said"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "**$said** The count of the second try follows." >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
 run_tests() {
   bundle="build/UnitTests-$(date +%Y%m%d-%H%M%S)-$1.xcresult"
   NSUnbufferedIO=YES xcodebuild test-without-building "${options[@]}" -parallel-testing-enabled NO \
@@ -101,13 +112,17 @@ for try in 1 2; do
   count=0
   start_simulator
   run_tests "$try"
-  if [ "$count" -ne 3 ]; then
+  if [ "$try" -eq 2 ]; then
     break
   fi
-  if [ "$try" -eq 1 ]; then
-    echo "One more try with the simulator started again." >&2
-    xcrun simctl shutdown "$udid" 2>/dev/null || true
-  fi
+  case "$count" in
+    3)
+      echo "One more try with the simulator started again." >&2
+      xcrun simctl shutdown "$udid" 2>/dev/null || true
+      ;;
+    4) say_retry ;;
+    *) break ;;
+  esac
 done
 
 if [ "$count" -ne 0 ]; then
