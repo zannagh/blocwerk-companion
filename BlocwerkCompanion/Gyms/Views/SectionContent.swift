@@ -10,6 +10,7 @@ struct SectionContent: View {
     @State private var map: SectionMapModel
 
     @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.seesGymLevels) private var seesLevels
     @Environment(\.openURL) private var openURL
     @Environment(InstanceStore.self) private var instances
     @Environment(WallLiveCenter.self) private var live
@@ -85,7 +86,7 @@ struct SectionContent: View {
 
     @ViewBuilder
     private func boulders(_ section: SectionBoulders) -> some View {
-        let shown = model.filter.matches(in: section.boulders, usesFont: prefersFont)
+        let shown = model.filter.matches(in: section.boulders, usesFont: prefersFont, seesLevels: seesLevels)
         SectionMapView(
             model: map, section: section, shown: shown, opens: model.opensBoulders, like: model.filter.like)
         if section.boulders.count > 1 || !SectionFilter.tags(of: section.boulders).isEmpty {

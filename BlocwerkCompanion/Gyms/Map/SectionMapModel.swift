@@ -108,7 +108,7 @@ final class SectionMapModel: GymMapMovable {
 /// The boulders on the picture.
 extension SectionMapModel {
     /// Those of `boulders` with a place inside the section as it is drawn now.
-    func dots(of boulders: [SectionBoulder], usesFont: Bool, like: SectionTag? = nil) -> [GymMapDot] {
+    func dots(of boulders: [SectionBoulder], reader: GradeReader, like: SectionTag? = nil) -> [GymMapDot] {
         guard let spot else {
             return []
         }
@@ -116,7 +116,7 @@ extension SectionMapModel {
             GymMapDot.hung(
                 boulder.id, in: sectionId, at: hung[boulder.id]?.place ?? boulder.place, inside: spot.ring,
                 holdColor: boulder.holdColor,
-                grade: BoulderLevel.onDot(grade: boulder.grade, level: boulder.level, usesFont: usesFont),
+                grade: reader.onDot(grade: boulder.grade, level: boulder.level),
                 best: boulder.myBest, isPale: GymMapDot.isPale(for: like, on: boulder.tags))
         }
     }
@@ -133,7 +133,7 @@ extension SectionMapModel {
     }
 
     /// The whole floor, pale, with this section marked and the dots of `boulders`.
-    func picture(of boulders: [SectionBoulder], usesFont: Bool, like: SectionTag? = nil) -> GymMapPicture? {
+    func picture(of boulders: [SectionBoulder], reader: GradeReader, like: SectionTag? = nil) -> GymMapPicture? {
         guard let spot else {
             return nil
         }
@@ -146,7 +146,7 @@ extension SectionMapModel {
         }
         return GymMapPicture(
             floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls, labels: floor.labels,
-            patches: patches, dots: dots(of: boulders, usesFont: usesFont, like: like), open: sectionId, mats: floor.mats,
+            patches: patches, dots: dots(of: boulders, reader: reader, like: like), open: sectionId, mats: floor.mats,
             climbing: floor.climbing, stairs: floor.stairs, hasLargeDots: true, cutsNames: true)
     }
 }

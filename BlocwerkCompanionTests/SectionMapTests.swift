@@ -81,11 +81,11 @@ struct SectionMapTests {
         // d001 lies inside the cave, d002 outside, d003 has no place.
         let all = [boulder("d001"), boulder("d002", color: SectionColor.several), boulder("d003", color: "blue")]
         await model.load(for: list(all))
-        #expect(model.dots(of: all, usesFont: true).map(\.id) == [Samples.id("d001")])
-        #expect(model.dots(of: all, usesFont: false).first?.grade == GradeScale.label("6A", usesFont: false))
+        #expect(model.dots(of: all, reader: GradeReader()).map(\.id) == [Samples.id("d001")])
+        #expect(model.dots(of: all, reader: GradeReader(usesFont: false)).first?.grade == GradeScale.label("6A", usesFont: false))
         let filtered = SectionFilter(color: "blue").matches(in: all, usesFont: true)
-        #expect(model.dots(of: filtered, usesFont: true).isEmpty)
-        let picture = model.picture(of: all, usesFont: true)
+        #expect(model.dots(of: filtered, reader: GradeReader()).isEmpty)
+        let picture = model.picture(of: all, reader: GradeReader())
         #expect(picture?.hasLargeDots == true && picture?.open == Samples.cave)
         #expect(picture?.patches.map(\.name) == ["", "Old"] && picture?.patches.allSatisfy { $0.age == .older } == true)
     }
@@ -94,7 +94,7 @@ struct SectionMapTests {
         let model = model()
         await model.load(for: list())
         let several = boulder("d009", color: SectionColor.several, place: GymMapPoint(x: 5, y: 5))
-        #expect(model.dots(of: [several], usesFont: true).first?.colors.count == 4)
+        #expect(model.dots(of: [several], reader: GradeReader()).first?.colors.count == 4)
     }
 
     @Test func whatHasNoPlaceIsCounted() async {
@@ -114,7 +114,7 @@ struct SectionMapTests {
         #expect(section.boulders.first?.place == GymMapPoint(x: 2, y: 2))
         let model = SectionMapModel(gymId: Samples.gym, sectionId: Samples.cave, service: service)
         await model.load(for: section)
-        #expect(model.dots(of: section.boulders, usesFont: true).map(\.id) == [Samples.id("d001")])
+        #expect(model.dots(of: section.boulders, reader: GradeReader()).map(\.id) == [Samples.id("d001")])
     }
 
     @Test func itIsFittedAndKnowsWhenItIsAway() async throws {

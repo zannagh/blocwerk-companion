@@ -4,18 +4,37 @@ import Foundation
 /// `GradeVoteColumns`).
 enum GradeVoteColumns {
     /// Grades that read the same to the reader (5+ and 6A are both V2) share a column.
-    static func columns(_ block: GradeVoteBlock) -> [GradeVoteColumn] {
+    static func columns(_ block: GradeVoteBlock, isOpenTop: Bool = false) -> [GradeVoteColumn] {
         var votes = block.votes
-        if let set = block.setGrade, let label = block.setLabel {
+        if !isOpenTop, let set = block.setGrade, let label = block.setLabel {
             votes.append(GradeVoteCount(grade: set, label: label, count: 1))
         }
         return Dictionary(grouping: votes, by: \.label)
             .map { label, group in
                 GradeVoteColumn(
-                    label: label, count: group.reduce(0) { $0 + $1.count }, isSet: label == block.setLabel,
+                    label: label, count: group.reduce(0) { $0 + $1.count }, isSet: !isOpenTop && label == block.setLabel,
                     score: group.map { GradeScoring.score($0.grade) }.min() ?? 0)
             }
             .sorted { $0.score < $1.score }
+    }
+
+    /// The columns in a gym's own levels: every level somebody gave, and the boulder's as one vote. The answer has the
+    /// votes easiest first; the boulder's level goes in by the order of those its page offers.
+    static func columns(_ levels: GradeLevelVotes, offered: [GradeLevel]) -> [GradeVoteColumn] {
+        var votes = levels.votes
+        if let set = levels.set {
+            if let at = votes.firstIndex(where: { $0.id == set.id }) {
+                votes[at] = GradeLevelVote(id: set.id, name: set.name, count: votes[at].count + 1)
+            } else {
+                let place = { (id: UUID) in offered.firstIndex { $0.id == id } }
+                let own = place(set.id) ?? offered.count
+                let at = votes.firstIndex { place($0.id).map { $0 > own } ?? false } ?? votes.count
+                votes.insert(GradeLevelVote(id: set.id, name: set.name, count: 1), at: at)
+            }
+        }
+        return votes.enumerated().map { at, vote in
+            GradeVoteColumn(label: vote.name, count: vote.count, isSet: vote.id == levels.set?.id, score: at)
+        }
     }
 
     /// Where a score stands among the columns: after which one, and how far towards the next (0 to 1).

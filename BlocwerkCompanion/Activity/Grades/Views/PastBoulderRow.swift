@@ -6,7 +6,7 @@ struct PastBoulderRow: View {
     let picked: AscentType?
     let ask: () -> Void
 
-    @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.gradeReader) private var reader
 
     var body: some View {
         Button(action: ask) {
@@ -35,8 +35,8 @@ struct PastBoulderRow: View {
     }
 
     private var facts: String {
-        let grade = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont)
-            .map { boulder.level == nil ? $0 : "Level \($0)" }
+        let grade = reader.shown(grade: boulder.grade, level: boulder.level)
+            .map { reader.level(boulder.level) == nil ? $0 : "Level \($0)" }
         return [grade, boulder.isGone ? "gone" : nil].compactMap(\.self).joined(separator: " · ")
     }
 

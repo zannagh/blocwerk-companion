@@ -16,8 +16,8 @@ struct SectionFilter: Equatable, Sendable {
     }
 
     /// The bounds there, the easiest first: the gym's levels where it has its own grades, else the grades.
-    static func grades(of boulders: [SectionBoulder], usesFont: Bool) -> [String] {
-        let levels = LevelFilter.there(boulders.map(\.level))
+    static func grades(of boulders: [SectionBoulder], usesFont: Bool, seesLevels: Bool = true) -> [String] {
+        let levels = seesLevels ? LevelFilter.there(boulders.map(\.level)) : []
         if !levels.isEmpty {
             return LevelFilter.offered(levels).map(LevelFilter.value)
         }
@@ -35,15 +35,17 @@ struct SectionFilter: Equatable, Sendable {
         func offered(_ values: [String], _ value: String) -> Bool {
             values.count > 1 && values.contains(value)
         }
-        let scales = [true, false].map { Self.grades(of: boulders, usesFont: $0) }
+        let scales = [(true, true), (true, false), (false, false)].map {
+            Self.grades(of: boulders, usesFont: $0.0, seesLevels: $0.1)
+        }
         like = like.flatMap { Self.tags(of: boulders).contains($0) ? $0 : nil }
         color = color.flatMap { offered(Self.colors(of: boulders), $0) ? $0 : nil }
         from = from.flatMap { bound in scales.contains { offered($0, bound) } ? bound : nil }
         to = to.flatMap { bound in scales.contains { offered($0, bound) } ? bound : nil }
     }
 
-    func matches(in boulders: [SectionBoulder], usesFont: Bool) -> [SectionBoulder] {
-        let byLevel = LevelFilter.scale(LevelFilter.there(boulders.map(\.level)))
+    func matches(in boulders: [SectionBoulder], usesFont: Bool, seesLevels: Bool = true) -> [SectionBoulder] {
+        let byLevel = LevelFilter.scale(seesLevels ? LevelFilter.there(boulders.map(\.level)) : [])
         let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
         let place = { (bound: String) in byLevel.isEmpty ? scale.firstIndex(of: bound) : byLevel[bound] }
         let (low, high) = (from.flatMap(place), to.flatMap(place))

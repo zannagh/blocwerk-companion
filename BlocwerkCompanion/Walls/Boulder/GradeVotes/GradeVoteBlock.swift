@@ -23,4 +23,6 @@ struct GradeVoteBlock: Codable, Hashable, Sendable {
     var canDecide = false
     /// What it counts as by the instance's own rule, a gym's open top level included; nil from an older instance.
     var countsAs: ServerCountsAs? = nil
+    /// The same votes in the levels of a gym with its own grades.
+    var levels: GradeLevelVotes? = nil
 }

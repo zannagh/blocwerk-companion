@@ -36,6 +36,17 @@ final class GymMapModel {
             }
         }
     }
+    /// Levels and grades are no bounds of each other: the range is let go with the choice.
+    var seesLevels = true {
+        didSet {
+            if seesLevels != oldValue {
+                (filter.from, filter.to) = (nil, nil)
+            }
+        }
+    }
+    var reader: GradeReader {
+        GradeReader(usesFont: usesFont, seesLevels: seesLevels)
+    }
 
     private(set) var floorId: UUID?
     private(set) var openId: UUID?

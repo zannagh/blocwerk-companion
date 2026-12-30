@@ -17,7 +17,7 @@ extension GymMapModel {
 
     /// The gym's own grades that hang there; empty where it grades by Font and V.
     var levels: [BoulderLevel] {
-        LevelFilter.there(hanging.map(\.level))
+        LevelFilter.there(hanging.map { reader.level($0.level) })
     }
 
     /// The bounds the filter offers, the easiest first: levels, else grades in the reader's scale.
@@ -114,7 +114,7 @@ extension GymMapModel {
             return shown(in: area.id).filter(keeps).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
-                    grade: BoulderLevel.onDot(grade: boulder.grade, level: boulder.level, usesFont: usesFont), best: boulder.myBest,
+                    grade: reader.onDot(grade: boulder.grade, level: boulder.level), best: boulder.myBest,
                     isPale: GymMapDot.isPale(for: filter.like, on: boulder.tags))
             }
         }

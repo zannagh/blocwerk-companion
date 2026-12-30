@@ -9,7 +9,7 @@ struct SectionBoulderHead: View {
     /// A visitor cannot report.
     var offersReport = true
 
-    @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.gradeReader) private var reader
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -26,8 +26,8 @@ struct SectionBoulderHead: View {
                     trailing
                 }
             }
-            if let level = boulder.level {
-                Text(level.text(grade: boulder.grade, usesFont: prefersFont)).bwFont(.secondary).foregroundStyle(.bwText)
+            if let about = reader.about(boulder.level, grade: boulder.grade) {
+                Text(about).bwFont(.secondary).foregroundStyle(.bwText)
             }
             if !facts.isEmpty {
                 Text(facts).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
@@ -52,11 +52,12 @@ struct SectionBoulderHead: View {
 
     @ViewBuilder
     private var trailing: some View {
-        if let shown = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont) {
-            BWGradePill(grade: shown, isLevel: boulder.level != nil)
+        if let shown = reader.shown(grade: boulder.grade, level: boulder.level) {
+            let level = reader.level(boulder.level)
+            BWGradePill(grade: shown, isLevel: level != nil)
                 .disputeMark(marks.on(
-                    BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: prefersFont) ?? shown,
-                    boulder: boulder.id, lapGrades: nil), level: boulder.level?.name)
+                    reader.plain(grade: boulder.grade, level: nil) ?? shown,
+                    boulder: boulder.id, lapGrades: nil), level: level?.name)
         }
         if offersReport, !boulder.addedByMe, !boulder.isTakenDown {
             ModerationMenu(target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: nil, isInGym: true))

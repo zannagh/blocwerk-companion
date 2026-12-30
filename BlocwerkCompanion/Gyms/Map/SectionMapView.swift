@@ -17,13 +17,13 @@ struct SectionMapView: View {
     @State private var isHeld = false
     @State private var width: CGFloat = 0
     @State private var page: CGFloat = 0
-    @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.gradeReader) private var reader
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pushWallRoute) private var push
 
     var body: some View {
         if let spot = model.spot(for: section),
-           let picture = model.picture(of: shown, usesFont: prefersFont, like: like) {
+           let picture = model.picture(of: shown, reader: reader, like: like) {
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 stage(picture, name: section.name)
                     .frame(height: spot.height(width: width, page: page))
@@ -61,7 +61,7 @@ struct SectionMapView: View {
     }
 
     private func label(_ name: String) -> String {
-        model.dots(of: section.boulders, usesFont: prefersFont).isEmpty
+        model.dots(of: section.boulders, reader: reader).isEmpty
             ? "Map of \(name) and what is around it." : "Map of \(name) with its boulders. The list below has them all."
     }
 
@@ -93,7 +93,7 @@ struct SectionMapView: View {
     }
 
     private func tap(_ point: CGPoint) {
-        let dots = model.dots(of: shown, usesFont: prefersFont)
+        let dots = model.dots(of: shown, reader: reader)
         guard opens || tapped != nil, let dot = GymMapDot.nearest(dots, to: point, in: model.viewport) else {
             return
         }

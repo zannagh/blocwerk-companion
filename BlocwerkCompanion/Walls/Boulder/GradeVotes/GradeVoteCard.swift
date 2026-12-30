@@ -7,10 +7,13 @@ struct GradeVoteCard: View {
     let inBetween: Bool
     /// The average of a disputed grade is shown (not to a read-only guest).
     let showsMarks: Bool
+    /// A boulder of a gym's section.
+    var gym: GymVoteContext?
     /// Reads the page again: a decision may have moved the grade.
     let decided: () async -> Void
 
     @Environment(\.wallDataSource) private var source
+    @Environment(\.seesGymLevels) private var seesLevels
 
     var body: some View {
         if model.isShown {
@@ -18,7 +21,10 @@ struct GradeVoteCard: View {
                 ForEach(model.blocks, id: \.lap) { block in
                     if let leading = block.leading {
                         let average = showsMarks ? GradeAverage.of(block, inBetween: inBetween) : nil
-                        GradeVoteDispute(block: block, leading: leading, average: average, isBusy: model.isBusy) { grade in
+                        GradeVoteDispute(
+                            block: block, leading: leading, average: average, isBusy: model.isBusy, gym: gym,
+                            levels: seesLevels && gym != nil ? block.levels : nil
+                        ) { grade in
                             Task {
                                 if await model.decide(service, on: block, moveTo: grade) {
                                     await decided()
@@ -28,9 +34,9 @@ struct GradeVoteCard: View {
                     }
                     if block.canVote || model.onlyTakesBack(block) {
                         GradeVoteAsk(
-                            block: block, inBetween: inBetween, isBusy: model.isBusy, onlyTakesBack: !block.canVote
-                        ) { grade in
-                            Task { await model.vote(service, on: block, grade: grade) }
+                            block: block, inBetween: inBetween, isBusy: model.isBusy, onlyTakesBack: !block.canVote, gym: gym
+                        ) { pick in
+                            Task { await vote(pick, on: block) }
                         }
                     }
                 }
@@ -38,6 +44,14 @@ struct GradeVoteCard: View {
                     BWNotice(text: refusal, kind: .danger)
                 }
             }
+        }
+    }
+
+    /// A level the gym no longer has is refused: the page then reads what it offers now.
+    private func vote(_ pick: GradeVotePick?, on block: GradeVoteBlock) async {
+        let isStored = await model.vote(service, on: block, pick: pick)
+        if !isStored, case .level = pick {
+            await decided()
         }
     }
 

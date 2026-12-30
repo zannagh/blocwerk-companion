@@ -5,6 +5,7 @@ enum ProfileField: Hashable, Sendable {
     case displayName
     case home
     case gradeScale
+    case gymGrades
     case notifications
     case publicSharing
     case gymSharing

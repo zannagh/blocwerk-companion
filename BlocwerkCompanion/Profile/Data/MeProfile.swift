@@ -16,6 +16,8 @@ struct MeProfile: Codable, Equatable, Sendable {
     let homeWallId: UUID?
     /// `font` or `v`.
     let gradeScale: String
+    /// `gym` or `usual`: what gyms with grades of their own show; nil from an instance that does not say.
+    var gymGrades: String? = nil
     /// Each push notification type by its wire name, true when the member receives it.
     let notifications: [String: Bool]
     /// An Apple ID is linked, so Sign in with Apple works for this account; nil from an instance that does not say.
@@ -33,7 +35,7 @@ struct MeProfile: Codable, Equatable, Sendable {
 
     /// The names on the wire; `homeGym` keeps "no field" apart from "none".
     private enum CodingKeys: String, CodingKey {
-        case id, name, accountName, customDisplayName, role, memberSince, avatarUrl, homeWallId, gradeScale, notifications
+        case id, name, accountName, customDisplayName, role, memberSince, avatarUrl, homeWallId, gradeScale, gymGrades, notifications
         case appleLinked, sharesInfoOnPublicWalls, shownOnPublicWalls, shownInGyms, timeZone
         case homeGym = "homeGymId"
     }
@@ -71,6 +73,7 @@ struct MeProfile: Codable, Equatable, Sendable {
         return MeProfile(
             id: id, name: custom ?? accountName, accountName: accountName, customDisplayName: custom, role: role,
             memberSince: memberSince, avatarUrl: avatarUrl, homeWallId: home.wallId, gradeScale: patch.gradeScale ?? gradeScale,
+            gymGrades: patch.gymGrades ?? gymGrades,
             notifications: notifications.merging(patch.notifications ?? [:]) { $1 }, appleLinked: appleLinked,
             sharesInfoOnPublicWalls: patch.sharesInfoOnPublicWalls ?? sharesInfoOnPublicWalls,
             // Never the patch's answers: what others see changes only once the instance said so.

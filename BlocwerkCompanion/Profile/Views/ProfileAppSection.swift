@@ -16,6 +16,7 @@ struct ProfileAppSection: View {
             }
             HomeCard(profile: profile, model: model)
             gradeScale
+            gymGrades
             NotificationsCard(profile: profile, model: model)
             // An instance that says the answer itself has its card on the Account tab.
             if profile.showsSharingSwitch {
@@ -43,6 +44,28 @@ struct ProfileAppSection: View {
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
             FieldError(text: model.errors[.gradeScale])
+        }
+    }
+
+    /// Only where the instance says what it shows.
+    @ViewBuilder
+    private var gymGrades: some View {
+        if let chosen = profile.gymGrades {
+            BWCard(title: "In gyms with their own grades, show me") {
+                Picker("In gyms with their own grades, show me", selection: Binding(
+                    get: { chosen == "usual" },
+                    set: { usual in Task { await model.setGymGrades(usual: usual) } })
+                ) {
+                    Text("The gym's grades").tag(false)
+                    Text("My usual scale").tag(true)
+                }
+                .pickerStyle(.segmented)
+                Text("Some gyms grade by levels of their own. Your usual scale is the preferred grading system above. "
+                    + "Your points are the same either way.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                FieldError(text: model.errors[.gymGrades])
+            }
         }
     }
 }

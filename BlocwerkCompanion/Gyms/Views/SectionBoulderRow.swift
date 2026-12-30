@@ -10,7 +10,7 @@ struct SectionBoulderRow: View {
     /// How many climbers said what the list is filtered to; 0 for no line.
     var climbers = 0
 
-    @Environment(\.prefersFontGrades) private var prefersFont
+    @Environment(\.gradeReader) private var reader
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -24,11 +24,12 @@ struct SectionBoulderRow: View {
                 if let best = boulder.myBest {
                     ResultBadge(result: best.rawValue)
                 }
-                if let shown = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont) {
-                    BWGradePill(grade: shown, isLevel: boulder.level != nil)
+                if let shown = reader.shown(grade: boulder.grade, level: boulder.level) {
+                    let level = reader.level(boulder.level)
+                    BWGradePill(grade: shown, isLevel: level != nil)
                         .disputeMark(marks.on(
-                            BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: prefersFont) ?? shown,
-                            boulder: boulder.id, lapGrades: nil), level: boulder.level?.name)
+                            reader.plain(grade: boulder.grade, level: nil) ?? shown,
+                            boulder: boulder.id, lapGrades: nil), level: level?.name)
                 }
                 if opens {
                     Image(systemName: "chevron.right")
