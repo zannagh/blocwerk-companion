@@ -10,13 +10,40 @@ final class WallTrainingListModel {
     private(set) var overview: TrainingOverview?
     private(set) var isUploading = false
     private(set) var failure: String?
+    private(set) var isReadingNotice = false
 
     init(service: any WallTrainingService) {
         self.service = service
     }
 
     var canUpload: Bool {
-        overview?.enabled == true && !isUploading
+        overview?.enabled == true && notice == nil && !isUploading
+    }
+
+    /// The notice still to read; only for an account that may add photos.
+    var notice: TrainingNotice? {
+        overview?.enabled == true ? overview?.notice : nil
+    }
+
+    /// Stores that the shown notice was read; true once it is. A refusal (the text changed meanwhile) reads the new one.
+    func readNotice() async -> Bool {
+        guard let version = notice?.version, !isReadingNotice else {
+            return false
+        }
+        isReadingNotice = true
+        failure = nil
+        defer { isReadingNotice = false }
+        do {
+            try await service.readNotice(version: version)
+            overview?.notice = nil
+            await load()
+            return true
+        } catch {
+            let refusal = TrainingText.message(for: error)
+            await load()
+            failure = refusal
+            return false
+        }
     }
 
     /// Reads the overview; an instance without the routes shows the card nowhere, as for an account that does not see it.

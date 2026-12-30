@@ -3,17 +3,14 @@ import SwiftUI
 extension View {
     /// The dashed bubble of a dispute on this grade label, read as one sentence. Without a mark the label is unchanged.
     /// `overlap`: how far the bubble may reach down onto the label without covering its text.
-    func disputeMark(_ mark: GradeMark?, overlap: CGFloat = 5, level: String? = nil) -> some View {
-        modifier(DisputeMarkModifier(mark: mark, overlap: overlap, level: level))
+    func disputeMark(_ mark: GradeMark?, overlap: CGFloat = 5) -> some View {
+        modifier(DisputeMarkModifier(mark: mark, overlap: overlap))
     }
 }
 
 struct DisputeMarkModifier: ViewModifier {
     let mark: GradeMark?
     let overlap: CGFloat
-    /// A gym's level the label shows, read before the sentence.
-    var level: String? = nil
-
     func body(content: Content) -> some View {
         if let mark {
             DisputeBubbleLayout(overlap: overlap) {
@@ -31,7 +28,7 @@ struct DisputeMarkModifier: ViewModifier {
             }
             .fixedSize()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(level.map { "Level \($0). \(mark.spoken)" } ?? mark.spoken)
+            .accessibilityLabel(mark.spoken)
         } else {
             content
         }

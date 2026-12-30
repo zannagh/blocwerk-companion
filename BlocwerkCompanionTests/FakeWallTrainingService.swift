@@ -6,6 +6,9 @@ import Synchronization
 final class FakeWallTrainingService: WallTrainingService {
     struct State {
         var enabled = true
+        var notice: TrainingNotice?
+        /// The versions sent as read.
+        var read: [Int] = []
         var projects: [TrainingProject] = []
         var versions: [UUID: [TrainingVersion]] = [:]
         var uploads = 0
@@ -56,7 +59,18 @@ final class FakeWallTrainingService: WallTrainingService {
                 usage: TrainingUsage(projects: s.projects.count, maxProjects: 100, bytes: 0, maxBytes: 2_147_483_648),
                 projects: s.projects.map {
                     TrainingItem(id: $0.id, title: $0.title, state: $0.state, detection: $0.detection, createdAt: $0.createdAt, storedBytes: 0)
-                })
+                },
+                notice: s.notice)
+        }
+    }
+
+    func readNotice(version: Int) async throws {
+        try state.withLock { s in
+            s.read.append(version)
+            guard version == s.notice?.version else {
+                throw APIError.rejected(message: "The notice has changed.")
+            }
+            s.notice = nil
         }
     }
 

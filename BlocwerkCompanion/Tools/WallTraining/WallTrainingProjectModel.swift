@@ -9,6 +9,8 @@ final class WallTrainingProjectModel {
     let id: UUID
     /// The account may add work (switched on); otherwise the page offers looking and deleting only.
     let isEnabled: Bool
+    /// The notice is still to read: looking and deleting only.
+    let needsNotice: Bool
     private let service: any WallTrainingService
     private(set) var project: TrainingProject?
     private(set) var versions: [TrainingVersion] = []
@@ -17,20 +19,21 @@ final class WallTrainingProjectModel {
     private(set) var notice: String?
     private(set) var failure: String?
 
-    init(id: UUID, isEnabled: Bool, service: any WallTrainingService) {
+    init(id: UUID, isEnabled: Bool, needsNotice: Bool = false, service: any WallTrainingService) {
         self.id = id
         self.isEnabled = isEnabled
+        self.needsNotice = needsNotice
         self.service = service
     }
 
     /// Name and source can be changed: a draft, while switched on.
     var isEditable: Bool {
-        isEnabled && project?.isDraft == true
+        isEnabled && !needsNotice && project?.isDraft == true
     }
 
     /// "Edit labels" on a confirmed project, while switched on.
     var canEditAgain: Bool {
-        isEnabled && project?.state == "Confirmed"
+        isEnabled && !needsNotice && project?.state == "Confirmed"
     }
 
     func load() async {
