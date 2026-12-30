@@ -68,6 +68,57 @@ struct TrainingRightTests {
         #expect(holder.isStale && session.model.failure == TrainingText.savedMeanwhile && holder.unchecked == ids)
     }
 
+    @Test func aTakenRightWithALostAnswerIsReadNotSentAgain() async throws {
+        let (session, holder, ids) = try await open()
+        setup.service.state.withLock { $0.losesRight = 1 }
+        session.model.selectedId = ids[0]
+        await session.answerRight(ids[0], true, at: 100)
+        #expect(!holder.isStale && holder.stamp == 2 && holder.saidRight == [ids[0]])
+        #expect(holder.unchecked == Array(ids.dropFirst()) && setup.service.state.withLock { $0.rightStamps } == [1])
+    }
+
+    @Test func aRightThatNeverArrivedIsSentAgain() async throws {
+        let (_, holder, ids) = try await open()
+        setup.service.state.withLock { $0.dropsRight = 1 }
+        try await holder.sayRight(ids[0], true)
+        #expect(holder.stamp == 2 && setup.service.state.withLock { $0.rightStamps } == [1, 1])
+    }
+
+    @Test func aSaveAfterALostAnswerThatCouldNotBeReadGoesThrough() async throws {
+        let (session, holder, ids) = try await open()
+        setup.service.state.withLock { ($0.losesRight, $0.failsDrafts) = (1, true) }
+        session.model.selectedId = ids[0]
+        await session.answerRight(ids[0], true, at: 100)
+        #expect(holder.stamp == 1 && session.model.failure != nil)
+
+        setup.service.state.withLock { $0.failsDrafts = false }
+        session.model.change(ids[1]) { $0.paint("red") }
+        await session.save()
+        #expect(!holder.isStale && !session.model.hasChanges && holder.stamp == 3)
+    }
+
+    @Test func aSaveElsewhereAfterALostAnswerIsNotWrittenOver() async throws {
+        let (_, holder, ids) = try await open()
+        setup.service.state.withLock { ($0.dropsRight, $0.failsDrafts) = (1, true) }
+        await #expect(throws: URLError.self) { try await holder.sayRight(ids[0], true) }
+        setup.service.state.withLock { state in
+            state.failsDrafts = false
+            state.labels[setup.id]?.stamp = 9
+        }
+        await #expect(throws: APIError.self) { try await holder.sayRight(ids[1], true) }
+        #expect(holder.isStale && setup.service.state.withLock { $0.rightStamps } == [1])
+    }
+
+    @Test func aSecondTapAfterATakeBackDoesNotSayRightAgain() async throws {
+        let (session, holder, ids) = try await open()
+        session.model.selectedId = ids[0]
+        await session.answerRight(ids[0], true, at: 100)
+        session.model.selectedId = ids[0]
+        await session.answerRight(ids[0], false, at: 200)
+        await session.answerRight(ids[0], true, at: try #require(session.arrival?.time) + 0.1)
+        #expect(holder.unchecked == ids)
+    }
+
     @Test func anOlderInstanceIsNotAsked() async throws {
         let (session, _, ids) = try await open(takesRight: false)
         session.model.selectedId = ids[0]

@@ -32,6 +32,10 @@ extension FakeWallTrainingService {
                 s.rateLimitsRight -= 1
                 throw APIError.rateLimited(retryAfter: 2)
             }
+            if s.dropsRight > 0 {
+                s.dropsRight -= 1
+                throw URLError(.timedOut)
+            }
             guard var labels = s.labels[id], labels.stamp == stamp else {
                 throw APIError.rejected(message: TrainingText.savedMeanwhile)
             }
@@ -42,6 +46,10 @@ extension FakeWallTrainingService {
             }
             labels.stamp += 1
             s.labels[id] = labels
+            if s.losesRight > 0 {
+                s.losesRight -= 1
+                throw URLError(.timedOut)
+            }
             return TrainingRightSaved(stamp: labels.stamp, unchecked: labels.draft.unchecked)
         }
     }

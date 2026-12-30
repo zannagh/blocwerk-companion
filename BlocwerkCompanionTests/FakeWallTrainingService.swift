@@ -27,6 +27,9 @@ final class FakeWallTrainingService: WallTrainingService {
         var rateLimitsRight = 0
         /// Every "Right" sent, also the refused ones: its stamp.
         var rightStamps: [Int] = []
+        /// The next "Right"s do not arrive, or arrive and their answer is lost.
+        var dropsRight = 0
+        var losesRight = 0
         var checkBlocks: [String] = []
         var saves = 0
         /// Every draft save sent, also the refused ones.

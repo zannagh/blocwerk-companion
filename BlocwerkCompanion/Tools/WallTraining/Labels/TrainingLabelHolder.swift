@@ -16,6 +16,8 @@ final class TrainingLabelHolder {
     /// The holds said to be right from here: each can be taken back.
     private(set) var saidRight: Set<UUID> = []
 
+    /// A "Right" whose answer was lost, while it is not known what became of it.
+    @ObservationIgnored private var unanswered: (id: UUID, right: Bool)?
     @ObservationIgnored private let projectId: UUID
     @ObservationIgnored private let service: any WallTrainingService
     /// The points our saves drew smooth outlines through: the labels do not carry them.
@@ -48,10 +50,14 @@ final class TrainingLabelHolder {
     /// Says that a hold is right, or takes that back; its refusals are worded for labels. A press that was one too many
     /// for the instance is sent again after the wait it names.
     func sayRight(_ id: UUID, _ right: Bool, pause: (Int) async throws -> Void = TrainingLabelHolder.wait) async throws {
+        try await settle()
         guard !isStale else {
             throw APIError.rejected(message: TrainingText.savedMeanwhile)
         }
-        let saved = try await sendRight(id, right, pause: pause)
+        take(try await sendRight(id, right, pause: pause), of: id, right)
+    }
+
+    private func take(_ saved: TrainingRightSaved, of id: UUID, _ right: Bool) {
         stamp = saved.stamp
         if right {
             saidRight.insert(id)
@@ -71,6 +77,7 @@ final class TrainingLabelHolder {
 
     private func sendRight(_ id: UUID, _ right: Bool, pause: (Int) async throws -> Void) async throws -> TrainingRightSaved {
         var waits = 0
+        var resends = 0
         while true {
             do {
                 return try await service.sayRight(projectId, hold: id, stamp: stamp, right: right)
@@ -80,7 +87,45 @@ final class TrainingLabelHolder {
             } catch APIError.rejected(let message) {
                 isStale = TrainingText.isSavedMeanwhile(message) || TrainingText.isHoldGone(message)
                 throw APIError.rejected(message: isStale ? TrainingText.savedMeanwhile : message)
+            } catch let cancelled as CancellationError {
+                throw cancelled
+            } catch let lost where !APIError.isRefusal(lost) {
+                let sentAt = stamp
+                unanswered = (id, right)
+                do {
+                    try await settle()
+                } catch {
+                    throw lost
+                }
+                if isStale {
+                    throw APIError.rejected(message: TrainingText.savedMeanwhile)
+                }
+                if stamp != sentAt {
+                    return TrainingRightSaved(stamp: stamp, unchecked: unchecked)
+                }
+                guard resends == 0 else {
+                    throw lost
+                }
+                resends += 1
             }
+        }
+    }
+
+    /// Finds out what became of an unanswered "Right", before anything else goes against its stamp. It was taken when the
+    /// labels are one save on and say so; any other save makes the held ones old.
+    private func settle() async throws {
+        guard let asked = unanswered else {
+            return
+        }
+        let read = try await service.draft(projectId)
+        unanswered = nil
+        guard read.stamp != stamp else {
+            return
+        }
+        if read.stamp == stamp + 1, read.unchecked.contains(asked.id) != asked.right, read.holds == holds {
+            take(TrainingRightSaved(stamp: read.stamp, unchecked: read.unchecked), of: asked.id, asked.right)
+        } else {
+            isStale = true
         }
     }
 
@@ -90,6 +135,7 @@ final class TrainingLabelHolder {
 
     /// After a refused undo: labels saved meanwhile make the held ones old.
     func checkStillCurrent() async {
+        try? await settle()
         if let read = try? await service.draft(projectId), read.stamp != stamp {
             isStale = true
         }
@@ -106,6 +152,7 @@ final class TrainingLabelHolder {
         for hold in holds where shapes[hold.id] != .some(hold.shape) {
             curves[hold.id] = nil
         }
+        unanswered = nil
         stamp = next
         holds = read.holds
         unchecked = read.unchecked
@@ -113,6 +160,7 @@ final class TrainingLabelHolder {
     }
 
     private func save(_ batch: PanelHoldBatch) async throws -> PanelHoldOutcome {
+        try await settle()
         guard !isStale else {
             throw APIError.rejected(message: TrainingText.savedMeanwhile)
         }

@@ -35,6 +35,9 @@ extension HoldEditorSession {
         highlight.note(id, isAnswered: right)
         if right {
             goOn(from: id, in: before)
+        } else if model.selectedId == id {
+            // "Right" comes back where "Not sure after all" was: a second tap is not meant for it.
+            arrival = (id, ProcessInfo.processInfo.systemUptime)
         }
     }
 
