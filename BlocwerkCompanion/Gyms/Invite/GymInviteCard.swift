@@ -21,6 +21,7 @@ struct GymInviteCard: View {
                 .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 .disabled(model.isBusy)
             if let link = model.link {
+                Text("\(model.linkRole.rawValue) link").bwFont(.secondary).foregroundStyle(.bwText)
                 made(link)
             }
             notices
