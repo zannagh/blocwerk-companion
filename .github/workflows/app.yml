@@ -29,16 +29,12 @@ jobs:
       - name: Show Xcode
         run: xcodebuild -version
 
-      # For Apple silicon alone, as the runner and its simulator are: a generic destination would build for Intel too.
+      # For the simulator the tests run on, and only once: the tests below use what is built here.
       - name: Compile the app and its tests for the simulator
-        run: >-
-          xcodebuild build-for-testing -quiet
-          -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData
-          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+        run: scripts/test.sh build
 
       - name: Compile the app for the iPhone
         run: scripts/build.sh device
 
       - name: Run the unit tests
-        run: scripts/test.sh
+        run: scripts/test.sh run

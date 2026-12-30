@@ -68,7 +68,7 @@ struct WallCatalogTests {
         let reads = Mutex(0)
         let (client, base) = client { request in
             guard request.httpMethod == "GET" else {
-                return (StubURLProtocol.noAnswer, Data())
+                return (StubURLProtocol.timedOut, Data())
             }
             return (200, Self.list(reads.withLock { $0 += 1; return $0 } == 1 ? ["Roof"] : names))
         }

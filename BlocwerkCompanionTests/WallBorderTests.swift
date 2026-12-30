@@ -116,7 +116,7 @@ struct WallBorderTests {
     }
 
     @Test func aLostAnswerKeepsTheChangesAndStaysSaveable() async {
-        let (model, base) = await model(put: (StubURLProtocol.noAnswer, Data()))
+        let (model, base) = await model(put: (StubURLProtocol.timedOut, Data()))
         model.remove()
         await model.save()
         #expect(model.failure == HoldEditorText.message(for: URLError(.timedOut)))
