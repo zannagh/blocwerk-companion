@@ -17,6 +17,39 @@ extension FakeWallTrainingService {
         }
     }
 
+    func canSayRight() async -> Bool {
+        state.withLock { $0.takesRight }
+    }
+
+    func sayRight(_ id: UUID, hold: UUID, stamp: Int, right: Bool) async throws -> TrainingRightSaved {
+        try state.withLock { s in
+            s.rightStamps.append(stamp)
+            if s.rateLimitsRight > 0 {
+                s.rateLimitsRight -= 1
+                throw APIError.rateLimited(retryAfter: 2)
+            }
+            if s.dropsRight > 0 {
+                s.dropsRight -= 1
+                throw URLError(.timedOut)
+            }
+            guard var labels = s.labels[id], labels.stamp == stamp else {
+                throw APIError.rejected(message: TrainingText.savedMeanwhile)
+            }
+            if right {
+                labels.vouched.insert(hold)
+            } else {
+                labels.vouched.remove(hold)
+            }
+            labels.stamp += 1
+            s.labels[id] = labels
+            if s.losesRight > 0 {
+                s.losesRight -= 1
+                throw URLError(.timedOut)
+            }
+            return TrainingRightSaved(stamp: labels.stamp, unchecked: labels.draft.unchecked)
+        }
+    }
+
     func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved {
         if let gate {
             await gate.wait()

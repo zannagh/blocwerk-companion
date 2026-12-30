@@ -8,12 +8,14 @@ struct FakeLabels: Sendable {
     var holds: [TrainingLabelHold] = []
     var areas: [TrainingLabelArea] = []
     var wholeImageChecked = false
+    /// The holds somebody said are right.
+    var vouched: Set<UUID> = []
 
     var draft: TrainingDraft {
         TrainingDraft(
             stamp: stamp, detection: detection, detectionError: detection == "Failed" ? "The detector failed." : nil,
             editable: detection == "Done" || detection == "Failed", canRetry: detection == "Failed",
-            unchecked: holds.filter(\.detected).map(\.id), wholeImageChecked: wholeImageChecked, holds: holds, areas: areas)
+            unchecked: holds.filter { $0.detected && !vouched.contains($0.id) }.map(\.id), wholeImageChecked: wholeImageChecked, holds: holds, areas: areas)
     }
 
     static func detected(_ count: Int) -> FakeLabels {

@@ -70,6 +70,10 @@ extension HoldEditorSession {
         }
         if highlight.key != key {
             highlight.start(key)
+            if key == .unchecked {
+                let order = (labels?.unchecked ?? []).enumerated().map { ($0.element, $0.offset) }
+                highlight.ranks = Dictionary(order) { first, _ in first }
+            }
             usageRequests += key == .usage ? 1 : 0
         }
     }
