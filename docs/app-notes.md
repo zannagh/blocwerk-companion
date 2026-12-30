@@ -369,9 +369,9 @@ the page shows the votes as bars, and the setters keep or move the grade. The li
 the grade proposal card, one without the list of disputes shows no bubble there. Votes are not kept offline.
 Debug: `-bwGradeVotes climber|ask|setter`, `-bwDisputes YES`.
 
-Hold information set on the web (server 1.2.0) is shown read-only. On a boulder's photo a hold's pull direction is a white
-arrow and a pinch's squeeze axis two amber arrows pointing in, as on the web (`HoldArrowGeometry`: photo fractions scaled
-by the photo's own size); VoiceOver reads them as the photo's value ("Start hold, pulled down"). The boulder page's
+Hold information set on the web (server 1.2.0) is shown read-only. A hold's pull direction is a white arrow and a pinch's
+squeeze axis two amber arrows pointing in (`HoldArrowGeometry`: photo fractions scaled by the photo's own size). Only the
+hold editor's Pull tool draws them, as on the web; on a boulder's photo VoiceOver reads them ("Start hold, pulled down"). The boulder page's
 *Holds* card lists the hold products of its holds (picture, manufacturer · name, count, a Buy link for http/https only);
 pictures come from `/api/hold-products/{id}/image` and are kept by product and `imageSha` like the photos. The hold
 editor carries the three fields but its batch never sends them, so the instance keeps them. An older instance without
