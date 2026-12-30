@@ -85,8 +85,12 @@ no button. Debug: `-bwHoldChanges YES` with `-bwWallFixtures YES`.
 ## Gyms
 
 The Walls tab has a switch *Gyms | My Walls* (`Gyms`) once `GET /api/v1/gyms` answered 200; that is remembered per instance.
-An older instance answers 404 and shows the walls alone. A gym's page has the gym's sections, the grade pad, the reader's
-own climbs there and the gym's walls. Where there are sections, the pad is folded under *Not in a section? Log by grade*.
+An older instance answers 404 and shows the walls alone. A gym's page is up to three pages to swipe between (`Gyms/Pages`), with its name
+and *You're in a session here* above all of them. *Info* has *Run this gym* for its team, the address, the setting plan, the
+reader's own climbs and the walls. *Map* opens first: while the whole floor shows, a finger turns the page, and zoomed in it
+moves the map; a panel comes with a tapped section or boulder and with the filter, and a drag down closes it. *Sections* has
+all floors one under the other, with the grade pad folded on top under *Not in a section? Log by grade*. A gym without a map
+has *Info* and *Sections*. On its side the phone shows the map beside one column. A visitor has the same pages.
 
 - Every climb belongs to a session. A grade tapped while none is open in this gym asks first: *Climbing now*, or *End it and
   start here* for a session elsewhere, or *Log a past session*. The tapped grade stays picked, also in the past session.
@@ -107,7 +111,7 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   through the queue. Where the published map draws the section, both forms also take the boulder's place by a tap (`place`,
   contract 1.10.0); an edit sends it only when it was moved, and `clearPlace` to take it off. An add keeps its `clientRequestId` until it is confirmed, so trying again adds no second boulder.
 - The people who run the gym find *Change this section* under its boulders (`mayManage`): rename, *This section was reset* and
-  its undoing (`lastReset`, whose `at` goes back exactly as it came), close and open. On the gym's page they add sections and
+  its undoing (`lastReset`, whose `at` goes back exactly as it came), close and open. On *Info > Sections* they add sections and
   find the closed ones, once `GET .../sections/closed` answered; an older instance answers 404.
 - On a boulder's page they also find *What the gym shows* under *Style*: which of the climbers' tags are hidden from
   everybody (`hiddenStyles`, `PUT .../styles/hidden`, contract 1.11.0). An older instance sends no `hiddenStyles`.

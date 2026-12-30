@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// How high the panel over the map stands: its head only, about half, or over the map. As `gym-map-sheet.js`.
+/// How high the panel over the map stands: about half, or over the map. Let go near its head's height it closes.
 enum GymMapLevel: CaseIterable, Sendable {
     case low, half, full
 
@@ -13,10 +13,6 @@ enum GymMapLevel: CaseIterable, Sendable {
         case .half: min(max(low + 160, min(stage * 0.56, 420).rounded()), max(low, stage - 8))
         case .full: max(low, stage - 8)
         }
-    }
-
-    var next: GymMapLevel {
-        Self.allCases[(Self.allCases.firstIndex(of: self)! + 1) % Self.allCases.count]
     }
 
     /// Where a drag ends: the step nearest to its height; one further when a drag of some length would fall back.

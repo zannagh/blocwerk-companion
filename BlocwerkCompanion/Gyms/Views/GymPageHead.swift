@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Who the gym is: the way back to all gyms during a session here, its name with its menu, and its address.
+/// Above all pages of a gym: the way back to all gyms during a session here, its name with its star and menu, and what
+/// there is to say about it.
 struct GymPageHead: View {
     let gym: Gym
     /// Nil where the instance has no stars.
     var star: (() -> Void)?
+    var isOpenHere = false
+    var notices: [GymMapNotice] = []
 
     var body: some View {
         SessionBackLink(place: .gym(gym.id))
@@ -16,6 +19,9 @@ struct GymPageHead: View {
                 ModerationMenu(target: ReportTarget(kind: .gym, targetId: gym.id, wallId: nil))
             }
         }
-        Text(gym.address).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
+        if isOpenHere, !gym.isHidden {
+            GymSessionHere()
+        }
+        ForEach(notices, id: \.text) { BWNotice(text: $0.text, kind: $0.isError ? .danger : .info) }
     }
 }

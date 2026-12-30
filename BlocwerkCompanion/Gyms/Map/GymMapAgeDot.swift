@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The square that says how new a section is, in the legend and on the cards.
-struct GymMapAgeSquare: View {
+/// The dot that says how new a section is, in the legend and on the cards.
+struct GymMapAgeDot: View {
     let age: GymMapAge
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4)
+        Circle()
             .fill(Self.color(age))
             .strokeBorder(.bwMapLine, lineWidth: 1.4)
             .frame(width: 14, height: 14)

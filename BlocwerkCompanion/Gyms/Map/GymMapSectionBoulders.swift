@@ -1,27 +1,28 @@
 import SwiftUI
 
-/// A section opened in the panel: the way to its page, and what stands there now, read as its page reads it.
+/// A section opened in the panel or in the list: what stands there now, read as its page reads it.
 struct GymMapSectionBoulders: View {
     let model: GymMapModel
     let sectionId: UUID
     let loads: Int
+    /// From the list to the map.
+    let showOnMap: (() -> Void)?
     @State private var list: SectionPageModel
 
     @Environment(WallLiveCenter.self) private var live
 
-    init(model: GymMapModel, sectionId: UUID, service: any GymService, loads: Int) {
+    init(model: GymMapModel, sectionId: UUID, service: any GymService, loads: Int, showOnMap: (() -> Void)? = nil) {
         self.model = model
         self.sectionId = sectionId
         self.loads = loads
+        self.showOnMap = showOnMap
         _list = State(initialValue: SectionPageModel(gymId: model.gymId, sectionId: sectionId, isArchive: false, service: service))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
-            NavigationLink(value: WallRoute.gymSection(gymId: model.gymId, sectionId: sectionId)) { Text("Open its page") }
-                .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
-            if model.isList, model.isOpenDrawn {
-                Button("Show on the map") { model.isList = false }
+            if let showOnMap, model.isOpenDrawn {
+                Button("Show on the map", action: showOnMap)
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
             if let section = list.section {

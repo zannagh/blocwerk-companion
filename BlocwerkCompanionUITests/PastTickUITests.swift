@@ -64,7 +64,7 @@ final class PastTickUITests: XCTestCase {
         let notice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Showing the gym as it was on '")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 20), "the page does not say which day it shows")
         keep(app, "gym-on-that-day")
-        app.buttons["List"].tap()
+        app.turnGym(to: "Sections")
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
         keep(app, "gym-on-that-day-list")
     }
@@ -76,7 +76,7 @@ final class PastTickUITests: XCTestCase {
         let notice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Showing the gym as it was on '")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 20), "the page does not say which day it shows")
         keep(app, "gym-on-that-day-dark-largest")
-        app.buttons["List"].tap()
+        app.turnGym(to: "Sections")
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
         keep(app, "gym-on-that-day-list-dark-largest")
     }

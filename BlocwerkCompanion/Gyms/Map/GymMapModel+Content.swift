@@ -57,13 +57,21 @@ extension GymMapModel {
         floors.first { $0.sections.contains { $0.id == sectionId } }
     }
 
-    /// What the legend, the sides and the panel leave of the canvas.
+    /// What the legend, the floors' buttons, the sides and the panel leave of the canvas.
     var freeInsets: EdgeInsets {
-        EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+        EdgeInsets(top: hasControls ? 96 : 38, leading: 10, bottom: covered + 10, trailing: 10)
+    }
+
+    /// The floors and the filter stand in a row over the floor while no panel is up. On a phone on its side they stand beside it.
+    var hasControls: Bool {
+        !hasCard && !isBeside && (floors.count > 1 || !isVisitor)
     }
 
     /// How much of the canvas the panel covers, at most half.
     var covered: CGFloat {
+        guard hasCard else {
+            return 0
+        }
         let level = level == .full ? .half : level
         return isBeside ? 0 : min(level.height(stage: stage.height, head: headHeight), stage.height * 0.7)
     }
@@ -106,7 +114,11 @@ extension GymMapModel {
 
     /// The floor's sections, the latest set first.
     var onFloor: [GymSection] {
-        let here = Set(floor?.sections.map(\.id) ?? [])
+        floor.map { sections(on: $0) } ?? []
+    }
+
+    func sections(on floor: GymMapFloor) -> [GymSection] {
+        let here = Set(floor.sections.map(\.id))
         return Self.sorted(sections.filter { here.contains($0.id) })
     }
 
@@ -167,7 +179,7 @@ extension GymMapModel {
         }
         return GymMapPicture(
             floorId: floor.id, outline: floor.outline?.map(\.cg), walls: floor.walls,
-            labels: floor.labels, patches: patches, dots: dots(of: floor), open: openId, isFiltered: filter.isSet,
+            labels: floor.labels, patches: patches, dots: dots(of: floor), open: mapOpenId, isFiltered: filter.isSet,
             mats: floor.mats, climbing: floor.climbing, stairs: floor.stairs, wholeScale: wholeScale(of: floor))
     }
 
@@ -201,11 +213,15 @@ extension GymMapModel {
             return (open.name, meta(open))
         }
         if filter.isSet {
-            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filter.words(names: LevelFilter.names(levels)) + paleNote)
+            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filterWords)
         }
         let count = onFloor.count
         return (SectionSet.count(onFloor.reduce(0) { $0 + $1.boulderCount }),
                 count == 0 ? "No sections on this floor yet" : count == 1 ? "1 section on this floor" : "\(count) sections on this floor")
+    }
+
+    var filterWords: String {
+        filter.words(names: LevelFilter.names(levels)) + paleNote
     }
 
     /// Said while a pale dot is on the map.

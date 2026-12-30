@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// What a gym's map shows: the floor, the open section, list or map, the filter and the view. It stays while the page
+/// What a gym's map shows: the floor, the open section, the filter and the view. It stays while the page
 /// does, so one comes back from a boulder to the same.
 @MainActor
 @Observable
@@ -60,6 +60,7 @@ final class GymMapModel {
     var cameFromFilter = false
     /// The best log taken from the panel, until the map is read as a whole again.
     var loggedBest: [UUID: AscentType] = [:]
+    /// The open section stands on the page with the sections, in the list's place; the map shows nothing of it.
     var isList = false
     var isFiltering = false
     private(set) var filter = GymMapFilter()
@@ -69,13 +70,13 @@ final class GymMapModel {
 
     var viewport = GymMapViewport()
     /// The view as it was last fitted; `isPart` when that was not the whole floor.
-    private(set) var home: GymMapViewport?
-    private(set) var isPart = false
+    var home: GymMapViewport?
+    var isPart = false
     /// Counts the moves the app makes itself, which are animated; a finger's are not.
     var flights = 0
 
     /// The canvas, the panel's head over it, and whether the list stands beside instead, on a phone on its side.
-    private(set) var stage = CGSize.zero
+    var stage = CGSize.zero
     var headHeight: CGFloat = 74 {
         didSet {
             // It grows with the text: a view nobody has moved makes room for it.
@@ -117,8 +118,14 @@ final class GymMapModel {
         floors.first { $0.id == floorId } ?? floors.first(where: \.isDrawn)
     }
 
-    /// The panel's content as a page of its own: asked for, or nothing of the floor is drawn.
+    /// The open section stands in the list, or nothing of the floor is drawn.
     var isListed: Bool { isList || floor?.isDrawn != true }
+
+    /// The section that is open on the map.
+    var mapOpenId: UUID? { isList ? nil : openId }
+
+    /// The panel stands over the map: only for a section, a boulder or the filter.
+    var hasCard: Bool { isFiltering || mapOpenId != nil || tapped != nil }
 
     /// A failed read keeps the map that is up.
     func load() async {
@@ -156,22 +163,39 @@ final class GymMapModel {
         }
     }
 
-    func open(_ sectionId: UUID) {
+    func open(_ sectionId: UUID, inList: Bool = false) {
         floorId = floorOf(sectionId)?.id ?? floor?.id
-        (openId, isFiltering, tappedId) = (sectionId, false, nil)
+        (openId, isFiltering, tappedId, isList) = (sectionId, false, nil, inList)
         changed()
     }
 
     func close() {
-        openId = nil
+        (openId, isList) = (nil, false)
         changed()
+    }
+
+    /// The section that is open in the list, on the map.
+    func showOnMap() {
+        isList = false
+        changed()
+    }
+
+    /// The panel is dragged down: what it shows goes, one step at a time as with its cross.
+    func leaveCard() {
+        if isFiltering {
+            toggleFiltering()
+        } else if tapped != nil {
+            closeBoulder()
+        } else {
+            close()
+        }
     }
 
     func showFloor(_ id: UUID) {
         guard id != floor?.id else {
             return
         }
-        (floorId, openId, tappedId) = (id, nil, nil)
+        (floorId, openId, tappedId, isList) = (id, nil, nil, false)
         changed(animated: false)
     }
 
@@ -236,7 +260,7 @@ final class GymMapModel {
             floorId = floors.first(where: \.isDrawn)?.id
         }
         if let openId, !sections.contains(where: { $0.id == openId }) {
-            self.openId = nil
+            (self.openId, isList) = (nil, false)
             level = isFiltering ? .half : .low
             dropOthers()
             moved = true
@@ -260,35 +284,7 @@ final class GymMapModel {
 
     func changed(animated: Bool = true) {
         dropOthers()
-        level = openId != nil || isFiltering || tappedId != nil ? .half : .low
+        level = hasCard ? .half : .low
         frame(animated: animated)
-    }
-
-    /// The stage has its size, or another one.
-    func resize(_ size: CGSize) {
-        guard size != stage, size.width > 0, size.height > 0 else {
-            return
-        }
-        stage = size
-        frame(animated: false)
-    }
-
-    func frameWhole() {
-        frame(whole: true)
-    }
-
-    /// The open section where one is drawn here, else the whole floor.
-    private func frame(animated: Bool = true, whole: Bool = false) {
-        guard stage.width > 0, let floor else {
-            return
-        }
-        let picked = floor.sections.first { !whole && $0.id == openId }?.points.map { GymMapGeometry.box($0.map(\.cg)) }
-        let insets = freeInsets
-        let fitted = GymMapViewport.fit(
-            picked?.insetBy(dx: -1.6, dy: -1.6) ?? floor.bounds, in: stage, insets: insets, most: picked == nil ? 60 : 26)
-        (home, viewport, isPart) = (fitted, fitted, picked != nil)
-        if animated {
-            flights += 1
-        }
     }
 }

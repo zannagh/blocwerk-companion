@@ -47,13 +47,13 @@ final class GymUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["You're in a session at Wide."].waitForExistence(timeout: 5))
         keep(app, "gym-elsewhere")
         app.buttons["End it and start here"].tap()
-        XCTAssertTrue(app.staticTexts["You're in a session here."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["You're in a session here"].waitForExistence(timeout: 5))
     }
 
     func testAnOpenSessionHereAsksNothing() {
         let app = launch("gyms,session,gym")
         openGym(in: app)
-        XCTAssertTrue(app.staticTexts["You're in a session here."].exists)
+        XCTAssertTrue(app.staticTexts["You're in a session here"].exists)
         keep(app, "gym-here")
         tapGrade("6B", in: app)
         XCTAssertTrue(app.staticTexts["How did it go?"].waitForExistence(timeout: 5))
@@ -225,6 +225,7 @@ final class GymUITests: XCTestCase {
         tapSend(in: app)
         let said = app.staticTexts["Kept on this iPhone: 6B · Send. It is sent when there is a connection."]
         XCTAssertTrue(said.waitForExistence(timeout: 5))
+        app.turnGym(to: "Info")
         let waiting = app.buttons["Delete the waiting 6B climb"]
         for _ in 0..<12 where !waiting.isHittable {
             app.swipeUp(velocity: .slow)
@@ -294,7 +295,7 @@ final class GymUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
         }
         row.tap()
-        // The gym has sections: the pad is folded under them.
+        // The gym has sections: the pad is folded above them.
         let fold = app.buttons["Not in a section? Log by grade"]
         XCTAssertTrue(fold.waitForExistence(timeout: 10))
         for _ in 0..<14 where !fold.isHittable {
