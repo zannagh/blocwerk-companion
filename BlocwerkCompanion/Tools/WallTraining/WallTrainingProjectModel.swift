@@ -53,10 +53,6 @@ final class WallTrainingProjectModel {
         await change("Name saved.") { try await $0.rename(id, title: title.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
-    func saveRights(_ rights: TrainingRights) async {
-        await change("Source saved.") { try await $0.saveRights(id, rights) }
-    }
-
     func editAgain() async {
         await change(nil) { try await $0.editAgain(id) }
     }

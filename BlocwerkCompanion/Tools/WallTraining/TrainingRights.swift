@@ -8,6 +8,8 @@ struct TrainingRights: Codable, Hashable, Sendable {
     var licenceText: String?
     var authorCredit: String?
     var accepted: Bool
+    /// The version of the statement that was shown; nil to and from an instance without one.
+    var statementVersion: Int? = nil
 
     static let empty = TrainingRights(
         source: .notStated, detail: nil, licenceName: nil, licenceText: nil, authorCredit: nil, accepted: false)

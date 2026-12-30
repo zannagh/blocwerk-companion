@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// Labelling a training photo, as the web's editor: while the holds are detected a waiting note (read again every few
-/// seconds), after a failure "Detect again"; then the Holds and Areas tabs over the photo, the save bar, and Confirm.
+/// seconds), after a failure "Detect again"; then the Holds and Areas tabs over the photo, the save bar, and Finish.
 struct TrainingLabelEditor: View {
     let model: TrainingLabelModel
+    /// What Finish asks about.
+    let project: TrainingProject?
     /// The project was confirmed: the page reads it again.
     let confirmed: () async -> Void
 
@@ -62,9 +64,16 @@ struct TrainingLabelEditor: View {
         }
         // While a save is read back, nothing is edited (it would be lost).
         .disabled(model.isSaving)
-        if model.editable {
-            TrainingConfirmPanel(labels: model, changed: confirmed)
+        if model.editable, let project {
+            TrainingFinishCard(project: project, labels: model, changed: confirmed, markPeople: markPeople)
         }
+    }
+
+    private func markPeople() {
+        tab = .areas
+        model.drawKind = .ignore
+        model.drawReason = .person
+        model.notice = "Drag over each person, then save the areas."
     }
 
     @ViewBuilder

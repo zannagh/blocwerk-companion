@@ -56,16 +56,4 @@ struct TrainingLabelTests {
         await model.detectAgain()
         #expect(model.draft?.isDetecting == true)
     }
-
-    @Test func confirmIsCheckedFirstAndAnswersTheVersion() async {
-        let (service, labels) = await setUp()
-        service.state.withLock { $0.checkBlocks = ["Say where the photo comes from."] }
-        let confirm = TrainingConfirmModel(projectId: labels.projectId, service: service)
-        await confirm.runCheck()
-        #expect(confirm.check?.canConfirm == false && confirm.check?.summary == "3 holds, 3 checked, 0 detections deleted.")
-        #expect(await confirm.confirm(stamp: labels.stamp) == nil && confirm.message == "Say where the photo comes from.")
-
-        service.state.withLock { $0.checkBlocks = [] }
-        #expect(await confirm.confirm(stamp: labels.stamp) == 1 && confirm.message == "Version 1 confirmed.")
-    }
 }
