@@ -34,7 +34,7 @@ extension WallRoute {
             false
         case .createWall, .addSectionBoulders, .editSectionBoulder, .newBoulder, .editBoulder, .markVariants, .wallSettings,
              .wallScan, .scanFirst, .panelPhotos, .wallDangerZone, .wallUpdate, .wallReports, .wallBorder,
-             .holdEditor, .panelLinks, .gymSettings, .suggestGym:
+             .holdEditor, .panelLinks, .gymSettings, .gymInvitation, .suggestGym:
             true
         }
     }

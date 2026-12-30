@@ -34,6 +34,46 @@ final class GymTeamUITests: XCTestCase {
         keep(app, "settings-removed")
     }
 
+    func testAnAdminInvitesAndTakesBack() {
+        let app = openSettings("gyms,gymadmin")
+        let make = app.buttons["Make a link"]
+        scroll(to: make, in: app, tries: 14)
+        make.tap()
+        let copy = app.buttons["Copy link"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        scroll(to: copy, in: app)
+        keep(app, "invite-link")
+        let back = app.buttons["Take back"].firstMatch
+        scroll(to: back, in: app)
+        back.tap()
+        XCTAssertTrue(app.staticTexts["Its link stops working."].waitForExistence(timeout: 5))
+        keep(app, "invite-take-back-question")
+    }
+
+    func testAnInvitationIsAnswered() {
+        openInvitation("invitation")
+    }
+
+    func testAnInvitationWithTheLargestText() {
+        openInvitation("invitation-largest", Self.largest)
+    }
+
+    private func openInvitation(_ name: String, _ more: [String] = []) {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "walls",
+            "-bwWallFixtures", "YES", "-bwTabSamples", "gyms", "-bwOpenLink",
+            "https://blocwerk.invalid/gyms/invitation#sample-that-opens-nothing",
+        ] + more
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Help run Boulder Gym?"].waitForExistence(timeout: 20))
+        keep(app, name)
+        keepDark(app, "\(name)-dark")
+        let accept = app.buttons["Accept"]
+        scroll(to: accept, in: app)
+        keep(app, "\(name)-accept")
+    }
+
     func testAModeratorLeaves() {
         let app = openSettings("gyms")
         let leave = app.buttons["Leave"]
