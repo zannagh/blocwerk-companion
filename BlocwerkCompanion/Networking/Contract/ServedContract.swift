@@ -7,6 +7,11 @@ struct ServedContract: Equatable, Sendable {
     var takesInBetweenGradesInGyms: Bool {
         current >= ContractVersion(major: 1, minor: 2)
     }
+
+    /// A boulder of a gym's section has a place on the map. A server below 1.10.0 ignores one that is sent.
+    var takesPlacesInSections: Bool {
+        current >= ContractVersion(major: 1, minor: 10)
+    }
 }
 
 extension ServedContract: Decodable {

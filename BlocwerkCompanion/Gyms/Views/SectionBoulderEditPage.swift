@@ -13,7 +13,8 @@ struct SectionBoulderEditPage: View {
         if let service = GymServices.service(for: instances) {
             SectionBoulderEditContent(
                 sectionId: sectionId,
-                model: SectionBoulderEditModel(gymId: gymId, boulderId: boulderId, usesFont: prefersFont, service: service))
+                model: SectionBoulderEditModel(gymId: gymId, boulderId: boulderId, usesFont: prefersFont, service: service),
+                spot: SectionSpotModel(gymId: gymId, sectionId: sectionId, boulderId: boulderId, service: service))
         } else {
             BWPage { BWEmptyState(message: "Sign in to change this boulder.") }
         }

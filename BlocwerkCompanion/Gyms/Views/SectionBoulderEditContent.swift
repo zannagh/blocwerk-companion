@@ -4,15 +4,17 @@ import SwiftUI
 struct SectionBoulderEditContent: View {
     let sectionId: UUID
     @State var model: SectionBoulderEditModel
+    @State var spot: SectionSpotModel
 
     @Environment(WallLiveCenter.self) private var live
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         BWPage {
             BWPageTitle("Edit boulder")
             if let form = Binding($model.form) {
-                SectionBoulderFields(form: form, gradeIsOpen: model.gradeIsOpen)
+                SectionBoulderFields(form: form, gradeIsOpen: model.gradeIsOpen, spot: takesPlaces ? spot : nil)
                     .disabled(model.isBusy)
                 if let error = model.error {
                     BWNotice(text: error, kind: .danger)
@@ -35,11 +37,24 @@ struct SectionBoulderEditContent: View {
             }
         }
         .bwTopBar()
-        .task { await model.load() }
+        .task(id: takesPlaces) {
+            await model.load()
+            await readMap()
+        }
         .onChange(of: model.error) { _, error in
             if let error {
                 AccessibilityNotification.Announcement(error).post()
+                // It may be that the map was drawn anew meanwhile.
+                Task { await readMap() }
             }
+        }
+    }
+
+    private var takesPlaces: Bool { GymServices.takesPlaces(contract?.served) }
+
+    private func readMap() async {
+        if takesPlaces, model.form != nil {
+            await spot.load()
         }
     }
 

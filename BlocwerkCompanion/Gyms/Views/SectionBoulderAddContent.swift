@@ -8,15 +8,18 @@ struct SectionBoulderAddContent: View {
 
     private let sectionId: UUID
     @State private var model: SectionBoulderAddModel
+    @State private var spot: SectionSpotModel
     @State private var toast: String?
 
     @Environment(WallLiveCenter.self) private var live
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
     @Environment(\.gradeReader) private var reader
 
     init(gymId: UUID, sectionId: UUID, usesFont: Bool, service: any GymService) {
         self.sectionId = sectionId
         _model = State(initialValue: SectionBoulderAddModel(
             gymId: gymId, sectionId: sectionId, usesFont: usesFont, service: service))
+        _spot = State(initialValue: SectionSpotModel(gymId: gymId, sectionId: sectionId, service: service))
     }
 
     var body: some View {
@@ -43,13 +46,18 @@ struct SectionBoulderAddContent: View {
         }
         .bwTopBar()
         .bwToast($toast)
-        .task { await model.load() }
+        .task(id: takesPlaces) {
+            await model.load()
+            await readMap()
+        }
         .onChange(of: model.form.color) { look() }
         .onChange(of: model.form.grade.grade) { look() }
         .onChange(of: model.form.levelId) { look() }
         .onChange(of: model.error) { _, error in
             if let error {
                 AccessibilityNotification.Announcement(error).post()
+                // It may be that the map was drawn anew meanwhile.
+                Task { await readMap() }
             }
         }
     }
@@ -59,7 +67,7 @@ struct SectionBoulderAddContent: View {
         Text("\(section.name): pick the colour and the \(model.form.levels == nil ? "grade" : "level"), add it, and go on with the next one.")
             .bwFont(.secondary)
             .foregroundStyle(.bwTextSecondary)
-        SectionBoulderFields(form: $model.form, dayIsKnown: model.dayIsKnown)
+        SectionBoulderFields(form: $model.form, dayIsKnown: model.dayIsKnown, spot: takesPlaces ? spot : nil, added: model.added)
             .disabled(model.isBusy)
         if !model.similar.isEmpty {
             similar
@@ -94,6 +102,14 @@ struct SectionBoulderAddContent: View {
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
             }
+        }
+    }
+
+    private var takesPlaces: Bool { GymServices.takesPlaces(contract?.served) }
+
+    private func readMap() async {
+        if takesPlaces, let section = model.section, section.mayAdd == true {
+            await spot.load(for: section)
         }
     }
 
