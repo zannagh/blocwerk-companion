@@ -62,6 +62,8 @@ struct SectionContent: View {
         .task(id: live.revision(of: sectionId)) { await load() }
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await load() } }
+        // A level is no bound for one who reads their usual scale, and a grade none for one who reads levels.
+        .onChange(of: seesLevels) { (model.filter.from, model.filter.to) = (nil, nil) }
         // The gym as it was on the day of a past session open for logging.
         .onChange(of: bar?.logging.day(of: gymId)) { Task { await load() } }
     }
