@@ -24,6 +24,8 @@ struct RecognitionKept: Equatable, Sendable {
 @MainActor
 @Observable
 final class RecognitionLiveModel {
+    /// Where the reading has got to: kept with what was drawn from it.
+    let memory = RecognitionMemory()
     private(set) var show = RecognitionShow()
     /// Seconds since the view began; moves only while something is drawn moving.
     private(set) var now = 0.0

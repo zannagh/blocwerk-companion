@@ -14,6 +14,7 @@ struct RecognitionWatch<Fallback: View>: View {
     @ViewBuilder var fallback: () -> Fallback
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: RecognitionLiveModel?
     @State private var photo: UIImage?
     @State private var zoom: CGFloat = 1
@@ -34,9 +35,13 @@ struct RecognitionWatch<Fallback: View>: View {
         }
         // Again when the view comes back: the first answer brings it to the state reached.
         .task(id: reducesMotion) {
-            let next = RecognitionLiveModel(isStill: reducesMotion, mayEdit: mayEdit)
-            model = next
-            await next.run(RecognitionFeed.stream(ask))
+            model = RecognitionLiveModel(isStill: reducesMotion, mayEdit: mayEdit)
+        }
+        // Not in the background; on the way back the model goes on from what it has.
+        .task(id: RecognitionReadingKey(model: model.map(ObjectIdentifier.init), isActive: scenePhase == .active)) {
+            if let model, scenePhase == .active {
+                await model.run(RecognitionFeed.stream(memory: model.memory, ask))
+            }
         }
         .onChange(of: mayEdit) { model?.mayEdit = mayEdit }
         .task(id: isWatching) {
