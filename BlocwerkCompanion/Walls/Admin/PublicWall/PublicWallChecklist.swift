@@ -12,6 +12,9 @@ struct PublicWallChecklist: Equatable, Sendable {
         + "and also the comments and what people set and climbed. Visitors can also open the wall's 3D scan if one is "
         + "available, and it can show more of the room than the cropped photo."
     static let photosText = "I looked over the wall's photos and panel photos: no person, face or private room is in them."
+    /// The same point for a wall that is being made, which has one photo yet.
+    static let newWallPhotoText = "I looked over the wall's photo: no person, face or private room is in it. I do the same for each "
+        + "photo I add later."
     static let membersText = "The members know. They are named only if their own account allows it; everyone else appears under a made-up "
         + "name, with the text of their comments, or not at all if they chose that."
 }

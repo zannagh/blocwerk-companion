@@ -375,6 +375,12 @@ them shows nothing new.
 
 ## Creating a wall
 
+The people who run a gym find *Add a wall* under its walls (contract 1.11.0 or newer; `POST /api/v1/gyms/{g}/walls`): the
+same form without the scan, and the three points of a public wall, all to be confirmed before anything is sent. After a lost
+answer the next tap sends the same `clientRequestId`, so the wall is never made twice. *Wall Settings > In a gym* takes a
+wall out of its gym (`GET` and `DELETE /api/v1/walls/{w}/gym`), for its owner and the gym's admins. It can't be put back:
+the app asks first, and after a lost answer it reads whether the wall is still in the gym.
+
 *New Wall* asks for the name, description and angle and shows the wall photo card, as before; the photo stays
 optional. **Scan it instead** (on an iPhone with a LiDAR scanner, or with the mock scan) switches to the scan path and
 renames the button to **Create Wall and scan**; **Take a photo instead** leads back. Scan it creates the wall, then runs

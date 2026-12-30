@@ -13,6 +13,12 @@ protocol WallAdminService: Sendable {
 
     /// "+ New Wall": makes a wall the reader owns. A retry with the same `clientRequestId` answers the same wall.
     func createWall(_ request: WallCreateRequest) async throws -> WallCreated
+    /// A new wall in a gym the reader helps run, public from the start. Retries as `createWall`.
+    func createGymWall(_ request: GymWallCreateRequest, in gymId: UUID) async throws -> WallCreated
+    /// The gym the reader may take the wall out of; nil when there is none, or not for them.
+    func wallGym(_ wallId: UUID) async throws -> WallGym?
+    /// Makes a gym's wall a private home wall again, for good.
+    func takeOutOfGym(_ wallId: UUID) async throws
 
     /// The member list and the current invite link come from `WallMembersService` (`GET …/members`,
     /// `POST …/invite-link`); these are the admin's changes to them.
@@ -72,6 +78,11 @@ protocol WallAdminService: Sendable {
 extension WallAdminService {
     func setInBetweenGrades(_ wallId: UUID, allowed: Bool) async throws -> WallSettings { throw WallAdminError.notAvailable }
     func createWall(_ request: WallCreateRequest) async throws -> WallCreated { throw WallAdminError.notAvailable }
+    func createGymWall(_ request: GymWallCreateRequest, in gymId: UUID) async throws -> WallCreated {
+        throw WallAdminError.notAvailable
+    }
+    func wallGym(_ wallId: UUID) async throws -> WallGym? { throw WallAdminError.notAvailable }
+    func takeOutOfGym(_ wallId: UUID) async throws { throw WallAdminError.notAvailable }
     func runners(_ wallId: UUID) async throws -> WallRunners { throw WallAdminError.notAvailable }
     func setRunnerApproval(_ wallId: UUID, runnerId: UUID, approved: Bool) async throws { throw WallAdminError.notAvailable }
     func revokeRunner(_ runnerId: UUID) async throws { throw WallAdminError.notAvailable }
