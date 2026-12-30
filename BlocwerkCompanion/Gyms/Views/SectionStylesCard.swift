@@ -6,6 +6,8 @@ struct SectionStylesCard: View {
     let model: SectionStylesModel
     /// Puts a saved vote into the boulder.
     let take: (SectionStyleAnswer) -> Void
+    /// The same for what the gym shows.
+    let takeHidden: (SectionHiddenAnswer) -> Void
     /// Reads the page and the list again.
     let changed: () -> Void
 
@@ -31,6 +33,9 @@ struct SectionStylesCard: View {
             left
             if let error = model.error {
                 BWNotice(text: error, kind: .danger)
+            }
+            if model.mayHide(detail) {
+                SectionStylesShown(detail: detail, model: model, setHidden: setHidden)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,6 +136,14 @@ struct SectionStylesCard: View {
     private func takeBack() {
         Task {
             if await model.takeBack(on: detail, take: take) {
+                changed()
+            }
+        }
+    }
+
+    private func setHidden(_ isHidden: Bool, _ tag: SectionTag) {
+        Task {
+            if await model.setHidden(isHidden, tag, on: detail, take: takeHidden) {
                 changed()
             }
         }

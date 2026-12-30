@@ -53,12 +53,29 @@ extension SectionStylesModel {
         }
     }
 
+    func hidden(_ detail: SectionBoulderDetail) -> Set<SectionTag> {
+        detail.hiddenStyles?.tags ?? []
+    }
+
+    /// Those climbers named that show, which the gym may hide.
+    func voted(_ detail: SectionBoulderDetail) -> [SectionTag] {
+        let hidden = hidden(detail)
+        return SectionTag.ordered(detail.tags?.voted ?? []).filter {
+            !hidden.contains($0) && detail.tags?.namedByGym($0) != true
+        }
+    }
+
+    /// For the people who run the gym, where there is something to hide or to show again.
+    func mayHide(_ detail: SectionBoulderDetail) -> Bool {
+        detail.hiddenStyles != nil && detail.mayTakePart && (!voted(detail).isEmpty || !hidden(detail).isEmpty)
+    }
+
     /// Nothing from an instance without styles.
     func shows(_ detail: SectionBoulderDetail) -> Bool {
         guard let tags = detail.tags else {
             return false
         }
         return !left(detail).isEmpty || !tags.gym.isEmpty || !listed(detail).isEmpty || detail.maySayStyles == true
-            || logFirst(detail)
+            || logFirst(detail) || mayHide(detail)
     }
 }

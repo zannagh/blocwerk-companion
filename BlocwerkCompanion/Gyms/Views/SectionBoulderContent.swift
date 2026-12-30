@@ -109,7 +109,9 @@ struct SectionBoulderContent: View {
         GradeDiscussionCard(
             model: discussion, place: place, leading: votes.blocks.first { $0.leading != nil }?.leading?.label)
         if styles.shows(boulder) {
-            SectionStylesCard(detail: boulder, model: styles, take: { model.take($0) }, changed: { live.bump(place.wallId) })
+            SectionStylesCard(
+                detail: boulder, model: styles, take: { model.take($0) }, takeHidden: { model.take($0) },
+                changed: { live.bump(place.wallId) })
         }
         SectionBoulderStars(boulder: boulder, stars: stars(boulder)) { enqueue(.setRating(stars: $0)) }
         QueueStatus(
