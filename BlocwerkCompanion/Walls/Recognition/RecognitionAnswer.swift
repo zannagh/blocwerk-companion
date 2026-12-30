@@ -16,11 +16,6 @@ struct RecognitionAnswer: Decodable, Equatable, Sendable {
     var directionsPending: Bool?
     var holds: [Hold] = []
 
-    /// More may come: also after the holds are stored, while pull directions are suggested for them.
-    var isRunning: Bool {
-        stage != "Done" && stage != "Failed"
-    }
-
     struct Hold: Decodable, Equatable, Sendable {
         let id: Int
         /// The box's centre and size, as shares of the photo.

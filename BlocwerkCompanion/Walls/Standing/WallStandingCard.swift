@@ -21,7 +21,7 @@ struct WallStandingCard: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: WallStandingModel?
     @State private var sheet: WallStandingSheet?
-    /// The holds are stored, but the instance still suggests pull directions for them: the reader came back meanwhile.
+    /// The search was not over when the page opened: it may have stored the holds and still suggest pull directions.
     @State private var isDirected = false
 
     private var current: WallStandingModel? {
@@ -34,7 +34,8 @@ struct WallStandingCard: View {
 
     /// While the photo is searched, and after that until the reader goes on. The line itself may be left to another card.
     private var search: (sha: String, ask: RecognitionFeed.Ask)? {
-        let isSearched = isDirected || current?.standing?.photo.map(\.busy) ?? isWatched
+        let isSearched = WallPageStanding.showsSearch(
+            photo: current?.standing?.photo, isDirected: isDirected, isWatched: isWatched)
         guard isSearched, let photoSha, let ask = RecognitionSources.wall(wallId, client: instances.client) else {
             return nil
         }
@@ -109,7 +110,7 @@ struct WallStandingCard: View {
     private func askForDirections() async {
         isDirected = false
         if mayEditHolds, let ask = RecognitionSources.wall(wallId, client: instances.client) {
-            isDirected = (try? await ask(nil, nil))?.isRunning == true
+            isDirected = (try? await ask(nil, nil))?.isOver == false
         }
     }
 

@@ -87,6 +87,18 @@ struct WallStandingTests {
         }
     }
 
+    /// Opened during the search, which then fails: the line with its retry comes back.
+    @Test func theLiveViewShowsUntilTheSearchFailedOrTheReaderGoesOn() {
+        let cases: [(busy: Bool?, isDirected: Bool, isWatched: Bool, shows: Bool)] = [
+            (true, false, false, true), (false, true, true, false), (nil, true, false, true), (nil, false, true, true),
+            (nil, false, false, false),
+        ]
+        for (busy, isDirected, isWatched, shows) in cases {
+            let photo = busy.map { PhotoStanding(text: "photo", busy: $0) }
+            #expect(WallPageStanding.showsSearch(photo: photo, isDirected: isDirected, isWatched: isWatched) == shows)
+        }
+    }
+
     @Test func aPhotoLineIsLeftOutOnlyWhileTheProgressCardShowsPhotos() {
         // Busy, may retry, the card shows photos, whether the line shows.
         let cases: [(Bool, Bool, Bool, Bool)] = [

@@ -21,6 +21,12 @@ struct WallPageStanding: Decodable, Equatable, Sendable {
         return shown
     }
 
+    /// Whether the live view of the hold search shows. The photo's own line counts while there is one: a failed search
+    /// has its retry there. There is none once the holds are stored, or before the standing was read.
+    static func showsSearch(photo: PhotoStanding?, isDirected: Bool, isWatched: Bool) -> Bool {
+        photo?.busy ?? (isDirected || isWatched)
+    }
+
     private func isSaid(_ scan: ScanStanding, by cards: WallCardsShown) -> Bool {
         if scan.reviewWaits {
             return cards.updateWaits
