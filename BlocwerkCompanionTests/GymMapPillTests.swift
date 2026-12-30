@@ -99,6 +99,29 @@ struct GymMapPillTests {
         #expect(words(20).search(picture, taken: [], isNamed: false).isEmpty)
     }
 
+    @Test func anOpenSectionHasItsOwnNameInFullAndNoOtherShows() {
+        let far = square.map { CGPoint(x: $0.x + 12, y: $0.y) }
+        let patches = [
+            GymMapPatch(id: GymMapSamples.cave, name: "Cave", points: square, age: .fresh, count: "3"),
+            GymMapPatch(id: GymMapSamples.slab, name: "Slab", points: far, age: .fresh, count: "1"),
+        ]
+        var picture = GymMapPicture(floorId: GymMapSamples.ground, outline: nil, walls: [], labels: [], patches: patches, dots: [])
+        picture.wholeScale = 10
+        #expect(words(10).search(picture, taken: []).count == 2)
+        #expect(GymMapWords.alpha(of: picture, scale: 16) == 0.5 && GymMapWords.alpha(of: picture, scale: 24) == 0)
+        picture.open = GymMapSamples.cave
+        for scale in [10, 16, 24] as [CGFloat] {
+            #expect(GymMapWords.alpha(of: picture, scale: scale) == 1)
+            #expect(words(scale).search(picture, taken: []).map { $0.lines.map(\.text) } == [["Cave", "3"]])
+        }
+        #expect(words(20).search(picture, taken: [CGRect(x: -500, y: -500, width: 2000, height: 2000)]).isEmpty, "over its dots")
+        // A section on another floor is not open here, and the section page's map keeps every name.
+        picture.open = GymMapSamples.board
+        #expect(words(10).search(picture, taken: []).count == 2 && GymMapWords.alpha(of: picture, scale: 24) == 0)
+        (picture.open, picture.cutsNames) = (GymMapSamples.cave, true)
+        #expect(words(10).search(picture, taken: []).count == 2)
+    }
+
     @Test func aTinyDotMayBeCoveredATappableOneMayNot() {
         let dot = GymMapDot(id: GymMapSamples.id("d001"), sectionId: GymMapSamples.cave, at: CGPoint(x: 5, y: 5), colors: ["red"], grade: nil)
         let picture = GymMapPicture(floorId: GymMapSamples.ground, outline: nil, walls: [], labels: [], patches: [], dots: [dot])

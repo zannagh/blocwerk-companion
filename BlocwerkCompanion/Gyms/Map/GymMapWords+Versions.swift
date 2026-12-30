@@ -13,6 +13,16 @@ extension GymMapWords {
         return min(1, max(0, (to - scale) / (to - from)))
     }
 
+    /// The open section on the gym's map; its name shows in full at any zoom, and no other section's does, as on the web.
+    /// The section page's map keeps all its names.
+    static func openPatch(of picture: GymMapPicture) -> GymMapPatch? {
+        picture.cutsNames ? nil : picture.patches.first { $0.id == picture.open }
+    }
+
+    static func alpha(of picture: GymMapPicture, scale: CGFloat) -> CGFloat {
+        picture.cutsNames || openPatch(of: picture) != nil ? 1 : alpha(scale: scale, whole: picture.wholeScale)
+    }
+
     /// The name on one line, on two, each with the number in a pill under it, then the name alone, then small; last the
     /// number alone.
     static func versions(name: String, count: String?) -> [[GymMapText]] {
