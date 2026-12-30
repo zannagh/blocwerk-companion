@@ -19,7 +19,7 @@ extension HoldEditorSession {
             return
         }
         // An older instance takes no product.
-        let parts = model.takesDirections ? copiedParts : copiedParts.subtracting([.product])
+        let parts = model.takesDirections && model.offers.products ? copiedParts : copiedParts.subtracting([.product])
         model.change(id) { $0.take(parts, of: source) }
     }
 }

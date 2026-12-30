@@ -19,6 +19,8 @@ final class FakeWallTrainingService: WallTrainingService {
         /// The labels of each project, as the instance keeps them.
         var labels: [UUID: FakeLabels] = [:]
         var drafts = 0
+        /// Whether the instance takes arrows.
+        var takesArrows = false
         /// Whether the instance takes "Right".
         var takesRight = false
         /// The next presses are one too many.

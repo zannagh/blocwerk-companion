@@ -6,12 +6,7 @@ extension HTTPWallTrainingService {
     static let rightSince = ContractVersion(major: 1, minor: 7)
 
     func canSayRight() async -> Bool {
-        guard let data = try? await send(ServerContractCheck.path, method: "GET"),
-              let served = try? JSONDecoder().decode(ServedContract.self, from: data)
-        else {
-            return false
-        }
-        return served.current >= Self.rightSince
+        await serves(Self.rightSince)
     }
 
     func sayRight(_ id: UUID, hold: UUID, stamp: Int, right: Bool) async throws -> TrainingRightSaved {
