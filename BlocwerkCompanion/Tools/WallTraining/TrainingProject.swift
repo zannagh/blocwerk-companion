@@ -19,6 +19,7 @@ struct TrainingProject: Codable, Hashable, Identifiable, Sendable {
     /// The statement the owner ticks.
     let statement: String
     let openLicences: [String]
+    var statementVersion: Int? = nil
 
     var isDraft: Bool {
         state == "Draft"

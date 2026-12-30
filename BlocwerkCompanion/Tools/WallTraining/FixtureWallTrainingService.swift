@@ -70,7 +70,7 @@ struct FixtureWallTrainingService: WallTrainingService {
     func saveDraft(_ id: UUID, _ save: TrainingDraftSave) async throws -> TrainingSaved { try FixtureTrainingLabels.shared.save(save) }
     func saveAreas(_ id: UUID, _ save: TrainingAreasSave) async throws -> TrainingSaved { try FixtureTrainingLabels.shared.save(save) }
     func detectAgain(_ id: UUID) async throws {}
-    func check(_ id: UUID) async throws -> TrainingCheck {
+    func check(_ id: UUID, everyHold: Bool) async throws -> TrainingCheck {
         TrainingCheck(blocks: [], warnings: [], holds: 4, checkedHolds: 2, rejected: 0, canConfirm: false)
     }
 

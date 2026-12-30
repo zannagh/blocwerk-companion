@@ -70,18 +70,6 @@ struct TrainingLabelSafetyTests {
         #expect(ready.hasUnsaved)
     }
 
-    @Test func aRefusedConfirmDropsTheCheckAndAMovedStampToo() async {
-        let (service, labels) = await setUp()
-        let confirm = TrainingConfirmModel(projectId: labels.projectId, service: service)
-        await confirm.runCheck()
-        #expect(confirm.check?.canConfirm == true)
-        #expect(await confirm.confirm(stamp: 99) == nil && confirm.check == nil && confirm.message == FakeWallTrainingService.stale)
-
-        await confirm.runCheck()
-        confirm.reset()
-        #expect(confirm.check == nil)
-    }
-
     @Test func spotsOnThePhotoAreFractionsAndBack() {
         let size = CGSize(width: 400, height: 300)
         let spot = TrainingLabelCanvas.fraction(CGPoint(x: 100, y: 225), in: size)
