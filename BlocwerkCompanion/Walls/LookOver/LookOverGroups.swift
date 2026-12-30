@@ -5,12 +5,14 @@ import Foundation
 /// until none of its group is open: the group, answered ones included, decides whether it is offered at all.
 enum LookOverGroups {
     /// `first` is each finding as first read, which says what an answered one was; `onBoulders` are those a boulder
-    /// used at any read.
+    /// used at any read. `unsureLinks` says that the instance settles those all at once too.
     static func actions(
-        _ findings: [LookOverFinding], first: [UUID: LookOverFinding] = [:], onBoulders: Set<UUID> = []
+        _ findings: [LookOverFinding], first: [UUID: LookOverFinding] = [:], onBoulders: Set<UUID> = [],
+        unsureLinks: Bool = false
     ) -> [LookOverGroupAction] {
         let all = findings.map { LookOverGroupMember(now: $0, first: first[$0.id], wasUsed: onBoulders.contains($0.id)) }
-        return missing(all) + settle(all) + discarded(all)
+        let kinds: [LookOverKind] = [.unsureMatch, .sameSpot] + (unsureLinks ? [.unsureLink] : [])
+        return missing(all) + settle(all, kinds: kinds) + discarded(all)
     }
 
     private static func missing(_ all: [LookOverGroupMember]) -> [LookOverGroupAction] {
@@ -89,8 +91,8 @@ enum LookOverGroups {
     }
 
     /// "Mark all as same hold" and "Keep both" for the cards of each kind, all of them or those no boulder uses.
-    private static func settle(_ all: [LookOverGroupMember]) -> [LookOverGroupAction] {
-        [LookOverKind.unsureMatch, .sameSpot].flatMap { kind -> [LookOverGroupAction] in
+    private static func settle(_ all: [LookOverGroupMember], kinds: [LookOverKind]) -> [LookOverGroupAction] {
+        kinds.flatMap { kind -> [LookOverGroupAction] in
             let cards = all.filter { !$0.basis.inMissingSection && $0.basis.kind == kind }
             let unused = cards.filter(\.isUnused)
             var actions: [LookOverGroupAction] = []

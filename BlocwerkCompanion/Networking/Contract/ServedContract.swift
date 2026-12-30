@@ -22,6 +22,11 @@ struct ServedContract: Equatable, Sendable {
     var endsPullSuggestions: Bool {
         current >= ContractVersion(major: 1, minor: 21)
     }
+
+    /// The look-over's "settle all" takes unsure links. A server below 1.22.0 refuses them.
+    var settlesUnsureLinks: Bool {
+        current >= ContractVersion(major: 1, minor: 22)
+    }
 }
 
 extension ServedContract: Decodable {

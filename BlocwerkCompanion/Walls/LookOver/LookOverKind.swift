@@ -26,6 +26,7 @@ enum LookOverKind: Int, Decodable, Sendable {
         case .unsureMatch: "UnsureMatch"
         case .sameSpot: "SameSpot"
         case .discardedDetection: "DiscardedDetection"
+        case .unsureLink: "UnsureLink"
         default: nil
         }
     }

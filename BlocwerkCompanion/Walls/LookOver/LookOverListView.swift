@@ -6,6 +6,7 @@ struct LookOverListView: View {
     let client: APIClient?
     let showPhoto: (LookOverFinding) -> Void
 
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
     @State private var openId: UUID?
     @State private var asking: LookOverGroupAction?
 
@@ -14,7 +15,7 @@ struct LookOverListView: View {
             if model.listing.hasBoulders {
                 chips
             }
-            ForEach(model.listing.sections(model.scope)) { section in
+            ForEach(model.listing.sections(model.scope, unsureLinks: contract?.served?.settlesUnsureLinks == true)) { section in
                 LookOverSectionView(section: section, ask: { asking = $0 }, line: line)
                     .id(section.id)
             }
