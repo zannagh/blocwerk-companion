@@ -117,6 +117,15 @@ struct WallKioskMeTests {
         #expect(WallKioskMeModel.isPin(text) == isPin)
     }
 
+    @Test(arguments: [
+        (true, true, true, "", false), (true, false, false, "", false), (true, true, true, "1234", true),
+        (true, true, false, "", true), (true, false, true, "", true), (false, false, false, "", true),
+    ])
+    func onlyAChangeIsSaved(appears: Bool, hasPin: Bool, usesPin: Bool, pin: String, isChange: Bool) {
+        let presence = KioskPresence(appears: appears, hasPin: hasPin)
+        #expect(WallKioskMeModel.isChange(presence, usesPin: usesPin, pin: pin) == isChange)
+    }
+
     @Test func rightsThatGoAlongAreNamed() {
         #expect(WallKioskMeSheet.warning(for: .member) == nil)
         #expect(WallKioskMeSheet.warning(for: .admin)?.contains("admin rights") == true)
