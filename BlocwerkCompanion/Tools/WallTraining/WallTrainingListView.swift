@@ -106,7 +106,10 @@ struct WallTrainingListView: View {
                     .clipShape(.rect(cornerRadius: BWRadius.sm))
                 VStack(alignment: .leading, spacing: BWSpace.xs) {
                     Text(item.title).bwFont(.itemName).foregroundStyle(.bwTextHeading)
-                    Text(item.state).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    Text(item.stageText).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    ForEach([item.noteText, item.reasonText].compactMap(\.self), id: \.self) { line in
+                        Text(line).bwFont(.small).foregroundStyle(.bwText).multilineTextAlignment(.leading)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(.bwTextSecondary)
