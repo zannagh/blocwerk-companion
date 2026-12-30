@@ -13,6 +13,10 @@ struct TrainingWallTests {
         return (HTTPWallTrainingService(client: APIClient(baseURL: base, session: session)), base)
     }
 
+    private final class Count: Sendable {
+        let value = Mutex(0)
+    }
+
     private static let off = #"""
         {"on":false,"since":null,"textChanged":false,"canSwitchOn":true,"photos":0,
         "text":{"version":2,"paragraphs":["One.","Two."]},"notice":null}
@@ -50,6 +54,91 @@ struct TrainingWallTests {
         await model.offerAfterUpdate(service)
         #expect(!model.hasOffer)
         #expect(StubURLProtocol.recorded(for: base).allSatisfy { $0.url?.lastPathComponent != "offer" })
+    }
+
+    /// A wall with the switch on, one panel to make, and every "Make" refused; each read of the offer is a new generation.
+    private func offering() -> (HTTPWallTrainingService, URL) {
+        let reads = Count()
+        let on = Self.off.replacingOccurrences(of: #""on":false"#, with: #""on":true"#)
+        let panel = WallPaths.id(UUID())
+        let (session, base) = StubURLProtocol.session { request in
+            if request.httpMethod == "POST" {
+                return (409, Data(#"{"message":"The wall has changed."}"#.utf8))
+            }
+            guard request.url?.lastPathComponent == "offer" else {
+                return (200, Data(on.utf8))
+            }
+            let generation = reads.value.withLock { count in
+                count += 1
+                return count
+            }
+            let body = #"{"generation":\#(generation),"panels":[{"panelId":"\#(panel)","col":0,"row":0,"holds":4,"toCheck":0}]}"#
+            return (200, Data(body.utf8))
+        }
+        return (HTTPWallTrainingService(client: APIClient(baseURL: base, session: session)), base)
+    }
+
+    @Test func notThisTimeStaysWhenThePageComesBack() async {
+        let (service, _) = offering()
+        let model = TrainingWallModel(wallId: wallId)
+        await model.offerAfterUpdate(service)
+        #expect(model.hasOffer)
+        model.dismissOffer()
+        await model.offerAfterUpdate(service)
+        #expect(!model.hasOffer)
+    }
+
+    @Test func aRefusedOfferIsReadAgain() async {
+        let (service, _) = offering()
+        let model = TrainingWallModel(wallId: wallId)
+        await model.offerAfterUpdate(service)
+        await model.makePhotos(service)
+        #expect(model.offer?.generation == 2 && model.failure == "The wall has changed." && model.hasOffer)
+    }
+
+    /// A wall with the switch on and as many photos as `photos` says at the moment.
+    private func switchedOn(_ photos: Count) -> (HTTPWallTrainingService, URL) {
+        let on = Self.off.replacingOccurrences(of: #""on":false"#, with: #""on":true"#)
+        let (session, base) = StubURLProtocol.session { request in
+            if request.httpMethod == "DELETE" {
+                return (200, Data(#"{"photosTakenBack":2}"#.utf8))
+            }
+            let count = photos.value.withLock { $0 }
+            return (200, Data(on.replacingOccurrences(of: #""photos":0"#, with: #""photos":\#(count)"#).utf8))
+        }
+        return (HTTPWallTrainingService(client: APIClient(baseURL: base, session: session)), base)
+    }
+
+    @Test func switchingOffAsksWithThePhotosThereAreNow() async {
+        let photos = Count()
+        let (service, _) = switchedOn(photos)
+        let model = TrainingWallModel(wallId: wallId)
+        await model.load(service)
+        photos.value.withLock { $0 = 3 }
+        await model.askToSwitchOff(service)
+        #expect(model.switchOffQuestion?.photos == 3 && !model.hasCountChanged)
+    }
+
+    @Test func photosMadeWhileAskedAreAskedAboutAgain() async throws {
+        let photos = Count()
+        let (service, base) = switchedOn(photos)
+        let model = TrainingWallModel(wallId: wallId)
+        await model.askToSwitchOff(service)
+        let asked = try #require(model.switchOffQuestion)
+        model.dropSwitchOffQuestion()
+        photos.value.withLock { $0 = 2 }
+        await model.switchOff(service, asked: asked)
+        let deletes = { StubURLProtocol.recorded(for: base).filter { $0.httpMethod == "DELETE" }.count }
+        #expect(deletes() == 0 && model.hasCountChanged && model.switchOffQuestion?.photos == 2)
+
+        await model.switchOff(service, asked: try #require(model.switchOffQuestion))
+        #expect(deletes() == 1)
+    }
+
+    @Test func whatIsSaidAboutTrainedModelsIsTheTextsOwnWord() async throws {
+        let (service, _) = client(200, Self.off)
+        let wall = try await service.wall(wallId)
+        #expect(wall.takenBackText.hasSuffix("A model that was already trained keeps what it learned."))
     }
 
     @Test func theCropStateSaysWhetherATrainingPhotoGoes() throws {

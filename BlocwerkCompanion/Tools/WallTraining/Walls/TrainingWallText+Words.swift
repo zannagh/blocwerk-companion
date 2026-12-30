@@ -26,6 +26,6 @@ extension TrainingWall {
         }
         return "We stop offering it after updates. \(taken) Backups keep the photos until they expire, and copies downloaded "
             + "before stay. Of a photo you confirmed a short fingerprint stays, to recognise similar photos; the photo cannot be "
-            + "made from it. A detector that was already trained keeps what it learned."
+            + "made from it. A model that was already trained keeps what it learned."
     }
 }

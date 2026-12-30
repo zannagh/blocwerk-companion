@@ -6,7 +6,6 @@ struct TrainingWallCard: View {
     let service: any TrainingWallService
 
     @State private var showsText = false
-    @State private var asksToSwitchOff = false
 
     var body: some View {
         if let state = model.state {
@@ -17,7 +16,7 @@ struct TrainingWallCard: View {
                     if turnOn {
                         showsText = true
                     } else {
-                        asksToSwitchOff = true
+                        Task { await model.askToSwitchOff(service) }
                     }
                 }
                 .disabled(!state.on && !state.canSwitchOn)
@@ -25,17 +24,23 @@ struct TrainingWallCard: View {
                 if let failure = model.failure, !showsText {
                     BWNotice(text: failure, kind: .danger)
                 }
-                what
             }
             .disabled(model.isBusy)
             .sheet(isPresented: $showsText) { TrainingWallTextSheet(model: model, service: service) }
-            .confirmationDialog("Switch it off?", isPresented: $asksToSwitchOff, titleVisibility: .visible) {
-                Button("Switch off", role: .destructive) { Task { await model.switchOff(service) } }
+            .confirmationDialog(
+                model.hasCountChanged ? "The number of photos changed. Switch it off?" : "Switch it off?",
+                isPresented: asksToSwitchOff, titleVisibility: .visible, presenting: model.switchOffQuestion
+            ) { asked in
+                Button("Switch off", role: .destructive) { Task { await model.switchOff(service, asked: asked) } }
                 Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(state.takenBackText)
+            } message: { asked in
+                Text(asked.takenBackText)
             }
         }
+    }
+
+    private var asksToSwitchOff: Binding<Bool> {
+        Binding(get: { model.switchOffQuestion != nil }, set: { if !$0 { model.dropSwitchOffQuestion() } })
     }
 
     @ViewBuilder
@@ -51,17 +56,5 @@ struct TrainingWallCard: View {
                 TrainingWallOfferSection(model: model, service: service)
             }
         }
-    }
-
-    private var what: some View {
-        VStack(alignment: .leading, spacing: BWSpace.s) {
-            Text("Used: the wall photos, once you have confirmed them, and the outline, colour and kind of each hold.")
-            Text("Not used: the name of the wall, its place or its members; boulders, comments, videos and 3D scans; people "
-                + "you paint grey before you confirm.")
-            Text("What is written on the wall and the room around it stay visible. The administrators of this Blocwerk server "
-                + "look at every photo before it is used. The photos are not published; the trained detector may be.")
-        }
-        .bwFont(.small)
-        .foregroundStyle(.bwTextSecondary)
     }
 }

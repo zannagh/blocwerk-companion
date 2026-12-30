@@ -145,7 +145,7 @@ source form, the check and *Confirm*.
 
 *Wall Settings* has the web's card *Help improve hold detection* for the wall's owner (the instance answers 404 to
 anybody else, and an older one has no route: no card then). Switching on shows the notice where it is unread and the
-wall's text, both from the instance; switching off names how many training photos are taken back. *Make training photos
+wall's text, both from the instance; switching off names how many training photos are taken back, counted as the question is asked. *Make training photos
 now* lists the panels before it makes them.
 
 Where the app ends a wall update (the look-over is finished, or the update is applied) the same list is offered with
