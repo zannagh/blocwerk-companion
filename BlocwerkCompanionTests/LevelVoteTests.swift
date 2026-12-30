@@ -75,6 +75,23 @@ struct LevelVoteTests {
         #expect(openTop.isOpenTop && !yellow.isOpenTop)
     }
 
+    @Test func atAnOpenTopTheHarderGradesShowForWhoSeesLevelsToo() throws {
+        let block = try block(set: "7B")
+        let shown = GradeVoteColumns.shown(block, levels: block.levels, gym: openTop)
+        #expect(shown.map(\.label) == ["7C"] && shown.first?.count == 2)
+        #expect(GradeVoteColumns.shown(block, levels: block.levels, gym: yellow).map(\.label) == ["Yellow", "Red"])
+    }
+
+    @Test func aPageWithOtherLevelsThanTheVotesIsStale() throws {
+        let block = try block()
+        #expect(!yellow.isStale([block]))
+        #expect(openTop.isStale([block]), "another level than the boulder's")
+        #expect(GymVoteContext().isStale([block]), "switched on meanwhile")
+        var off = block
+        off.levels = nil
+        #expect(yellow.isStale([off]) && !GymVoteContext().isStale([off]))
+    }
+
     @Test func aLevelIsSentAsItsIdAndNoGrade() throws {
         let block = try block()
         let body = String(decoding: try JSONEncoder().encode(GradeVoteRequest(pick: .level(Self.ids[0]), on: block)), as: UTF8.self)

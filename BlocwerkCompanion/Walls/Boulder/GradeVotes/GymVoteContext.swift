@@ -9,4 +9,14 @@ struct GymVoteContext: Hashable, Sendable {
     var isOpenTop: Bool {
         boulder.map { $0.to == nil && !$0.exact } ?? false
     }
+
+    /// The votes know other levels than the page was read with: the gym switched or changed them meanwhile.
+    func isStale(_ blocks: [GradeVoteBlock]) -> Bool {
+        blocks.contains { block in
+            guard let levels = block.levels else {
+                return boulder != nil
+            }
+            return offered.isEmpty || levels.set?.id != boulder?.id
+        }
+    }
 }

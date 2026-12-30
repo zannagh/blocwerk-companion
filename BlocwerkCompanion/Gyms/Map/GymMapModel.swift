@@ -40,10 +40,14 @@ final class GymMapModel {
     var seesLevels = true {
         didSet {
             if seesLevels != oldValue {
-                (filter.from, filter.to) = (nil, nil)
+                (filter.from, filter.to, goneWords) = (nil, nil, nil)
+                if hasReadFilter {
+                    rereading = Task { await readFilterAgain() }
+                }
             }
         }
     }
+    @ObservationIgnored var rereading: Task<Void, Never>?
     var reader: GradeReader {
         GradeReader(usesFont: usesFont, seesLevels: seesLevels)
     }
@@ -198,6 +202,17 @@ final class GymMapModel {
         }
     }
 
+    /// The bounds kept for who now reads: the instance has a range of levels and one of grades apart.
+    private func readFilterAgain() async {
+        await flushFilter()
+        let before = filter
+        let kept = await keeper.read()
+        if let kept, !kept.isEmpty, filter == before {
+            pending = GymMapFilter(kept)
+            applyPending()
+        }
+    }
+
     /// Without the colours and grades the gym no longer has, which are said: nothing would switch them off.
     private func applyPending() {
         guard let wanted = pending, hasRead, !sections.isEmpty else {
@@ -209,10 +224,6 @@ final class GymMapModel {
         kept.dropGone(colors: colors, grades: grades, tags: tags)
         filter = kept
         goneWords = kept == wanted ? nil : wanted.words(names: LevelFilter.names(levels))
-    }
-
-    func floorOf(_ sectionId: UUID) -> GymMapFloor? {
-        floors.first { $0.sections.contains { $0.id == sectionId } }
     }
 
     /// What is gone since the last read is let go of.
@@ -260,17 +271,6 @@ final class GymMapModel {
         }
         stage = size
         frame(animated: false)
-    }
-
-    /// What the legend, the sides and the panel leave of the canvas.
-    var freeInsets: EdgeInsets {
-        EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
-    }
-
-    /// How much of the canvas the panel covers, at most half.
-    var covered: CGFloat {
-        let level = level == .full ? .half : level
-        return isBeside ? 0 : min(level.height(stage: stage.height, head: headHeight), stage.height * 0.7)
     }
 
     func frameWhole() {

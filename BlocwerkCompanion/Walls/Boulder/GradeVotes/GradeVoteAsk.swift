@@ -57,6 +57,10 @@ struct GradeVoteAsk: View {
                 VStack(alignment: .leading, spacing: BWSpace.m) { head(spread: false) }
             }
             choices
+                // Offered no more (another scale, other levels): nothing to send.
+                .onChange(of: offer.others) { _, others in
+                    other = other.flatMap { others.contains($0) ? $0 : nil }
+                }
             if let other {
                 Button("Vote \(other.label)") { send(other.pick) }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true, fullWidth: true))

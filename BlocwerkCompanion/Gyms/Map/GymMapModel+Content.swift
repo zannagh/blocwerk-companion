@@ -53,6 +53,21 @@ extension GymMapModel {
         }
     }
 
+    func floorOf(_ sectionId: UUID) -> GymMapFloor? {
+        floors.first { $0.sections.contains { $0.id == sectionId } }
+    }
+
+    /// What the legend, the sides and the panel leave of the canvas.
+    var freeInsets: EdgeInsets {
+        EdgeInsets(top: 38, leading: 10, bottom: covered + 10, trailing: 10)
+    }
+
+    /// How much of the canvas the panel covers, at most half.
+    var covered: CGFloat {
+        let level = level == .full ? .half : level
+        return isBeside ? 0 : min(level.height(stage: stage.height, head: headHeight), stage.height * 0.7)
+    }
+
     /// What hangs now, or hung on the day of the past session open for logging.
     var shown: [GymMapBoulder] {
         dayBoulders ?? boulders

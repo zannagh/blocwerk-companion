@@ -11,9 +11,8 @@ struct GradeVoteBars: View {
     @ScaledMetric(relativeTo: .footnote) private var columnWidth = 56.0
 
     var body: some View {
-        let columns = levels.map { GradeVoteColumns.columns($0, offered: gym?.offered ?? []) }
-            ?? GradeVoteColumns.columns(block, isOpenTop: gym?.isOpenTop == true)
-        let average = levels == nil ? average : nil
+        let columns = GradeVoteColumns.shown(block, levels: levels, gym: gym)
+        let average = GradeVoteColumns.byLevel(levels, gym: gym) == nil ? average : nil
         let most = columns.map(\.count).max() ?? 1
         let place = GradeVoteColumns.place(columns, score: average?.score ?? 0)
         HStack(alignment: .bottom, spacing: BWSpace.s) {

@@ -47,6 +47,14 @@ extension GradeScalePreference {
     static func seesLevels(instance: String, defaults: UserDefaults = .standard) -> Bool {
         !defaults.bool(forKey: gymKey(instance))
     }
+
+    /// The same for the screens: the choice is the signed-in account's, and a visitor sees the gym's levels.
+    static func seesLevels(instance: String?, isSignedIn: Bool, defaults: UserDefaults = .standard) -> Bool {
+        guard isSignedIn, let instance else {
+            return true
+        }
+        return seesLevels(instance: instance, defaults: defaults)
+    }
 }
 
 extension Notification.Name {

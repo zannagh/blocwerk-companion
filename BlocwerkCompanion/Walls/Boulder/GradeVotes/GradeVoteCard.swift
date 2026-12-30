@@ -44,13 +44,17 @@ struct GradeVoteCard: View {
                     BWNotice(text: refusal, kind: .danger)
                 }
             }
+            .onChange(of: gym?.isStale(model.blocks) == true, initial: true) { _, isStale in
+                if isStale {
+                    Task { await decided() }
+                }
+            }
         }
     }
 
-    /// A level the gym no longer has is refused: the page then reads what it offers now.
+    /// A refusal can mean the page is old (the gym's levels, the set grade): it is read again.
     private func vote(_ pick: GradeVotePick?, on block: GradeVoteBlock) async {
-        let isStored = await model.vote(service, on: block, pick: pick)
-        if !isStored, case .level = pick {
+        if await !model.vote(service, on: block, pick: pick) {
             await decided()
         }
     }

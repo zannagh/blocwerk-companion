@@ -56,6 +56,28 @@ struct GymKeptFilterTests {
         #expect(asked(base, "PUT").isEmpty, "applying what was read keeps nothing")
     }
 
+    @Test func theChoiceChangedWithTheMapOpenReadsTheFilterKeptForIt() async {
+        let (model, base) = model { request in
+            let levels = request.url?.query() == "levels=true"
+            return (200, levels ? #"{"colors":["red"]}"# : #"{"colors":["red"],"to":"7A"}"#)
+        }
+        await open(model)
+        #expect(model.filter.to == nil)
+        // As the profile's read remembers it, which the service goes by.
+        let key = "gymGrades.\(WallCaches.partition(for: base))"
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        UserDefaults.standard.set(true, forKey: key)
+        model.seesLevels = false
+        await model.rereading?.value
+        #expect(model.filter.colors == ["red"] && model.filter.to == "7A")
+        #expect(asked(base, "GET").last?.url?.query() == nil)
+        UserDefaults.standard.set(false, forKey: key)
+        model.seesLevels = true
+        await model.rereading?.value
+        #expect(model.filter.to == nil && asked(base, "GET").last?.url?.query() == "levels=true")
+        #expect(asked(base, "PUT").isEmpty, "a change of the choice keeps nothing")
+    }
+
     @Test func nothingKeptLeavesTheMapAsItIs() async {
         let (model, base) = model { _ in (204, "") }
         await open(model)

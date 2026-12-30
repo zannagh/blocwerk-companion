@@ -37,6 +37,17 @@ enum GradeVoteColumns {
         }
     }
 
+    /// Whether the columns are the gym's levels: not at an open top, where no level says what is harder (as on the web).
+    static func byLevel(_ levels: GradeLevelVotes?, gym: GymVoteContext?) -> GradeLevelVotes? {
+        gym?.isOpenTop == true ? nil : levels
+    }
+
+    /// The columns one reader sees: in the gym's levels, or in grades.
+    static func shown(_ block: GradeVoteBlock, levels: GradeLevelVotes?, gym: GymVoteContext?) -> [GradeVoteColumn] {
+        byLevel(levels, gym: gym).map { columns($0, offered: gym?.offered ?? []) }
+            ?? columns(block, isOpenTop: gym?.isOpenTop == true)
+    }
+
     /// Where a score stands among the columns: after which one, and how far towards the next (0 to 1).
     static func place(_ columns: [GradeVoteColumn], score: Int) -> (column: Int, towards: Double) {
         var at = 0

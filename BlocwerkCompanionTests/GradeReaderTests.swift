@@ -42,6 +42,13 @@ struct GradeReaderTests {
         #expect(GradeScalePreference.seesLevels(instance: instance, defaults: defaults))
     }
 
+    @Test func aVisitorSeesTheGymsLevelsAfterASignOut() throws {
+        let defaults = try #require(UserDefaults(suiteName: "grade-reader-\(UUID().uuidString)"))
+        defaults.set(true, forKey: "gymGrades.one")
+        #expect(!GradeScalePreference.seesLevels(instance: "one", isSignedIn: true, defaults: defaults))
+        #expect(GradeScalePreference.seesLevels(instance: "one", isSignedIn: false, defaults: defaults))
+    }
+
     @Test func thePatchNamesTheChoiceAndOnlyWhenMade() throws {
         let body = { (patch: ProfilePatch) in String(decoding: try JSONEncoder().encode(patch), as: UTF8.self) }
         #expect(try body(ProfilePatch(gymGrades: "usual")) == #"{"gymGrades":"usual"}"#)
