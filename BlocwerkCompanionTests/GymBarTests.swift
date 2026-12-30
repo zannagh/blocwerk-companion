@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Blocwerk
 
@@ -102,6 +103,20 @@ struct GymBarTests {
         await model.takeDown(model.bars[0])
         #expect(model.error == GymBarsModel.takeDownLost && model.said == nil)
         #expect(StubURLProtocol.recorded(for: base).filter { $0.httpMethod == "GET" }.count == 3)
+    }
+
+    @Test(arguments: [403, 404])
+    func namesLeaveTheScreenWithTheAdminRole(status: Int) async {
+        let lost = OSAllocatedUnfairLock(initialState: false)
+        let (session, base) = StubURLProtocol.session { _ in
+            lost.withLock { $0 } ? (status, Data()) : (200, Data(Self.list.utf8))
+        }
+        let model = GymBarsModel(gymId: Self.gym, service: APIGymService(client: APIClient(baseURL: base, session: session)))
+        await model.load()
+        #expect(!model.bars.isEmpty)
+        lost.withLock { $0 = true }
+        await model.load()
+        #expect(model.bars.isEmpty)
     }
 
     @Test(arguments: [(200, "[]", true), (403, #"{"message":"No."}"#, false), (404, "", false)])

@@ -105,6 +105,8 @@ final class GymSettingsModel {
     func setClimbersAddBoulders(_ allowed: Bool) async {
         await run(at: .climbers, failed: "That was not changed") {
             try await service.setClimbersAddBoulders(allowed, in: gymId)
+            // Also when the read after it fails: the switch never shows the old position under "Saved".
+            gym?.climbersAddBoulders = allowed
             said = "Saved."
         }
     }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Blocwerk
 
@@ -56,6 +57,28 @@ struct GymSettingsTests {
         #expect(put?.url?.path().hasSuffix("/climbers-add-boulders") == true)
         #expect(put?.httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"allowed":true}"#)
         #expect(model.said == "Saved." && model.gym?.climbersAddBoulders == nil)
+    }
+
+    @Test func theSwitchStandsAsSavedAlsoWhenTheReadAfterItFails() async {
+        let changed = OSAllocatedUnfairLock(initialState: false)
+        let details = Self.details(role: "Admin").dropLast() + ",\"climbersAddBoulders\":false}"
+        let read = String(details)
+        let (session, base) = StubURLProtocol.session { request in
+            if request.httpMethod != "GET" {
+                changed.withLock { $0 = true }
+                return (204, Data())
+            }
+            if changed.withLock({ $0 }) {
+                return (502, Data())
+            }
+            let text = request.url!.path().hasSuffix("/members") ? Self.team : read
+            return (200, Data(text.utf8))
+        }
+        let model = GymSettingsModel(gymId: Self.gym, service: APIGymService(client: APIClient(baseURL: base, session: session)))
+        await model.load()
+        #expect(model.gym?.climbersAddBoulders == false)
+        await model.setClimbersAddBoulders(true)
+        #expect(model.said == "Saved." && model.gym?.climbersAddBoulders == true)
     }
 
     @Test func aClimberSeesNoSettings() async {
