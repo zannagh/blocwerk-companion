@@ -8,7 +8,7 @@ struct GymMapWords {
     let width: (GymMapText) -> CGFloat
     /// The part of the floor that shows, where a section's words have to stay inside it.
     var shown: CGRect?
-    /// The canvas on the screen: a pill sticking out over its section's edge stays on it.
+    /// The part of the screen that no pill leaves (`frame`): one sticking out over its section's edge moves in from it.
     var canvas: CGRect?
 
     /// The place of the first version that fits over nothing in `taken`: inside the shape if it can be, else sticking out
@@ -22,11 +22,13 @@ struct GymMapWords {
             let half = CGSize(width: size.width / 2 + 1, height: size.height / 2 + 1)
             // A name cut to the canvas stays inside the part that shows.
             for isLoose in shown == nil ? [false, true] : [false] {
-                for spot in spots {
+                for at in spots {
+                    let spot = isLoose ? movedIn(at, half: half) : at
                     let word = GymMapWord(
                         groups: groups, spot: spot, half: half, ring: isLoose ? nil : points, isLoose: isLoose, fades: true)
                     let box = word.box(in: viewport)
-                    let isOn = canvas?.contains(box) != false
+                    // A hair more than the frame: what the way to the floor's units and back may lose.
+                    let isOn = canvas?.insetBy(dx: -0.01, dy: -0.01).contains(box) != false
                     if isLoose || Self.isWithin(ring, box), isOn, !taken.contains(where: box.intersects) {
                         taken.append(box)
                         return word

@@ -50,7 +50,7 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
     /// The radius from which a dot keeps its check marks and a pale one its dashed rim.
     static let worded: CGFloat = 7
 
-    /// Every dot shows at every zoom: 2.75 up to 10 points per unit, smoothly to 13 at 21. The chosen section's dots and
+    /// The size of a dot that shows (see `shown`): 2.75 up to 10 points per unit, smoothly to 13 at 21. The chosen section's dots and
     /// those of a filtered floor are at least 7. `isLarge` is a map that only ever shows 13.
     static func radius(scale: CGFloat, isLarge: Bool = false, isChosen: Bool = false) -> CGFloat {
         if isLarge {
@@ -85,6 +85,18 @@ struct GymMapDot: Equatable, Identifiable, Sendable {
     /// else the open section's. Elsewhere a tap opens the section under it, never a tiny dot.
     static func tappable(_ dots: [GymMapDot], scale: CGFloat, open: UUID?, isFiltered: Bool) -> [GymMapDot] {
         dots.filter { scale >= largeFrom || isFiltered || $0.sectionId == open }
+    }
+
+    /// Times the scale of the whole floor: from here the tiny dots show.
+    static let marksFrom: CGFloat = 1.15
+
+    /// The ones that are drawn. The whole floor has the sections' names alone, and only dots that can be tapped; the tiny
+    /// ones come with zooming in, as on the web (docs/gym-map-density.md there).
+    static func shown(in picture: GymMapPicture, scale: CGFloat) -> [GymMapDot] {
+        if picture.hasLargeDots || picture.wholeScale <= 0 || scale > picture.wholeScale * marksFrom {
+            return picture.dots
+        }
+        return tappable(picture.dots, scale: scale, open: picture.open, isFiltered: picture.isFiltered)
     }
 
     /// The dot nearest to a point of the screen, if one is within reach.
