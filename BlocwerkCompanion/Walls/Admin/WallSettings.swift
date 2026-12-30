@@ -17,6 +17,8 @@ struct WallSettings: Codable, Hashable, Sendable {
     var panelCount: Int
     var allowAnonymousKiosk: Bool
     var allowKioskKeyboardShortcuts: Bool
+    /// The wall's tablet shows the scan view; absent from an older server.
+    var showScanViewOnKiosk: Bool?
     /// The reader is the admin who turned update mode on; absent from an older server.
     var underMaintenanceByMe: Bool?
     /// The server's own runner never works for this wall; absent from an older server and for a reader who is no admin.

@@ -46,6 +46,21 @@ final class WallAdminModel {
         await run(service) { settings = try await $0.change(wallId, change) }
     }
 
+    /// What stands is read after a failure: a lost answer may have saved it all the same.
+    func setScanViewOnKiosk(_ service: (any WallAdminService)?, _ shown: Bool) async -> WallScanViewSaid {
+        let change = WallSettingsChange(showScanViewOnKiosk: shown)
+        if await run(service, { settings = try await $0.change(wallId, change) }) {
+            return .saved(shown)
+        }
+        let isRead = await run(service) { settings = try await $0.settings(wallId) }
+        // Said at the switch instead, not at the top of the page.
+        failure = nil
+        guard isRead else {
+            return .unknown
+        }
+        return settings?.showScanViewOnKiosk == shown ? .saved(shown) : .notSaved
+    }
+
     /// True when the instance changed it.
     func setInBetweenGrades(_ service: (any WallAdminService)?, allowed: Bool) async -> Bool {
         await run(service) { settings = try await $0.setInBetweenGrades(wallId, allowed: allowed) }
