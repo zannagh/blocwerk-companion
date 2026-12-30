@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// For the people who run the gym, also a hidden one: their role, and its settings and reports, which are on the web. A
+/// For the people who run the gym, also a hidden one: their role, its settings, and its reports, which are on the web. A
 /// notification about a new report leads to the gym's page.
 struct GymTeamRow: View {
     let gym: Gym
@@ -20,13 +20,15 @@ struct GymTeamRow: View {
         }
     }
 
+    @ViewBuilder
     private var pages: some View {
-        ForEach(["Settings", "Reports"], id: \.self) { title in
-            if let url = instances.pageURL("/gyms/\(gym.id.uuidString.lowercased())/\(title.lowercased())") {
-                Button(title) { openURL(url) }
-                    .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                    .accessibilityHint("Opens the browser")
-            }
+        NavigationLink("Settings", value: WallRoute.gymSettings(gym.id))
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
+            .accessibilityIdentifier("gym-settings")
+        if let url = instances.pageURL("/gyms/\(gym.id.uuidString.lowercased())/reports") {
+            Button("Reports") { openURL(url) }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                .accessibilityHint("Opens the browser")
         }
     }
 }
