@@ -85,7 +85,7 @@ struct SectionBoulderSpot: View {
         }
         .frame(width: 24, height: 24)
         .padding(4)
-        .background(.bwAccent, in: .circle)
+        .background(.bwAccentFill, in: .circle)
         .accessibilityLabel("The boulder's place")
         .accessibilityIdentifier("boulder-place")
     }
