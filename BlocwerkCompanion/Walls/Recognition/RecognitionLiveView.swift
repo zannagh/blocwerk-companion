@@ -9,6 +9,7 @@ struct RecognitionLiveView<Fallback: View>: View {
     var lookOver: (() -> Void)?
     var anotherPhoto: (() -> Void)?
     var addByHand: (() -> Void)?
+    var watched: ((Bool) -> Void)?
     /// What the place showed before there was a live view: for an instance with nothing to watch.
     @ViewBuilder var fallback: () -> Fallback
 
@@ -17,10 +18,25 @@ struct RecognitionLiveView<Fallback: View>: View {
     @State private var zoom: CGFloat = 1
 
     var body: some View {
-        if model?.show.isUnavailable == true {
-            fallback()
-        } else {
-            live
+        VStack(alignment: .leading, spacing: 0) {
+            // Until the instance has answered, the place says what it always said.
+            if model?.isWatching == true {
+                live
+            } else {
+                fallback()
+            }
+        }
+        .task(id: reducesMotion) {
+            // A new model for each look: the feed's backlog brings it to the state reached.
+            let next = RecognitionLiveModel(isStill: reducesMotion)
+            model = next
+            await next.run(feed())
+        }
+        .onChange(of: model?.isWatching == true) { _, isWatching in watched?(isWatching) }
+        .onChange(of: model?.announcement) { _, line in
+            if let line {
+                AccessibilityNotification.Announcement(line).post()
+            }
         }
     }
 
@@ -45,17 +61,6 @@ struct RecognitionLiveView<Fallback: View>: View {
             if let model {
                 RecognitionStatusCard(
                     words: model.words, lookOver: lookOver, anotherPhoto: anotherPhoto, addByHand: addByHand)
-            }
-        }
-        .task(id: reducesMotion) {
-            // A new model for each look: the feed's backlog brings it to the state reached.
-            let next = RecognitionLiveModel(isStill: reducesMotion)
-            model = next
-            await next.run(feed())
-        }
-        .onChange(of: model?.announcement) { _, line in
-            if let line {
-                AccessibilityNotification.Announcement(line).post()
             }
         }
     }

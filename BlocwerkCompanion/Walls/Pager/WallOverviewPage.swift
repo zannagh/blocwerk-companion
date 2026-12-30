@@ -93,7 +93,7 @@ struct WallOverviewPage: View {
                 wallId: model.wallId, isAdmin: model.facts.isAdmin == true || DebugLaunch.usesWallFixtures,
                 boulders: data.visibleBoulders, news: wallNews) { cards.tell($0) }
             ScanFirstWallBanner(wallId: model.wallId)
-            WallStandingCard(wallId: model.wallId, cards: cards) {
+            WallStandingCard(wallId: model.wallId, photoSha: grid.panels.compactMap(\.sha).first, cards: cards) {
                 wallNews += 1
                 await model.load(from: dataSource)
             }

@@ -16,7 +16,7 @@ struct TrainingLabelEditor: View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             if let draft = model.draft {
                 if draft.isDetecting {
-                    BWNotice(text: "Detecting holds. This can take a minute; you may leave the page meanwhile.", kind: .info)
+                    detecting
                 } else {
                     editor(draft)
                 }
@@ -38,6 +38,18 @@ struct TrainingLabelEditor: View {
                 await model.load()
             }
         }
+    }
+
+    private var detecting: some View {
+        let (service, id) = (model.service, model.projectId)
+        return RecognitionWatch(
+            load: { (try? await service.preview(id)).flatMap(UIImage.init(data:)) },
+            ask: { try await service.recognition(id, attempt: $0, since: $1) },
+            watched: { model.isWatched = $0 }
+        ) {
+            BWNotice(text: "Detecting holds. This can take a minute; you may leave the page meanwhile.", kind: .info)
+        }
+        .onDisappear { model.isWatched = false }
     }
 
     @ViewBuilder
