@@ -6,7 +6,7 @@ import Observation
 /// closed, so that marking people loses nothing.
 @MainActor
 @Observable
-final class TrainingFinishModel {
+final class TrainingFinishModel: Identifiable {
     private let projectId: UUID
     private let service: any WallTrainingService
     private let labels: TrainingLabelModel
