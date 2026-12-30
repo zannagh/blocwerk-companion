@@ -115,6 +115,27 @@ struct DisputedGradeTests {
         }
     }
 
+    @Test func theLineStandsOnTheGradeTheCaptionNames() throws {
+        func block(_ extra: String) throws -> GradeVoteBlock {
+            let json = """
+                {"lap":1,"setGrade":"7B","setLabel":"V8","disputed":true,
+                 "votes":[{"grade":"7C+","label":"V10","count":1}],"canVote":true,"canDecide":false\(extra)}
+                """
+            return try DocumentDecoder.decode(GradeVoteBlock.self, from: Data(json.utf8))
+        }
+        let older = try #require(GradeAverage.of(try block(""), inBetween: false))
+        let own = DisputedGrade.score(set: "7B", votes: ["7C+"])
+        #expect(older.score == own && older.countsAs != "7C+")
+        // The instance counts further up: caption and line both say so, in the reader's scale.
+        let further = try #require(GradeAverage.of(try block(#","countsAs":"7C+""#), inBetween: false))
+        #expect(further.label == "V10" && further.score == GradeScoring.score("7C+"))
+        let still = try #require(GradeAverage.of(try block(#","countsAs":null"#), inBetween: false))
+        #expect(still.label == "V8" && still.score == GradeScoring.score("7B"))
+        // Where both say the same, the line stays between the columns as before.
+        let same = try #require(GradeAverage.of(try block(#","countsAs":"\(older.countsAs ?? "")""#), inBetween: false))
+        #expect(same.score == own)
+    }
+
     @Test func theAverageStandsBetweenTheColumns() {
         let columns = [6330, 6670].map { GradeVoteColumn(label: "\($0)", count: 1, isSet: false, score: $0) }
         let place = GradeVoteColumns.place(columns, score: 6500)
