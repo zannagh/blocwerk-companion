@@ -53,11 +53,13 @@ struct ParitySmallTests {
         #expect(ActivityFormat.formatted(date, "MMM d, HH:mm", in: .gmt) == "Nov 18, 11:06")
     }
 
-    @Test func aPageLinkKeepsItsQuery() throws {
+    @Test func aPageLinkKeepsItsQueryAndItsPlace() throws {
         let defaults = try #require(UserDefaults(suiteName: "tests-\(UUID().uuidString)"))
         defaults.set("https://climb.example", forKey: "activeInstance")
         let store = InstanceStore(defaults: defaults)
         #expect(store.pageURL("/profile?tab=account")?.absoluteString == "https://climb.example/profile?tab=account")
+        #expect(store.pageURL(ProfileAccountSection.signOutEverywhere)?.absoluteString
+            == "https://climb.example/profile?tab=account#sign-out-everywhere")
         #expect(store.pageURL("/privacy")?.absoluteString == "https://climb.example/privacy")
     }
 

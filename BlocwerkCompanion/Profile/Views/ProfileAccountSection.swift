@@ -1,7 +1,11 @@
 import SwiftUI
 
-/// The Account tab. Email, password, two-factor, linked accounts, API keys and deleting the account stay on the web.
+/// The Account tab. Email, password, two-factor, linked accounts, signing out everywhere, API keys and deleting the account
+/// stay on the web.
 struct ProfileAccountSection: View {
+    /// The card on the website's Account tab.
+    static let signOutEverywhere = "/profile?tab=account#sign-out-everywhere"
+
     let profile: MeProfile
     let model: ProfileViewModel
 
@@ -15,6 +19,13 @@ struct ProfileAccountSection: View {
             }
             if let answer = profile.shownInGyms {
                 ShownAsCard(holding: answer, card: model.gyms, model: model)
+            }
+            BWCard(title: "Sign out everywhere") {
+                Text("Signs you out of Blocwerk in every browser and stops the notifications there. Linked apps, this one "
+                    + "included, and API keys keep working.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                WebLinkRow(title: "Sign out everywhere", hint: "On the web, where you confirm it", path: Self.signOutEverywhere)
             }
             BWCard(title: "API keys") {
                 Text("Keys for the public REST API and for wall sensors that upload readings.")
