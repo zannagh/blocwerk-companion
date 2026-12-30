@@ -95,13 +95,17 @@ struct SectionBoulderForm {
         choose(level: id)
     }
 
-    /// The levels as the instance has them now; a picked one it no longer offers is let go.
+    /// The levels as the instance has them now; a picked one it no longer offers is let go. Without a picked level, or
+    /// with the gym's own grades off, a picked grade stays.
     mutating func offer(_ found: [GradeLevel]?) {
         levels = found
-        if found?.contains(where: { $0.id == openedLevelId }) != true {
+        guard let found else {
+            return
+        }
+        if !found.contains(where: { $0.id == openedLevelId }) {
             openedLevelId = nil
         }
-        if found?.contains(where: { $0.id == levelId }) != true {
+        if let levelId, !found.contains(where: { $0.id == levelId }) {
             choose(level: openedLevelId)
         }
     }

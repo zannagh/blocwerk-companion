@@ -102,6 +102,30 @@ struct GymLevelTests {
         #expect(form.levels == nil)
     }
 
+    @Test func aGymWithoutLevelsKeepsAPickedGradeAfterARefusal() {
+        var new = SectionBoulderForm(usesFont: true)
+        new.color = "red"
+        new.pick(grade: "6B")
+        new.offer(nil)
+        #expect(new.grade.label == "6B" && new.input()?.grade == "6B")
+
+        var plain = Self.detail(grade: "6A", exact: true)
+        (plain.level, plain.levels) = (nil, nil)
+        var edit = SectionBoulderForm(of: plain, usesFont: true)
+        edit.pick(grade: "6B")
+        edit.offer(nil)
+        #expect(edit.input()?.grade == "6B")
+    }
+
+    @Test func aBoulderWithoutALevelKeepsItsPickedGradeWhenLevelsAppear() {
+        var plain = Self.detail(grade: "6A", exact: true)
+        plain.level = nil
+        var edit = SectionBoulderForm(of: plain, usesFont: true)
+        edit.pick(grade: "6B")
+        edit.offer([Self.three, Self.top])
+        #expect(edit.grade.label == "6B" && edit.input()?.grade == "6B")
+    }
+
     @Test func similarAsksByLevelWithOrWithoutAGrade() {
         let path = GymPaths.similar(grade: nil, levelId: Self.three.id, holdColor: "red", in: UUID(), of: UUID())
         #expect(path.contains("/similar?levelId=\(WallPaths.id(Self.three.id))&holdColor=red"))
