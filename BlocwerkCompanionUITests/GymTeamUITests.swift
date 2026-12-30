@@ -1,0 +1,133 @@
+import XCTest
+
+/// "Suggest a gym" and "Gym settings" (`-bwTabSamples gyms`, with `gymadmin` for an admin of the sample gym).
+@MainActor
+final class GymTeamUITests: XCTestCase {
+    private static let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testAGymIsSuggested() {
+        suggest("suggest")
+    }
+
+    func testSuggestingWithTheLargestText() {
+        suggest("suggest-largest", Self.largest)
+    }
+
+    func testAnAdminRunsTheGym() {
+        let app = openSettings("gyms,gymadmin")
+        XCTAssertTrue(app.staticTexts["Name and address"].waitForExistence(timeout: 5))
+        keep(app, "settings-admin")
+        keepDark(app, "settings-admin-dark")
+        let remove = app.buttons["Remove Kim Vogel"]
+        scroll(to: remove, in: app)
+        keep(app, "settings-team")
+        keepDark(app, "settings-team-dark")
+        remove.tap()
+        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 5))
+        keep(app, "settings-remove-question")
+        app.buttons["Remove"].tap()
+        XCTAssertTrue(app.staticTexts["Removed."].waitForExistence(timeout: 5))
+        keep(app, "settings-removed")
+    }
+
+    func testAModeratorLeaves() {
+        let app = openSettings("gyms")
+        let leave = app.buttons["Leave"]
+        scroll(to: leave, in: app)
+        XCTAssertFalse(app.staticTexts["Name and address"].exists)
+        keep(app, "settings-moderator")
+        leave.tap()
+        keep(app, "settings-leave-question")
+    }
+
+    func testSettingsWithTheLargestText() {
+        let app = openSettings("gyms,gymadmin", Self.largest)
+        keep(app, "settings-largest-top")
+        for step in 1...4 {
+            app.swipeUp()
+            keep(app, "settings-largest-\(step)")
+        }
+    }
+
+    private func suggest(_ name: String, _ more: [String] = []) {
+        let app = openGyms("gyms", role: "climber", more)
+        let button = app.buttons["Suggest a gym"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        let gym = app.textFields["Name"]
+        XCTAssertTrue(gym.waitForExistence(timeout: 5))
+        keep(app, "\(name)-empty")
+        keepDark(app, "\(name)-empty-dark")
+        fill(gym, "Blockhaus", in: app)
+        fill(app.textFields["Town"], "Freiburg", in: app)
+        fill(app.textFields["Why should we add it?"], "We climb there every week.", in: app)
+        let go = app.buttons["Continue"]
+        scroll(to: go, in: app)
+        go.tap()
+        let send = app.buttons["Send the suggestion"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        scroll(to: send, in: app)
+        keep(app, "\(name)-checked")
+        send.tap()
+        XCTAssertTrue(app.staticTexts["Suggestion sent."].waitForExistence(timeout: 5))
+        let back = app.buttons["Take back Blockhaus"]
+        scroll(to: back, in: app)
+        keep(app, "\(name)-mine")
+        keepDark(app, "\(name)-mine-dark")
+    }
+
+    private func fill(_ field: XCUIElement, _ text: String, in app: XCUIApplication) {
+        scroll(to: field, in: app)
+        field.tap()
+        field.typeText(text)
+    }
+
+    private func openSettings(_ samples: String, _ more: [String] = []) -> XCUIApplication {
+        let app = openGyms(samples, role: "team", more)
+        let gym = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Boulder Gym")).firstMatch
+        XCTAssertTrue(gym.waitForExistence(timeout: 10))
+        scroll(to: gym, in: app, tries: 14)
+        gym.tap()
+        let settings = app.buttons["gym-settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        scroll(to: settings, in: app, tries: 25)
+        settings.tap()
+        return app
+    }
+
+    private func openGyms(_ samples: String, role: String, _ more: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-activeInstance", "https://blocwerk.invalid", "-bwAuthStub", "signedIn", "-bwInitialTab", "walls",
+            "-bwWallFixtures", "YES", "-bwTabSamples", samples, "-bwSectionRole", role,
+        ] + more
+        app.launch()
+        XCTAssertTrue(app.buttons["Gyms"].waitForExistence(timeout: 20))
+        app.buttons["Gyms"].tap()
+        return app
+    }
+
+    private func scroll(to element: XCUIElement, in app: XCUIApplication, tries: Int = 8) {
+        for _ in 0..<tries where !element.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+    }
+
+    private func keepDark(_ app: XCUIApplication, _ name: String) {
+        XCUIDevice.shared.appearance = .dark
+        keep(app, name)
+        XCUIDevice.shared.appearance = .light
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

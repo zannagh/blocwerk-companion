@@ -1,0 +1,125 @@
+import Foundation
+import Observation
+
+/// A gym's name, address and team. Everything is read again after each change: what is shown is what is stored.
+@MainActor
+@Observable
+final class GymSettingsModel {
+    /// Where a change was asked for, so what is said of it shows there.
+    enum Place: Equatable {
+        case details, team
+    }
+
+    var name = ""
+    var address = ""
+    private(set) var gym: GymDetails?
+    private(set) var members: [GymMember] = []
+    /// The gym is not there, or the reader does not help run it.
+    private(set) var isMissing = false
+    private(set) var readError: String?
+    private(set) var error: String?
+    private(set) var lastPlace = Place.details
+    private(set) var said: String?
+    private(set) var isBusy = false
+    /// The reader gave up their role: there is nothing left to show here.
+    private(set) var hasLeft = false
+
+    let gymId: UUID
+    private let service: any GymService
+
+    init(gymId: UUID, service: any GymService) {
+        self.gymId = gymId
+        self.service = service
+    }
+
+    static let gone = "They don't help run this gym any more."
+    static let adminsOnly = "Only the gym's admins can change this."
+    static let readAgain = "No answer came from the instance. The settings were read again and show what stands now."
+    static let unknown = "No answer came, so the change may or may not have been made. Pull down to read the settings again."
+
+    var isAdmin: Bool { gym?.isAdmin == true }
+
+    /// The fields take what is stored on the first read and after a save, never over what somebody is typing.
+    @discardableResult
+    func load(fillsFields: Bool = false) async -> Bool {
+        do {
+            let found = try await service.details(of: gymId)
+            guard let found, found.isTeam else {
+                (gym, members, isMissing, readError) = (nil, [], true, nil)
+                return true
+            }
+            members = try await service.members(of: gymId)
+            if fillsFields || gym == nil {
+                (name, address) = (found.name, found.address)
+            }
+            (gym, isMissing, readError) = (found, false, nil)
+            return true
+        } catch {
+            if !Task.isCancelled {
+                readError = ActivityError.message(for: error, doing: "load the gym's settings")
+            }
+            return false
+        }
+    }
+
+    func save() async {
+        await run(at: .details, failed: "The gym was not saved", fillsFields: true) {
+            // Read fresh: the save replaces everything, also what this app does not show.
+            guard var fresh = try await service.details(of: gymId) else {
+                throw APIError.rejected(message: "Gym not found")
+            }
+            (fresh.name, fresh.address) = (name, address)
+            try await service.save(fresh)
+            said = "Saved."
+        }
+    }
+
+    func setRole(_ role: GymTeamRole, of member: GymMember) async {
+        guard role.rawValue != member.role else {
+            return
+        }
+        await run(at: .team, failed: "The role was not changed") {
+            try await service.setRole(role, of: member.userId, in: gymId)
+            said = "Role changed."
+        }
+    }
+
+    /// `isReader` when the reader gives up their own role.
+    func remove(_ member: GymMember, isReader: Bool) async {
+        await run(at: .team, failed: isReader ? "You were not removed" : "\(member.name) was not removed") {
+            try await service.removeMember(member.userId, from: gymId)
+            said = "Removed."
+            hasLeft = isReader
+        }
+    }
+
+    static func message(for error: any Error, failed: String) -> String {
+        switch error {
+        case APIError.rejected("Gym not found"), APIError.rejected("Member not found"): gone
+        case APIError.rejected("Only the gym's admins can do this."): adminsOnly
+        default: SectionChangeError.message(for: error, failed: failed)
+        }
+    }
+
+    private func run(at place: Place, failed: String, fillsFields: Bool = false, _ change: () async throws -> Void) async {
+        guard !isBusy else {
+            return
+        }
+        (isBusy, error, said, lastPlace) = (true, nil, nil, place)
+        defer { isBusy = false }
+        do {
+            try await change()
+            if !hasLeft {
+                await load(fillsFields: fillsFields)
+            }
+        } catch {
+            if APIError.isRefusal(error) {
+                self.error = Self.message(for: error, failed: failed)
+                await load()
+            } else {
+                // The instance may have done it all the same: what stands is read, never guessed.
+                self.error = await load() ? Self.readAgain : Self.unknown
+            }
+        }
+    }
+}
