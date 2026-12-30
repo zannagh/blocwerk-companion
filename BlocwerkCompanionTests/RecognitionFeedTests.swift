@@ -55,7 +55,7 @@ struct RecognitionFeedTests {
         #expect(holds.first?.pull == .unsure(CGVector(dx: 0, dy: 0.1)))
         #expect(!translator.batch(for: try answer(counted(4))).pieces.contains(.directing(4)))
         // A page opened now shows the live view only while more may come.
-        #expect(try answer(Self.json("Directing", 4)).isRunning && !(try answer(Self.json("Done", 5)).isRunning))
+        #expect(try !answer(Self.json("Directing", 4)).isOver && answer(Self.json("Done", 5)).isOver)
         // Only from 1.21.0 does the end say whether the missing ones are still worked on.
         var later = translator
         #expect(translator.batch(for: try answer(Self.json("Done", 5))).pieces == [.finished])
