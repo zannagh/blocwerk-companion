@@ -11,28 +11,35 @@ struct GymMapWords {
     /// The part of the screen that no pill leaves (`frame`): one sticking out over its section's edge moves in from it.
     var canvas: CGRect?
 
-    /// The place of the first version that fits over nothing in `taken`: inside the shape if it can be, else sticking out
-    /// over its edge; nil when none does.
-    func place(_ versions: [[GymMapText]], inside points: [CGPoint], taken: inout [CGRect]) -> GymMapWord? {
+    /// The place of the first version that fits over nothing in `taken`, in the website's order: with its number inside the
+    /// shape; with it sticking out, but only where it enters none of `others` (the other sections' rings on the screen), so
+    /// that no number is read as theirs; the name alone inside, then sticking out; last the number alone. Nil when none does.
+    func place(
+        _ versions: [[GymMapText]], inside points: [CGPoint], others: [[CGPoint]] = [], taken: inout [CGRect]
+    ) -> GymMapWord? {
         let spots = spots(in: points)
         let ring = points.map(viewport.screen)
-        for lines in versions {
+        // A name cut to the canvas stays inside the part that shows.
+        let ways = shown == nil ? [false, true] : [false]
+        let passes = [Self.isCounted, Self.isNameAlone, Self.isNumberAlone].flatMap { kind in
+            ways.flatMap { isLoose in versions.filter(kind).map { (lines: $0, isLoose: isLoose) } }
+        }
+        for (lines, isLoose) in passes {
             let groups = layout(lines)
             let size = GymMapTextGroup.size(of: groups)
             let half = CGSize(width: size.width / 2 + 1, height: size.height / 2 + 1)
-            // A name cut to the canvas stays inside the part that shows.
-            for isLoose in shown == nil ? [false, true] : [false] {
-                for at in spots {
-                    let spot = isLoose ? movedIn(at, half: half) : at
-                    let word = GymMapWord(
-                        groups: groups, spot: spot, half: half, ring: isLoose ? nil : points, isLoose: isLoose, fades: true)
-                    let box = word.box(in: viewport)
-                    // A hair more than the frame: what the way to the floor's units and back may lose.
-                    let isOn = canvas?.insetBy(dx: -0.01, dy: -0.01).contains(box) != false
-                    if isLoose || Self.isWithin(ring, box), isOn, !taken.contains(where: box.intersects) {
-                        taken.append(box)
-                        return word
-                    }
+            let rivals = isLoose && Self.isCounted(lines) ? others : []
+            for at in spots {
+                let spot = isLoose ? movedIn(at, half: half) : at
+                let word = GymMapWord(
+                    groups: groups, spot: spot, half: half, ring: isLoose ? nil : points, isLoose: isLoose, fades: true)
+                let box = word.box(in: viewport)
+                // A hair more than the frame: what the way to the floor's units and back may lose.
+                let isOn = canvas?.insetBy(dx: -0.01, dy: -0.01).contains(box) != false
+                if isLoose || Self.isWithin(ring, box), isOn, !taken.contains(where: box.intersects),
+                    !rivals.contains(where: { GymMapGeometry.meets($0, box) }) {
+                    taken.append(box)
+                    return word
                 }
             }
         }
@@ -48,7 +55,8 @@ struct GymMapWords {
             guard isNamed, !patch.name.isEmpty || patch.count != nil, points.count > 2 else {
                 return nil
             }
-            return place(Self.versions(name: patch.name, count: patch.count), inside: points, taken: &taken)
+            let others = picture.patches.filter { $0.id != patch.id }.map { $0.points.map(viewport.screen) }
+            return place(Self.versions(name: patch.name, count: patch.count), inside: points, others: others, taken: &taken)
         }
         for label in picture.labels {
             let line = GymMapText(text: label.text, size: 12.5, weight: 600, tone: .soft)

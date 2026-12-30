@@ -73,7 +73,17 @@ extension GymMapModel {
             return 0
         }
         let level = level == .full ? .half : level
-        return isBeside ? 0 : min(level.height(stage: stage.height, head: headHeight), stage.height * 0.7)
+        return isBeside ? 0 : min(height(of: level), stage.height * 0.7)
+    }
+
+    /// The panel's height at a level: over a boulder half is only what its buttons take.
+    func height(of level: GymMapLevel) -> CGFloat {
+        level.height(stage: stage.height, head: headHeight, content: panelContent)
+    }
+
+    /// Nil where the panel's half does not go by what it holds.
+    var panelContent: CGFloat? {
+        tapped == nil || isFiltering ? nil : boulderHeight
     }
 
     /// What hangs now, or hung on the day of the past session open for logging.

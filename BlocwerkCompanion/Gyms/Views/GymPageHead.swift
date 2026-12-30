@@ -9,14 +9,24 @@ struct GymPageHead: View {
     var isOpenHere = false
     var notices: [GymMapNotice] = []
 
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
+
     var body: some View {
         SessionBackLink(place: .gym(gym.id))
-        BWPageTitle(title: gym.name) {
-            if let star {
-                GymStarButton(gym: gym, action: star)
+        HStack(spacing: BWSpace.xs) {
+            // During a session here the page may be the first of its tab: then there is nothing to go back to.
+            if isPresented {
+                Button("Back", systemImage: "chevron.left") { dismiss() }
+                    .buttonStyle(.bwIcon)
             }
-            if gym.offersReport {
-                ModerationMenu(target: ReportTarget(kind: .gym, targetId: gym.id, wallId: nil))
+            BWPageTitle(title: gym.name) {
+                if let star {
+                    GymStarButton(gym: gym, action: star)
+                }
+                if gym.offersReport {
+                    ModerationMenu(target: ReportTarget(kind: .gym, targetId: gym.id, wallId: nil))
+                }
             }
         }
         if isOpenHere, !gym.isHidden {
