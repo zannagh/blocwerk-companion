@@ -24,13 +24,10 @@ struct TrainingVersionsSection: View {
                 if model.project?.isWithdrawn == true {
                     Text(TrainingText.withdrawn).bwFont(.small).foregroundStyle(.bwTextSecondary)
                 } else {
-                    HStack(spacing: BWSpace.m) {
-                        if model.canEditAgain {
-                            Button("Edit labels") { Task { await model.editAgain() } }
-                                .buttonStyle(BWSecondaryButtonStyle(compact: true))
-                        }
-                        Button("Withdraw", role: .destructive) { asksToWithdraw = true }
-                            .buttonStyle(BWSecondaryButtonStyle(compact: true))
+                    // Under each other where large text would break a button's word.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: BWSpace.m) { buttons }
+                        VStack(alignment: .leading, spacing: BWSpace.m) { buttons }
                     }
                 }
             }
@@ -39,5 +36,15 @@ struct TrainingVersionsSection: View {
                 Button("Cancel", role: .cancel) {}
             }
         }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if model.canEditAgain {
+            Button("Edit labels") { Task { await model.editAgain() } }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        }
+        Button("Withdraw", role: .destructive) { asksToWithdraw = true }
+            .buttonStyle(BWSecondaryButtonStyle(compact: true))
     }
 }

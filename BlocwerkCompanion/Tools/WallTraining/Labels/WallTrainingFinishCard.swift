@@ -8,8 +8,11 @@ struct WallTrainingFinishCard: View {
     let changed: () async -> Void
     let markPeople: () -> Void
 
+    /// The answers, kept while the sheet is closed.
     @State private var model: TrainingFinishModel?
-    @State private var isShown = false
+    /// The sheet is presented with its model: one set in the same tap as a flag is not there yet when the sheet is built,
+    /// and it stays empty.
+    @State private var shown: TrainingFinishModel?
 
     var body: some View {
         BWCard(title: "Finish") {
@@ -19,18 +22,17 @@ struct WallTrainingFinishCard: View {
                 BWNotice(text: blocked, kind: .warning)
             }
             Button("Finish this photo") {
-                model = model ?? TrainingFinishModel(project: project, labels: labels)
-                isShown = true
+                let finish = model ?? TrainingFinishModel(project: project, labels: labels)
+                model = finish
+                shown = finish
             }
             .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
             .disabled(labels.confirmBlocked != nil)
         }
-        .sheet(isPresented: $isShown) {
-            if let model {
-                TrainingFinishSheet(
-                    model: model, sent: { answer in Task { await sent(answer) } }, markPeople: markPeople,
-                    loadNewest: { Task { await labels.load() } })
-            }
+        .sheet(item: $shown) { finish in
+            TrainingFinishSheet(
+                model: finish, sent: { answer in Task { await sent(answer) } }, markPeople: markPeople,
+                loadNewest: { Task { await labels.load() } })
         }
     }
 

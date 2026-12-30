@@ -92,7 +92,10 @@ struct TrainingLabelEditor: View {
 
     @ViewBuilder
     private var holdsPart: some View {
-        Text("\(model.holds.count) holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.")
+        // Instructions only where the holds can be changed.
+        Text(model.editable
+            ? "\(model.holds.count) holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold."
+            : "\(model.holds.count) holds.")
             .bwFont(.small).foregroundStyle(.bwTextSecondary)
         if model.editable {
             notChecked
