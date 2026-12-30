@@ -196,7 +196,8 @@ final class GymMapUITests: XCTestCase {
 
         // Dragged down it goes.
         let head = app.buttons["gym-card-name"]
-        head.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.95)))
+        head.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.95)))
         XCTAssertTrue(grip.waitForNonExistence(timeout: 5), "the panel stayed")
     }
 
