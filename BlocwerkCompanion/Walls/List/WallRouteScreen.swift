@@ -26,6 +26,8 @@ struct WallRouteScreen: View {
             GymPage(gymId: gymId)
         case .gymPlan(let gymId):
             SettingPlanPage(gymId: gymId)
+        case .gymSections(let gymId):
+            GymManageSectionsPage(gymId: gymId)
         case .gymSettings(let gymId):
             GymSettingsPage(gymId: gymId)
         case .gymReports(let gymId):

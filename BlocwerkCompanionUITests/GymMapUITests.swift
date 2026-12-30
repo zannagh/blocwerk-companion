@@ -16,29 +16,30 @@ final class GymMapUITests: XCTestCase {
 
     func testASectionOpensByATapAndClosesAgain() {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["4 sections on this floor"].exists)
+        XCTAssertFalse(app.buttons["Show more or less"].exists, "a panel lies over the map")
         keep(app, "map-first")
 
         tapMushroom(in: app)
-        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5), "the section did not open")
+        XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "the section did not open")
         XCTAssertTrue(app.staticTexts["Mushroom"].exists)
         XCTAssertTrue(app.buttons["Show the whole floor"].isHittable)
         keep(app, "map-section")
 
         app.buttons["Close Mushroom"].tap()
-        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show more or less"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
     }
 
     /// A dot of the open section opens its boulder in the panel, with the buttons that log it; the map stays. Look at the pictures.
     func testATappedBoulderOpensInThePanelAndIsLoggedThere() {
         let app = launch()
         tapMushroom(in: app)
-        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5), "the section did not open")
+        XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "the section did not open")
         let map = map(in: app)
         let found = tapDotSearch(map, app)
         XCTAssertTrue(found, "no dot of Mushroom opened in the panel")
         keep(app, "boulder-panel")
-        XCTAssertTrue(app.buttons["Open the boulder's page"].exists)
+        XCTAssertTrue(app.staticTexts["Drag up to open"].exists)
         app.buttons["Send"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Send logged"].waitForExistence(timeout: 5))
         keep(app, "boulder-panel-logged")
@@ -48,7 +49,7 @@ final class GymMapUITests: XCTestCase {
         }
         let closes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Close '")).firstMatch
         closes.tap()
-        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5), "closing did not go back to the section")
+        XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "closing did not go back to the section")
         XCTAssertTrue(map.exists)
         keep(app, "boulder-panel-closed")
         XCUIDevice.shared.appearance = .dark
@@ -60,7 +61,7 @@ final class GymMapUITests: XCTestCase {
         for row in stride(from: 0.15, through: 0.6, by: 0.06) {
             for column in stride(from: 0.2, through: 0.8, by: 0.06) {
                 map.coordinate(withNormalizedOffset: CGVector(dx: column, dy: row)).tap()
-                if app.buttons["Open the boulder's page"].waitForExistence(timeout: 0.4) {
+                if app.staticTexts["Drag up to open"].waitForExistence(timeout: 0.4) {
                     return true
                 }
             }
@@ -77,13 +78,15 @@ final class GymMapUITests: XCTestCase {
         keep(app, "map-moved")
         app.buttons["Show the whole floor"].tap()
         XCTAssertTrue(app.buttons["Show the whole floor"].waitForNonExistence(timeout: 5))
-        // The whole floor stands in the middle of what the panel leaves: a drag does not move it, nor leave the page.
+        // While the whole floor shows, one finger turns the page.
         map.swipeRight()
-        XCTAssertTrue(map.exists, "the drag left the page")
-        XCTAssertFalse(app.buttons["Show the whole floor"].exists, "the whole floor was dragged away")
+        XCTAssertTrue(app.buttons["gym-page-info"].wait(for: \.isSelected, toEqual: true, timeout: 5), "the page did not turn")
+        app.turnGym(to: "Map")
+        XCTAssertFalse(app.buttons["Show the whole floor"].exists, "the swipe moved the floor")
         map.pinch(withScale: 2, velocity: 2)
         map.swipeRight()
         XCTAssertTrue(app.buttons["Show the whole floor"].waitForExistence(timeout: 5), "the drag left the page")
+        XCTAssertTrue(app.buttons["gym-page-map"].isSelected, "the drag turned the page")
         swipeBack(in: app)
         XCTAssertTrue(map.waitForNonExistence(timeout: 5), "the swipe from the edge does not go back")
     }
@@ -173,24 +176,28 @@ final class GymMapUITests: XCTestCase {
         XCTAssertNotEqual(whole, keep(app, "pills-dark-largest-halfway"), "a zoom left the picture as it was")
     }
 
-    func testThePanelsThreeHeightsAndABouldersWayBack() {
+    func testThePanelsHeightsAndABouldersWayBack() {
         let app = launch()
+        tapMushroom(in: app)
         let grip = app.buttons["Show more or less"]
-        grip.tap()
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
         keep(app, "panel-half")
         grip.tap()
         keep(app, "panel-full")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Not on the map")).firstMatch.exists)
         grip.tap()
 
-        tapMushroom(in: app)
         let boulder = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green")).firstMatch
         XCTAssertTrue(boulder.waitForExistence(timeout: 5))
         boulder.tap()
-        XCTAssertTrue(app.buttons["Open its page"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(grip.waitForNonExistence(timeout: 5))
         keep(app, "boulder-page")
         swipeBack(in: app)
         XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5), "its section is not open any more")
+
+        // Dragged down it goes.
+        let head = app.buttons["gym-card-name"]
+        head.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.95)))
+        XCTAssertTrue(grip.waitForNonExistence(timeout: 5), "the panel stayed")
     }
 
     func testTheFilterLeavesWhatMatches() {
@@ -202,25 +209,57 @@ final class GymMapUITests: XCTestCase {
         red.tap()
         keep(app, "filter-picked")
         app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Show [0-9]+ boulders?")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 5))
+        let filter = app.buttons["Filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertTrue(filter.isSelected)
         keep(app, "filter-map")
+        app.turnGym(to: "Sections")
+        keep(app, "filter-list")
+        app.turnGym(to: "Map")
+        filter.tap()
         app.buttons["Clear"].tap()
-        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+        app.buttons["Close the filter"].tap()
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertFalse(filter.isSelected)
     }
 
     func testTheListAndTheSecondFloor() {
         let app = launch()
-        app.buttons["List"].tap()
+        app.turnGym(to: "Sections")
         keep(app, "list")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mushroom")).firstMatch.tap()
         XCTAssertTrue(app.buttons["Show on the map"].waitForExistence(timeout: 5))
         keep(app, "list-section")
         app.buttons["Show on the map"].tap()
-        XCTAssertTrue(map(in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5))
         keep(app, "list-to-map")
-        app.buttons["Upstairs"].tap()
-        XCTAssertTrue(app.buttons["Upstairs"].isSelected)
+        app.buttons["Close Mushroom"].tap()
+        let upstairs = app.buttons["Upstairs"]
+        XCTAssertTrue(upstairs.waitForExistence(timeout: 5))
+        upstairs.tap()
+        XCTAssertTrue(upstairs.isSelected)
         keep(app, "upstairs")
+    }
+
+    func testTheInfoPageLightAndDark() {
+        let app = launch()
+        app.turnGym(to: "Info")
+        XCTAssertTrue(app.links["Show the way"].exists || app.buttons["Show the way"].exists)
+        keep(app, "info")
+        XCUIDevice.shared.appearance = .dark
+        keep(app, "info-dark")
+        app.turnGym(to: "Sections")
+        keep(app, "list-dark")
+    }
+
+    func testTheTeamFindsWhatItNeedsTogether() {
+        let app = launch(["-bwSectionRole", "team"])
+        app.turnGym(to: "Info")
+        XCTAssertTrue(app.staticTexts["Run this gym"].exists)
+        keep(app, "info-team")
+        app.buttons["gym-sections"].tap()
+        XCTAssertTrue(app.staticTexts["Add a section"].waitForExistence(timeout: 5))
+        keep(app, "manage-sections")
     }
 
     func testDark() {
@@ -228,7 +267,7 @@ final class GymMapUITests: XCTestCase {
         let app = launch()
         keep(app, "dark-first")
         tapMushroom(in: app)
-        XCTAssertTrue(app.buttons["Open its page"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Close Mushroom"].waitForExistence(timeout: 5))
         keep(app, "dark-section")
     }
 
@@ -243,7 +282,7 @@ final class GymMapUITests: XCTestCase {
     func testOnItsSide() {
         let app = launch()
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["gym-page-map"].waitForNonExistence(timeout: 5), "the map has a page of its own")
         keep(app, "side-first")
         XCTAssertTrue(map(in: app).exists)
     }
@@ -271,10 +310,10 @@ final class GymMapUITests: XCTestCase {
     /// Its middle while the whole ground floor shows: 24 by 32 units from 1,1, laid out as `GymMapViewport.fit` does.
     private func tapMushroom(in app: XCUIApplication) {
         let map = map(in: app)
-        let (width, height) = (map.frame.width - 20, map.frame.height - 38 - 84)
+        let (width, height) = (map.frame.width - 20, map.frame.height - 96 - 10)
         let scale = min(width / 24, height / 32)
         let x = 10 + (width - 24 * scale) / 2 + 11.9 * scale
-        let y = 38 + (height - 32 * scale) / 2 + 15.2 * scale
+        let y = 96 + (height - 32 * scale) / 2 + 15.2 * scale
         map.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
     }
 

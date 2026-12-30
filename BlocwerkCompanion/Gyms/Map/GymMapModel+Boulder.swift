@@ -12,12 +12,14 @@ extension GymMapModel {
     func heading(of boulder: GymMapBoulder) -> (title: String, detail: String) {
         let name = boulder.name.trimmingCharacters(in: .whitespaces)
         let title = name.isEmpty ? (boulder.holdColor.map { "A \($0) boulder" } ?? "A boulder") : name
-        let parts: [String?] = [
-            reader.level(boulder.level).map { "Level \($0.name)" } ?? reader.plain(grade: boulder.grade, level: boulder.level),
-            sections.first { $0.id == boulder.sectionId }?.name,
-            boulder.setOn.map { "Set \(SectionSet.text($0))" },
-        ]
-        return (title, parts.compactMap(\.self).joined(separator: " · "))
+        let grade = reader.level(boulder.level).map { "Level \($0.name)" } ?? reader.plain(grade: boulder.grade, level: boulder.level)
+        return (title, [grade, place(of: boulder)].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · "))
+    }
+
+    /// Its section and the day it was set, under its name in the panel; the grade stands beside them.
+    func place(of boulder: GymMapBoulder) -> String {
+        [sections.first { $0.id == boulder.sectionId }?.name, boulder.setOn.map { "Set \(SectionSet.text($0))" }]
+            .compactMap(\.self).joined(separator: " · ")
     }
 
     /// A tap on a dot: the panel shows the boulder. No section opens and the map stays where it is, but for what the
@@ -34,14 +36,14 @@ extension GymMapModel {
         tappedId = nil
         isFiltering = cameFromFilter && isFilterable
         cameFromFilter = false
-        level = openId != nil || isFiltering ? .half : .low
+        level = mapOpenId != nil || isFiltering ? .half : .low
     }
 
     /// The panel's boulder is let go of when it is gone or the filter hides it.
     func closeBoulderIfHidden() {
         if tappedId != nil, tapped == nil {
             tappedId = nil
-            level = openId != nil || isFiltering ? .half : .low
+            level = mapOpenId != nil || isFiltering ? .half : .low
         }
     }
 

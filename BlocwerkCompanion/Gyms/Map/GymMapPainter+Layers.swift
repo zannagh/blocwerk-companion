@@ -26,7 +26,7 @@ extension GymMapPainter {
             let shape = path(patch.points, closed: true)
             var fill = context
             fill.opacity = patch.isPale ? 0.4 : 1
-            fill.fill(shape, with: .color(patch.isPale ? .bwMapOlder : GymMapAgeSquare.color(patch.age)))
+            fill.fill(shape, with: .color(patch.isPale ? .bwMapOlder : GymMapAgeDot.color(patch.age)))
             stroke(shape, .bwMapLine, 1.4, in: context)
         }
     }

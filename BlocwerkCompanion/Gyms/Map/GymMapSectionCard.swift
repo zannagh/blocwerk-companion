@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One section beside the map: its age, name, boulders and colours. A tap opens it in the panel.
+/// One section in the list: its age, name, boulders and colours. A tap opens it in the list's place, or beside the map.
 struct GymMapSectionCard: View {
     let model: GymMapModel
     let section: GymSection
@@ -10,10 +10,10 @@ struct GymMapSectionCard: View {
         let colors = model.filter.isSet
             ? section.holdColors.filter { key in left.contains { $0.holdColor == key } } : section.holdColors
         Button {
-            model.open(section.id)
+            model.open(section.id, inList: !model.isBeside)
         } label: {
             HStack(alignment: .top, spacing: BWSpace.xl) {
-                GymMapAgeSquare(age: model.age(of: section))
+                GymMapAgeDot(age: model.age(of: section))
                     .padding(.top, BWSpace.xxs)
                 VStack(alignment: .leading, spacing: BWSpace.xs) {
                     Text(section.name).bwFont(.itemName).foregroundStyle(.bwTextHeading)

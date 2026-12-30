@@ -30,15 +30,16 @@ final class GymLinkUITests: XCTestCase {
     /// A new report's notification leads to the gym's page: who runs the gym finds the reports there.
     func testWhoRunsTheGymFindsItsReports() {
         let team = launch(Self.gym, ["-bwSectionRole", "team"])
-        XCTAssertTrue(team.staticTexts["You are its moderator"].waitForExistence(timeout: 20))
-        XCTAssertTrue(team.buttons["Reports"].isHittable)
-        XCTAssertTrue(team.buttons["Settings"].isHittable)
+        team.turnGym(to: "Info")
+        XCTAssertTrue(team.buttons["gym-reports"].isHittable)
+        XCTAssertTrue(team.buttons["gym-settings"].isHittable)
         keep(team, "gym-link-team")
         team.terminate()
 
         let climber = launch(Self.gym)
         XCTAssertTrue(climber.staticTexts["Boulder Gym"].waitForExistence(timeout: 20))
-        XCTAssertFalse(climber.buttons["Reports"].exists)
+        climber.turnGym(to: "Info")
+        XCTAssertFalse(climber.buttons["gym-reports"].exists)
     }
 
     /// Starts on Activity: the link brings the Walls tab up itself.

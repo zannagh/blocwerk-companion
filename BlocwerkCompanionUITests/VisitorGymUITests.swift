@@ -20,14 +20,14 @@ final class VisitorGymUITests: XCTestCase {
         openGym(in: app)
         keep(app, "visitor-map")
 
-        app.buttons["List"].tap()
+        app.turnGym(to: "Sections")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mushroom")).firstMatch.tap()
         XCTAssertTrue(app.buttons["Show on the map"].waitForExistence(timeout: 5))
         keep(app, "visitor-section-open")
         app.buttons["Show on the map"].tap()
         keep(app, "visitor-section-dots")
 
-        app.buttons["Open its page"].tap()
+        app.buttons["gym-card-name"].tap()
         XCTAssertTrue(app.buttons["Sign in to log"].waitForExistence(timeout: 5))
         keep(app, "visitor-section-page")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green")).firstMatch
