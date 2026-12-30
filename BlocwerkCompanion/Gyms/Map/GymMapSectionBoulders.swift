@@ -39,7 +39,9 @@ struct GymMapSectionBoulders: View {
     @ViewBuilder
     private func boulders(_ all: [SectionBoulder]) -> some View {
         let shown = all.filter {
-            model.filter.matches(color: $0.holdColor, grade: $0.grade, usesFont: model.usesFont, tags: $0.tags)
+            model.filter.matches(
+                color: $0.holdColor, grade: $0.grade, usesFont: model.usesFont, tags: $0.tags, level: $0.level,
+                levels: LevelFilter.there(all.map(\.level)).map(LevelFilter.value))
         }
         if all.isEmpty {
             note("No boulders here right now.")

@@ -112,8 +112,9 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   in the lists, on its page and on the map, and its page says the level's range, with *hard* or *soft for its level*. Adding
   takes a level; the people who run the gym may also say the grade within it. An edit sends `levelId` only when a level or
   grade was picked there: with an unchanged boulder and no `grade` it would make an exact one rough. An older instance sends
-  none of the fields, and nothing changes. The grade filters still go by Font and V; votes and the Profile choice between
-  Font, V and the gym's grades are not in the app. The table of levels is edited on the web.
+  none of the fields, and nothing changes. The filters of the map and of a section then offer the levels that hang there; the
+  map's kept filter holds them as `level:<id>` and is read and written with `?levels=true`. Votes by level and the Profile
+  choice between Font, V and the gym's grades are not in the app. The table of levels is edited on the web.
 - Suggesting a gym and its settings are on the web.
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`. `-bwSectionRole climber|team`: what a climber or the gym's team may change in its sections.

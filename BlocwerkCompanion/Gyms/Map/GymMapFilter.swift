@@ -47,27 +47,42 @@ struct GymMapFilter: Equatable, Sendable {
         to = to.flatMap { grades.contains($0) ? $0 : nil }
     }
 
-    func matches(color: String?, grade: String?, usesFont: Bool, tags: SectionTags? = nil) -> Bool {
+    /// `levels` are the bounds there are, the easiest first, in a gym with its own grades; empty otherwise.
+    func matches(
+        color: String?, grade: String?, usesFont: Bool, tags: SectionTags? = nil, level: BoulderLevel? = nil,
+        levels: @autoclosure () -> [String] = []
+    ) -> Bool {
         guard colors.isEmpty || color.map(colors.contains) == true, like.map({ tags?.has($0) == true }) ?? true else {
             return false
         }
         if from == nil, to == nil {
             return true
         }
-        let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
+        let byLevel = levels()
+        let scale = byLevel.isEmpty ? (usesFont ? GradeScale.fontGrades : GradeScale.vGrades) : byLevel
         let low = from.flatMap(scale.firstIndex(of:)) ?? 0
         let high = to.flatMap(scale.firstIndex(of:)) ?? scale.count
-        let places = grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
+        let places = byLevel.isEmpty
+            ? grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? [] : level.map { [LevelFilter.value($0)] } ?? []
         return places.compactMap(scale.firstIndex(of:)).contains { $0 >= low && $0 <= high }
     }
 
     /// "Red, Blue · 6A and up · Dynamic".
     var words: String {
-        let range: String? = switch (from, to) {
+        words(names: [:])
+    }
+
+    /// With a gym's own grades `names` says what each bound is called: "Level 3 and up".
+    func words(names: [String: String]) -> String {
+        let (from, to) = (from.map { names[$0] ?? $0 }, to.map { names[$0] ?? $0 })
+        var range: String? = switch (from, to) {
         case (nil, nil): nil
         case (nil, let to?): "up to \(to)"
         case (let from?, nil): "\(from) and up"
         case (let from?, let to?): from == to ? from : "\(from) to \(to)"
+        }
+        if !names.isEmpty {
+            range = range.map { $0.hasPrefix("up to ") ? "up to level \($0.dropFirst(6))" : "Level \($0)" }
         }
         let parts = [colors.map(SectionColor.name).joined(separator: ", "), range ?? "", like?.name ?? ""]
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")

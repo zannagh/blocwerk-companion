@@ -15,8 +15,16 @@ extension GymMapModel {
         return SectionColor.keys.filter(there.contains)
     }
 
+    /// The gym's own grades that hang there; empty where it grades by Font and V.
+    var levels: [BoulderLevel] {
+        LevelFilter.there(hanging.map(\.level))
+    }
+
+    /// The bounds the filter offers, the easiest first: levels, else grades in the reader's scale.
     var grades: [String] {
-        GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont)
+        let levels = levels
+        return levels.isEmpty
+            ? GymMapFilter.grades(of: hanging.map(\.grade), usesFont: usesFont) : levels.map(LevelFilter.value)
     }
 
     var tags: [SectionTag] {
@@ -30,7 +38,9 @@ extension GymMapModel {
     }
 
     func matches(_ boulder: GymMapBoulder) -> Bool {
-        filter.matches(color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags)
+        filter.matches(
+            color: boulder.holdColor, grade: boulder.grade, usesFont: usesFont, tags: boulder.tags, level: boulder.level,
+            levels: levels.map(LevelFilter.value))
     }
 
     /// What hangs now, or hung on the day of the past session open for logging.
@@ -163,7 +173,7 @@ extension GymMapModel {
             return (open.name, meta(open))
         }
         if filter.isSet {
-            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filter.words + paleNote)
+            return (here == 1 ? "1 boulder here matches" : "\(here) boulders here match", filter.words(names: LevelFilter.names(levels)) + paleNote)
         }
         let count = onFloor.count
         return (SectionSet.count(onFloor.reduce(0) { $0 + $1.boulderCount }),

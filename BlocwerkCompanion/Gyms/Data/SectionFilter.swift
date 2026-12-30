@@ -15,8 +15,12 @@ struct SectionFilter: Equatable, Sendable {
         SectionColor.keys.filter { key in boulders.contains { $0.holdColor == key } }
     }
 
-    /// The grades there, the easiest first.
+    /// The bounds there, the easiest first: the gym's levels where it has its own grades, else the grades.
     static func grades(of boulders: [SectionBoulder], usesFont: Bool) -> [String] {
+        let levels = LevelFilter.there(boulders.map(\.level))
+        if !levels.isEmpty {
+            return levels.map(LevelFilter.value)
+        }
         let there = Set(boulders.compactMap(\.grade).flatMap { GradeScale.filedUnder($0, usesFont: usesFont) })
         return (usesFont ? GradeScale.fontGrades : GradeScale.vGrades).filter(there.contains)
     }
@@ -39,7 +43,8 @@ struct SectionFilter: Equatable, Sendable {
     }
 
     func matches(in boulders: [SectionBoulder], usesFont: Bool) -> [SectionBoulder] {
-        let scale = usesFont ? GradeScale.fontGrades : GradeScale.vGrades
+        let levels = LevelFilter.there(boulders.map(\.level)).map(LevelFilter.value)
+        let scale = levels.isEmpty ? (usesFont ? GradeScale.fontGrades : GradeScale.vGrades) : levels
         let low = from.flatMap(scale.firstIndex(of:))
         let high = to.flatMap(scale.firstIndex(of:))
         return boulders.filter { boulder in
@@ -49,7 +54,9 @@ struct SectionFilter: Equatable, Sendable {
             if low == nil, high == nil {
                 return true
             }
-            let places = boulder.grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
+            let places = levels.isEmpty
+                ? boulder.grade.map { GradeScale.filedUnder($0, usesFont: usesFont) } ?? []
+                : boulder.level.map { [LevelFilter.value($0)] } ?? []
             return places.compactMap(scale.firstIndex(of:)).contains { $0 >= low ?? 0 && $0 <= high ?? scale.count }
         }
     }

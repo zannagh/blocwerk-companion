@@ -43,7 +43,8 @@ struct GymMapFilterPicker: View {
             Text(title).bwFont(.small).foregroundStyle(.bwTextSecondary)
             Picker(title, selection: Binding(get: { value }, set: set)) {
                 Text("Any").tag(String?.none)
-                ForEach(grades, id: \.self) { Text($0).tag(String?.some($0)) }
+                let names = LevelFilter.names(model.levels)
+                ForEach(grades, id: \.self) { Text(names[$0] ?? $0).tag(String?.some($0)) }
             }
             .pickerStyle(.menu)
             .labelsHidden()
