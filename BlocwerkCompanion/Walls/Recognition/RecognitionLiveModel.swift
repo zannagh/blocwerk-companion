@@ -78,13 +78,15 @@ final class RecognitionLiveModel {
 
     /// Reads the feed to its end, or until the view goes away.
     func run(_ feed: AsyncStream<RecognitionBatch>) async {
+        // Read again after a pause: what still moves goes on, whether or not anything new arrives.
+        tick()
         for await batch in feed {
             take(batch)
             tick()
         }
         // The view went away: the clock stops with the feed.
         if Task.isCancelled {
-            ticker?.cancel()
+            stopTicking()
         }
     }
 
@@ -146,6 +148,8 @@ final class RecognitionLiveModel {
     }
 
     private func forget() {
+        // Nothing is watched: nothing moves.
+        stopTicking()
         let isStill = show.isStill
         show = RecognitionShow()
         show.isStill = isStill
@@ -204,8 +208,13 @@ final class RecognitionLiveModel {
         (keptAt, isDirty) = (now, false)
     }
 
+    private func stopTicking() {
+        ticker?.cancel()
+        ticker = nil
+    }
+
     private func tick() {
-        guard ticker == nil else {
+        guard isWatching, ticker == nil else {
             return
         }
         ticker = Task {
@@ -213,7 +222,10 @@ final class RecognitionLiveModel {
                 step()
                 try? await Task.sleep(for: Self.frame)
             }
-            ticker = nil
+            // A stopped clock is no longer the model's: another one may run by now.
+            if !Task.isCancelled {
+                ticker = nil
+            }
         }
     }
 }
