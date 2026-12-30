@@ -6,6 +6,8 @@ struct SectionBoulderInput: Encodable, Equatable, Sendable {
     /// The replay key of an add; a change takes none.
     var clientRequestId: UUID?
     var grade: String?
+    /// In a gym with its own grades; the grade may then be left out.
+    var levelId: UUID?
     /// See `SectionColor`.
     var holdColor: String
     var name: String?

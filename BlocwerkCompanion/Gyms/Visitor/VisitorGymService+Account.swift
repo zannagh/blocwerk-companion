@@ -11,7 +11,7 @@ extension VisitorGymService {
     func climbs(in gymId: UUID) async throws -> [GymClimb] { [] }
     func closedSections(of gymId: UUID) async throws -> [SectionName]? { nil }
 
-    func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
+    func similar(grade: String?, levelId: UUID?, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
         []
     }
 

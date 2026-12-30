@@ -4,7 +4,7 @@ import Foundation
 /// (`APIError.rejected`). Offered only by what the instance says the reader may do.
 protocol SectionBoulderWriting: Sendable {
     /// Boulders there now that could be the same one: this colour, at most one grade away.
-    func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder]
+    func similar(grade: String?, levelId: UUID?, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder]
     /// Adds a boulder, once for each `clientRequestId`.
     func add(_ boulder: SectionBoulderInput, to sectionId: UUID, in gymId: UUID) async throws -> SectionBoulder
     func change(_ boulderId: UUID, in gymId: UUID, to boulder: SectionBoulderInput) async throws

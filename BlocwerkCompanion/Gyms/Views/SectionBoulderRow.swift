@@ -24,10 +24,11 @@ struct SectionBoulderRow: View {
                 if let best = boulder.myBest {
                     ResultBadge(result: best.rawValue)
                 }
-                if let grade = boulder.grade, !grade.isEmpty {
-                    let shown = GradeScale.label(grade, usesFont: prefersFont)
-                    BWGradePill(grade: shown)
-                        .disputeMark(marks.on(shown, boulder: boulder.id, lapGrades: nil))
+                if let shown = BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: prefersFont) {
+                    BWGradePill(grade: shown, isLevel: boulder.level != nil)
+                        .disputeMark(marks.on(
+                            BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: prefersFont) ?? shown,
+                            boulder: boulder.id, lapGrades: nil))
                 }
                 if opens {
                     Image(systemName: "chevron.right")

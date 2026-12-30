@@ -13,7 +13,8 @@ extension GymMapModel {
         let name = boulder.name.trimmingCharacters(in: .whitespaces)
         let title = name.isEmpty ? (boulder.holdColor.map { "A \($0) boulder" } ?? "A boulder") : name
         let parts: [String?] = [
-            boulder.grade.map { GradeScale.label($0, usesFont: usesFont) },
+            boulder.level.map { "Level \($0.name)" }
+                ?? BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: usesFont),
             sections.first { $0.id == boulder.sectionId }?.name,
             boulder.setOn.map { "Set \(SectionSet.text($0))" },
         ]

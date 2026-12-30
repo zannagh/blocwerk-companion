@@ -11,12 +11,14 @@ struct GymDayBoulder: Codable, Equatable, Identifiable, Sendable {
     /// Taken down since.
     let isGone: Bool
     var loggedThatDay: AscentType? = nil
+    /// Its level in a gym with its own grades; see `BoulderLevel`.
+    var level: BoulderLevel? = nil
 
     /// It as the map's picture takes a boulder, with `best` for its check marks.
     func onMap(best: AscentType?) -> SectionBoulder {
         SectionBoulder(
             id: id, name: name, grade: grade, holdColor: holdColor, setOn: setOn, rule: nil, isTakenDown: isGone,
-            myBest: best, place: place)
+            myBest: best, place: place, level: level)
     }
 }
 
@@ -31,6 +33,7 @@ extension GymDayBoulder {
             setOn: try from.decodeIfPresent(CalendarDay.self, forKey: .setOn),
             place: try from.decodeIfPresent(GymMapPoint.self, forKey: .place),
             isGone: try from.decodeIfPresent(Bool.self, forKey: .isGone) ?? false,
-            loggedThatDay: try? from.decode(AscentType.self, forKey: .loggedThatDay))
+            loggedThatDay: try? from.decode(AscentType.self, forKey: .loggedThatDay),
+            level: try from.decodeIfPresent(BoulderLevel.self, forKey: .level))
     }
 }

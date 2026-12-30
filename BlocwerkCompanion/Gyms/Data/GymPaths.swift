@@ -39,8 +39,10 @@ enum GymPaths {
         "\(sections(gymId))/\(WallPaths.id(sectionId))/boulders" + (archived ? "?archived=true" : "")
     }
 
-    static func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) -> String {
-        "\(boulders(of: sectionId, in: gymId, archived: false))/similar?grade=\(encoded(grade))&holdColor=\(encoded(holdColor))"
+    static func similar(grade: String?, levelId: UUID?, holdColor: String, in sectionId: UUID, of gymId: UUID) -> String {
+        let how = [grade.map { "grade=\(encoded($0))" }, levelId.map { "levelId=\(WallPaths.id($0))" }]
+            .compactMap(\.self).joined(separator: "&")
+        return "\(boulders(of: sectionId, in: gymId, archived: false))/similar?\(how)&holdColor=\(encoded(holdColor))"
     }
 
     static func gradeDisputes(of sectionId: UUID, in gymId: UUID) -> String {

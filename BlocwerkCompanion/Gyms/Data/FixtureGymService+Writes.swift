@@ -2,7 +2,7 @@ import Foundation
 
 /// The samples take every change and forget it.
 extension FixtureGymService {
-    func similar(grade: String, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
+    func similar(grade: String?, levelId: UUID?, holdColor: String, in sectionId: UUID, of gymId: UUID) async throws -> [SectionBoulder] {
         Self.now.filter { $0.holdColor == holdColor }
     }
 

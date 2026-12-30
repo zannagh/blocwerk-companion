@@ -19,4 +19,6 @@ struct SectionBoulder: Codable, Hashable, Identifiable, Sendable {
     var place: GymMapPoint? = nil
     /// Nil from an instance without styles.
     var tags: SectionTags? = nil
+    /// Its level in a gym with its own grades; see `BoulderLevel`.
+    var level: BoulderLevel? = nil
 }

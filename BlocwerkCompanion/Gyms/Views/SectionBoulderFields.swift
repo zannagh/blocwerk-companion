@@ -20,7 +20,10 @@ struct SectionBoulderFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.xxl) {
             colors
-            if gradeIsOpen {
+            if gradeIsOpen, let levels = form.levels {
+                // A climber who adds one picks the level alone: how hard within it is the gym's to say.
+                SectionLevelPicker(form: $form, levels: levels, exactIsOpen: !form.isNewBoulder || dayIsKnown)
+            } else if gradeIsOpen {
                 grades
             } else {
                 Text("The gym's team decides the grade. You can vote on it once you logged the boulder.")

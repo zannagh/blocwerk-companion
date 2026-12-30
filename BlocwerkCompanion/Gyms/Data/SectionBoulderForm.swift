@@ -20,10 +20,15 @@ struct SectionBoulderForm {
     private var tagsWereTouched = false
     private let isNew: Bool
     private var gradeWasPicked = false
+    /// The gym's levels to pick from; nil where it grades by Font and V alone.
+    private(set) var levels: [GradeLevel]?
+    private(set) var levelId: UUID?
+    private var openedLevelId: UUID?
 
     /// A new boulder, which opens on `setOn`.
-    init(usesFont: Bool, setOn: CalendarDay? = nil) {
+    init(usesFont: Bool, setOn: CalendarDay? = nil, levels: [GradeLevel]? = nil) {
         isNew = true
+        self.levels = levels
         grade = SetterGradeChoice(opened: nil)
         grade.usesFont = usesFont
         self.setOn = setOn
@@ -33,7 +38,11 @@ struct SectionBoulderForm {
     init(of boulder: SectionBoulderDetail, usesFont: Bool) {
         isNew = false
         color = boulder.holdColor
-        grade = SetterGradeChoice(opened: boulder.grade)
+        levels = boulder.levels
+        openedLevelId = boulder.level?.id
+        levelId = openedLevelId
+        // A level's rough grade is not the boulder's own, so it is not shown as picked.
+        grade = SetterGradeChoice(opened: boulder.level?.exact == false ? nil : boulder.grade)
         grade.usesFont = usesFont
         setOn = boulder.setOn
         name = boulder.holdColor.map(SectionColor.name) == boulder.name ? "" : boulder.name
@@ -41,9 +50,11 @@ struct SectionBoulderForm {
         tags = Set(boulder.tags?.gym ?? [])
     }
 
+    var isNewBoulder: Bool { isNew }
+
     /// All that a new boulder needs; an old one may have no grade.
     var isComplete: Bool {
-        color != nil && (!isNew || grade.grade != nil)
+        color != nil && (!isNew || (levels == nil ? grade.grade != nil : levelId != nil))
     }
 
     var hasNameOrRule: Bool {
@@ -68,9 +79,28 @@ struct SectionBoulderForm {
         tagsWereTouched = true
     }
 
-    mutating func pick(grade label: String) {
+    /// Nil, with levels only, takes the boulder's own grade off: it is as rough as its level.
+    mutating func pick(grade label: String?) {
         grade.label = label
         gradeWasPicked = true
+    }
+
+    /// Another level leaves the grade picked before behind; back on the opened one, the form is as it was.
+    mutating func pick(level id: UUID) {
+        guard id != levelId else {
+            return
+        }
+        levelId = id
+        grade.label = nil
+        gradeWasPicked = false
+    }
+
+    /// The levels as the instance has them now; a picked one it no longer offers is let go.
+    mutating func offer(_ found: [GradeLevel]?) {
+        levels = found
+        if found?.contains(where: { $0.id == levelId }) != true {
+            (levelId, openedLevelId) = (nil, nil)
+        }
     }
 
     /// Shows the other scale. That alone changes no grade.
@@ -81,7 +111,7 @@ struct SectionBoulderForm {
     /// Empties the form for the next boulder of the same set: the day, the scale and who fills it in stay.
     mutating func next() {
         let kept = tagger
-        self = SectionBoulderForm(usesFont: grade.usesFont, setOn: setOn)
+        self = SectionBoulderForm(usesFont: grade.usesFont, setOn: setOn, levels: levels)
         tagger = kept
     }
 
@@ -90,10 +120,23 @@ struct SectionBoulderForm {
         let word = tagger == .gym && tagsWereTouched ? SectionStyleChoice(tags) : nil
         return color.map {
             SectionBoulderInput(
-                clientRequestId: requestId, grade: isNew || gradeWasPicked ? grade.grade : nil, holdColor: $0,
+                clientRequestId: requestId, grade: sentGrade, levelId: sentLevelId, holdColor: $0,
                 name: Self.trimmed(name), setOn: setOn, rule: Self.trimmed(rule), styles: word?.styles,
                 holdTypes: word?.holdTypes)
         }
+    }
+
+    private var sentGrade: String? {
+        isNew || gradeWasPicked ? grade.grade : nil
+    }
+
+    /// Only a picked level, or the one a picked grade belongs to: sent with an unchanged boulder and no grade it would
+    /// make an exact one rough.
+    private var sentLevelId: UUID? {
+        guard levels != nil else {
+            return nil
+        }
+        return isNew || levelId != openedLevelId || gradeWasPicked ? levelId : nil
     }
 
     private static func trimmed(_ text: String) -> String? {

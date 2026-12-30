@@ -92,7 +92,7 @@ extension GymMapModel {
             return shown(in: area.id).filter(matches).compactMap { boulder in
                 GymMapDot.hung(
                     boulder.id, in: area.id, at: boulder.place, inside: ring, holdColor: boulder.holdColor,
-                    grade: boulder.grade.map { GradeScale.label($0, usesFont: usesFont) }, best: boulder.myBest,
+                    grade: BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: usesFont), best: boulder.myBest,
                     isPale: GymMapDot.isPale(for: filter.like, on: boulder.tags))
             }
         }
