@@ -66,6 +66,24 @@ struct GymInvitationTests {
         #expect(model.open.count == 1)
     }
 
+    @Test func aLinkFromBeforeDoesNotPassForTheLostOne() async {
+        let posts = Mutex(0)
+        let (service, _) = service { request in
+            guard request.httpMethod == "POST" else {
+                return (200, Self.list)
+            }
+            return posts.withLock { $0 += 1; return $0 } == 1 ? (200, Self.made) : (502, "")
+        }
+        let model = GymInvitationsModel(gymId: Self.gym, service: service)
+        await model.load()
+        model.role = .admin
+        await model.invite()
+        #expect(model.link != nil && model.linkRole == .admin)
+        model.role = .moderator
+        await model.invite()
+        #expect(model.link == nil && model.error == GymInvitationsModel.readAgain)
+    }
+
     @Test func aLostAnswerThatCannotBeReadAfterSaysSo() async throws {
         let (model, _) = await inviting([(200, Self.list), (502, "")], change: (502, ""))
         await model.takeBack(try #require(model.open.first))
