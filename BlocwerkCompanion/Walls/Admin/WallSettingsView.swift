@@ -8,12 +8,15 @@ struct WallSettingsView: View {
 
     @Environment(\.wallAdmin) private var service
     @Environment(\.wallDataSource) private var source
+    @Environment(InstanceStore.self) private var instances
     @State private var model: WallAdminModel
+    @State private var training: TrainingWallModel
     /// Counts what changed the whole wall: the cards that depend on it read their offers again.
     @State private var rereads = 0
 
     init(wallId: UUID) {
         _model = State(initialValue: WallAdminModel(wallId: wallId))
+        _training = State(initialValue: TrainingWallModel(wallId: wallId))
     }
 
     var body: some View {
@@ -33,6 +36,11 @@ struct WallSettingsView: View {
         .bwTopBar()
         .disabled(model.isBusy)
         .task { await model.loadSettings(service) }
+        .task(id: trainingKey) {
+            if let trainingService {
+                await training.load(trainingService)
+            }
+        }
     }
 
     @ViewBuilder
@@ -60,11 +68,23 @@ struct WallSettingsView: View {
                 Task { await model.change(service, WallSettingsChange(deploymentRunnerOptOut: never)) }
             }
             PublicWallCard(wallId: model.wallId)
+            if let trainingService {
+                TrainingWallCard(model: training, service: trainingService)
+            }
         } else {
             Text("Only the wall's admins can change its other settings.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
         }
+    }
+
+    private var trainingService: (any TrainingWallService)? {
+        instances.client.map(HTTPWallTrainingService.init)
+    }
+
+    /// Read once the key held is the active instance's own.
+    private var trainingKey: Bool {
+        instances.auth.keyReadFor == instances.active
     }
 
     /// The wall itself: its name, photos, angle and update mode.
