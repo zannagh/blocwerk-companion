@@ -119,7 +119,11 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   it): with *My usual scale* a rough grade reads `~6B` (`≥ 7B` at an open top), filters and votes go by grade, and the map's
   kept filter is read and written without `?levels=true`, so a kept range of levels stays. The table of levels is edited on
   the web.
-- Suggesting a gym and its settings are on the web.
+- *Suggest a gym* and *Gym settings* (name and address, the team, what climbers can do) are in the app; the gym's own
+  grades are edited on the web.
+- A gym's admins make and take back invitations in its settings (`.../gyms/{g}/invitations`, contract 1.11.0). The link is
+  shown once, when it is made. `/gyms/invitation#{token}` opens a page that says what is offered and asks; pasted under
+  *Join a wall* it opens the same page. A tapped link still opens the website, as the association file does not list it.
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`. `-bwSectionRole climber|team`: what a climber or the gym's team may change in its sections.
 
