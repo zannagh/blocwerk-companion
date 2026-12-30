@@ -6,30 +6,46 @@ struct TrainingNoticeSheet: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    private static let failureID = "failure"
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: BWSpace.l) {
-                if let notice = model.notice {
-                    text(notice)
-                }
-                if let failure = model.failure {
-                    BWNotice(text: failure, kind: .danger)
-                }
-                Button("I have read this") {
-                    Task {
-                        if await model.readNotice() {
-                            dismiss()
-                        }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: BWSpace.l) {
+                    if let failure = model.failure {
+                        BWNotice(text: failure, kind: .danger).id(Self.failureID)
                     }
+                    if let notice = model.notice {
+                        text(notice)
+                        agree(notice.version)
+                    }
+                    Button("Not now") { dismiss() }
+                        .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
                 }
-                .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(model.isReadingNotice || model.notice == nil)
-                Button("Not now") { dismiss() }
-                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+                .padding(BWSpace.xl)
             }
-            .padding(BWSpace.xl)
+            // The error stands above the text, out of sight of who has just tapped below it.
+            .onChange(of: model.failure) { _, failure in
+                if failure != nil {
+                    proxy.scrollTo(Self.failureID, anchor: .top)
+                }
+            }
+            // A new version starts at its top.
+            .id(model.notice?.version)
         }
         .background(.bwBg)
+    }
+
+    private func agree(_ shown: Int) -> some View {
+        Button("I have read this") {
+            Task {
+                if await model.readNotice(version: shown) {
+                    dismiss()
+                }
+            }
+        }
+        .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
+        .disabled(model.isReadingNotice)
     }
 
     @ViewBuilder

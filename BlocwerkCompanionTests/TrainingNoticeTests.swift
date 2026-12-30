@@ -45,7 +45,7 @@ struct TrainingNoticeTests {
 
     @Test func readingItOnceAllowsPhotos() async {
         let model = await model()
-        #expect(await model.readNotice())
+        #expect(await model.readNotice(version: 1))
         #expect(model.notice == nil && model.canUpload && model.failure == nil)
         #expect(service.state.withLock { $0.read } == [1])
     }
@@ -53,11 +53,31 @@ struct TrainingNoticeTests {
     @Test func aChangedNoticeIsShownAgain() async {
         let model = await model()
         service.state.withLock { $0.notice = Self.notice(2) }
-        #expect(await !model.readNotice())
+        #expect(await !model.readNotice(version: 1))
         #expect(model.notice?.version == 2 && !model.canUpload)
         #expect(model.failure == "The notice has changed.")
-        #expect(await model.readNotice())
+        #expect(await model.readNotice(version: 2))
         #expect(model.canUpload && service.state.withLock { $0.read } == [1, 2])
+    }
+
+    @Test func onlyTheShownVersionIsAccepted() async {
+        let model = await model(2)
+        #expect(await !model.readNotice(version: 1))
+        #expect(service.state.withLock { $0.read.isEmpty } && model.notice?.version == 2)
+    }
+
+    @Test func aStoredReadWhoseAnswerIsLostCounts() async {
+        let model = await model()
+        service.state.withLock { $0.losesReadAnswer = true }
+        #expect(await model.readNotice(version: 1))
+        #expect(model.notice == nil && model.canUpload && model.failure == nil)
+    }
+
+    @Test func aReadThatDidNotArriveKeepsTheText() async {
+        let model = await model()
+        service.state.withLock { $0.failsRead = true }
+        #expect(await !model.readNotice(version: 1))
+        #expect(model.notice?.version == 1 && model.failure != nil && !model.isReadingNotice)
     }
 
     @Test func whoMayAddNothingIsNotAsked() async {

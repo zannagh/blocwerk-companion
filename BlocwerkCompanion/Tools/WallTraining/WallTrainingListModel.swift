@@ -36,9 +36,10 @@ final class WallTrainingListModel {
         return true
     }
 
-    /// Stores that the shown notice was read; true once it is. A refusal (the text changed meanwhile) reads the new one.
-    func readNotice() async -> Bool {
-        guard let version = notice?.version, !isReadingNotice else {
+    /// Stores that the notice in the shown `version` was read; true once it is, also where only the answer was lost. A
+    /// refusal (the text changed meanwhile) reads the new one.
+    func readNotice(version: Int) async -> Bool {
+        guard version == notice?.version, !isReadingNotice else {
             return false
         }
         isReadingNotice = true
@@ -52,6 +53,9 @@ final class WallTrainingListModel {
         } catch {
             let refusal = TrainingText.message(for: error)
             await load()
+            guard overview?.notice != nil else {
+                return true
+            }
             failure = refusal
             return false
         }
