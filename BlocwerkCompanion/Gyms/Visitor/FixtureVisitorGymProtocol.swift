@@ -77,7 +77,7 @@ final class FixtureVisitorGymProtocol: URLProtocol {
         FixtureGymService.mapSection(id).map { section in
             VisitorGymSection(
                 id: id, gymId: FixtureGymService.gymId, name: section.name,
-                boulders: section.boulders.map(visitorBoulder))
+                boulders: section.boulders.map(visitorBoulder), nextReset: nextReset(of: id))
         }
     }
 
@@ -90,7 +90,11 @@ final class FixtureVisitorGymProtocol: URLProtocol {
         }
         return VisitorGymBoulderAnswer(
             gymId: FixtureGymService.gymId, sectionId: sectionId, sectionName: section.name,
-            boulder: visitorBoulder(found))
+            boulder: visitorBoulder(found), nextReset: nextReset(of: sectionId))
+    }
+
+    private static func nextReset(of sectionId: UUID) -> CalendarDay? {
+        FixtureGymService.mapSections.first { $0.id == sectionId }?.nextReset
     }
 
     private static func visitorBoulder(_ boulder: SectionBoulder) -> VisitorGymBoulder {

@@ -19,7 +19,7 @@ extension FixtureGymService {
                 id: Self.cave, name: "Cave", boulderCount: 0, lastSet: nil, holdColors: []),
             GymSection(
                 id: Self.slab, name: "Slab left of the entrance", boulderCount: Self.now.count, lastSet: Self.now[0].setOn,
-                holdColors: SectionFilter.colors(of: Self.now)),
+                holdColors: SectionFilter.colors(of: Self.now), nextReset: Self.sampleReset(1)),
         ]
     }
 

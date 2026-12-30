@@ -51,6 +51,15 @@ struct SettingPlanPagesTests {
         }
     }
 
+    @Test func aPastDayAsksForNone() async throws {
+        let (service, base) = service()
+        let model = page(service)
+        let day = #"{"day":"2026-12-01","sections":[]}"#
+        await model.load(asOf: try DocumentDecoder.decode(GymDay.self, from: Data(day.utf8)))
+        #expect(model.section != nil && model.plan == nil && !model.runsGym)
+        #expect(!StubURLProtocol.recorded(for: base).contains { $0.url?.path().hasSuffix("/setting-plan") == true })
+    }
+
     @Test func anOlderInstanceShowsNoDate() async {
         let (service, _) = service(plan: { (404, "") })
         let model = page(service)

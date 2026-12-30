@@ -72,11 +72,15 @@ struct SettingPlanRow: View {
     @ViewBuilder
     private var buttons: some View {
         if let day = draft.day, draft.differs(from: section) {
-            Button("Save") {
+            Button("Save \(SettingPlanWords.day(day))") {
                 Task { await model.set([section.sectionId], on: day, finishBy: draft.finishBy, at: .section(section.sectionId)) }
             }
             .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-            .accessibilityLabel("Save the date of \(section.name)")
+            .accessibilityLabel("Save \(SettingPlanWords.day(day)) for \(section.name)")
+        }
+        if draft.differs(from: section) {
+            Button("Cancel") { draft = SettingPlanDraft(section) }
+                .accessibilityLabel("Cancel the change to \(section.name)")
         }
         if section.day != nil {
             Button("Take off") { Task { await model.clear(section.sectionId) } }

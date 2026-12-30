@@ -16,6 +16,10 @@ final class SettingPlanModel {
     private(set) var said: String?
     private(set) var isBusy = false
     private(set) var ticked: Set<UUID> = []
+    /// The day picked for the ticked sections; none until somebody picks one.
+    private(set) var severalDay: CalendarDay?
+    /// The newest read; an older one that ends later changes nothing.
+    @ObservationIgnored private var turn = 0
     /// The time zone the page shows; the gym's, else this iPhone's for whoever sets the first date to confirm.
     private(set) var zone: String
     @ObservationIgnored private var isZonePicked = false
@@ -33,19 +37,37 @@ final class SettingPlanModel {
         (plan?.sections ?? []).filter { ticked.contains($0.sectionId) }.map(\.name).joined(separator: ", ")
     }
 
-    func load() async {
+    /// Says whether the plan was read.
+    @discardableResult
+    func load() async -> Bool {
+        turn += 1
+        let asked = turn
         do {
             let found = try await service.settingPlan(of: gymId)
+            guard asked == turn else {
+                return true
+            }
             take(found)
             readError = nil
             if found?.runs == true, let gym = try? await service.gym(gymId) {
                 gymName = gym.name
             }
+            return true
         } catch {
-            if !Task.isCancelled {
+            if !Task.isCancelled, asked == turn {
                 readError = ActivityError.message(for: error, doing: "load the setting plan")
             }
+            return false
         }
+    }
+
+    /// The day for several sections, while it is still ahead on the gym's clock.
+    var dayForTicked: CalendarDay? {
+        severalDay.flatMap { day in plan.flatMap { day > $0.today ? day : nil } }
+    }
+
+    func pick(severalDay day: CalendarDay) {
+        severalDay = day
     }
 
     func pick(zone picked: String) {
@@ -58,6 +80,9 @@ final class SettingPlanModel {
             ticked.insert(id)
         } else {
             ticked.remove(id)
+        }
+        if ticked.isEmpty {
+            severalDay = nil
         }
     }
 
@@ -81,10 +106,11 @@ final class SettingPlanModel {
         return done
     }
 
-    func setTicked(on day: CalendarDay) async {
+    /// Nothing without a picked day.
+    func setTicked() async {
         let ids = (plan?.sections ?? []).map(\.sectionId).filter { ticked.contains($0) }
-        if !ids.isEmpty, await set(ids, on: day, finishBy: nil, at: .several) {
-            ticked = []
+        if let day = dayForTicked, !ids.isEmpty, await set(ids, on: day, finishBy: nil, at: .several) {
+            (ticked, severalDay) = ([], nil)
         }
     }
 
@@ -101,6 +127,9 @@ final class SettingPlanModel {
             return "Saved."
         }
     }
+
+    static let readAgain = "No answer came from the instance. The plan was read again and shows what stands now."
+    static let unknown = "No answer came, so the change may or may not have been made. Pull down to read the plan again."
 
     /// The zone goes along only when somebody chose one here, or the gym has none yet: an older page never puts one back.
     private func zoneToSend() async throws -> String? {
@@ -131,7 +160,12 @@ final class SettingPlanModel {
             await load()
             return true
         } catch {
-            self.error = SectionChangeError.message(for: error, failed: failed)
+            if APIError.isRefusal(error) {
+                self.error = SectionChangeError.message(for: error, failed: failed)
+            } else {
+                // The instance may have done it all the same: what stands is read, never guessed.
+                self.error = await load() ? Self.readAgain : Self.unknown
+            }
             return false
         }
     }

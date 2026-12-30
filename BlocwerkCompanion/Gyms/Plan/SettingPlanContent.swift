@@ -3,7 +3,6 @@ import SwiftUI
 /// What `SettingPlanPage` shows once it knows where to read.
 struct SettingPlanContent: View {
     @State private var model: SettingPlanModel
-    @State private var bulkDay: CalendarDay?
 
     init(gymId: UUID, service: any GymService) {
         _model = State(initialValue: SettingPlanModel(gymId: gymId, service: service))
@@ -60,22 +59,34 @@ struct SettingPlanContent: View {
         }
     }
 
+    /// No day is chosen in advance: one tap must not archive sections the next morning.
     private func several(_ plan: GymSettingPlan) -> some View {
         let tomorrow = plan.today.adding(days: 1)
-        let day = max(bulkDay ?? tomorrow, tomorrow)
         return VStack(alignment: .leading, spacing: BWSpace.m) {
             Text(model.tickedNames).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
-            SettingPlanDayPicker(title: "Date for the ticked sections", day: day, first: tomorrow) { bulkDay = $0 }
-            Button("Set for \(SettingPlanWords.sections(model.ticked.count))") {
-                Task { await model.setTicked(on: day) }
+            if let day = model.dayForTicked {
+                SettingPlanDayPicker(title: "Date for the ticked sections", day: day, first: tomorrow) { model.pick(severalDay: $0) }
+            } else {
+                Button("Choose a date for them") { model.pick(severalDay: tomorrow) }
+                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+            }
+            Button {
+                Task { await model.setTicked() }
+            } label: {
+                Text(Self.severalTitle(day: model.dayForTicked, names: model.tickedNames, count: model.ticked.count))
+                    .multilineTextAlignment(.center)
             }
             .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-            .disabled(model.isBusy)
+            .disabled(model.isBusy || model.dayForTicked == nil)
             if model.errorAt == .several, let error = model.error {
                 BWNotice(text: error, kind: .danger)
             }
         }
         .bwCard(padding: BWSpace.xl)
+    }
+
+    static func severalTitle(day: CalendarDay?, names: String, count: Int) -> String {
+        day.map { "Set \(SettingPlanWords.day($0)) for \(names)" } ?? "Set for \(SettingPlanWords.sections(count))"
     }
 
     private func announce(_ words: String?) {
