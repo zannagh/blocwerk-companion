@@ -39,6 +39,10 @@ struct SectionBoulderSpot: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .onGeometryChange(for: CGFloat.self) { $0.bounds(of: .scrollView)?.width ?? 0 } action: { page = $0 }
+        } else if form.placeWasTouched && form.place != nil {
+            // The section left the map after a tap: that place would be refused until it is taken off.
+            Button("Take it off the map") { form.put(nil) }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
         }
     }
 
