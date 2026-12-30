@@ -18,6 +18,8 @@ enum WallRoute: Hashable {
     case gymPlan(UUID)
     /// A gym's name, address and team, for the people who run it.
     case gymSettings(UUID)
+    /// An invitation to help run a gym, by what stands behind the # of its link.
+    case gymInvitation(token: String)
     /// "Suggest a gym".
     case suggestGym
     /// The boulders of a gym's section, or those that stood there before.
@@ -76,6 +78,9 @@ enum WallRoute: Hashable {
             "/gyms/\(WallPaths.id(gymId))/plan"
         case .gymSettings(let gymId):
             "/gyms/\(WallPaths.id(gymId))/settings"
+        // Without the token, which must be in no address that is asked for.
+        case .gymInvitation:
+            "/gyms/invitation"
         case .suggestGym:
             "/gyms/suggest"
         case .gymSection(let gymId, let sectionId, let isArchive):
@@ -134,7 +139,7 @@ enum WallRoute: Hashable {
              .markVariants(let id, _), .view3D(let id, _):
             id
         case .member, .chooseHome, .createWall, .gym, .gymPlan, .gymSettings,
-             .suggestGym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
+             .gymInvitation, .suggestGym, .gymSection, .sectionBoulder, .addSectionBoulders, .editSectionBoulder:
             nil
         }
     }

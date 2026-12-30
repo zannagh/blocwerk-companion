@@ -3,6 +3,7 @@ import SwiftUI
 /// What `GymSettingsPage` shows once it knows where to read.
 struct GymSettingsContent: View {
     @State private var model: GymSettingsModel
+    @State private var invitations: GymInvitationsModel
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -11,6 +12,7 @@ struct GymSettingsContent: View {
 
     init(gymId: UUID, service: any GymService) {
         _model = State(initialValue: GymSettingsModel(gymId: gymId, service: service))
+        _invitations = State(initialValue: GymInvitationsModel(gymId: gymId, service: service))
     }
 
     var body: some View {
@@ -22,7 +24,7 @@ struct GymSettingsContent: View {
                 BWEmptyState(message: "Gym not found.")
             } else if let error = model.readError {
                 BWEmptyState(title: "The gym's settings are not available", message: error) {
-                    Button("Try again") { Task { await model.load() } }
+                    Button("Try again") { Task { await load() } }
                         .buttonStyle(BWPrimaryButtonStyle(compact: true))
                 }
             } else {
@@ -31,14 +33,24 @@ struct GymSettingsContent: View {
         }
         .bwTopBar()
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await model.load() }
-        .task { await model.load() }
+        .refreshable { await load() }
+        .task { await load() }
         .onChange(of: model.said) { announce(model.said) }
         .onChange(of: model.error) { announce(model.error) }
+        .onChange(of: invitations.said) { announce(invitations.said) }
+        .onChange(of: invitations.error) { announce(invitations.error) }
         .onChange(of: model.hasLeft) {
             if model.hasLeft {
                 dismiss()
             }
+        }
+    }
+
+    /// What only the gym's admins may read comes after the reader's role.
+    private func load() async {
+        await model.load()
+        if model.isAdmin {
+            await invitations.load()
         }
     }
 
@@ -58,6 +70,9 @@ struct GymSettingsContent: View {
             }
         }
         GymTeamCard(model: model, readerId: auth.readerId)
+        if model.isAdmin, !gym.isHidden, invitations.isOffered {
+            GymInviteCard(model: invitations)
+        }
         webCard(gym)
     }
 
@@ -66,15 +81,30 @@ struct GymSettingsContent: View {
     private func webCard(_ gym: GymDetails) -> some View {
         if let url = instances.pageURL(WallRoute.gymSettings(gym.id).webPath) {
             VStack(alignment: .leading, spacing: BWSpace.m) {
-                Text(model.isAdmin
-                    ? "Invitations, grades, who can climb here and barred people are on the web."
-                    : "The gym's grades are on the web.")
+                Text(webWords(gym))
                     .bwFont(.small).foregroundStyle(.bwTextSecondary)
                 Button("Open on the web") { openURL(url) }
                     .buttonStyle(BWSecondaryButtonStyle(compact: true))
                     .accessibilityHint("Opens the browser")
             }
         }
+    }
+
+    private func webWords(_ gym: GymDetails) -> String {
+        var more: [String] = []
+        if model.isAdmin {
+            if gym.climbersAddBoulders == nil {
+                more.append("what climbers can do")
+            }
+            if invitations.isUnsupported {
+                more.append("invitations")
+            }
+            more.append("barred people")
+        }
+        guard let last = more.popLast() else {
+            return "The gym's grades are on the web."
+        }
+        return (["The gym's grades"] + more).joined(separator: ", ") + " and \(last) are on the web."
     }
 
     private func announce(_ words: String?) {

@@ -9,7 +9,8 @@ enum AppLink: Equatable {
     /// A wall, or one of its boulders: `/walls/{w}` and `/walls/{w}/boulders/{b}` (and their sub-pages).
     case wall(wallId: UUID, boulderId: UUID?, origin: URL)
     /// Pages of the app over one another, the last one in front: a wall with its update's review or its reports,
-    /// `/walls/{w}/update` and `/walls/{w}/reports`, or a gym, `/gyms/{g}`, with the section or boulder the link names.
+    /// `/walls/{w}/update` and `/walls/{w}/reports`, or a gym, `/gyms/{g}`, with the section or boulder the link names,
+    /// or an invitation to help run one, `/gyms/invitation#{token}`.
     case pages([WallRoute], origin: URL)
     /// A page the app shows as the web does: share links and the web-only pages of walls and gyms.
     case web(URL)
@@ -21,6 +22,9 @@ enum AppLink: Equatable {
         let parts = url.pathComponents.filter { $0 != "/" }
         if parts.count == 2, parts[0] == "visit", isToken(parts[1]) {
             return .visit(token: parts[1], origin: origin)
+        }
+        if parts == ["gyms", "invitation"], let token = url.fragment(), isToken(token) {
+            return .pages([.gymInvitation(token: token)], origin: origin)
         }
         if parts.count >= 2, parts[0] == "gyms" {
             return gymPages(parts, of: url).map { .pages($0, origin: origin) } ?? .web(url)
