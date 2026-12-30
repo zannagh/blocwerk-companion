@@ -167,6 +167,7 @@ struct SectionBoulderContent: View {
         // A go that was sent or deleted changes who may vote.
         await votes.load(source.map(GradeVoteServices.service(for:)))
         await discussion.load(source.map(GradeDiscussionServices.service(for:)), after: votes)
+        await model.readUntil()
     }
 
     /// Takes a waiting go out of the queue again.

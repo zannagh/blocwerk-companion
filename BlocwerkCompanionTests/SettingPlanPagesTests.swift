@@ -58,6 +58,21 @@ struct SettingPlanPagesTests {
         #expect(model.section != nil && model.plan == nil && !model.runsGym && model.error == nil)
     }
 
+    @Test func aBouldersDayIsItsSectionsDate() async {
+        let (session, base) = StubURLProtocol.session { request in
+            let path = request.url!.path()
+            let boulder = #"{"id":"\#(Self.boulder)","gymId":"\#(Self.gym)","gymName":"G","sectionId":"\#(Self.slab)","sectionName":"Slab","isSectionClosed":false,"name":"Red","isArchived":false,"isTakenDown":false,"addedByMe":false,"mayTakePart":true,"mayModerate":false,"shownAs":"hidden","rating":{"count":0},"logs":[]}"#
+            let text = path.hasSuffix("/setting-plan") ? Self.plan : path.hasSuffix("/comments") ? #"{"comments":[]}"# : boulder
+            return (200, Data(text.utf8))
+        }
+        let model = SectionBoulderModel(
+            gymId: Self.gym, boulderId: Self.boulder, service: APIGymService(client: APIClient(baseURL: base, session: session)))
+        await model.load()
+        #expect(model.upUntil == nil)
+        await model.readUntil()
+        #expect(model.detail != nil && model.upUntil == CalendarDay(year: 2027, month: 1, day: 2))
+    }
+
     @Test func aVisitorsReadCarriesTheDay() throws {
         let section = #"{"id":"\#(Self.slab)","gymId":"\#(Self.gym)","name":"Slab","boulders":[],"nextReset":"2027-01-14"}"#
         let read = try DocumentDecoder.decode(VisitorGymSection.self, from: Data(section.utf8))

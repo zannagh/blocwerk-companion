@@ -45,10 +45,9 @@ final class SectionBoulderModel {
             }
             (detail, isMissing, error) = (found, found == nil, nil)
             SectionTagSupport.note([found?.tags], from: service.cacheIdentity)
-            guard let found else {
+            guard found != nil else {
                 return .nothing
             }
-            await readUntil(of: found, asked: asked)
             switch answer {
             case .success(let read):
                 comments = read
@@ -65,15 +64,16 @@ final class SectionBoulderModel {
         }
     }
 
-    /// Not for one that is gone already, nor in a closed section. An error keeps what is shown.
-    private func readUntil(of found: SectionBoulderDetail, asked: Int) async {
-        guard !found.isArchived, !found.isSectionClosed else {
+    /// Read after the boulder, which does not wait for it. Not for one that is gone already, nor in a closed section.
+    /// An error keeps what is shown.
+    func readUntil() async {
+        guard let found = detail, !found.isArchived, !found.isSectionClosed else {
             upUntil = nil
             return
         }
         do {
             let plan = try await service.settingPlan(of: gymId)
-            if asked == turn, !Task.isCancelled {
+            if !Task.isCancelled {
                 upUntil = plan?.section(found.sectionId)?.day
             }
         } catch {}
