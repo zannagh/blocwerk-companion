@@ -96,6 +96,30 @@ final class GymTeamUITests: XCTestCase {
         }
     }
 
+    func testSomebodyIsBarredFromAReport() {
+        let app = openTeamPage("gym-reports", "gyms,gymadmin")
+        let bar = app.buttons["Bar from this gym"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        scroll(to: bar, in: app)
+        bar.tap()
+        XCTAssertTrue(app.buttons["Bar"].waitForExistence(timeout: 5))
+        keep(app, "bar-question")
+        app.buttons["Bar"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        keep(app, "bar-done")
+    }
+
+    func testABarIsLifted() {
+        let app = openSettings("gyms,gymadmin")
+        let lift = app.buttons["Lift the bar"].firstMatch
+        XCTAssertTrue(lift.waitForExistence(timeout: 5))
+        scroll(to: lift, in: app, tries: 20)
+        keep(app, "settings-barred")
+        keepDark(app, "settings-barred-dark")
+        lift.tap()
+        keep(app, "settings-lift-question")
+    }
+
     func testAModeratorLeaves() {
         let app = openSettings("gyms")
         let leave = app.buttons["Leave"]

@@ -11,6 +11,7 @@ struct ModerationMenu: View {
     var removeForEveryone: (() -> Void)?
 
     @Environment(\.moderation) private var moderation
+    @Environment(\.barFromGym) private var barFromGym
     @Environment(ModerationStore.self) private var store
     /// A 44-point target that grows with the text size.
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 44
@@ -18,7 +19,9 @@ struct ModerationMenu: View {
     var body: some View {
         if let moderation, moderation.offers(for: target.author?.id), target.isReportable || target.author != nil {
             Menu {
-                ModerationMenuItems(target: target, moderation: moderation, isBlocked: store.isBlocked(target.author?.id))
+                ModerationMenuItems(
+                    target: target, moderation: moderation, isBlocked: store.isBlocked(target.author?.id),
+                    barFromGym: barFromGym)
                 if let removeForEveryone {
                     Button("Delete for everyone", systemImage: "trash", role: .destructive, action: removeForEveryone)
                 }

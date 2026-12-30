@@ -98,7 +98,7 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   the boulder: log, rate, comment, add a beta video and report, as on the web. Marks go through the queue like a wall's
   (they carry the section's id). Grade votes and the bubble on a disputed grade work as on a wall (see `GradeVoteCard`), over
   `.../gyms/{g}/boulders/{b}/grade-vote` and `.../sections/{s}/grade-disputes`; who can't vote any more can still take their
-  vote back there. Barring people stays on the web. An instance without
+  vote back there. An instance without
   `GET /api/v1/gyms/{g}/boulders/{b}` answers 404: the list then stays to look at, with *Log or comment on the web*. One
   without `GET /api/v1/gyms/{g}/sections` shows no sections at all.
 - Adding a boulder, editing it, *It's gone from the wall* and bringing it back are offered only by what the instance says the
@@ -123,6 +123,9 @@ own climbs there and the gym's walls. Where there are sections, the pad is folde
   grades are edited on the web.
 - *Reports* on a gym's page lists what was reported in its sections (`.../gyms/{g}/reports`, contract 1.11.0), with *Keep it*
   and deleting it or taking it down. An older instance answers 404 and the page leads to the web.
+- A gym's admins bar whoever left something (`.../gyms/{g}/bars`, contract 1.11.0) from a report, or from the menu on a
+  comment, clip, message or boulder; the menu has it once `GET .../bars` answered, which only admins may read. The settings
+  list who is barred, with taking down what they added and lifting the bar.
 - A gym's admins make and take back invitations in its settings (`.../gyms/{g}/invitations`, contract 1.11.0). The link is
   shown once, when it is made. `/gyms/invitation#{token}` opens a page that says what is offered and asks; pasted under
   *Join a wall* it opens the same page. A tapped link still opens the website, as the association file does not list it.
