@@ -62,11 +62,19 @@ final class TrainingWallModel {
 
     /// Asks with the photos there are now: more may have been made on the web since the card was read.
     func askToSwitchOff(_ service: any TrainingWallService) async {
+        var now: TrainingWall?
         await change(service) {
-            let now = try await service.wall(wallId)
-            hasCountChanged = false
-            switchOffQuestion = now.on ? now : nil
+            now = try await service.wall(wallId)
         }
+        if let now {
+            ask(now, countChanged: false)
+        }
+    }
+
+    /// Only once nothing is under way any more: a yes given while the wall is still being read would be ignored.
+    private func ask(_ wall: TrainingWall, countChanged: Bool) {
+        hasCountChanged = countChanged
+        switchOffQuestion = wall.on ? wall : nil
     }
 
     func dropSwitchOffQuestion() {
@@ -75,15 +83,18 @@ final class TrainingWallModel {
 
     /// The yes to `asked`. It deletes photos, so another number than the one shown is asked about again instead.
     func switchOff(_ service: any TrainingWallService, asked: TrainingWall) async {
+        var changed: TrainingWall?
         await change(service) {
             let now = try await service.wall(wallId)
             guard now.photos == asked.photos else {
-                hasCountChanged = true
-                switchOffQuestion = now.on ? now : nil
+                changed = now
                 return
             }
             try await service.switchOff(wallId)
             (offer, made) = (nil, nil)
+        }
+        if let changed {
+            ask(changed, countChanged: true)
         }
     }
 
