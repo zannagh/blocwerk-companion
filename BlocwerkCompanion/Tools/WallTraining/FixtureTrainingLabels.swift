@@ -24,10 +24,20 @@ final class FixtureTrainingLabels: Sendable {
         state.withLock { $0.hasReadNotice = true }
     }
 
+    private static var detection: String {
+        #if DEBUG
+        DebugLaunch.recognition?.detection ?? "Done"
+        #else
+        "Done"
+        #endif
+    }
+
     var draft: TrainingDraft {
-        state.withLock {
+        let detection = Self.detection
+        return state.withLock {
             TrainingDraft(
-                stamp: $0.stamp, detection: "Done", detectionError: nil, editable: true, canRetry: false, unchecked: $0.unchecked,
+                stamp: $0.stamp, detection: detection, detectionError: nil, editable: true,
+                canRetry: detection == "Failed", unchecked: $0.unchecked,
                 wholeImageChecked: $0.wholeImageChecked, holds: $0.holds, areas: $0.areas)
         }
     }
