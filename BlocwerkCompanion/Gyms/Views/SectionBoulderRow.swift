@@ -28,7 +28,7 @@ struct SectionBoulderRow: View {
                     BWGradePill(grade: shown, isLevel: boulder.level != nil)
                         .disputeMark(marks.on(
                             BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: prefersFont) ?? shown,
-                            boulder: boulder.id, lapGrades: nil))
+                            boulder: boulder.id, lapGrades: nil), level: boulder.level?.name)
                 }
                 if opens {
                     Image(systemName: "chevron.right")

@@ -56,7 +56,7 @@ struct SectionBoulderHead: View {
             BWGradePill(grade: shown, isLevel: boulder.level != nil)
                 .disputeMark(marks.on(
                     BoulderLevel.shown(grade: boulder.grade, level: nil, usesFont: prefersFont) ?? shown,
-                    boulder: boulder.id, lapGrades: nil))
+                    boulder: boulder.id, lapGrades: nil), level: boulder.level?.name)
         }
         if offersReport, !boulder.addedByMe, !boulder.isTakenDown {
             ModerationMenu(target: ReportTarget(kind: .boulder, targetId: boulder.id, wallId: nil, isInGym: true))

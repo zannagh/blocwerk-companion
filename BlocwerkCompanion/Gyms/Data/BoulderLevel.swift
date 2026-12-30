@@ -19,6 +19,11 @@ struct BoulderLevel: Codable, Hashable, Sendable {
         level?.name ?? grade.flatMap { $0.isEmpty ? nil : GradeScale.label($0, usesFont: usesFont) }
     }
 
+    /// The same on a map's dot, which holds only the start of a long name.
+    static func onDot(grade: String?, level: BoulderLevel?, usesFont: Bool) -> String? {
+        level.map { String($0.name.prefix(3)) } ?? shown(grade: grade, level: nil, usesFont: usesFont)
+    }
+
     /// "Level 3: 5 to 6A", with "hard for its level" or "soft for its level" where the boulder's own grade lies outside.
     func text(grade: String?, usesFont: Bool) -> String {
         let range = GradeLevel.range(from: from, to: to, usesFont: usesFont)

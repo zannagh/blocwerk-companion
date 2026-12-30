@@ -116,7 +116,7 @@ extension SectionMapModel {
             GymMapDot.hung(
                 boulder.id, in: sectionId, at: hung[boulder.id]?.place ?? boulder.place, inside: spot.ring,
                 holdColor: boulder.holdColor,
-                grade: BoulderLevel.shown(grade: boulder.grade, level: boulder.level, usesFont: usesFont),
+                grade: BoulderLevel.onDot(grade: boulder.grade, level: boulder.level, usesFont: usesFont),
                 best: boulder.myBest, isPale: GymMapDot.isPale(for: like, on: boulder.tags))
         }
     }

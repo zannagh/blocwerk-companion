@@ -49,7 +49,7 @@ struct HoldEditorPage: View {
             topBar
             // The wall could not be read again (after a crop): the photo shown may be the old one.
             if session != nil, let failure {
-                Button { self.failure = nil } label: { BWNotice(text: failure, kind: .danger) }
+                Button { if panels.contains(where: { $0.id == model?.panelId }) { self.failure = nil } } label: { BWNotice(text: failure, kind: .danger) }
                     .buttonStyle(.plain)
                     .padding(BWSpace.m)
             }

@@ -24,6 +24,7 @@ struct SectionBoulderForm {
     private(set) var levels: [GradeLevel]?
     private(set) var levelId: UUID?
     private var openedLevelId: UUID?
+    private var openedGrade: String?
 
     /// A new boulder, which opens on `setOn`.
     init(usesFont: Bool, setOn: CalendarDay? = nil, levels: [GradeLevel]? = nil) {
@@ -42,7 +43,8 @@ struct SectionBoulderForm {
         openedLevelId = boulder.level?.id
         levelId = openedLevelId
         // A level's rough grade is not the boulder's own, so it is not shown as picked.
-        grade = SetterGradeChoice(opened: boulder.level?.exact == false ? nil : boulder.grade)
+        openedGrade = boulder.level?.exact == false ? nil : boulder.grade
+        grade = SetterGradeChoice(opened: openedGrade)
         grade.usesFont = usesFont
         setOn = boulder.setOn
         name = boulder.holdColor.map(SectionColor.name) == boulder.name ? "" : boulder.name
@@ -90,17 +92,26 @@ struct SectionBoulderForm {
         guard id != levelId else {
             return
         }
-        levelId = id
-        grade.label = nil
-        gradeWasPicked = false
+        choose(level: id)
     }
 
     /// The levels as the instance has them now; a picked one it no longer offers is let go.
     mutating func offer(_ found: [GradeLevel]?) {
         levels = found
-        if found?.contains(where: { $0.id == levelId }) != true {
-            (levelId, openedLevelId) = (nil, nil)
+        if found?.contains(where: { $0.id == openedLevelId }) != true {
+            openedLevelId = nil
         }
+        if found?.contains(where: { $0.id == levelId }) != true {
+            choose(level: openedLevelId)
+        }
+    }
+
+    private mutating func choose(level id: UUID?) {
+        levelId = id
+        let font = grade.usesFont
+        grade = SetterGradeChoice(opened: id != nil && id == openedLevelId ? openedGrade : nil)
+        grade.usesFont = font
+        gradeWasPicked = false
     }
 
     /// Shows the other scale. That alone changes no grade.

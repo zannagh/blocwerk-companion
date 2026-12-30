@@ -78,6 +78,21 @@ struct GymLevelTests {
         #expect(form.input()?.grade == nil)
     }
 
+    @Test func backOnItsLevelTheOwnGradeIsBack() {
+        var form = SectionBoulderForm(of: Self.detail(grade: "6A", exact: true), usesFont: true)
+        form.pick(level: Self.top.id)
+        #expect(form.grade.label == nil)
+        form.offer([Self.three])
+        #expect(form.levelId == Self.three.id && form.grade.label == "6A")
+        #expect(form.input()?.levelId == nil && form.input()?.grade == nil)
+    }
+
+    @Test func aDotHoldsTheStartOfALongName() {
+        let level = BoulderLevel(id: UUID(), name: "Yellow", from: "4", to: "5", exact: false)
+        #expect(BoulderLevel.onDot(grade: "4+", level: level, usesFont: true) == "Yel")
+        #expect(BoulderLevel.onDot(grade: "6A/6A+", level: nil, usesFont: true) == "6A/6A+")
+    }
+
     @Test func aLevelTheGymNoLongerOffersIsLetGo() {
         var form = SectionBoulderForm(usesFont: true, levels: [Self.three])
         form.pick(level: Self.three.id)
