@@ -50,6 +50,8 @@ struct SectionBoulderDetail: Codable, Equatable, Sendable {
     var level: BoulderLevel? = nil
     /// As a section's; a retired level the boulder still has is among them.
     var levels: [GradeLevel]? = nil
+    /// Its place on the gym's map; nil without one and from an instance that has none for boulders.
+    var place: GymMapPoint? = nil
     /// Only in a visitor's read, as a section's.
     var nextReset: CalendarDay? = nil
 }

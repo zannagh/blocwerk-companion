@@ -36,7 +36,8 @@ extension FixtureGymService {
         }
         return SectionBoulders(
             id: sectionId, name: parts[index].name, isClosed: false, hasArchive: false,
-            boulders: standing(index).map(tagged))
+            boulders: standing(index).map(tagged), mayAdd: DebugLaunch.sectionRole.map { _ in true },
+            mayManage: DebugLaunch.sectionRole.map { $0 == "team" })
     }
 
     func map(of gymId: UUID) async throws -> GymMapResponse? {

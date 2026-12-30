@@ -16,6 +16,10 @@ struct SectionBoulderInput: Encodable, Equatable, Sendable {
     /// The gym's word, both lists together; left out, they stay.
     var styles: [String]?
     var holdTypes: [String]?
+    /// Its place on the gym's map; left out of a change, it stays.
+    var place: GymMapPoint?
+    /// True in a change takes the boulder off the map.
+    var clearPlace: Bool?
 
     /// The same boulder, whatever the key.
     func describesTheSame(as other: SectionBoulderInput) -> Bool {

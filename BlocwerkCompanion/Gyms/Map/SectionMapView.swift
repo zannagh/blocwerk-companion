@@ -52,7 +52,7 @@ struct SectionMapView: View {
             GymMapTouches(model: model, isHeld: $isHeld, tap: tap, leavesOneFinger: true)
                 .accessibilityHidden(true)
             if model.isAway {
-                whole
+                WholeSectionButton(model: model)
             }
         }
         .onGeometryChange(for: CGSize.self, of: \.size) { model.resize($0) }
@@ -63,23 +63,6 @@ struct SectionMapView: View {
     private func label(_ name: String) -> String {
         model.dots(of: section.boulders, reader: reader).isEmpty
             ? "Map of \(name) and what is around it." : "Map of \(name) with its boulders. The list below has them all."
-    }
-
-    private var whole: some View {
-        Button {
-            model.showWhole()
-        } label: {
-            Text("Whole section")
-                .bwFont(.secondary)
-                .foregroundStyle(.bwText)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .padding(.horizontal, BWSpace.xl)
-                .frame(minHeight: 44)
-                .background(.bwMapFloor, in: .rect(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.bwBorder, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .padding(6)
     }
 
     @ViewBuilder

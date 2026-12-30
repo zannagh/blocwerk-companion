@@ -9,7 +9,7 @@ extension FixtureGymService {
     func add(_ boulder: SectionBoulderInput, to sectionId: UUID, in gymId: UUID) async throws -> SectionBoulder {
         SectionBoulder(
             id: UUID(), name: boulder.name ?? SectionColor.name(boulder.holdColor), grade: boulder.grade, holdColor: boulder.holdColor,
-            setOn: boulder.setOn, rule: boulder.rule, isTakenDown: false, myBest: nil)
+            setOn: boulder.setOn, rule: boulder.rule, isTakenDown: false, myBest: nil, place: boulder.place)
     }
 
     func change(_ boulderId: UUID, in gymId: UUID, to boulder: SectionBoulderInput) async throws {}

@@ -101,6 +101,24 @@ final class GymMapLayersUITests: XCTestCase {
         XCTAssertTrue(whole.waitForNonExistence(timeout: 5))
     }
 
+    func testANewBouldersPlaceIsTapped() {
+        let app = launch(Self.mushroom, until: "section-map", ["-bwSectionRole", "team"])
+        let add = app.buttons["Add boulders"]
+        for _ in 0..<8 where !add.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        add.tap()
+        let map = element("boulder-spot", in: app)
+        XCTAssertTrue(map.waitForExistence(timeout: 10), "the form has no map")
+        for _ in 0..<8 where !map.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertFalse(app.buttons["Take it off the map"].exists)
+        tapFirstDot(on: map)
+        XCTAssertTrue(app.buttons["Take it off the map"].waitForExistence(timeout: 5), "the tap set no place")
+        keep(app, "boulder-spot")
+    }
+
     private func launch(_ link: String, until map: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
