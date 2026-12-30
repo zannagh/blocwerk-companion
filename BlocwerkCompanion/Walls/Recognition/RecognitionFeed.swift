@@ -12,13 +12,17 @@ enum RecognitionFeed {
     ) -> AsyncStream<RecognitionBatch> {
         AsyncStream { continuation in
             let task = Task {
-                var reader = RecognitionReader()
                 while !Task.isCancelled {
+                    var reader = await memory.reader
+                    guard !reader.isEnded else {
+                        break
+                    }
                     let step = await reader.read(ask)
-                    // Cancelled while it asked: that is no lost connection.
+                    // Cancelled while it asked: that is no lost connection, and what nobody got is asked for again.
                     guard !Task.isCancelled else {
                         break
                     }
+                    await memory.keep(reader)
                     if let batch = step.batch {
                         continuation.yield(batch)
                     }

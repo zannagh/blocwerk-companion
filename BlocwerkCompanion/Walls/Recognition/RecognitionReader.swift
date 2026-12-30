@@ -9,6 +9,8 @@ struct RecognitionReader: Sendable {
         var wait: Duration?
     }
 
+    /// The recognition is over, or there is nothing this reader may watch: not asked again.
+    private(set) var isEnded = false
     private var translator = RecognitionTranslator()
     private var isLost = false
     private var isWaiting = false
@@ -21,6 +23,7 @@ struct RecognitionReader: Sendable {
             return take(answer)
         } catch APIError.status(404), APIError.status(403), APIError.unauthorized {
             // An older instance, or nothing this reader may watch.
+            isEnded = true
             return Step(batch: translator.nothing(), isLast: true)
         } catch APIError.rateLimited(let seconds) {
             return Step(wait: .seconds(max(seconds ?? 5, 1)))
@@ -41,6 +44,7 @@ struct RecognitionReader: Sendable {
             batch.pieces.insert(.connection(isLost: false), at: 0)
         }
         (isLost, isWaiting) = (false, false)
+        isEnded = answer.isOver
         return Step(batch: batch, isLast: answer.isOver)
     }
 
