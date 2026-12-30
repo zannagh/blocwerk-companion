@@ -42,6 +42,12 @@ enum GymMapGeometry {
         return within
     }
 
+    /// Whether a box and a shape have anything in common, a thin band across the box too.
+    static func meets(_ points: [CGPoint], _ rect: CGRect) -> Bool {
+        let middle = CGPoint(x: rect.midX, y: rect.midY)
+        return contains(points, middle) || box(cut(points, to: rect)).size != .zero
+    }
+
     /// How far `p` is from the line `a` to `b`.
     static func distance(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
         let (dx, dy) = (b.x - a.x, b.y - a.y)

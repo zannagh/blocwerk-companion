@@ -51,6 +51,10 @@ struct GymMapRuleTests {
     @Test func thePanelStopsAtThreeHeights() {
         let heights = GymMapLevel.allCases.map { $0.height(stage: 600, head: 74) }
         #expect(heights == [74, 336, 592] && GymMapLevel.low.height(stage: 600, head: 180) == 180)
+        // A tall head on a small screen leaves part of the map, and a boulder's card is as high as its buttons.
+        #expect(GymMapLevel.half.height(stage: 300, head: 150) == 168)
+        #expect(GymMapLevel.half.height(stage: 600, head: 90, content: 80) == 170)
+        #expect(GymMapLevel.half.height(stage: 300, head: 150, content: 400) == 292)
         let end = { (from: GymMapLevel, height: CGFloat, went: CGFloat) in from.snapped(ended: height, went: went, stage: 600, head: 74) }
         #expect(end(.low, 300, 226) == .half && end(.low, 130, 56) == .half && end(.low, 100, 26) == .low)
         #expect(end(.half, 100, -236) == .low && end(.full, 80, -512) == .low && end(.full, 600, 50) == .full)

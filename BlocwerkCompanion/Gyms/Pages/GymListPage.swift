@@ -70,18 +70,34 @@ struct GymListPage<Above: View, More: View>: View {
 
     @ViewBuilder
     private var bar: some View {
-        HStack(spacing: BWSpace.m) {
-            Text(model.listTitle)
-                .bwFont(.sectionTitle)
-                .foregroundStyle(.bwTextHeading)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            if model.isFilterable {
-                GymFilterButton(isSet: model.filter.isSet) { isFiltering.toggle() }
+        // Large text puts the button under the words instead of cutting either.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: BWSpace.m) {
+                title
+                Spacer(minLength: 0)
+                filterButton
+            }
+            VStack(alignment: .leading, spacing: BWSpace.m) {
+                title
+                filterButton
             }
         }
         if model.filter.isSet {
             Text(model.filterWords).bwFont(.small).foregroundStyle(.bwTextSecondary)
+        }
+    }
+
+    private var title: some View {
+        Text(model.listTitle)
+            .bwFont(.sectionTitle)
+            .foregroundStyle(.bwTextHeading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var filterButton: some View {
+        if model.isFilterable {
+            GymFilterButton(isSet: model.filter.isSet) { isFiltering.toggle() }
         }
     }
 }

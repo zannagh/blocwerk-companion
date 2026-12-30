@@ -22,6 +22,11 @@ struct GymMapPanel<Content: View>: View {
                     .padding(.horizontal, BWSpace.xl)
                     .padding(.top, BWSpace.xs)
                     .padding(.bottom, BWSpace.xxl)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                        if model.panelContent != nil {
+                            model.boulderHeight = height
+                        }
+                    }
             }
             .scrollDismissesKeyboard(.interactively)
             .holdsStillUnderLens()
@@ -34,7 +39,7 @@ struct GymMapPanel<Content: View>: View {
     }
 
     private func height(_ level: GymMapLevel) -> CGFloat {
-        level.height(stage: model.stage.height, head: model.headHeight)
+        model.height(of: level)
     }
 
     private var drag: some Gesture {
@@ -45,7 +50,8 @@ struct GymMapPanel<Content: View>: View {
             .onEnded { value in
                 let went = -value.translation.height
                 let level = model.level.snapped(
-                    ended: dragged ?? height(model.level), went: went, stage: model.stage.height, head: model.headHeight)
+                    ended: dragged ?? height(model.level), went: went, stage: model.stage.height, head: model.headHeight,
+                    content: model.panelContent)
                 dragged = nil
                 if level == .low {
                     model.leaveCard()

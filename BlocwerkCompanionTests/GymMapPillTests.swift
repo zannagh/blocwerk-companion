@@ -18,6 +18,27 @@ struct GymMapPillTests {
         return words(scale).place(GymMapWords.versions(name: name, count: count), inside: square, taken: &taken)
     }
 
+    /// Another section stands beside its thin one: there the name goes without its number.
+    @Test func aNameWithItsNumberEntersNoOtherSection() throws {
+        let strip = [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 10), CGPoint(x: 0, y: 10)]
+        let near = [CGPoint(x: 21, y: 0), CGPoint(x: 220, y: 0), CGPoint(x: 220, y: 200), CGPoint(x: 21, y: 200)]
+        var finder = words(20)
+        finder.canvas = CGRect(x: 0, y: 0, width: 220, height: 200)
+        let versions = GymMapWords.versions(name: "Cave", count: "3")
+        var free: [CGRect] = []
+        var taken: [CGRect] = []
+        #expect(try #require(finder.place(versions, inside: strip, taken: &free)).lines.map(\.text) == ["Cave", "3"])
+        #expect(try #require(finder.place(versions, inside: strip, others: [near], taken: &taken)).lines.map(\.text) == ["Cave"])
+    }
+
+    @Test func aBoxMeetsAShapeItOnlyTouchesInPart() {
+        let ring = square.map { CGPoint(x: $0.x * 10, y: $0.y * 10) }
+        #expect(GymMapGeometry.meets(ring, CGRect(x: 90, y: 40, width: 50, height: 10)))
+        #expect(GymMapGeometry.meets(ring, CGRect(x: 40, y: 40, width: 10, height: 10)), "a box wholly inside")
+        #expect(GymMapGeometry.meets(ring, CGRect(x: -20, y: -20, width: 200, height: 200)), "a shape wholly inside")
+        #expect(!GymMapGeometry.meets(ring, CGRect(x: 110, y: 40, width: 50, height: 10)))
+    }
+
     @Test func theVersionsAreTriedFromTheBiggestToTheNumberAlone() {
         let texts = { (versions: [[GymMapText]]) in versions.map { $0.map(\.text) } }
         let two = GymMapWords.versions(name: "Training board", count: "3/5")

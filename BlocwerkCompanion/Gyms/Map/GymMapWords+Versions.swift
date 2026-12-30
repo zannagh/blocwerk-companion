@@ -64,6 +64,19 @@ extension GymMapWords {
         return named(14).map { $0 + [number] } + named(14) + named(11) + [[number]]
     }
 
+    /// What a version says: the name with its number, the name, or the number.
+    static func isCounted(_ lines: [GymMapText]) -> Bool {
+        lines.contains { $0.group == "count" } && lines.contains { $0.group != "count" }
+    }
+
+    static func isNameAlone(_ lines: [GymMapText]) -> Bool {
+        !lines.contains { $0.group == "count" }
+    }
+
+    static func isNumberAlone(_ lines: [GymMapText]) -> Bool {
+        !lines.contains { $0.group != "count" }
+    }
+
     /// The lines as they are measured, in pills where they have a group.
     func layout(_ lines: [GymMapText]) -> [GymMapTextGroup] {
         var runs: [(group: String?, lines: [GymMapText])] = []

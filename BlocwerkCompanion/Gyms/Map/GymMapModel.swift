@@ -85,6 +85,14 @@ final class GymMapModel {
             }
         }
     }
+    /// How much a tapped boulder's part takes under the panel's head, as last measured.
+    var boulderHeight: CGFloat = 90 {
+        didSet {
+            if boulderHeight != oldValue, tapped != nil, viewport == home {
+                frame(animated: false)
+            }
+        }
+    }
     var isBeside = false
 
     let gymId: UUID
