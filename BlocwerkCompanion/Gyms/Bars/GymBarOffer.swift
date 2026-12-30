@@ -7,13 +7,15 @@ struct GymBarOffer: ViewModifier {
     let service: any GymService
     /// The reader helps run the gym: only then the instance is asked whether they may bar.
     let mayModerate: Bool
+    /// Counts the pulls to refresh: a check that failed is made again then, and when the page is opened again.
+    let reads: Int
 
     @State private var isAdmin = false
     @State private var asked: GymBarSubject?
 
     func body(content: Content) -> some View {
         content
-            .task(id: mayModerate) {
+            .task(id: [mayModerate ? 1 : 0, reads]) {
                 if mayModerate, !isAdmin {
                     isAdmin = await Self.mayBar(in: gymId, service)
                 }
