@@ -59,6 +59,23 @@ struct HoldCroppedPanelTests {
         #expect(session.isLocked && !session.model.hasChanges)
     }
 
+    @Test func onTheSavedCopyNoPhotoTakesAnEditUntilTheWallIsRead() async {
+        #expect(cropped.wallRead(isSavedCopy: true))
+        let session = await opened()
+        tapToAdd(session)
+        #expect(session.isLocked && !session.model.hasChanges)
+
+        #expect(cropped.wallRead(isSavedCopy: false))
+        tapToAdd(session)
+        #expect(!session.isLocked && session.model.hasChanges)
+    }
+
+    @Test func aSavedCopyAfterAReadIsNotTaken() async {
+        cropped.wallRead(isSavedCopy: false)
+        #expect(!cropped.wallRead(isSavedCopy: true))
+        #expect(await opened().isLocked == false)
+    }
+
     @Test func otherPhotosAreNotHeld() async {
         cropped.crop(UUID())
         #expect(await opened().isLocked == false)

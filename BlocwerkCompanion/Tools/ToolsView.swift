@@ -33,7 +33,13 @@ struct ToolsView: View {
     }
 
     private var signedInInstance: URL? {
-        instances.auth.state.isSignedIn ? instances.active : nil
+        Self.instanceToAsk(
+            isSignedIn: instances.auth.state.isSignedIn, keyReadFor: instances.auth.keyReadFor, active: instances.active)
+    }
+
+    /// The active instance, once the key held is its own: during a switch the old key is still there.
+    static func instanceToAsk(isSignedIn: Bool, keyReadFor: URL?, active: URL?) -> URL? {
+        isSignedIn && keyReadFor == active ? active : nil
     }
 
     private var training: (any WallTrainingService)? {

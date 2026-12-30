@@ -16,6 +16,7 @@ struct ScanUploadSetup: View {
 
     @Environment(ScanUploadCenter.self) private var center
     @Environment(AuthStore.self) private var auth
+    @Environment(\.scanAgainWallId) private var scanAgainWallId
     @State private var walls: [WallSummary] = []
     @State private var wallId: UUID?
     @State private var isLoading = true
@@ -96,6 +97,7 @@ struct ScanUploadSetup: View {
         }
         do {
             walls = try await source.wallSummaries()
+            wallId = ScanUploadWall.chosen(wallId, scanningAgain: scanAgainWallId, in: walls)
         } catch {
             failure = "The walls could not be read: \(error.localizedDescription)"
         }

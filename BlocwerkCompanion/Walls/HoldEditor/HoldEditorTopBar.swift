@@ -12,6 +12,14 @@ struct HoldEditorTopBar: View {
     var redetect: (() -> Void)?
     /// Opens "Link holds across panels"; nil on a wall with one photo.
     var link: (() -> Void)?
+    /// A phone of 320 pt (an SE, or a mini with Display Zoom): the icons give way, so that Save keeps its words.
+    @State private var isNarrow = false
+
+    static func isNarrow(width: CGFloat) -> Bool {
+        width < 350
+    }
+
+    private var iconWidth: CGFloat { isNarrow ? 34 : 44 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -33,18 +41,20 @@ struct HoldEditorTopBar: View {
         .padding(.horizontal, BWSpace.xs)
         .frame(minHeight: 52)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { Self.isNarrow(width: $0.size.width) } action: { isNarrow = $0 }
         .background(.bwBgSurface)
     }
 
     @ViewBuilder
     private func switcher(_ panelId: UUID) -> some View {
         if panels.count > 1, let index = panels.firstIndex(where: { $0.id == panelId }) {
-            icon("Photo before", "chevron.left", width: 36) { show(panels[index - 1]) }
+            icon("Photo before", "chevron.left", width: isNarrow ? 28 : 36) { show(panels[index - 1]) }
                 .disabled(index == 0)
             Text("\(index + 1) of \(panels.count)")
                 .bwFont(.secondary).foregroundStyle(.bwText).lineLimit(1).fixedSize()
                 .accessibilityLabel("Photo \(index + 1) of \(panels.count)")
-            icon("Next photo", "chevron.right", width: 36) { show(panels[index + 1]) }
+            icon("Next photo", "chevron.right", width: isNarrow ? 28 : 36) { show(panels[index + 1]) }
                 .disabled(index == panels.count - 1)
         }
     }
@@ -77,7 +87,7 @@ struct HoldEditorTopBar: View {
             Button("Discard", systemImage: "arrow.counterclockwise", role: .destructive) { model.discard() }
                 .disabled(!model.hasChanges)
         } label: {
-            Image(systemName: "ellipsis").frame(width: 44, height: 44)
+            Image(systemName: "ellipsis").frame(width: iconWidth, height: 44)
         }
         .foregroundStyle(.bwTextHeading)
         .accessibilityLabel("More actions")
@@ -101,15 +111,15 @@ struct HoldEditorTopBar: View {
             Text("Saved")
                 .bwFont(.secondary).foregroundStyle(.bwTextSecondary)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, BWSpace.m)
+                .padding(.horizontal, isNarrow ? BWSpace.xs : BWSpace.m)
         }
     }
 
-    private func icon(_ title: String, _ symbol: String, width: CGFloat = 44, action: @escaping () -> Void) -> some View {
+    private func icon(_ title: String, _ symbol: String, width: CGFloat? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
-                .frame(width: width, height: 44)
+                .frame(width: width ?? iconWidth, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(HoldEditorIconStyle())

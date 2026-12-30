@@ -219,12 +219,19 @@ struct HoldEditorPage: View {
         }
         do {
             let loaded = try await dataSource.wall(wallId)
+            let wasSavedCopy = croppedPanels.isSavedCopy
+            guard croppedPanels.wallRead(isSavedCopy: loaded.savedAt != nil) else {
+                return
+            }
             data = loaded
-            croppedPanels.wallRead(isSavedCopy: loaded.savedAt != nil)
             isUsesOld = false
             failure = nil
             panels = WallPanelGrid(wall: loaded.wall, holds: loaded.holds).panels.filter { $0.id != nil && !$0.isOutdated }
-            if session == nil, let first = panels.first(where: { $0.id == startPanelId }) ?? panels.first {
+            // A panel opened on the saved copy is opened anew, so that its holds are read after its photo.
+            let shown = wasSavedCopy && !croppedPanels.isSavedCopy ? model?.panelId : nil
+            if let reopened = panels.first(where: { $0.id == shown }), shown != nil {
+                open(reopened)
+            } else if session == nil, let first = panels.first(where: { $0.id == startPanelId }) ?? panels.first {
                 open(first)
             } else if panels.isEmpty {
                 failure = "This wall has no panel photo to edit holds on."
