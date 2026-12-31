@@ -6,6 +6,15 @@ struct BoulderHoldProductsCard: View {
     let rows: [HoldProductRow]
     let wallId: UUID
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// At the large text sizes the words get the whole width, under the picture.
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.m))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: BWSpace.m))
+    }
+
     var body: some View {
         if !rows.isEmpty {
             BWCard(title: "Holds") {
@@ -17,7 +26,7 @@ struct BoulderHoldProductsCard: View {
     }
 
     private func line(_ row: HoldProductRow) -> some View {
-        HStack(alignment: .top, spacing: BWSpace.m) {
+        layout {
             HoldProductPicture(product: row.product, wallId: wallId)
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
                 HStack(spacing: BWSpace.s) {
@@ -33,7 +42,7 @@ struct BoulderHoldProductsCard: View {
                 HoldProductFacts(product: row.product, setLine: HoldProductText.set(row.product.set, holds: row.setHolds))
                 HoldProductOwnVersionLine(productId: row.id, wallId: wallId)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let url = row.buyURL {
                 Link("Buy", destination: url)
                     .bwFont(.button)
