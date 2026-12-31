@@ -23,6 +23,11 @@ struct ServedContract: Equatable, Sendable {
         current >= ContractVersion(major: 1, minor: 23)
     }
 
+    /// A gym section has a feed (`/changes`, `/feed/stream` under its id), with grade discussions in it.
+    var feedsSections: Bool {
+        current >= ContractVersion(major: 1, minor: 23)
+    }
+
     /// A save can end a hold's suggested pull direction, and say that a pull is a kept one.
     var endsPullSuggestions: Bool {
         current >= ContractVersion(major: 1, minor: 21)
