@@ -7,4 +7,13 @@ enum AttentionServices {
         }
         return instances.client.map { HTTPAttentionService(client: $0) }
     }
+
+    /// Whose count this is: the instance and the account. Nil when signed out.
+    @MainActor
+    static func owner(instances: InstanceStore, auth: AuthStore) -> String? {
+        guard case .signedIn(let account) = auth.state else {
+            return nil
+        }
+        return "\(instances.active?.absoluteString ?? "")|\(account?.id.uuidString ?? "")"
+    }
 }

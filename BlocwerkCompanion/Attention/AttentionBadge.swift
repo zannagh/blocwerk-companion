@@ -11,11 +11,17 @@ final class AttentionBadge {
     @ObservationIgnored private var owner: String?
     @ObservationIgnored private var readAt: Date?
 
-    /// Reads at most every two minutes for the same person. A failed read keeps what is shown.
-    func refresh(_ service: (any AttentionService)?, owner: String?, now: Date = .now) async {
+    /// Empties the count at once for another person or instance, before anything is read.
+    func follow(_ owner: String?) {
         if owner != self.owner {
             (self.owner, count, readAt) = (owner, nil, nil)
         }
+    }
+
+    /// Reads at most every two minutes for the same person. A failed read keeps what is shown; an instance that
+    /// refuses or has no such route empties it.
+    func refresh(_ service: (any AttentionService)?, owner: String?, now: Date = .now) async {
+        follow(owner)
         guard let service, owner != nil else {
             count = nil
             return
@@ -23,18 +29,19 @@ final class AttentionBadge {
         if let readAt, now.timeIntervalSince(readAt) < Self.fresh {
             return
         }
-        readAt = now
-        guard let answer = try? await service.count() else {
-            return
-        }
-        if owner == self.owner {
-            count = answer
-        }
+        do {
+            let answer = try await service.count()
+            if owner == self.owner {
+                (count, readAt) = (answer, now)
+            }
+        } catch {}
     }
 
-    /// Takes what the page itself just read.
-    func take(_ count: Int?, now: Date = .now) {
-        (self.count, readAt) = (count, now)
+    /// Takes what the page itself just read, unless that was for somebody who is gone by now.
+    func take(_ count: Int?, owner: String?, now: Date = .now) {
+        if owner == self.owner {
+            (self.count, readAt) = (count, now)
+        }
     }
 
     static func label(_ count: Int) -> String {

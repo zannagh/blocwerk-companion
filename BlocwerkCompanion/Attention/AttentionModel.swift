@@ -19,6 +19,8 @@ final class AttentionModel {
     private(set) var state = State.loading
     /// Why the last answer did not count.
     private(set) var message: String?
+    /// The entry that answer was for.
+    private(set) var failedEntry: String?
     private(set) var isBusy = false
     private let service: any AttentionService
 
@@ -50,7 +52,7 @@ final class AttentionModel {
         }
         isBusy = true
         defer { isBusy = false }
-        message = nil
+        (message, failedEntry) = (nil, nil)
         do {
             try await service.answer(entry, answer)
         } catch APIError.rejected(let sentence) {
@@ -60,6 +62,7 @@ final class AttentionModel {
         } catch {
             message = Self.failed
         }
+        failedEntry = message == nil ? nil : entry.id
         await load()
     }
 }
