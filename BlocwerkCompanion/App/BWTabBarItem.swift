@@ -6,11 +6,13 @@ struct BWTabBarItem: View {
     let select: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AttentionBadge.self) private var attention: AttentionBadge?
 
     var body: some View {
         Button(action: select) {
             VStack(spacing: 3) {
                 symbol
+                    .overlay(alignment: .topLeading) { countMark }
                     .frame(height: 22)
                 Text(item.title)
                     .bwFont(.tabLabel)
@@ -28,8 +30,30 @@ struct BWTabBarItem: View {
         }
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isSelected)
-        .accessibilityLabel(item.isLive ? "Session, active" : item.title)
+        .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// What waits for the person, on Profile only; nothing while there is nothing.
+    private var waiting: Int {
+        item == .tab(.profile) ? attention?.count ?? 0 : 0
+    }
+
+    /// Beside the symbol, so that a long number does not cover it.
+    @ViewBuilder
+    private var countMark: some View {
+        if waiting > 0 {
+            AttentionCountMark(count: waiting)
+                .offset(x: 14, y: -5)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var label: String {
+        if item.isLive {
+            return "Session, active"
+        }
+        return waiting > 0 ? "\(item.title), \(waiting) waiting" : item.title
     }
 
     private var tint: Color {

@@ -27,6 +27,9 @@ extension EnvironmentValues {
     /// Scrolls the Profile to its public walls card. Nil outside it.
     @Entry var revealPublicSharing: (() -> Void)?
 
+    /// Shows pages of the Walls tab, from its list on. Nil where there are no tabs.
+    @Entry var openWallPages: (([WallRoute]) -> Void)?
+
     /// Ends the live session with this id and asks how it was. Nil where there are no tabs.
     @Entry var endSession: ((UUID) async -> SessionEndResult)?
 }

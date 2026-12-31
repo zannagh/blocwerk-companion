@@ -9,6 +9,7 @@ struct MainTabView: View {
     @State private var navigator = WallNavigator()
     @State private var resets = TabResets()
     @State private var profileNavigator = ProfileNavigator()
+    @State private var attention = AttentionBadge()
     /// A session just ended here, whose attempts "Save to Health" asks for.
     @State private var asksAttempts: HealthEndedSession?
     /// The bar can be folded away to give the page the whole screen, and stays so (as the web remembers it).
@@ -47,6 +48,11 @@ struct MainTabView: View {
         .environment(navigator)
         .environment(resets)
         .environment(profileNavigator)
+        .environment(attention)
+        .environment(\.openWallPages) { pages in
+            showWalls()
+            navigator.pages = pages
+        }
         .environment(\.openPublicSharing) {
             profileNavigator.showsPublicSharing = true
             choose(.tab(.profile))
@@ -245,11 +251,19 @@ struct MainTabView: View {
     /// Reads now, and while a session is live on screen every minute, so one ended elsewhere goes away.
     private func keepFresh() async {
         await refresh()
+        await refreshAttention()
         while scenePhase == .active, (try? await Task.sleep(for: .seconds(60))) != nil {
             if bar.session != nil {
                 await refresh()
             }
+            await refreshAttention()
         }
+    }
+
+    /// The count on Profile, for a signed-in person only.
+    private func refreshAttention() async {
+        let owner = auth.state.isSignedIn ? "\(instances.active?.absoluteString ?? "")|\(accountId?.uuidString ?? "")" : nil
+        await attention.refresh(AttentionServices.current(instances: instances), owner: owner)
     }
 
     /// What a read of the bar's state depends on: another instance or account, another tab, the app coming back.

@@ -11,6 +11,7 @@ struct ProfileView: View {
     @Environment(ProfileNavigator.self) private var navigator
 
     var body: some View {
+        @Bindable var navigator = navigator
         NavigationStack {
             ScrollViewReader { proxy in
                 BWPage {
@@ -32,16 +33,32 @@ struct ProfileView: View {
             .defaultScrollAnchor(DebugLaunch.scrollsToBottom ? .bottom : nil)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .systemSwipeBack()
+            .navigationDestination(isPresented: $navigator.showsAttention) {
+                AttentionPage()
+                    .toolbarVisibility(.hidden, for: .navigationBar)
+                    .systemSwipeBack()
+            }
             .navigationDestination(isPresented: $showsSettings) {
                 SettingsView()
                     .toolbarVisibility(.hidden, for: .navigationBar)
                     .systemSwipeBack()
             }
         }
-        .onChange(of: resets.count(.profile)) { showsSettings = false }
+        // What waits belongs to one person on one instance: the page does not outlive either.
+        .onChange(of: instances.active) { navigator.showsAttention = false }
+        .onChange(of: auth.state.isSignedIn) { _, signedIn in
+            if !signedIn {
+                navigator.showsAttention = false
+            }
+        }
+        .onChange(of: resets.count(.profile)) {
+            showsSettings = false
+            navigator.showsAttention = false
+        }
         .onChange(of: navigator.showsPublicSharing, initial: true) { _, wanted in
             if wanted {
                 showsSettings = false
+                navigator.showsAttention = false
             }
         }
     }
