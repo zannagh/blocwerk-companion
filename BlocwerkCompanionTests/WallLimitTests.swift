@@ -67,4 +67,40 @@ struct WallLimitTests {
         model.reason = String(repeating: "a", count: 400)
         #expect(model.reason.count == 300)
     }
+
+    @Test func aSentRequestShowsAlthoughTheReadAfterItFails() async {
+        let (admin, _) = service { request in request.httpMethod == "POST" ? (201, Data()) : (500, Data()) }
+        let model = WallLimitModel()
+        model.reason = "One more"
+        await model.ask(admin)
+        #expect(model.isWaiting && model.error == nil && model.reason.isEmpty)
+    }
+
+    @Test(arguments: [
+        (StubURLProtocol.offline, "The instance could not be reached. Try again when you are online."),
+        (404, "This instance does not let the app change walls yet."),
+        (502, "The instance could not do this (502)."),
+    ])
+    func aRequestThatFailedSaysSo(status: Int, words: String) async {
+        let (admin, _) = service { _ in (status, Data()) }
+        let model = WallLimitModel()
+        model.reason = "One more"
+        await model.ask(admin)
+        #expect(model.error == words && !model.isWaiting && model.reason == "One more")
+    }
+
+    @Test func aRefusedCreateMadeNothing() async {
+        let (admin, _) = service { _ in (409, Data(#"{"message":"At the limit."}"#.utf8)) }
+        let model = WallCreateModel(memory: .isolated())
+        model.form = WallCreateForm(name: "Garage", angle: 30)
+        await model.submit(admin)
+        #expect(model.failure == "At the limit." && !model.mayHaveCreated)
+    }
+
+    @Test func gymsAreAddedFromContract123() {
+        let served = { (minor: Int) in
+            ServedContract(current: ContractVersion(major: 1, minor: minor), oldest: ContractVersion(major: 1, minor: 0))
+        }
+        #expect(!served(22).letsAccountsAddGyms && served(23).letsAccountsAddGyms)
+    }
 }

@@ -18,6 +18,12 @@ final class WallLimitModel {
     }
     private(set) var error: String?
     private(set) var isBusy = false
+    /// A request went through and the standing was not read since.
+    private(set) var isSent = false
+
+    var isWaiting: Bool {
+        isSent || allowance?.request?.isPending == true
+    }
 
     var canAsk: Bool {
         !isBusy && !trimmed.isEmpty
@@ -29,7 +35,7 @@ final class WallLimitModel {
 
     func load(_ service: (any WallAdminService)?) async {
         if let found = try? await service?.allowance() {
-            allowance = found
+            (allowance, isSent) = (found, false)
         }
     }
 
@@ -41,11 +47,15 @@ final class WallLimitModel {
         defer { isBusy = false }
         do {
             try await service.askForWall(reason: trimmed)
-            reason = ""
+            (reason, isSent) = ("", true)
         } catch WallAdminError.refused(let words) {
             error = words
         } catch WallAdminError.failed(let words) {
             error = words
+        } catch WallAdminError.offline {
+            error = WallAdminError.offline.errorDescription
+        } catch WallAdminError.notAvailable {
+            error = WallAdminError.notAvailable.errorDescription
         } catch {
             self.error = Self.unclear
         }

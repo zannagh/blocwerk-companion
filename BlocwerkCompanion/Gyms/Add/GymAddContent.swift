@@ -4,6 +4,7 @@ import SwiftUI
 struct GymAddContent: View {
     @State private var model: GymAddModel
     @Environment(\.showWallRoutes) private var showWallRoutes
+    @Environment(AuthStore.self) private var auth
 
     init(service: any GymService) {
         _model = State(initialValue: GymAddModel(service: service))
@@ -14,9 +15,9 @@ struct GymAddContent: View {
             BWPageTitle("Add a gym")
             Text("A gym is public: everybody finds it by its name and address. You become its maintainer.")
                 .bwFont(.secondary).foregroundStyle(.bwTextSecondary)
-            field("Name", prompt: "e.g. Blockhaus", text: $model.name)
-            field("Street and number", prompt: "e.g. Musterstr. 1", text: $model.street)
-            field("Town", prompt: "e.g. Freiburg", text: $model.town)
+            field("Name", prompt: "e.g. Blockhaus", text: $model.name).disabled(model.isBusy)
+            field("Street and number", prompt: "e.g. Musterstr. 1", text: $model.street).disabled(model.isBusy)
+            field("Town", prompt: "e.g. Freiburg", text: $model.town).disabled(model.isBusy)
             if let similar = model.similar {
                 GymSimilarList(gyms: similar, town: model.town)
             }
@@ -29,6 +30,16 @@ struct GymAddContent: View {
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: model.name) { model.changed() }
         .onChange(of: model.town) { model.changed() }
+        .onChange(of: model.similar?.map(\.id)) { _, found in
+            if let found {
+                AccessibilityNotification.Announcement(GymSimilarList.spoken(count: found.count)).post()
+            }
+        }
+        .onChange(of: model.needsTerms) { _, needs in
+            if needs {
+                Task { await auth.requireTerms(owner: nil, partition: nil, anyOwner: true) }
+            }
+        }
         .onChange(of: model.error) { _, error in
             if let error {
                 AccessibilityNotification.Announcement(error).post()
@@ -38,7 +49,9 @@ struct GymAddContent: View {
 
     @ViewBuilder
     private var buttons: some View {
-        if !model.mayNotAdd {
+        if auth.mustAgreeToTerms {
+            TermsRequiredButton(action: "add a gym")
+        } else if !model.mayNotAdd {
             Button {
                 // The keyboard would stay over half of a small screen, and over what came of it.
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)

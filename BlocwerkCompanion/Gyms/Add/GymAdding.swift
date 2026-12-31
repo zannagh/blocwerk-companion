@@ -20,6 +20,8 @@ extension APIGymService {
         case (401, _):
             await client.onUnauthorized()
             throw APIError.unauthorized
+        case (403, let words?) where (try? JSONDecoder().decode(MarkRefusal.self, from: data))?.code == TermsRefusal.code:
+            throw GymAddRefusal.termsNotAccepted(words)
         case (403, let words?):
             throw GymAddRefusal.notAllowed(words)
         case (409, let words?):

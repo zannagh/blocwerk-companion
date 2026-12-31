@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Blocwerk
 
@@ -56,5 +57,40 @@ struct GymAddTests {
         await model.check()
         _ = await model.add()
         #expect(model.error == GymAddModel.unknown && model.similar == nil)
+    }
+
+    @Test func anAnswerForAChangedNameIsDropped() async throws {
+        let gate = DispatchSemaphore(value: 0)
+        let asked = Mutex(false)
+        let (model, base) = model {
+            asked.withLock { $0 = true }
+            gate.wait()
+            return (409, Data(#"{"message":"Listed already."}"#.utf8))
+        }
+        await model.check()
+        let adding = Task { await model.add() }
+        while !asked.withLock({ $0 }) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        model.name = "Another hall"
+        model.changed()
+        gate.signal()
+        _ = await adding.value
+        #expect(!model.isListed && model.similar == nil && model.error == nil && model.buttonWords == "Continue")
+        #expect(try sent(base).count == 1)
+    }
+
+    @Test func theTermsRefusalIsNotTheLimit() async {
+        let (model, _) = model { (403, Data(#"{"message":"Agree first.","code":"terms-not-accepted"}"#.utf8)) }
+        await model.check()
+        _ = await model.add()
+        #expect(model.needsTerms && !model.mayNotAdd && model.error == "Agree first.")
+    }
+
+    @Test func offlineNothingWasAdded() async {
+        let (model, _) = model { (StubURLProtocol.offline, Data()) }
+        await model.check()
+        _ = await model.add()
+        #expect(model.error == GymAddModel.offline && model.similar != nil)
     }
 }
