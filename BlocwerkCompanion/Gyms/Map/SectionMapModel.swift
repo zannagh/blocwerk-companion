@@ -8,6 +8,8 @@ import SwiftUI
 @Observable
 final class SectionMapModel: GymMapMovable {
     private(set) var spot: SectionSpot?
+    /// A read has come back, with a map, without one or failed.
+    private var isAnswered = false
     /// What the map's read knows of the boulders; a visitor's knows nothing.
     private var hung: [UUID: GymMapBoulder] = [:]
 
@@ -22,12 +24,20 @@ final class SectionMapModel: GymMapMovable {
     let sectionId: UUID
     private let isArchive: Bool
     private let service: any GymService
+    private let bare: BareSections
 
-    init(gymId: UUID, sectionId: UUID, isArchive: Bool = false, service: any GymService) {
+    init(
+        gymId: UUID, sectionId: UUID, isArchive: Bool = false, service: any GymService, bare: BareSections = .shared
+    ) {
         self.gymId = gymId
         self.sectionId = sectionId
         self.isArchive = isArchive
         self.service = service
+        self.bare = bare
+    }
+
+    private var key: String {
+        "\(service.cacheIdentity) \(gymId) \(sectionId)"
     }
 
     /// Read after the section. A failed read says nothing and keeps the picture that is up.
@@ -39,8 +49,18 @@ final class SectionMapModel: GymMapMovable {
             let response = try await service.map(of: gymId)
             if !Task.isCancelled {
                 take(response)
+                isAnswered = true
+                bare.note(key, isBare: spot == nil)
             }
-        } catch {}
+        } catch {
+            isAnswered = isAnswered || !Task.isCancelled
+        }
+    }
+
+    /// Whether the page holds the picture's place while the map is still on its way, so the list under it stays put.
+    /// Not for a section already found without a picture.
+    func keepsRoom(for section: SectionBoulders) -> Bool {
+        !isArchive && !section.isClosed && !isAnswered && !bare.contains(key)
     }
 
     /// Nil where the page shows no picture.

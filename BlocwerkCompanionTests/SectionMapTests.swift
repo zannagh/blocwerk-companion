@@ -19,7 +19,8 @@ struct SectionMapTests {
             return (status, Data(text.utf8))
         }
         let service = APIGymService(client: APIClient(baseURL: base, session: session))
-        return SectionMapModel(gymId: Samples.gym, sectionId: section, isArchive: isArchive, service: service)
+        return SectionMapModel(
+            gymId: Samples.gym, sectionId: section, isArchive: isArchive, service: service, bare: BareSections())
     }
 
     private func boulder(
@@ -65,6 +66,31 @@ struct SectionMapTests {
             await none.load(for: list())
             #expect(none.spot == nil)
         }
+    }
+
+    @Test func theRoomIsHeldUntilTheReadIsBack() async {
+        let drawn = model()
+        #expect(drawn.keepsRoom(for: list()) && drawn.spot == nil)
+        #expect(!drawn.keepsRoom(for: list(isClosed: true)))
+        #expect(!model(isArchive: true).keepsRoom(for: list()))
+        await drawn.load(for: list())
+        #expect(!drawn.keepsRoom(for: list()) && drawn.spot != nil)
+
+        for answer in [(200, #"{"map":null,"boulders":[]}"#), (500, "")] {
+            let none = model([answer])
+            await none.load(for: list())
+            #expect(!none.keepsRoom(for: list()), "no gap stays")
+        }
+    }
+
+    @Test func aSectionFoundBareHoldsNoRoomAgain() async {
+        let bare = BareSections()
+        let (session, base) = StubURLProtocol.session { _ in (200, Data(#"{"map":null,"boulders":[]}"#.utf8)) }
+        let service = APIGymService(client: APIClient(baseURL: base, session: session))
+        let first = SectionMapModel(gymId: Samples.gym, sectionId: Samples.cave, service: service, bare: bare)
+        await first.load(for: list())
+        let again = SectionMapModel(gymId: Samples.gym, sectionId: Samples.cave, service: service, bare: bare)
+        #expect(!again.keepsRoom(for: list()))
     }
 
     @Test func aLaterFailureKeepsThePictureAndAReadWithoutAMapTakesIt() async {
@@ -124,6 +150,7 @@ struct SectionMapTests {
         #expect(spot.box == CGRect(x: -1.6, y: -1.6, width: 13.2, height: 13.2))
         #expect(spot.height(width: 100, page: 390) == 110 && spot.height(width: 180, page: 390) == 180)
         #expect(spot.height(width: 500, page: 900) == 300 && spot.height(width: 500, page: 390) == 220)
+        #expect(SectionSpot.room(page: 390) == 220 && SectionSpot.room(page: 900) == 300)
         model.resize(CGSize(width: 280, height: 280))
         #expect(abs(model.viewport.scale - 20) < 0.001 && !model.isAway)
         model.zoom(by: 1.5, around: CGPoint(x: 140, y: 140))
