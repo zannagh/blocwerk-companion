@@ -12,7 +12,7 @@ struct AttentionAnswerButtons: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             row {
-                if let grade = entry.grade {
+                if let grade = entry.disputedQuestion {
                     primary("Move to \(labels(grade).move)", .moveGrade)
                     secondary("Keep \(labels(grade).set)", .keepGrade)
                 } else {

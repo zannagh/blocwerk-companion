@@ -4,6 +4,8 @@ import SwiftUI
 struct AttentionEntryCard: View {
     let entry: AttentionEntry
     let isBusy: Bool
+    /// Why the answer given here did not count.
+    var failure: String? = nil
     let answer: (AttentionAnswer) -> Void
 
     @Environment(InstanceStore.self) private var instances
@@ -25,11 +27,14 @@ struct AttentionEntryCard: View {
             if let detail = entry.detail {
                 Text(detail).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }
-            if let website = entry.website, let url = URL(string: website), url.scheme?.hasPrefix("http") == true {
+            if let website = entry.website, let url = URL(string: website), ["http", "https"].contains(url.scheme?.lowercased()) {
                 link(website, label: "Website of \(entry.title)", isExternal: true) { openURL(url) }
             }
             pageLink
             answers
+            if let failure {
+                BWNotice(text: failure, kind: .danger)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xl)
@@ -37,10 +42,12 @@ struct AttentionEntryCard: View {
 
     @ViewBuilder
     private var answers: some View {
-        if !entry.answers.isEmpty {
+        if entry.answers?.isEmpty == false {
             if entry.known?.isAnsweredInApp == true {
-                AttentionAnswerButtons(entry: entry, answer: answer)
-                    .disabled(isBusy)
+                if entry.joinWallId != nil || entry.disputedQuestion != nil {
+                    AttentionAnswerButtons(entry: entry, answer: answer)
+                        .disabled(isBusy)
+                }
             } else {
                 link("Answer on the website", label: "Answer \(entry.title) on the website", isExternal: true) {
                     open(AttentionDestination.websitePage)
@@ -57,6 +64,8 @@ struct AttentionEntryCard: View {
             link(text, label: "\(text): \(entry.title)") { openWallPages?(routes) }
         case .web(let path):
             link(text, label: "\(text): \(entry.title), on the website", isExternal: true) { open(path) }
+        case nil:
+            EmptyView()
         }
     }
 

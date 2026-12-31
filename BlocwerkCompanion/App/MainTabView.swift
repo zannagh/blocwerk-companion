@@ -250,6 +250,8 @@ struct MainTabView: View {
 
     /// Reads now, and while a session is live on screen every minute, so one ended elsewhere goes away.
     private func keepFresh() async {
+        // Another instance or account: its predecessor's count goes before anything is waited for.
+        attention.follow(AttentionServices.owner(instances: instances, auth: auth))
         await refresh()
         await refreshAttention()
         while scenePhase == .active, (try? await Task.sleep(for: .seconds(60))) != nil {
@@ -262,7 +264,7 @@ struct MainTabView: View {
 
     /// The count on Profile, for a signed-in person only.
     private func refreshAttention() async {
-        let owner = auth.state.isSignedIn ? "\(instances.active?.absoluteString ?? "")|\(accountId?.uuidString ?? "")" : nil
+        let owner = AttentionServices.owner(instances: instances, auth: auth)
         await attention.refresh(AttentionServices.current(instances: instances), owner: owner)
     }
 

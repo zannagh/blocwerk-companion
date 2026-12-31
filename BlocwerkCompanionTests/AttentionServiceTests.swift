@@ -22,7 +22,7 @@ struct AttentionServiceTests {
     private func dispute() -> AttentionEntry {
         AttentionEntry(
             kind: "DisputedGrade", group: "WallsAndBoulders", entryId: UUID(), title: "t", time: .now, path: "/",
-            wallId: UUID(), gymId: gym, grade: AttentionGrade(lap: 1, setGrade: "6A", moveTo: "6A+"))
+            wallId: UUID(), gymId: gym, grade: AttentionGrade(lap: 1, setGrade: "6A", moveTo: "6A+"), seen: [])
     }
 
     @Test func anOlderServerShowsNothing() async throws {

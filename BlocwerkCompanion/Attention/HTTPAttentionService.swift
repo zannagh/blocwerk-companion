@@ -13,7 +13,22 @@ struct HTTPAttentionService: AttentionService {
     }
 
     func list() async throws -> AttentionList? {
-        try await client.offered(Self.path)
+        guard var list: AttentionList = try await client.offered(Self.path) else {
+            return nil
+        }
+        for index in list.entries.indices {
+            list.entries[index].seen = await votes(behind: list.entries[index])
+        }
+        return list
+    }
+
+    /// A failed read leaves them unknown: that dispute is then not answered until the list was read again.
+    private func votes(behind entry: AttentionEntry) async -> [GradeVoteCount]? {
+        guard let question = entry.disputedQuestion, let boulder = Self.boulderPath(entry) else {
+            return nil
+        }
+        let votes = try? await HTTPGradeVoteService(client: client).votes(boulder)
+        return votes?.laps.first { $0.lap == question.lap }?.votes
     }
 
     func count() async throws -> Int? {
@@ -22,10 +37,12 @@ struct HTTPAttentionService: AttentionService {
     }
 
     func answer(_ entry: AttentionEntry, _ answer: AttentionAnswer) async throws {
-        if let decision = answer.joinDecision, let wall = entry.wallId {
-            try await HTTPJoinRequestService(client: client).decide(wallId: wall, requestId: entry.entryId, decision)
-        } else if let grade = entry.grade, let boulder = Self.boulderPath(entry) {
-            try await decide(boulder, grade, move: answer == .moveGrade)
+        if let decision = answer.joinDecision {
+            if let wall = entry.joinWallId {
+                try await HTTPJoinRequestService(client: client).decide(wallId: wall, requestId: entry.entryId, decision)
+            }
+        } else if let question = entry.disputedQuestion, let boulder = Self.boulderPath(entry) {
+            try await decide(boulder, question, seen: entry.seen, move: answer == .moveGrade)
         }
     }
 
@@ -38,13 +55,15 @@ struct HTTPAttentionService: AttentionService {
     }
 
     /// Reads the votes first: the list may be older than somebody else's decision, which must not be overridden.
-    private func decide(_ boulder: String, _ question: AttentionGrade, move: Bool) async throws {
+    private func decide(
+        _ boulder: String, _ question: AttentionGrade, seen: [GradeVoteCount]?, move: Bool
+    ) async throws {
         let service = HTTPGradeVoteService(client: client)
         let block = try await service.votes(boulder).laps.first { $0.lap == question.lap }
         guard let block, block.disputed else {
             throw APIError.rejected(message: Self.decided)
         }
-        guard block.setGrade == question.setGrade, block.leading?.grade == question.moveTo else {
+        guard block.setGrade == question.setGrade, block.leading?.grade == question.moveTo, block.votes == seen else {
             throw APIError.rejected(message: Self.changed)
         }
         _ = try await service.decide(boulder, GradeDecisionRequest(block: block, moveTo: move ? question.moveTo : nil))
