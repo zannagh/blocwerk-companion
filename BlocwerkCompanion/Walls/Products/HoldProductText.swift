@@ -21,7 +21,7 @@ enum HoldProductText {
     }
 
     /// The inventory's "9 of 12 on this wall" and, below it, "Missing: 4/12, 7/12". `unnumbered` holds of the product
-    /// have no number recorded: then nothing can be called missing.
+    /// have no number recorded: then nothing can be called missing, and the count is only what was "recorded".
     static func onWall(_ set: [HoldProductSetHold]?, holds: Set<UUID>, unnumbered: Int = 0) -> String? {
         guard let set, !set.isEmpty else {
             return nil
@@ -30,8 +30,11 @@ enum HoldProductText {
         guard missing.count < set.count else {
             return "Set of \(set.count), not recorded which ones"
         }
-        let line = "\(set.count - missing.count) of \(set.count) on this wall"
-        return missing.isEmpty || unnumbered > 0 ? line : "\(line)\nMissing: \(missing.joined(separator: ", "))"
+        let known = "\(set.count - missing.count) of \(set.count)"
+        guard !missing.isEmpty else {
+            return "\(known) on this wall"
+        }
+        return unnumbered > 0 ? "\(known) recorded" : "\(known) on this wall\nMissing: \(missing.joined(separator: ", "))"
     }
 
     /// "89.00 EUR · EU", with "for the whole set" where it is a set.
