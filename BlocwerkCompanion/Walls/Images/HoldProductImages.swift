@@ -44,28 +44,41 @@ final class HoldProductImages: @unchecked Sendable {
         if let image = cached(product, partition: source.cacheIdentity) {
             return image
         }
-        let disk = WallCaches.images(partition: source.cacheIdentity)
-        var bytes = disk.data(for: key)
-        if bytes == nil {
-            bytes = try? await read(product, wallId: wallId, source: source)
-            if let bytes {
-                disk.save(bytes, for: key)
-            }
-        }
-        guard let bytes, let full = UIImage(data: bytes),
+        guard let read = await bytes(product, key: key, wallId: wallId, source: source),
+              let full = UIImage(data: read.data),
               let image = await full.byPreparingThumbnail(ofSize: Self.thumbnailSize(for: full.size))
         else {
             return nil
         }
-        memory.setObject(image, forKey: "\(source.cacheIdentity)/\(key)" as NSString)
+        memory.setObject(image, forKey: "\(source.cacheIdentity)/\(read.key)" as NSString)
         return image
     }
 
-    /// The wall's own picture has its own address; the shared one is the product's.
-    private func read(_ product: HoldsDocumentProduct, wallId: UUID?, source: any WallDataSource) async throws -> Data? {
-        if let wallId, let own = product.wallImageSha, own != product.imageSha {
-            return try await source.holdProductImage(product.id, wallId: wallId, version: own)
+    /// The picture from disk or the instance, with the key it belongs under. The wall's own has its own address;
+    /// where that gives nothing, the shared one stands in, kept as the shared one so that the wall's is asked again.
+    private func bytes(
+        _ product: HoldsDocumentProduct, key: String, wallId: UUID?, source: any WallDataSource
+    ) async -> (data: Data, key: String)? {
+        let disk = WallCaches.images(partition: source.cacheIdentity)
+        if let data = disk.data(for: key) {
+            return (data, key)
         }
-        return try await source.holdProductImage(product.id)
+        if let wallId, let own = product.wallImageSha, own != product.imageSha {
+            if let data = try? await source.holdProductImage(product.id, wallId: wallId, version: own) {
+                disk.save(data, for: key)
+                return (data, key)
+            }
+            var shared = product
+            shared.wallImageSha = nil
+            guard let sharedKey = Self.key(shared) else {
+                return nil
+            }
+            return await bytes(shared, key: sharedKey, wallId: nil, source: source)
+        }
+        guard let data = try? await source.holdProductImage(product.id) else {
+            return nil
+        }
+        disk.save(data, for: key)
+        return (data, key)
     }
 }

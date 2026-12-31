@@ -23,7 +23,7 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
         self.wallId = wallId
         self.name = name
         let client = APIClient(
-            baseURL: instance, authorizer: ShareTokenAuthorizer(wallId: wallId, token: token),
+            baseURL: instance, authorizer: ShareTokenAuthorizer(wallId: wallId, token: token, instance: instance),
             session: session ?? Self.session)
         let partition = WallCaches.demoPartition(for: instance)
         let folders = WallCaches.demoFolders(for: instance, root: root)
@@ -96,14 +96,13 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
         reads(path) ? try await http.revalidate(path) : nil
     }
 
-    /// Hold product pictures are public catalogue data: asked without the token.
+    /// The shared picture is public catalogue data, asked without the token; the wall's own goes with it.
     func holdProductImage(_ id: UUID) async throws -> Data? {
         try await http.holdProductImage(id)
     }
 
     func holdProductImage(_ id: UUID, wallId: UUID, version: String) async throws -> Data? {
-        reads(WallPaths.wallHoldProduct(id, wallId: wallId))
-            ? try await http.holdProductImage(id, wallId: wallId, version: version) : nil
+        wallId == self.wallId ? try await http.holdProductImage(id, wallId: wallId, version: version) : nil
     }
 
     func savedWallCount() -> Int {

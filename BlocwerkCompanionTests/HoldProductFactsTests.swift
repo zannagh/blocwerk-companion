@@ -76,7 +76,7 @@ struct HoldProductFactsTests {
         let own = HoldsDocumentProduct(
             id: product, manufacturer: "m", name: "n", buyUrl: nil, imageSha: "aa", wallImageSha: "bb")
         _ = await HoldProductImages().image(own, wallId: wall, source: source)
-        let asked = try #require(StubURLProtocol.recorded(for: base).last?.url)
+        let asked = try #require(StubURLProtocol.recorded(for: base).first?.url)
         #expect(asked.query() == "wall=\(WallPaths.id(wall))&v=bb")
     }
 
@@ -88,7 +88,7 @@ struct HoldProductFactsTests {
         let (source, client, _) = source { request in
             request.url?.path().contains("/walls/") == true ? (404, Data()) : (200, Data(shared.utf8))
         }
-        #expect(await source.showsOwnVersion(of: product, wallId: wall) == false)
+        #expect(await source.ownVersion(of: product, wallId: wall) == .noRoute)
         let read = try await client.holdProduct(product, wallId: wall)
         #expect(read.name == "n" && read.prices == nil && read.changedForWall == nil)
     }

@@ -20,6 +20,11 @@ struct FixtureWallDataSource: DocumentWallDataSource {
         readOnlyWall != nil
     }
 
+    /// A product's picture, where the fixtures have one.
+    func holdProductImage(_ id: UUID) async throws -> Data? {
+        bundle.url(forResource: "bwfx-product-\(WallPaths.id(id)).png", withExtension: nil).flatMap { try? Data(contentsOf: $0) }
+    }
+
     /// The captured walls have no linked holds.
     func facts(_ id: UUID) async -> WallFacts {
         WallFacts(isGuest: false, linkPairs: [])

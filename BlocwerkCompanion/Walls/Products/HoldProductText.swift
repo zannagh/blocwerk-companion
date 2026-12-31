@@ -20,14 +20,18 @@ enum HoldProductText {
         return (["Set of \(set.count)"] + (names.isEmpty ? [] : [names.joined(separator: ", ")])).joined(separator: " · ")
     }
 
-    /// The inventory's "9 of 12 on this wall" and, below it, "Missing: 4/12, 7/12".
-    static func onWall(_ set: [HoldProductSetHold]?, holds: Set<UUID>) -> String? {
+    /// The inventory's "9 of 12 on this wall" and, below it, "Missing: 4/12, 7/12". `unnumbered` holds of the product
+    /// have no number recorded: then nothing can be called missing.
+    static func onWall(_ set: [HoldProductSetHold]?, holds: Set<UUID>, unnumbered: Int = 0) -> String? {
         guard let set, !set.isEmpty else {
             return nil
         }
         let missing = set.filter { !holds.contains($0.id) }.map(\.name)
+        guard missing.count < set.count else {
+            return "Set of \(set.count), not recorded which ones"
+        }
         let line = "\(set.count - missing.count) of \(set.count) on this wall"
-        return missing.isEmpty ? line : "\(line)\nMissing: \(missing.joined(separator: ", "))"
+        return missing.isEmpty || unnumbered > 0 ? line : "\(line)\nMissing: \(missing.joined(separator: ", "))"
     }
 
     /// "89.00 EUR · EU", with "for the whole set" where it is a set.

@@ -138,12 +138,19 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         try await send(WallPaths.holdProductImage(id, wallId: wallId, version: version))
     }
 
-    func showsOwnVersion(of productId: UUID, wallId: UUID) async -> Bool {
+    func ownVersion(of productId: UUID, wallId: UUID) async -> OwnVersion {
         struct Version: Decodable {
             let changedForWall: Bool?
         }
-        let data = try? await send(WallPaths.wallHoldProduct(productId, wallId: wallId))
-        return data.flatMap { try? DocumentDecoder.decode(Version.self, from: $0).changedForWall } ?? false
+        do {
+            guard let data = try await send(WallPaths.wallHoldProduct(productId, wallId: wallId)) else {
+                return .noRoute
+            }
+            let answer = try DocumentDecoder.decode(Version.self, from: data)
+            return answer.changedForWall == true ? .yes : .no
+        } catch {
+            return .unknown
+        }
     }
 
     /// The body, or nil on a 404.

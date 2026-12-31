@@ -6,7 +6,6 @@ struct HoldEditorProductRow: View {
     let session: HoldEditorSession
 
     @Environment(\.holdProductSource) private var source
-    @Environment(InstanceStore.self) private var instances
     @State private var read: HoldProductRead?
     @State private var isPicking = false
 
@@ -17,18 +16,17 @@ struct HoldEditorProductRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
+            Divider()
             summary
             facts
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(compact: true)) }
                 VStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(fullWidth: true)) }
             }
-            // Only an instance that knows of sets and mountings says whether a wall changed a product.
-            if let product, product.changedForWall != nil {
-                HoldPlaceRows(hold: hold, product: product, model: session.model)
-                website
-            }
+            place
+            Divider()
         }
+        .padding(.vertical, BWSpace.m)
         .task(id: hold.productId) {
             guard let id = hold.productId, product == nil else {
                 return
@@ -59,27 +57,41 @@ struct HoldEditorProductRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Only an instance that knows of sets and mountings says whether a wall changed a product.
     @ViewBuilder
     private var facts: some View {
-        if let product {
-            HoldProductFacts(product: product.pictured, setLine: HoldProductText.set(product.set, holds: []))
-            if product.changedForWall == true {
-                Text(HoldProductText.ownVersion).bwFont(.small).foregroundStyle(.bwTextSecondary)
-            }
-            if let url = HoldProductRow(product: product.pictured, count: 1).buyURL {
-                Link("Buy", destination: url).bwFont(.button).accessibilityLabel("Buy \(product.name)")
-            }
+        if let product, product.changedForWall != nil {
+            HoldEditorProductFacts(product: product)
         }
     }
 
-    /// The product itself is changed on the website only, on the wall's inventory.
     @ViewBuilder
-    private var website: some View {
-        if let wallId = source?.wallId, let url = instances.pageURL(WallRoute.holdInventory(wallId).webPath) {
-            Link("Change it on the website", destination: url)
-                .bwFont(.secondary)
-                .frame(minHeight: 44)
-                .accessibilityHint("Opens the browser")
+    private var place: some View {
+        switch read?.id == hold.productId ? read?.placement ?? .none : .none {
+        case .none:
+            EmptyView()
+        case .waiting:
+            BWLoadingText()
+        case .failed:
+            BWNotice(text: "Could not read this wall's version of the product.", kind: .danger)
+            Button("Try again") { readWall() }
+                .buttonStyle(BWSecondaryButtonStyle(compact: true))
+        case .ready(let own):
+            HoldPlaceRows(hold: hold, product: own, model: session.model)
+            HoldProductWebsiteLink(wallId: source?.wallId)
+        }
+    }
+
+    /// Reads the wall's version of the product just picked; the picker lists the shared catalogue.
+    private func readWall() {
+        guard let source, let picked = read else {
+            return
+        }
+        Task {
+            let own = await picked.readingWall(from: source)
+            if read?.id == own.id {
+                read = own
+            }
         }
     }
 
@@ -99,14 +111,9 @@ struct HoldEditorProductRow: View {
     private func picker(_ source: HoldProductSource) -> HoldProductPickerModel {
         let (model, id) = (session.model, hold.id)
         return HoldProductPickerModel(source: source) { product in
-            read = HoldProductRead(product)
+            read = .picked(product)
             model.change(id) { $0.productId = product.id }
-            // The picker lists the shared catalogue: the wall's version of it is read after.
-            Task {
-                if let own = try? await source.product(product.id), read?.id == own.id {
-                    read = HoldProductRead(own)
-                }
-            }
+            readWall()
         }
     }
 }

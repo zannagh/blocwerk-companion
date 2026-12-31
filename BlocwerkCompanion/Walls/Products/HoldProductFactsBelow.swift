@@ -9,7 +9,8 @@ struct HoldProductFactsBelow: ViewModifier {
         VStack(alignment: .leading, spacing: BWSpace.xxs) {
             content
             HoldProductFacts(
-                product: group.product, setLine: HoldProductText.onWall(group.product.set, holds: group.setHolds))
+                product: group.product,
+                setLine: HoldProductText.onWall(group.product.set, holds: group.setHolds, unnumbered: group.unnumbered))
             HoldProductOwnVersionLine(productId: group.id, wallId: wallId)
         }
     }

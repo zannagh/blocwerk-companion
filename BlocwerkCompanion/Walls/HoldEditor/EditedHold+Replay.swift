@@ -49,8 +49,10 @@ extension EditedHold {
             (merged.setMemberId, merged.mount) = (setMemberId, mount)
             return
         }
-        merged.setMemberId = Self.pick(setMemberId, base.setMemberId, now.setMemberId, &clashed)
-        merged.mount = Self.pick(mount, base.mount, now.mount, &clashed)
+        // Another product than the one started from has nothing said of it yet, whatever was said of the old one.
+        let isSame = productId == base.productId
+        merged.setMemberId = Self.pick(setMemberId, isSame ? base.setMemberId : nil, now.setMemberId, &clashed)
+        merged.mount = Self.pick(mount, isSame ? base.mount : nil, now.mount, &clashed)
     }
 
     /// The reader's value where only the reader changed a field, the instance's otherwise; both changed it to different
