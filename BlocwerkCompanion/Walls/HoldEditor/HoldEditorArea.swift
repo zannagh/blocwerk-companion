@@ -14,6 +14,7 @@ struct HoldEditorArea: View {
         if let session, let panel {
             HoldEditorWorkArea(source: .wall(wallId, sha: panel.sha), session: session)
                 .disabled(session.isLocked)
+                .modifier(HoldSharpPictureModifier(wallId: wallId, panel: panel, session: session))
                 .overlay(alignment: .top) { HoldUnreadNotice(session: session, reload: reload) }
                 // A panel opened anew starts over: its own stage and zoom.
                 .id(ObjectIdentifier(session))

@@ -27,6 +27,9 @@ struct HoldEditorLayersSheet: View {
                     if session.model.holds.contains(where: { $0.pull != nil || $0.squeeze != nil }) {
                         HoldLayerSwitch(title: "Pull directions", isOn: $session.layers.pulls)
                     }
+                    if session.sharpPicture != nil {
+                        HoldLayerSwitch(title: "Sharp picture", isOn: $session.layers.sharp)
+                    }
                     if session.model.offers.boulders {
                         HoldLayerSwitch(title: "Heat map", isOn: Binding(get: { session.layers.heat }, set: { session.showHeat($0) }))
                     }

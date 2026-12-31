@@ -104,7 +104,7 @@ struct HoldEditorWorkArea: View {
             holds: shown, selectedId: model.selectedId, carried: session.carried, marked: session.tool == .mark ? model.allMarked : model.marked,
             showsOutlines: session.layers.outlines, showsNames: session.showsNames,
             showsPulls: session.layers.pulls, lit: session.lit, numbers: session.numbers,
-            heat: heat,
+            heat: heat, sharp: session.layers.sharp ? session.sharpPicture : nil,
             isEditingPicked: model.isEditingSelected,
             unsaved: session.lit == nil ? [] : session.unsaved,
             toolStep: session.tools?.step ?? .idle, isPickingBase: session.pickingBase != nil,

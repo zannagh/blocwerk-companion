@@ -171,7 +171,7 @@ struct RecognitionShowTests {
         show.take(.holds([RecognitionHold(id: 0, box: box), RecognitionHold(id: 1, box: box, isVolume: true)]), now: 0, atOnce: true)
         #expect(show.holds.count == 2 && show.count(showing: .box, at: 0) == 1)
         show.take(.finished, now: 0, atOnce: true)
-        #expect(RecognitionWords(show, now: 0).title == "1 hold found")
+        #expect(RecognitionWords(show, now: 0).title == "1 hold and 1 volume found")
         // Never traced: it stays the circle it is stored as.
         #expect(show.count(showing: .outline, at: 0) == 1)
     }

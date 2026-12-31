@@ -15,6 +15,8 @@ struct HoldStageState: Equatable {
     var numbers: [UUID: Int] = [:]
     /// The heat map to lie on the photo.
     var heat: UIImage?
+    /// The scan zoom to lie on the photo, under the heat map; nil for the plain photo.
+    var sharp: HoldSharpSource?
     var isEditingPicked = false
     /// Under a highlight, the holds with an edit that is not saved: they keep their own lines.
     var unsaved: Set<UUID> = []
