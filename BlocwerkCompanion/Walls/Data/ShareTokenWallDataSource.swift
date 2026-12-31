@@ -101,6 +101,11 @@ struct ShareTokenWallDataSource: DocumentWallDataSource {
         try await http.holdProductImage(id)
     }
 
+    func holdProductImage(_ id: UUID, wallId: UUID, version: String) async throws -> Data? {
+        reads(WallPaths.wallHoldProduct(id, wallId: wallId))
+            ? try await http.holdProductImage(id, wallId: wallId, version: version) : nil
+    }
+
     func savedWallCount() -> Int {
         http.store.count(prefix: "index-")
     }

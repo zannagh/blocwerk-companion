@@ -67,7 +67,7 @@ struct HoldInventoryPage: View {
                     // Lazy: a row, and so its picture's read, starts when it scrolls into view, not all at once.
                     LazyVStack(alignment: .leading, spacing: BWSpace.xl) {
                         ForEach(model.shown) { group in
-                            HoldInventoryRow(group: group)
+                            HoldInventoryRow(group: group, wallId: model.wallId)
                         }
                         if let unassigned = model.shownUnassigned {
                             HoldInventoryUnassignedRow(unassigned: unassigned)

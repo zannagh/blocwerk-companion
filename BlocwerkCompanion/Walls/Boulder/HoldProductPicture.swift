@@ -3,6 +3,8 @@ import SwiftUI
 /// A hold product's picture from the cache, or a quiet square while it loads or without one.
 struct HoldProductPicture: View {
     let product: HoldsDocumentProduct
+    /// The wall whose own picture it may be.
+    var wallId: UUID? = nil
 
     @Environment(\.wallDataSource) private var source
     @State private var image: UIImage?
@@ -23,7 +25,7 @@ struct HoldProductPicture: View {
             guard let source else {
                 return
             }
-            image = await HoldProductImages.shared.image(product, source: source)
+            image = await HoldProductImages.shared.image(product, wallId: wallId, source: source)
         }
     }
 }

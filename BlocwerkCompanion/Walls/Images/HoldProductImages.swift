@@ -26,7 +26,7 @@ final class HoldProductImages: @unchecked Sendable {
     }
 
     static func key(_ product: HoldsDocumentProduct) -> String? {
-        guard let sha = product.imageSha, !sha.isEmpty, sha.allSatisfy({ $0.isLetter || $0.isNumber }) else {
+        guard let sha = product.shownImageSha, !sha.isEmpty, sha.allSatisfy({ $0.isLetter || $0.isNumber }) else {
             return nil
         }
         return "product-\(WallPaths.id(product.id))-\(sha)"
@@ -37,7 +37,7 @@ final class HoldProductImages: @unchecked Sendable {
     }
 
     /// The product's picture, decoded for display; nil without one or while it cannot be loaded.
-    func image(_ product: HoldsDocumentProduct, source: any WallDataSource) async -> UIImage? {
+    func image(_ product: HoldsDocumentProduct, wallId: UUID? = nil, source: any WallDataSource) async -> UIImage? {
         guard let key = Self.key(product) else {
             return nil
         }
@@ -47,7 +47,7 @@ final class HoldProductImages: @unchecked Sendable {
         let disk = WallCaches.images(partition: source.cacheIdentity)
         var bytes = disk.data(for: key)
         if bytes == nil {
-            bytes = try? await source.holdProductImage(product.id)
+            bytes = try? await read(product, wallId: wallId, source: source)
             if let bytes {
                 disk.save(bytes, for: key)
             }
@@ -59,5 +59,13 @@ final class HoldProductImages: @unchecked Sendable {
         }
         memory.setObject(image, forKey: "\(source.cacheIdentity)/\(key)" as NSString)
         return image
+    }
+
+    /// The wall's own picture has its own address; the shared one is the product's.
+    private func read(_ product: HoldsDocumentProduct, wallId: UUID?, source: any WallDataSource) async throws -> Data? {
+        if let wallId, let own = product.wallImageSha, own != product.imageSha {
+            return try await source.holdProductImage(product.id, wallId: wallId, version: own)
+        }
+        return try await source.holdProductImage(product.id)
     }
 }

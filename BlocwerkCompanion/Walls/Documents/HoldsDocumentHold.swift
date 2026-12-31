@@ -32,11 +32,14 @@ struct HoldsDocumentHold: Codable, Hashable, Sendable, Identifiable {
     var product: UUID? = nil
     /// A pinch's squeeze axis, stored like `pull` but without a direction (`a` and `-a` are the same line), or nil.
     var squeeze: DocumentPoint? = nil
+    /// Which hold of the product's set it is, and how it is mounted; nil when unsaid or before 1.25.0.
+    var setMember: UUID? = nil
+    var mount: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, panelId, generation, x, y, radius, color, category, handType, onKickboard
         case isVirtual = "virtual"
-        case kept, stackedOn, shape, control, holes, pull, product, squeeze
+        case kept, stackedOn, shape, control, holes, pull, product, squeeze, setMember, mount
     }
 
     var isFoot: Bool {

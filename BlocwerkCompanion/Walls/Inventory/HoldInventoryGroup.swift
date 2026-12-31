@@ -7,6 +7,8 @@ struct HoldInventoryGroup: Hashable, Identifiable, Sendable {
     let count: Int
     /// How many on each panel; empty on a wall with fewer than two panels.
     let panels: [HoldInventoryPanelCount]
+    /// Which holds of the product's set are on the wall, where said.
+    var setHolds: Set<UUID> = []
 
     var id: UUID {
         product.id

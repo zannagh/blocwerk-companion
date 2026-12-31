@@ -10,9 +10,17 @@ struct HoldProduct: Decodable, Equatable, Identifiable, Sendable {
     /// Changes when the picture does; nil without one.
     let imageSha: String?
     let approval: HoldProductApproval
+    var mounts: [String]? = nil
+    var set: [HoldProductSetHold]? = nil
+    var prices: [HoldProductPrice]? = nil
+    var wallImageSha: String? = nil
+    /// True when the wall asked for shows its own version of some of it.
+    var changedForWall: Bool? = nil
 
     /// What the picture's view and cache read.
     var pictured: HoldsDocumentProduct {
-        HoldsDocumentProduct(id: id, manufacturer: manufacturer, name: name, buyUrl: buyUrl, imageSha: imageSha)
+        HoldsDocumentProduct(
+            id: id, manufacturer: manufacturer, name: name, buyUrl: buyUrl, imageSha: imageSha, mounts: mounts, set: set,
+            prices: prices, wallImageSha: wallImageSha)
     }
 }

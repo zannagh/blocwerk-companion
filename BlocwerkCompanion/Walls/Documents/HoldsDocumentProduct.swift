@@ -9,4 +9,17 @@ struct HoldsDocumentProduct: Codable, Hashable, Sendable, Identifiable {
     let buyUrl: String?
     /// Changes when the picture does; nil without one.
     let imageSha: String?
+    /// How it can be mounted, `Screw` and `Bolt`; nil when nobody said, and from an instance older than 1.25.0, as are
+    /// the three below.
+    var mounts: [String]? = nil
+    /// The holds of the set it is sold as, in order; nil for a single hold.
+    var set: [HoldProductSetHold]? = nil
+    var prices: [HoldProductPrice]? = nil
+    /// The picture this wall shows, which is its own where it differs from `imageSha`.
+    var wallImageSha: String? = nil
+
+    /// The hash of the picture to show.
+    var shownImageSha: String? {
+        wallImageSha ?? imageSha
+    }
 }

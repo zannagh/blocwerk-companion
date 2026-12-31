@@ -4,6 +4,8 @@ import Foundation
 struct HoldProductRow: Equatable, Identifiable, Sendable {
     let product: HoldsDocumentProduct
     let count: Int
+    /// Which holds of the product's set the boulder's holds are, where said.
+    var setHolds: Set<UUID> = []
 
     var id: UUID {
         product.id
@@ -26,13 +28,17 @@ struct HoldProductRow: Equatable, Identifiable, Sendable {
             return []
         }
         var counts: [UUID: Int] = [:]
+        var members: [UUID: Set<UUID>] = [:]
         for hold in holds.holds where holdIds.contains(hold.id) {
             if let product = hold.product {
                 counts[product, default: 0] += 1
+                if let member = hold.setMember {
+                    members[product, default: []].insert(member)
+                }
             }
         }
         let byId = Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return counts.compactMap { id, count in byId[id].map { HoldProductRow(product: $0, count: count) } }
+        return counts.compactMap { id, count in byId[id].map { HoldProductRow(product: $0, count: count, setHolds: members[id] ?? []) } }
             .sorted { a, b in
                 let manufacturer = a.product.manufacturer.localizedCaseInsensitiveCompare(b.product.manufacturer)
                 if manufacturer != .orderedSame {

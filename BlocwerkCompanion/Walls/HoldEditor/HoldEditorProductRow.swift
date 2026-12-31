@@ -17,6 +17,7 @@ struct HoldEditorProductRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             summary
+            facts
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(compact: true)) }
                 VStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(fullWidth: true)) }
@@ -39,8 +40,8 @@ struct HoldEditorProductRow: View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             Text("Product").bwFont(.secondary).foregroundStyle(.bwText)
             HStack(spacing: BWSpace.m) {
-                if let product, product.imageSha != nil {
-                    HoldProductPicture(product: product.pictured)
+                if let product, product.pictured.shownImageSha != nil {
+                    HoldProductPicture(product: product.pictured, wallId: source?.wallId)
                 }
                 Text(HoldEditorText.product(hold.productId, read: read))
                     .bwFont(.secondary).foregroundStyle(.bwTextSecondary)
@@ -50,6 +51,19 @@ struct HoldEditorProductRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var facts: some View {
+        if let product {
+            HoldProductFacts(product: product.pictured, setLine: HoldProductText.set(product.set, holds: []))
+            if product.changedForWall == true {
+                Text(HoldProductText.ownVersion).bwFont(.small).foregroundStyle(.bwTextSecondary)
+            }
+            if let url = HoldProductRow(product: product.pictured, count: 1).buyURL {
+                Link("Buy", destination: url).bwFont(.button).accessibilityLabel("Buy \(product.name)")
+            }
+        }
     }
 
     @ViewBuilder
@@ -70,6 +84,12 @@ struct HoldEditorProductRow: View {
         return HoldProductPickerModel(source: source) { product in
             read = HoldProductRead(product)
             model.change(id) { $0.productId = product.id }
+            // The picker lists the shared catalogue: the wall's version of it is read after.
+            Task {
+                if let own = try? await source.product(product.id), read?.id == own.id {
+                    read = HoldProductRead(own)
+                }
+            }
         }
     }
 }
