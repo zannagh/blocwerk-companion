@@ -51,6 +51,7 @@ struct ProfileSignedIn: View {
             }
         case .loaded(let profile):
             ProfileIdentityCard(profile: profile, model: model)
+            AttentionProfileRow()
             ProfileTabChips(sections: ProfileSection.available(for: account), selection: shownSection)
             switch shownSection.wrappedValue {
             case .app: ProfileAppSection(profile: profile, model: model)

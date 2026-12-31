@@ -139,6 +139,14 @@ has *Info* and *Sections*. On its side the phone shows the map beside one column
 - Debug: `-bwTabSamples gyms` with `-bwWallFixtures YES`; more words: `session` (one is open on a wall), `session,gym` (one is
   open in the first gym), `failing`. `-bwSectionRole climber|team`: what a climber or the gym's team may change in its sections.
 
+## Needs your attention
+
+A row on Profile, with a red count there and on Profile in the bar, and a page of everything that waits
+(`GET /api/v1/me/attention`, app API 1.24.0). An older instance answers 404: then neither row nor count shows. The app
+answers requests to join a wall and disputed grades itself (a disputed grade only after reading the votes again); every
+other answer is given on the website. Entries open in the app where it has the page, else on the website. Debug:
+`-bwAttention full|empty|many|old` and `-bwOpenAttention YES`.
+
 ## Wall Training
 
 *Tools > Wall Training* lists each photo with what became of it in the web list's words: its stage, a note where the
