@@ -5,8 +5,17 @@ struct HoldInventoryRow: View {
     let group: HoldInventoryGroup
     let wallId: UUID
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// At the large text sizes the words get the whole width, under the picture.
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BWSpace.m))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: BWSpace.m))
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: BWSpace.m) {
+        layout {
             HoldProductPicture(product: group.product, wallId: wallId)
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
                 Text("\(group.product.manufacturer) · \(group.product.name)")
@@ -25,7 +34,6 @@ struct HoldInventoryRow: View {
             .accessibilityLabel(HoldInventoryText.label(group))
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(HoldProductFactsBelow(group: group, wallId: wallId))
-            Spacer(minLength: 0)
             if let url = group.buyURL {
                 Link("Buy", destination: url)
                     .bwFont(.button)
