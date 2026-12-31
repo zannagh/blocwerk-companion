@@ -18,6 +18,11 @@ struct ServedContract: Equatable, Sendable {
         current >= ContractVersion(major: 1, minor: 11)
     }
 
+    /// Any account may add gyms of its own, up to a limit. Below 1.23.0 the app only suggests one.
+    var letsAccountsAddGyms: Bool {
+        current >= ContractVersion(major: 1, minor: 23)
+    }
+
     /// A save can end a hold's suggested pull direction, and say that a pull is a kept one.
     var endsPullSuggestions: Bool {
         current >= ContractVersion(major: 1, minor: 21)

@@ -157,10 +157,15 @@ final class WallCreateModel {
                 : "This instance cannot add a wall to a gym from the app yet. Add it on the web."
         } else {
             sentWithRequestId = true
-            mayHaveCreated = true
+            // A refusal in the instance's words made nothing.
+            mayHaveCreated = mayHaveCreated || !Self.isRefusal(known)
             let unclear = gymId == nil ? nil : Self.unclear(error)
             failure = unclear ?? known?.errorDescription ?? "The wall was not created. Try again."
         }
+    }
+
+    private static func isRefusal(_ error: WallAdminError?) -> Bool {
+        if case .refused = error { true } else { false }
     }
 
     /// Without an answer nobody knows whether the wall is there. The same request id makes the next tap safe.

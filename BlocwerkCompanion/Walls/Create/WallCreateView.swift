@@ -14,6 +14,7 @@ struct WallCreateView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(\.wallDataSource) private var dataSource
     @State private var model: WallCreateModel
+    @State private var limit = WallLimitModel()
     @State private var isPreparing = false
     @AppStorage(MockScanAvailability.settingKey) private var mockSetting = false
 
@@ -55,7 +56,12 @@ struct WallCreateView: View {
                     pending: pending, setAsideTitle: "Make a new wall instead",
                     onContinue: model.continuePendingScan,
                     onSetAside: { Task { await model.setPendingScanAside(.live(dataSource)) } })
+            } else if let allowance = limit.allowance, !allowance.mayAdd, !model.mayHaveCreated {
+                WallLimitCard(model: limit, allowance: allowance, service: service)
             } else {
+                if let standing = limit.allowance?.standing {
+                    Text(standing).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
+                }
                 form
             }
         }
@@ -63,6 +69,13 @@ struct WallCreateView: View {
         .task(id: owner) {
             model.owner = owner
             await model.lookForPendingScan(.live(dataSource))
+        }
+        .task(id: owner) { await readLimit() }
+        // Refused, perhaps by the limit, reached elsewhere meanwhile.
+        .onChange(of: model.failure) { _, failure in
+            if failure != nil {
+                Task { await readLimit() }
+            }
         }
         .onDisappear {
             // A wall may exist (its photo failed, or the create's answer was lost): My Walls shows it after a swipe back.
@@ -74,6 +87,13 @@ struct WallCreateView: View {
             if case .created(let wallId, nil) = phase, model.start != .scan {
                 showWallRoutes(gymRoute + [.wall(wallId)])
             }
+        }
+    }
+
+    /// A gym's wall does not count against the limit.
+    private func readLimit() async {
+        if model.gymId == nil {
+            await limit.load(service)
         }
     }
 

@@ -28,6 +28,8 @@ enum WallRoute: Hashable {
     case gymInvitation(token: String)
     /// "Suggest a gym".
     case suggestGym
+    /// "Add a gym".
+    case addGym
     /// The boulders of a gym's section, or those that stood there before.
     case gymSection(gymId: UUID, sectionId: UUID, isArchive: Bool = false)
     /// A boulder of a gym's section; without the section from a link, which does not name it.
@@ -95,6 +97,8 @@ enum WallRoute: Hashable {
             "/gyms/invitation"
         case .suggestGym:
             "/gyms/suggest"
+        case .addGym:
+            "/gyms/create"
         case .gymSection(let gymId, let sectionId, let isArchive):
             "/gyms/\(WallPaths.id(gymId))/sections/\(WallPaths.id(sectionId))" + (isArchive ? "?archive=true" : "")
         case .sectionBoulder(let gymId, _, let boulderId):
@@ -151,7 +155,8 @@ enum WallRoute: Hashable {
              .markVariants(let id, _), .view3D(let id, _):
             id
         case .member, .chooseHome, .createWall, .createGymWall, .gym, .gymPlan, .gymSections, .gymSettings,
-             .gymReports, .gymInvitation, .suggestGym, .gymSection, .sectionBoulder, .addSectionBoulders,
+             .gymReports, .gymInvitation, .suggestGym, .addGym,
+             .gymSection, .sectionBoulder, .addSectionBoulders,
              .editSectionBoulder:
             nil
         }
