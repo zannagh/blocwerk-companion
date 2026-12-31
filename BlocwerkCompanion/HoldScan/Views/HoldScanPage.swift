@@ -1,0 +1,119 @@
+import SwiftUI
+
+/// One saved scan: the model to turn, what to do with it, and for administrators the times and numbers.
+struct HoldScanPage: View {
+    let library: HoldScanLibrary
+    let id: UUID
+    let showsNumbers: Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var asksToDelete = false
+
+    var body: some View {
+        BWPage {
+            if let item = library.item(id) {
+                BWBackTitle(title: item.record.name)
+                model(item)
+                if library.progress?.id == id || library.waiting.contains(id) {
+                    Text("Share and delete come back when the model is done.")
+                        .bwFont(.small)
+                        .foregroundStyle(.bwTextSecondary)
+                } else {
+                    use(item)
+                    change(item)
+                }
+                if showsNumbers {
+                    numbers(item)
+                }
+            }
+        }
+        .bwTopBar()
+    }
+
+    @ViewBuilder
+    private func model(_ item: HoldScanItem) -> some View {
+        BWCard(title: item.wayTitle) {
+            if item.hasModel {
+                HoldModelView(url: item.folder.model)
+                Text("Drag to turn it, pinch to come closer.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                if let result = item.record.result {
+                    line("Size", HoldTimesText.size(of: result))
+                }
+                if item.record.result?.isFree == false {
+                    BWNotice(text: "Some wall or a neighbour may still be part of the shape.", kind: .warning)
+                }
+            } else {
+                Text(HoldScanStatus.text(for: item, in: library)).bwFont(.body)
+            }
+            if let progress = library.progress, progress.id == id {
+                ProgressView(value: min(max(progress.fraction, 0), 1))
+                    .accessibilityLabel(progress.step.title)
+            }
+            if case .failed(let reason) = item.record.state {
+                BWNotice(text: reason, kind: .danger)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func numbers(_ item: HoldScanItem) -> some View {
+        if !item.record.times.isEmpty {
+            BWCard(title: "Times") {
+                ForEach(item.record.times, id: \.step) { time in
+                    line(time.step.title, HoldTimesText.seconds(time.seconds))
+                }
+                line("Together", HoldTimesText.seconds(item.record.times.total))
+            }
+        }
+        if let result = item.record.result {
+            BWCard(title: "Numbers") {
+                ForEach(HoldTimesText.numbers(of: result), id: \.title) { number in
+                    line(number.title, number.value)
+                }
+            }
+        }
+    }
+
+    private func line(_ title: String, _ value: String) -> some View {
+        LabeledContent(title) {
+            Text(value).monospacedDigit()
+        }
+        .bwFont(.secondary)
+        .foregroundStyle(.bwText)
+    }
+
+    /// What the scan is for. "Add to a product" gets its place at the top of this card.
+    private func use(_ item: HoldScanItem) -> some View {
+        BWCard(title: "Use this scan") {
+            if item.hasModel {
+                HoldScanShareButton(item: item, content: .model)
+            }
+            HoldScanShareButton(item: item, content: .everything)
+            Text("The whole scan has all pictures, for computing a finer model on a Mac.")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+        }
+    }
+
+    private func change(_ item: HoldScanItem) -> some View {
+        BWCard {
+            if item.canCompute, HoldScanLibrary.isSupported {
+                Button(item.hasModel ? "Compute again" : "Compute the model") { library.compute([id]) }
+                    .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+            }
+            Button("Delete", role: .destructive) { asksToDelete = true }
+                .buttonStyle(BWDangerButtonStyle(fullWidth: true))
+                .confirmationDialog(
+                    "Delete this scan with its pictures and model?", isPresented: $asksToDelete,
+                    titleVisibility: .visible
+                ) {
+                    Button("Delete", role: .destructive) {
+                        dismiss()
+                        library.delete(item)
+                    }
+                }
+        }
+    }
+}

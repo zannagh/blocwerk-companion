@@ -655,6 +655,30 @@ scans* opens: the frames come from the frame journal, the videos and depth maps 
 whose video is missing are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
 `meshMissing`, `framesFromJournal`, `framesDropped`). The list marks it "Recovered scan".
 
+## Hold scan
+
+*Tools, Scan a hold* scans one hold and computes its 3D model on the iPhone. Nothing is sent to a server. The row shows for
+everyone who is signed in, on an iPhone that can do it (`HoldScanView.canCapture`: LiDAR scanner and Object Capture). In
+the simulator `-bwHoldScan YES` shows it. Administrators (`-bwProfileFixtures YES -bwProfileAdmin YES`) also see Apple's
+guide on the wall and the times and numbers of a scan.
+
+- **Loose on a table**: Apple's `ObjectCaptureSession` with its object box.
+- **On the wall**: the app's own ARKit guide. A tap sets the wall plane (from the depth points round the tap) and a box in
+  metres; pictures are taken by themselves from new directions, each with pose, lens and depth in files of its own.
+- **On the wall, Apple's guide**: `ObjectCaptureSession` without the box (its area mode), to compare; for
+  administrators only. Without camera places in its pictures the hold cannot be cut out, which is said before computing.
+
+`PhotogrammetrySession` computes the model. It takes no camera poses, but it gives back its own; the app fits those to the
+phone's (`SimilarityFit`), which carries the box and the plane into the model and gives it the phone's metres. The wall
+plane is then found again in the computed points. The mesh is cut 3 to 12 mm above the wall, and only the connected piece
+in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box.
+
+A scan is a folder in `Documents/HoldScans`: `scan.json`, `times.txt`, `pictures/`, `hold.usdz` (the hold), `uncut.usdz`
+(with the wall) and `checkpoint/` (Apple's progress, left out of an export). Each picture is complete on disk before the
+next is taken, so a capture that ended early can still be computed. iOS stops the computation in the background; it is
+not a failure, and the scan is the next one again when the app is back. *Share* gives the
+USDZ or the whole folder as a zip, which `tools/hold-model` computes on a Mac.
+
 ## Releases
 
 To ship your own build, use your team's profile and certificate. Enable HealthKit with background delivery, push and Sign in with Apple for your App ID. `scripts/archive.sh` makes an archive in `build/` with an ad-hoc signature that records the app's entitlements.

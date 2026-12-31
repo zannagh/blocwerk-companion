@@ -11,7 +11,7 @@ struct ToolsView: View {
         NavigationStack(path: $path) {
             BWPage {
                 BWPageTitle("Tools")
-                ForEach(ToolSection.tools) { ToolSectionCard(section: $0) }
+                ForEach(ToolSection.tools(scansHolds: signedInInstance != nil && HoldScanView.canCapture)) { ToolSectionCard(section: $0) }
                 BWPageTitle("Guides")
                 // Only for an account that sees Wall Training, as on the web.
                 if seesTraining {
@@ -51,6 +51,7 @@ struct ToolsView: View {
     private func destination(for tool: AppTool) -> some View {
         switch tool {
         case .wallScan: WallScanView()
+        case .holdScan: HoldScanView()
         case .volumeCalculator: VolumeCalculatorView()
         case .angleWedge: WedgeCalculatorView()
         case .wallTraining:

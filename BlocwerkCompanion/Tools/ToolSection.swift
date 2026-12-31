@@ -7,11 +7,13 @@ struct ToolSection: Identifiable {
 
     var id: String { title }
 
-    /// The web's Tools page, then its Guides page.
-    static let tools = [
-        ToolSection(title: "Scanning", tools: [.wallScan]),
-    ]
+    /// The web's Tools page.
+    /// - Parameter scansHolds: whether someone is signed in and this iPhone can scan a hold.
+    static func tools(scansHolds: Bool) -> [ToolSection] {
+        [ToolSection(title: "Scanning", tools: scansHolds ? [.wallScan, .holdScan] : [.wallScan])]
+    }
 
+    /// The web's Guides page.
     static let guides = [
         ToolSection(title: "Homewalls", tools: [.volumeCalculator, .angleWedge]),
     ]

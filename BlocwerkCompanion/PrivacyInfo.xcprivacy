@@ -4,7 +4,8 @@
 <dict>
   <key>NSPrivacyTracking</key><false/>
   <key>NSPrivacyTrackingDomains</key><array/>
-  <!-- Everything goes to the instance the user signed in to, nowhere else. -->
+  <!-- Everything goes to the instance the user signed in to, nowhere else. The scan of a single hold (Tools, Scan a hold)
+       is not listed: its pictures, depth and model stay on the iPhone. -->
   <key>NSPrivacyCollectedDataTypes</key>
   <array>
     <dict>
@@ -121,7 +122,7 @@
       <key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array>
     </dict>
     <dict>
-      <!-- Free space: checked before and while recording, and shown on the capture screen. -->
+      <!-- Free space: checked before and while recording a wall or scanning a hold, and shown on the capture screen. -->
       <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryDiskSpace</string>
       <key>NSPrivacyAccessedAPITypeReasons</key><array><string>E174.1</string><string>85F4.1</string></array>
     </dict>
