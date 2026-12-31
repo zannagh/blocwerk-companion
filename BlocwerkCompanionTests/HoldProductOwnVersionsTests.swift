@@ -67,9 +67,10 @@ struct HoldProductOwnVersionsTests {
         // No wall document in this index: the read fails after the index, which is all it takes.
         _ = try? await source.wall(wall)
         #expect(versions.ages[wall] == age + 1)
-        let asked = StubURLProtocol.recorded(for: base).count
         _ = await versions.shows(product, wallId: wall, source: source, served: new)
-        #expect(StubURLProtocol.recorded(for: base).count == asked + 1)
+        // Only the product's own asks: the wall read's other requests may still be arriving.
+        let asks = StubURLProtocol.recorded(for: base).filter { $0.url?.path().contains("/hold-products/") == true }
+        #expect(asks.count == 2)
     }
 
     @Test func savingAHoldsProductIsToldAndAnotherSaveIsNot() async {
