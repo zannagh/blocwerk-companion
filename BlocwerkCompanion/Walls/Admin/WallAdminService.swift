@@ -13,6 +13,10 @@ protocol WallAdminService: Sendable {
 
     /// "+ New Wall": makes a wall the reader owns. A retry with the same `clientRequestId` answers the same wall.
     func createWall(_ request: WallCreateRequest) async throws -> WallCreated
+    /// The reader's walls of their own and their limit; nil from an instance without one.
+    func allowance() async throws -> WallAllowance?
+    /// Asks an app admin for one more wall of one's own.
+    func askForWall(reason: String) async throws
     /// A new wall in a gym the reader helps run, public from the start. Retries as `createWall`.
     func createGymWall(_ request: GymWallCreateRequest, in gymId: UUID) async throws -> WallCreated
     /// The gym the reader may take the wall out of; nil when there is none, or not for them.
@@ -81,6 +85,8 @@ extension WallAdminService {
     func createGymWall(_ request: GymWallCreateRequest, in gymId: UUID) async throws -> WallCreated {
         throw WallAdminError.notAvailable
     }
+    func allowance() async throws -> WallAllowance? { nil }
+    func askForWall(reason: String) async throws { throw WallAdminError.notAvailable }
     func wallGym(_ wallId: UUID) async throws -> WallGym? { throw WallAdminError.notAvailable }
     func takeOutOfGym(_ wallId: UUID) async throws { throw WallAdminError.notAvailable }
     func runners(_ wallId: UUID) async throws -> WallRunners { throw WallAdminError.notAvailable }
