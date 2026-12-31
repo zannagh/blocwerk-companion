@@ -1,13 +1,15 @@
 #!/usr/bin/python3
 """TestFlight after the upload: a build's text, its groups and Apple's beta review.
 
-usage: testflight.py status BUILD                 what Apple says about the build, per group
-       testflight.py wait BUILD                   the same every 30 s until it is processed
-       testflight.py publish BUILD FILE [--dry-run] [--older]
+usage: testflight.py status VERSION BUILD         what Apple says about the build, per group
+       testflight.py wait VERSION BUILD           the same every 30 s until it is processed
+       testflight.py next VERSION                 the next build number for this version
+       testflight.py publish VERSION BUILD FILE [--dry-run] [--older]
                                                   FILE as "What to Test", the build to every group in GROUPS,
                                                   then to beta review, which the outside group needs for each build
 
-BUILD is the number archive.sh printed. publish may be run again: what is already done is left alone. It ends with an
+VERSION and BUILD are the pair archive.sh printed, for example 0.3.0 1. The legacy 0.2 version also works.
+publish may be run again: what is already done is left alone. It ends with an
 error unless Apple shows the text, every group and the review afterwards. It refuses an expired build, and one that
 is not the newest unless --older is given.
 The API key comes from ASC_ENV_FILE (default ~/.appstoreconnect/asc.env), as in upload-testflight.sh.
@@ -16,6 +18,7 @@ Neither the key nor a token is ever printed.
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -23,6 +26,9 @@ import urllib.error
 import urllib.request
 
 BUNDLE_ID = 'me.zannagh.blocwerk.ios'
+API_BASE = 'https://api.appstoreconnect.apple.com/v1/'
+VERSION_PATTERN = re.compile(r'(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}')
+BUILD_PATTERN = re.compile(r'[1-9][0-9]*')
 # Every new build goes to all of these.
 GROUPS = ('Me', 'Blocwerk Testers')
 IN_REVIEW = ('WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED')
@@ -61,7 +67,7 @@ def token():
 
 def call(path, method='GET', data=None):
     request = urllib.request.Request(
-        'https://api.appstoreconnect.apple.com/v1/' + path, method=method,
+        API_BASE + path, method=method,
         data=json.dumps(data).encode() if data else None,
         headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
     try:
@@ -72,24 +78,64 @@ def call(path, method='GET', data=None):
         sys.exit(f'error: {method} {path.split("?")[0]}: HTTP {error.code} {error.read().decode()[:600]}')
 
 
-def find(number):
-    """The app's id and the one build of exactly this number, or None. Never a build that merely came back first."""
-    if not number.isdigit():
-        sys.exit(f'error: {number!r} is not a build number')
+def validate_version(version):
+    if version != '0.2' and not VERSION_PATTERN.fullmatch(version):
+        sys.exit(f'error: {version!r} must be MAJOR.MINOR.PATCH (or legacy 0.2)')
+
+
+def app_id():
     apps = [a for a in call(f'apps?filter[bundleId]={BUNDLE_ID}')['data'] if a['attributes']['bundleId'] == BUNDLE_ID]
     if len(apps) != 1:
         sys.exit(f'error: {len(apps)} apps with the bundle id {BUNDLE_ID}')
-    app = apps[0]['id']
-    builds = call(f'builds?filter[app]={app}&filter[version]={number}')['data']
+    return apps[0]['id']
+
+
+def builds_path(app, version):
+    return f'builds?filter[app]={app}&filter[preReleaseVersion.version]={version}'
+
+
+class BuildNotListed(SystemExit):
+    """A missing build can be retried by wait while Apple processes the upload."""
+
+
+def find(version, number):
+    """Return the app id and the single build matching the requested version and number."""
+    validate_version(version)
+    if not BUILD_PATTERN.fullmatch(number):
+        sys.exit(f'error: {number!r} must be a positive integer build number')
+    app = app_id()
+    result = call(f'{builds_path(app, version)}&filter[version]={number}&limit=2')
+    builds = result['data']
     if not builds:
-        return app, None
-    if len(builds) != 1 or builds[0]['attributes']['version'] != number:
-        sys.exit(f'error: Apple answered {number} with {[b["attributes"]["version"] for b in builds]}')
+        raise BuildNotListed(f'error: Apple lists no build for {version} ({number}) yet')
+    if len(builds) != 1 or result.get('links', {}).get('next') or builds[0]['attributes']['version'] != number:
+        sys.exit(f'error: Apple did not return exactly one matching build for {version} ({number})')
     return app, builds[0]
 
 
+def next_build(version):
+    validate_version(version)
+    path = f'{builds_path(app_id(), version)}&limit=200'
+    highest = 0
+    while path:
+        result = call(path)
+        for build in result['data']:
+            number = build['attributes']['version']
+            if not BUILD_PATTERN.fullmatch(number):
+                sys.exit(f'error: Apple lists an invalid build number {number!r} for {version}')
+            highest = max(highest, int(number))
+        next_url = result.get('links', {}).get('next')
+        if next_url and not next_url.startswith(API_BASE):
+            sys.exit('error: Apple returned an unexpected pagination URL')
+        path = next_url[len(API_BASE):] if next_url else None
+    return highest + 1
+
+
 def newest(app):
-    return call(f'builds?filter[app]={app}&sort=-uploadedDate&limit=1')['data'][0]['attributes']['version']
+    builds = call(f'builds?filter[app]={app}&sort=-uploadedDate&limit=1')['data']
+    if len(builds) != 1:
+        sys.exit('error: Apple did not return the newest build')
+    return builds[0]['id']
 
 
 def groups_of(app):
@@ -112,13 +158,10 @@ def review_of(build):
     return submission['attributes']['betaReviewState'] if submission else None
 
 
-def show(number):
-    app, build = find(number)
-    if not build:
-        print(time.strftime('%H:%M:%S'), number, 'not listed yet')
-        return None
+def show(version, number):
+    app, build = find(version, number)
     state = build['attributes']['processingState']
-    print(time.strftime('%H:%M:%S'), number, state, '| expired', build['attributes']['expired'])
+    print(time.strftime('%H:%M:%S'), f'{version} ({number})', state, '| expired', build['attributes']['expired'])
     if state == 'VALID':
         detail = call(f"builds/{build['id']}/buildBetaDetail")['data']['attributes']
         print('  inside:', detail['internalBuildState'], '| outside:', detail['externalBuildState'],
@@ -126,6 +169,16 @@ def show(number):
         for group in groups_of(app):
             print(f"  group {group['attributes']['name']}: has this build:", has_build(group, build))
     return state
+
+
+def wait(version, number):
+    while True:
+        try:
+            if show(version, number) in ('VALID', 'INVALID', 'FAILED'):
+                return
+        except BuildNotListed:
+            print(time.strftime('%H:%M:%S'), f'{version} ({number})', 'not listed yet')
+        time.sleep(30)
 
 
 def texts_of(build):
@@ -195,20 +248,20 @@ def check(groups, build, text):
     sys.exit(f'error: Apple does not show: {", ".join(undone)}')
 
 
-def publish(number, file, dry_run, older):
+def publish(version, number, file, dry_run, older):
     with open(file, encoding='utf-8') as source:
         text = source.read().strip()
     if not text:
         sys.exit(f'error: {file} is empty')
-    app, build = find(number)
-    if not build or build['attributes']['processingState'] != 'VALID':
-        sys.exit(f'error: Apple has not processed {number} yet, run: testflight.py wait {number}')
+    app, build = find(version, number)
+    label = f'{version} ({number})'
+    if build['attributes']['processingState'] != 'VALID':
+        sys.exit(f'error: Apple has not processed {label} yet, run: testflight.py wait {version} {number}')
     if build['attributes']['expired']:
-        sys.exit(f'error: build {number} has expired')
-    latest = newest(app)
-    if latest != number and not older:
-        sys.exit(f'error: {number} is not the newest build, {latest} is; --older publishes it all the same')
-    print('build', number, 'uploaded', build['attributes']['uploadedDate'])
+        sys.exit(f'error: build {label} has expired')
+    if not older and newest(app) != build['id']:
+        sys.exit(f'error: {label} is not the newest build. Use --older to publish it anyway')
+    print('build', label, 'uploaded', build['attributes']['uploadedDate'])
     groups = groups_of(app)
     set_text(build, text, dry_run)
     add_to_groups(groups, build, dry_run)
@@ -222,13 +275,14 @@ def main(arguments):
     rest = [a for a in arguments if not a.startswith('--')]
     if set(options) - {'--dry-run', '--older'}:
         sys.exit(__doc__)
-    if len(rest) == 2 and rest[0] == 'status':
-        show(rest[1])
-    elif len(rest) == 2 and rest[0] == 'wait':
-        while show(rest[1]) not in ('VALID', 'INVALID', 'FAILED'):
-            time.sleep(30)
-    elif len(rest) == 3 and rest[0] == 'publish':
-        publish(rest[1], rest[2], '--dry-run' in options, '--older' in options)
+    if len(rest) == 3 and rest[0] == 'status' and not options:
+        show(rest[1], rest[2])
+    elif len(rest) == 3 and rest[0] == 'wait' and not options:
+        wait(rest[1], rest[2])
+    elif len(rest) == 2 and rest[0] == 'next' and not options:
+        print(next_build(rest[1]))
+    elif len(rest) == 4 and rest[0] == 'publish':
+        publish(rest[1], rest[2], rest[3], '--dry-run' in options, '--older' in options)
     else:
         sys.exit(__doc__)
 

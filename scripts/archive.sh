@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
 # Release archive for devices without a signing identity: distribution signing happens during the
 # export (scripts/upload-testflight.sh). Output: build/BlocwerkCompanion.xcarchive
-# The build number is BUILD_NUMBER when set, else the current UTC time as YYYYMMDDHHMM, so every
-# build gets a unique, rising number. It overrides CURRENT_PROJECT_VERSION from Signing.xcconfig.
+# VERSION defaults to scripts/version.sh. BUILD_NUMBER defaults to 1 for a new version.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+version=${VERSION-$(scripts/version.sh)}
+build_number=${BUILD_NUMBER-1}
+if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  echo "error: VERSION must be MAJOR.MINOR.PATCH" >&2
+  exit 64
+fi
+if [[ ! $build_number =~ ^[1-9][0-9]*$ ]]; then
+  echo "error: BUILD_NUMBER must be a positive integer" >&2
+  exit 64
+fi
+echo "Version $version ($build_number)"
 
 archive=build/BlocwerkCompanion.xcarchive
 if [[ -e "$archive" ]]; then
@@ -12,14 +23,7 @@ if [[ -e "$archive" ]]; then
   mv "$archive" "build/BlocwerkCompanion-$(date +%Y%m%d-%H%M%S).xcarchive"
 fi
 
-if [[ -n "${BUILD_NUMBER:-}" ]]; then
-  build_number=$BUILD_NUMBER
-else
-  build_number=$(date -u +%Y%m%d%H%M)
-fi
-echo "Build number $build_number"
-
-settings=(CODE_SIGNING_ALLOWED=NO "CURRENT_PROJECT_VERSION=$build_number")
+settings=(CODE_SIGNING_ALLOWED=NO "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build_number")
 
 xcodebuild archive -quiet \
   -project BlocwerkCompanion.xcodeproj -scheme BlocwerkCompanion \

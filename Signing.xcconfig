@@ -1,4 +1,4 @@
-// The one place for signing and versioning.
+// Signing and the version defaults for builds from Xcode.
 DEVELOPMENT_TEAM = 5MAFJY995R
 PRODUCT_BUNDLE_IDENTIFIER = me.zannagh.blocwerk.ios
 // Automatic is for running on a device from Xcode. scripts/archive.sh archives unsigned and
@@ -7,6 +7,6 @@ CODE_SIGN_STYLE = Automatic
 // The push gateway the entitlement names: development for builds run from Xcode, production otherwise.
 APS_ENVIRONMENT = production
 APS_ENVIRONMENT[config=Debug] = development
-MARKETING_VERSION = 0.2
-// App Store Connect accepts each build number once. The upload lets Xcode raise it when needed.
+MARKETING_VERSION = 0.3.0
+// Release archives override these defaults. Build numbers start at 1 for each version.
 CURRENT_PROJECT_VERSION = 1
