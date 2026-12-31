@@ -19,14 +19,14 @@ struct HoldEditorProductRow: View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             summary
             facts
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(compact: true)) }
+                VStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(fullWidth: true)) }
+            }
             // Only an instance that knows of sets and mountings says whether a wall changed a product.
             if let product, product.changedForWall != nil {
                 HoldPlaceRows(hold: hold, product: product, model: session.model)
                 website
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(compact: true)) }
-                VStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(fullWidth: true)) }
             }
         }
         .task(id: hold.productId) {
