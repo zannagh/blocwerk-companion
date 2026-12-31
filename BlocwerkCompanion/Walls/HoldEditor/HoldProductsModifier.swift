@@ -12,7 +12,9 @@ struct HoldProductsModifier: ViewModifier {
 
     private var source: HoldProductSource? {
         if DebugLaunch.usesWallFixtures {
-            return HoldProductShelf.sample.source
+            var sample = HoldProductShelf.sample.source
+            sample.wallId = wallId
+            return sample
         }
         return instances.client.map { HoldProductSource.instance($0, wallId: wallId) }
     }
