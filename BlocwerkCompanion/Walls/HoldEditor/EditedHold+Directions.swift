@@ -29,6 +29,9 @@ extension EditedHold {
         }
         proposedPull = pull == nil ? read.proposedPull : nil
         productId = productId ?? read.productId
+        if productId == read.productId {
+            (setMemberId, mount) = (setMemberId ?? read.setMemberId, mount ?? read.mount)
+        }
     }
 
     /// This hold as read, to compare a marked one in `now` with: the instance has these still, or forgot them at our mark.
@@ -39,6 +42,7 @@ extension EditedHold {
         }
         if productId == now.productId {
             copy.productId = now.productId
+            (copy.setMemberId, copy.mount) = (now.setMemberId, now.mount)
         }
         return copy
     }

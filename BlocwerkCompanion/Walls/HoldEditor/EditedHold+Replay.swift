@@ -29,9 +29,28 @@ extension EditedHold {
         }
         merged.squeeze = Self.pick(squeeze, base.squeeze, now.squeeze, &clashed)
         merged.productId = Self.pick(productId, base.productId, now.productId, &clashed)
+        replayPlace(from: base, onto: now, &merged, &clashed)
         // Undecided is no wish of the reader's.
         merged.base = self.base == .undecided ? now.base : Self.pick(self.base, base.base, now.base, &clashed)
         return (merged, clashed)
+    }
+
+    /// Which of the set and how mounted, after the product: they go with the product the reader said them of. Where
+    /// somebody else's product stays, so does what is said of it.
+    private func replayPlace(
+        from base: EditedHold, onto now: EditedHold, _ merged: inout EditedHold, _ clashed: inout Bool
+    ) {
+        guard merged.productId == productId else {
+            (merged.setMemberId, merged.mount) = (now.setMemberId, now.mount)
+            clashed = clashed || setMemberId != base.setMemberId || mount != base.mount
+            return
+        }
+        guard merged.productId == now.productId else {
+            (merged.setMemberId, merged.mount) = (setMemberId, mount)
+            return
+        }
+        merged.setMemberId = Self.pick(setMemberId, base.setMemberId, now.setMemberId, &clashed)
+        merged.mount = Self.pick(mount, base.mount, now.mount, &clashed)
     }
 
     /// The reader's value where only the reader changed a field, the instance's otherwise; both changed it to different

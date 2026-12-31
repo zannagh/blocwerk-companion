@@ -60,6 +60,8 @@ struct HoldEditorStep: Equatable {
             ("grip type", was.handType != now.handType), ("pull direction", was.pull != now.pull),
             ("suggested direction", was.pull == now.pull && was.proposedPull != now.proposedPull),
             ("squeeze", was.squeeze != now.squeeze), ("product", was.productId != now.productId),
+            ("set hold", was.productId == now.productId && was.setMemberId != now.setMemberId),
+            ("mounting", was.productId == now.productId && was.mount != now.mount),
             ("size", was.radius != now.radius), ("base", was.base != now.base),
         ].filter(\.1).map(\.0)
         let what = switch fields.count {

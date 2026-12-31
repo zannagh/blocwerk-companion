@@ -30,10 +30,14 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
     var dropProposedPull = false
     /// The product, when changed; nil inside clears.
     var productId: UUID??
+    /// Which hold of the set and how mounted, when changed; nil inside clears, left out the instance keeps its own.
+    var setMemberId: UUID??
+    var mount: [String]??
 
     private enum CodingKeys: String, CodingKey {
         case id, keepAbsent, expectedRevision, x, y, radius, color, colorStillProposed, category, isOnKickboard, material, handType, name
         case shapePoints, shapeControlPoints, resetToCircle, stackedOnHoldId, unstack, pull, squeeze, productId, pullWasSuggested, dropProposedPull
+        case setMemberId, mount
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -77,6 +81,12 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
         if let productId {
             try c.encode(productId.map(WallPaths.id), forKey: .productId)
         }
+        if let setMemberId {
+            try c.encode(setMemberId.map(WallPaths.id), forKey: .setMemberId)
+        }
+        if let mount {
+            try c.encode(mount, forKey: .mount)
+        }
     }
 
     private func encodeDirections(into c: inout KeyedEncodingContainer<CodingKeys>) throws {
@@ -96,13 +106,13 @@ struct PanelHoldUpdate: Encodable, Equatable, Sendable {
 
     /// Whether it sends something a "Changed" mark would make the instance forget.
     var sendsForgettable: Bool {
-        pull != nil || squeeze != nil || productId != nil
+        pull != nil || squeeze != nil || productId != nil || setMemberId != nil || mount != nil
     }
 
     /// Whether this update writes nothing but its id (with keepAbsent).
     var isEmpty: Bool {
         keepAbsent && geometry == nil && color == nil && category == nil && isOnKickboard == nil && material == nil && handType == nil
             && outline == nil && name == nil && base == nil && pull == nil && squeeze == nil && productId == nil
-            && !dropProposedPull
+            && setMemberId == nil && mount == nil && !dropProposedPull
     }
 }
