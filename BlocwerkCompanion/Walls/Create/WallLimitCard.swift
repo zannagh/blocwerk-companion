@@ -7,19 +7,25 @@ struct WallLimitCard: View {
     let allowance: WallAllowance
     let service: (any WallAdminService)?
 
+    private static let waiting = "Your request for another wall is waiting for an administrator."
     private static let question = "Why do you need another wall? One sentence is enough."
 
     var body: some View {
         VStack(alignment: .leading, spacing: BWSpace.l) {
             Text(allowance.limitWords).bwFont(.body).foregroundStyle(.bwText)
-            if allowance.request?.isPending == true {
-                BWNotice(text: "Your request for another wall is waiting for an administrator.", kind: .success)
+            if model.isWaiting {
+                BWNotice(text: Self.waiting, kind: .success)
             } else {
                 ask
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .bwCard(padding: BWSpace.xl)
+        .onChange(of: model.isWaiting, initial: true) { _, isWaiting in
+            if isWaiting {
+                AccessibilityNotification.Announcement(Self.waiting).post()
+            }
+        }
         .onChange(of: model.error) { _, error in
             if let error {
                 AccessibilityNotification.Announcement(error).post()
