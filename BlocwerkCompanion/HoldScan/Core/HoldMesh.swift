@@ -1,0 +1,48 @@
+import simd
+
+/// Triangles with the parts a textured model needs.
+struct HoldMesh: Equatable, Sendable {
+    var positions: [SIMD3<Float>] = []
+    var normals: [SIMD3<Float>] = []
+    var textureCoordinates: [SIMD2<Float>] = []
+    var indices: [UInt32] = []
+
+    var triangleCount: Int { indices.count / 3 }
+
+    /// Width, height and depth of all points.
+    var size: SIMD3<Float> {
+        guard let first = positions.first else {
+            return .zero
+        }
+        let (low, high) = positions.reduce((first, first)) { (simd_min($0.0, $1), simd_max($0.1, $1)) }
+        return high - low
+    }
+
+    func area(ofTriangle index: Int) -> Float {
+        let a = positions[Int(indices[index * 3])]
+        let b = positions[Int(indices[index * 3 + 1])]
+        let c = positions[Int(indices[index * 3 + 2])]
+        return simd_length(simd_cross(b - a, c - a)) / 2
+    }
+
+    /// Only these triangles, without the points no triangle uses.
+    func keeping(triangles: [Int]) -> HoldMesh {
+        var result = HoldMesh()
+        var newIndex: [UInt32: UInt32] = [:]
+        for triangle in triangles {
+            for old in indices[(triangle * 3)..<(triangle * 3 + 3)] {
+                if let known = newIndex[old] {
+                    result.indices.append(known)
+                    continue
+                }
+                let index = UInt32(result.positions.count)
+                newIndex[old] = index
+                result.positions.append(positions[Int(old)])
+                result.normals.append(normals[Int(old)])
+                result.textureCoordinates.append(textureCoordinates[Int(old)])
+                result.indices.append(index)
+            }
+        }
+        return result
+    }
+}
