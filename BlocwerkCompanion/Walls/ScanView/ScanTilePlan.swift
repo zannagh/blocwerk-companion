@@ -28,6 +28,18 @@ struct ScanTilePlan {
         return t * t * (3 - 2 * t)
     }
 
+    /// The same, counted from the zoom a photo opens at, so that it opens plain. However high that is, the scan is fully
+    /// shown by the largest zoom there is (`scan-zoom.js`).
+    func strength(atZoom zoom: CGFloat, openedAt base: CGFloat, most: CGFloat) -> CGFloat {
+        guard panel.fade.count == 2, panel.fade[1] > panel.fade[0] else {
+            return zoom > base ? 1 : 0
+        }
+        let end = min(panel.fade[1] * base, most)
+        let start = min(panel.fade[0] * base, (base + end) / 2)
+        let t = min(max((zoom - start) / (end > start ? end - start : 1), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
     /// The finest level needed for the shown photo laid out `shownWidth` points wide on a screen of `displayScale`.
     func level(shownWidth: CGFloat, displayScale: CGFloat) -> Int? {
         let levels = panel.levels.keys.compactMap(Int.init).sorted()

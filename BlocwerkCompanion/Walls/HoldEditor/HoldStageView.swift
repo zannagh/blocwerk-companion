@@ -21,13 +21,14 @@ final class HoldStageView: UIView {
     let pullArrow = HoldPullArrowLayer()
     /// The name `pickedName` was drawn for.
     var drawnName: String?
-    private let toolLayer = CALayer()
+    let toolLayer = CALayer()
     let pointsLayer = OutlinePointsLayer()
     let lens = OutlineLens()
     let pointPress = UILongPressGestureRecognizer()
     /// Where the finger on a point came down, and where it is.
     var pressStart: CGPoint?
     var finger = CGPoint.zero
+    let sharp = HoldSharpPicture()
     private(set) var state = HoldStageState()
     var viewport: StageViewport?
     private(set) var flight: Task<Void, Never>?
@@ -61,8 +62,10 @@ final class HoldStageView: UIView {
         pickedMask.fillRule = .evenOdd
         pickedLayer.fillRule = .evenOdd
         addHeat()
+        pickedPhoto.addSubview(sharp.pickedView)
         pickedPhoto.addSubview(pickedHeat)
         addSubview(photoView)
+        addSubview(sharp.view)
         addSubview(heatView)
         layer.addSublayer(darkEdge)
         addSubview(holdsView)
@@ -103,6 +106,7 @@ final class HoldStageView: UIView {
         let old = state
         state = next
         showHeat(next)
+        sharp.show(next.sharp)
         guard viewport != nil else {
             setNeedsLayout()
             return
@@ -196,6 +200,7 @@ final class HoldStageView: UIView {
         CATransaction.setDisableActions(true)
         photoView.frame = viewport.frame
         followHeat(viewport)
+        sharp.follow(viewport)
         holdsView.transform = holdsView.drawn.map { viewport.transform(from: $0) } ?? .identity
         showDarkEdge(viewport)
         showCarried(viewport)
@@ -279,21 +284,5 @@ final class HoldStageView: UIView {
         pickedLayer.lineWidth = 3
         let dash = HoldOutline.dash(hold, in: viewport.size)
         pickedLayer.lineDashPattern = dash.isEmpty ? nil : dash.map { NSNumber(value: $0) }
-    }
-
-    private func showToolStrokes(_ viewport: StageViewport) {
-        let base = state.showsPoints ? nil : state.pickedBase
-        let strokes = HoldToolsDrawing.strokes(state.toolStep, holds: state.holds, size: viewport.size)
-            + HoldToolsDrawing.base(base, size: viewport.size)
-        toolLayer.sublayers = strokes.map { stroke in
-            let shape = CAShapeLayer()
-            shape.path = stroke.path.offsetBy(dx: viewport.origin.x, dy: viewport.origin.y).cgPath
-            shape.fillColor = nil
-            shape.strokeColor = UIColor(stroke.color).resolvedColor(with: traitCollection).cgColor
-            shape.lineWidth = stroke.width
-            shape.lineCap = .round
-            shape.lineDashPattern = stroke.dash.isEmpty ? nil : stroke.dash.map { NSNumber(value: $0) }
-            return shape
-        }
     }
 }

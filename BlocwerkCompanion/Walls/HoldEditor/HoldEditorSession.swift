@@ -43,6 +43,9 @@ final class HoldEditorSession {
         didSet { layers.keep(in: store) }
     }
 
+    /// The open photo's scan zoom; nil where the wall has none. `layers.sharp` says whether it shows.
+    var sharpPicture: HoldSharpSource?
+
     @ObservationIgnored private let store: UserDefaults
     /// Counted up each time "Usage" is chosen: boulders that could not be read are read again.
     var usageRequests = 0

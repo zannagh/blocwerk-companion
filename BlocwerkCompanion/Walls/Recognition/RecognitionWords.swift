@@ -52,7 +52,7 @@ struct RecognitionWords: Equatable, Sendable {
                 "It may be too dark or blurred. Try one taken straight on, in good light.", bars: bars.map { _ in 0 })
         } else if show.isSettled {
             let third = directions > 0 ? [1 - Double(show.missing) / Double(directions)] : []
-            self.init(.done, "\(Self.holds(total)) found", Self.end(show, mayEdit: mayEdit, marks: marks()), bars: [1, 1] + third)
+            self.init(.done, "\(Self.found(total, show)) found", Self.end(show, mayEdit: mayEdit, marks: marks()), bars: [1, 1] + third)
         } else if show.isLost {
             self.init(.lost, "Connection lost", "Trying again. Your photo is still being worked on.", bars: bars)
         } else if show.total == nil || boxes < total {
@@ -73,6 +73,12 @@ struct RecognitionWords: Equatable, Sendable {
 
     static func holds(_ count: Int) -> String {
         count == 1 ? "1 hold" : "\(count) holds"
+    }
+
+    /// What was found: the holds, and the volumes beside them where there are any (they are not counted as holds).
+    private static func found(_ count: Int, _ show: RecognitionShow) -> String {
+        let volumes = show.volumes
+        return volumes == 0 ? holds(count) : "\(holds(count)) and \(volumes == 1 ? "1 volume" : "\(volumes) volumes")"
     }
 
     /// What is left to say under a finished photo: directions that are missing, then what the arrows on it are worth.
@@ -114,9 +120,9 @@ struct RecognitionWords: Equatable, Sendable {
         case .searching:
             "Looking for holds on your photo."
         case .found(let count) where count > 0:
-            "\(holds(count)) found. Tracing the outlines."
+            "\(found(count, show)) found. Tracing the outlines."
         case .directing(let count) where count > 0:
-            "\(holds(show.total ?? 0)) found. Finding pull directions."
+            "\(found(show.total ?? 0, show)) found. Finding pull directions."
         case .failed:
             "The holds could not be detected."
         case .connection(isLost: true):
@@ -125,7 +131,8 @@ struct RecognitionWords: Equatable, Sendable {
             show.total ?? 0 == 0
                 ? "No holds found on this photo."
                 : show.missing > 0
-                    ? "\(holds(show.total ?? 0)) to look over. \(missing(show))" : "Done. \(holds(show.total ?? 0)) to look over."
+                    ? "\(found(show.total ?? 0, show)) to look over. \(missing(show))"
+                    : "Done. \(found(show.total ?? 0, show)) to look over."
         default:
             nil
         }

@@ -79,6 +79,11 @@ struct RecognitionShow: Equatable, Sendable {
         holds.reduce(0) { $0 + (!$1.isVolume && motion.shows($1.id, level, at: now) ? 1 : 0) }
     }
 
+    /// How many volumes were found beside the holds.
+    var volumes: Int {
+        holds.count { $0.isVolume }
+    }
+
     /// The holds whose pull direction was asked for and has not come.
     var missing: Int {
         max(directions - holds.count { $0.pull != nil }, 0)
