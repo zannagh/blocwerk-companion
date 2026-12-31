@@ -14,6 +14,13 @@ final class HoldSharpPicture {
     /// The zoom the photo opens at, and the stage width it was read for.
     private var opening: (width: CGFloat, zoom: CGFloat)?
     private var isWatching = false
+    /// The stage is not in a window: nothing is loaded or held.
+    private var isAway = false
+    private let retryAfter: TimeInterval
+
+    init(retryAfter: TimeInterval = 15) {
+        self.retryAfter = retryAfter
+    }
 
     func show(_ next: HoldSharpSource?) {
         guard next != source else {
@@ -21,8 +28,25 @@ final class HoldSharpPicture {
         }
         drop()
         source = next
-        loader = next.map { ScanTileLoader(fetch: $0.fetch) }
+        loader = next.map { ScanTileLoader(retryAfter: retryAfter, fetch: $0.fetch) }
         isWatching = false
+        viewport.map(follow)
+    }
+
+    /// The editor was left or covered: every load and retry stops and the tiles go.
+    func leave() {
+        isAway = true
+        wanted = []
+        loader?.clear()
+        draw()
+    }
+
+    /// Back in a window: the tiles of what is in sight are asked for again.
+    func comeBack() {
+        guard isAway else {
+            return
+        }
+        isAway = false
         viewport.map(follow)
     }
 
@@ -31,7 +55,7 @@ final class HoldSharpPicture {
         viewport = next
         view.frame = next.frame
         pickedView.frame = CGRect(origin: .zero, size: next.size)
-        guard let source, let loader else {
+        guard !isAway, let source, let loader else {
             return
         }
         let plan = ScanTilePlan(panel: source.panel)
@@ -73,12 +97,14 @@ final class HoldSharpPicture {
         draw()
     }
 
-    /// A card changes the stage's height, not the picture's zoom: only another width reads it anew.
+    /// A card changes the stage's height, not the picture's zoom: only another width reads it anew. A turned phone keeps
+    /// its zoom, so the opening zoom never drops: the scan would show without anyone having zoomed in.
     private func openingZoom(_ viewport: StageViewport) -> CGFloat {
         if let opening, opening.width == viewport.view.width {
             return opening.zoom
         }
-        let zoom = StageViewport.opening(photo: viewport.photo, view: viewport.view).zoom
+        let fresh = StageViewport.opening(photo: viewport.photo, view: viewport.view).zoom
+        let zoom = max(fresh, opening?.zoom ?? fresh)
         opening = (viewport.view.width, zoom)
         return zoom
     }
