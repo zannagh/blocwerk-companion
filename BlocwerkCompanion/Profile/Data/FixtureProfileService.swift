@@ -6,7 +6,7 @@ final class FixtureProfileService: ProfileService, @unchecked Sendable {
 
     private var current = MeProfile(
         id: UUID(uuidString: "00000000-0000-0000-0000-00000000B10C")!, name: "Alex Climber", accountName: "Alex Climber",
-        customDisplayName: nil, role: "User", memberSince: Date(timeIntervalSince1970: 1_735_689_600), avatarUrl: nil,
+        customDisplayName: nil, role: DebugLaunch.profileIsAdmin ? "Admin" : "User", memberSince: Date(timeIntervalSince1970: 1_735_689_600), avatarUrl: nil,
         homeWallId: wallId, gradeScale: "font", gymGrades: "gym",
         notifications: Dictionary(uniqueKeysWithValues: NotificationOption.allCases.map { ($0.rawValue, $0 != .appOnline) }),
         appleLinked: false, shownOnPublicWalls: .madeUp, shownInGyms: .nothing,

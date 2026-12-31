@@ -81,8 +81,13 @@ struct ChromeParityTests {
     }
 
     @Test func theToolsPageHasNoImageStitcher() {
-        #expect(ToolSection.tools.map(\.title) == ["Scanning"])
+        #expect(ToolSection.tools(scansHolds: true).map(\.title) == ["Scanning"])
         #expect(AppTool(rawValue: "image-stitcher") == nil)
+    }
+
+    @Test func theHoldScanShowsOnlyWhereItCanRun() {
+        #expect(ToolSection.tools(scansHolds: true).flatMap(\.tools) == [.wallScan, .holdScan])
+        #expect(ToolSection.tools(scansHolds: false).flatMap(\.tools) == [.wallScan])
     }
 
     // MARK: Profile tabs
