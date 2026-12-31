@@ -45,7 +45,8 @@ struct HoldInventory: Hashable, Sendable {
                     return nil
                 }
                 return HoldInventoryGroup(
-                    product: product, count: holds.count, panels: HoldInventoryPanels.count(holds, namer: namer))
+                    product: product, count: holds.count, panels: HoldInventoryPanels.count(holds, namer: namer),
+                    setHolds: Set(holds.compactMap(\.setMember)))
             },
             by: .mostFirst)
         holdCount = live.count

@@ -136,7 +136,7 @@ struct BoulderView: View {
             holds: Dictionary((data.holds?.holds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             styles: data.styleCatalog, holdTypes: data.holdTypeCatalog, canEdit: canEdit
         ) { await model.load(from: source) }
-        BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds))
+        BoulderHoldProductsCard(rows: HoldProductRow.rows(holdIds: holds.ids, holds: data.holds), wallId: model.wallId)
         if gates.showsBoulderActivity {
             let own = queue.activityOverlay(for: boulder.id)
             BoulderActivityCard(

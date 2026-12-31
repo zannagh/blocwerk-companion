@@ -34,6 +34,15 @@ enum WallPaths {
         "/api/hold-products/\(id(productId))/image"
     }
 
+    /// The picture a wall shows of its own.
+    static func holdProductImage(_ productId: UUID, wallId: UUID, version: String) -> String {
+        "\(holdProductImage(productId))?wall=\(id(wallId))&v=\(version)"
+    }
+
+    static func wallHoldProduct(_ productId: UUID, wallId: UUID) -> String {
+        "/api/v1/walls/\(id(wallId))/hold-products/\(id(productId))"
+    }
+
     /// Whether `sha` is 64 lowercase hex digits, the one form a hashed URL takes.
     static func isSha(_ sha: String?) -> Bool {
         guard let sha, sha.count == 64 else {

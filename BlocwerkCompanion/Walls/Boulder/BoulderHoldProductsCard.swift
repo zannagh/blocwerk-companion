@@ -4,6 +4,7 @@ import SwiftUI
 /// of the boulder's holds, and a Buy link when there is one. Nothing without a product (or from an older instance).
 struct BoulderHoldProductsCard: View {
     let rows: [HoldProductRow]
+    let wallId: UUID
 
     var body: some View {
         if !rows.isEmpty {
@@ -16,18 +17,22 @@ struct BoulderHoldProductsCard: View {
     }
 
     private func line(_ row: HoldProductRow) -> some View {
-        HStack(spacing: BWSpace.m) {
-            HoldProductPicture(product: row.product)
-            HStack(spacing: BWSpace.s) {
-                Text("\(row.product.manufacturer) · \(row.product.name)")
-                    .bwFont(.body)
-                    .foregroundStyle(.bwTextHeading)
-                if row.count > 1 {
-                    Text("×\(row.count)").bwFont(.small).foregroundStyle(.bwTextSecondary)
+        HStack(alignment: .top, spacing: BWSpace.m) {
+            HoldProductPicture(product: row.product, wallId: wallId)
+            VStack(alignment: .leading, spacing: BWSpace.xxs) {
+                HStack(spacing: BWSpace.s) {
+                    Text("\(row.product.manufacturer) · \(row.product.name)")
+                        .bwFont(.body)
+                        .foregroundStyle(.bwTextHeading)
+                    if row.count > 1 {
+                        Text("×\(row.count)").bwFont(.small).foregroundStyle(.bwTextSecondary)
+                    }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.label(row))
+                HoldProductFacts(product: row.product, setLine: HoldProductText.set(row.product.set, holds: row.setHolds))
+                HoldProductOwnVersionLine(productId: row.id, wallId: wallId)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Self.label(row))
             Spacer(minLength: 0)
             if let url = row.buyURL {
                 Link("Buy", destination: url)
