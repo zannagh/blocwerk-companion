@@ -38,7 +38,16 @@ struct EditedHold: Equatable, Identifiable, Sendable {
     /// What a model suggests while there is no pull; a pull that is set ends it for good.
     var proposedPull: ProposedPull?
     /// The shared product it is, sent when changed.
-    var productId: UUID?
+    var productId: UUID? {
+        didSet {
+            // Which of the set and how mounted belong to the product they were said of.
+            if productId != oldValue {
+                (setMemberId, mount) = (nil, nil)
+            }
+        }
+    }
+    var setMemberId: UUID?
+    var mount: [String]?
     /// Not to be seen in the photo (set on the web); never sent.
     private(set) var isVirtual = false
     /// What the last wall update did to it, as read.
@@ -65,6 +74,8 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         pull = hold.pull
         proposedPull = hold.pull == nil ? hold.proposedPull : nil
         productId = hold.productId
+        setMemberId = hold.setMemberId
+        mount = hold.mount
         squeeze = hold.squeeze
         isVirtual = hold.isVirtual
         change = hold.change
@@ -137,7 +148,9 @@ struct EditedHold: Equatable, Identifiable, Sendable {
                 outline: outline == read.outline ? nil : outline, name: name == read.name ? nil : .some(name),
                 base: changedBase(from: read), pull: pull == read.pull ? nil : .some(pull),
                 squeeze: squeeze == read.squeeze ? nil : .some(squeeze),
-                productId: productId == read.productId ? nil : .some(productId))
+                productId: productId == read.productId ? nil : .some(productId),
+                setMemberId: place(setMemberId, read.setMemberId, from: read),
+                mount: place(mount, read.mount, from: read))
         }
         var update = PanelHoldUpdate(id: id, keepAbsent: true, expectedRevision: revision)
         if (x, y, radius) != (read.x, read.y, read.radius) {
@@ -159,7 +172,15 @@ struct EditedHold: Equatable, Identifiable, Sendable {
         update.dropProposedPull = pull == nil && read.proposedPull != nil && proposedPull == nil
         update.squeeze = squeeze == read.squeeze ? nil : .some(squeeze)
         update.productId = productId == read.productId ? nil : .some(productId)
+        update.setMemberId = place(setMemberId, read.setMemberId, from: read)
+        update.mount = place(mount, read.mount, from: read)
         return update
+    }
+
+    /// The set's hold or the mounting as an update says it. With another product the instance drops what was said
+    /// before, so whatever is said now is sent, also where it reads the same.
+    private func place<Value: Equatable>(_ value: Value?, _ was: Value?, from read: EditedHold) -> Value?? {
+        value == was && (productId == read.productId || value == nil) ? nil : .some(value)
     }
 
     private func changedBase(from read: EditedHold) -> HoldBase? {

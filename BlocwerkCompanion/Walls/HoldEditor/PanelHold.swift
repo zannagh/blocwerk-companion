@@ -27,6 +27,9 @@ struct PanelHold: Decodable, Equatable, Identifiable, Sendable {
     /// The pull direction, product and squeeze axis.
     var pull: DocumentPoint? = nil
     var productId: UUID? = nil
+    /// Which hold of the product's set it is, and how it is mounted; nil when unsaid or before 1.25.0.
+    var setMemberId: UUID? = nil
+    var mount: [String]? = nil
     var squeeze: DocumentPoint? = nil
     /// What the last wall update did to the hold; nil when it stayed as it was, and from an instance that does not say.
     var change: PanelHoldChange? = nil

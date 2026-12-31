@@ -6,6 +6,7 @@ struct HoldEditorProductRow: View {
     let session: HoldEditorSession
 
     @Environment(\.holdProductSource) private var source
+    @Environment(InstanceStore.self) private var instances
     @State private var read: HoldProductRead?
     @State private var isPicking = false
 
@@ -18,6 +19,11 @@ struct HoldEditorProductRow: View {
         VStack(alignment: .leading, spacing: BWSpace.s) {
             summary
             facts
+            // Only an instance that knows of sets and mountings says whether a wall changed a product.
+            if let product, product.changedForWall != nil {
+                HoldPlaceRows(hold: hold, product: product, model: session.model)
+                website
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(compact: true)) }
                 VStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(fullWidth: true)) }
@@ -63,6 +69,17 @@ struct HoldEditorProductRow: View {
             if let url = HoldProductRow(product: product.pictured, count: 1).buyURL {
                 Link("Buy", destination: url).bwFont(.button).accessibilityLabel("Buy \(product.name)")
             }
+        }
+    }
+
+    /// The product itself is changed on the website only, on the wall's inventory.
+    @ViewBuilder
+    private var website: some View {
+        if let wallId = source?.wallId, let url = instances.pageURL(WallRoute.holdInventory(wallId).webPath) {
+            Link("Change it on the website", destination: url)
+                .bwFont(.secondary)
+                .frame(minHeight: 44)
+                .accessibilityHint("Opens the browser")
         }
     }
 

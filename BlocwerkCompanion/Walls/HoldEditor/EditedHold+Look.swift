@@ -25,6 +25,8 @@ extension EditedHold {
         // Only saved holds have a product to give or to take.
         if parts.contains(.product), !isNew, !source.isNew {
             productId = source.productId
+            // Several holds of one product are mounted alike; which of the set each is stays its own.
+            mount = source.mount ?? mount
         }
     }
 }
