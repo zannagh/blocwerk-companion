@@ -28,6 +28,11 @@ struct ServedContract: Equatable, Sendable {
         current >= ContractVersion(major: 1, minor: 23)
     }
 
+    /// A wall shows its own version of a hold product, on a route of its own.
+    var showsWallProducts: Bool {
+        current >= ContractVersion(major: 1, minor: 25)
+    }
+
     /// A save can end a hold's suggested pull direction, and say that a pull is a kept one.
     var endsPullSuggestions: Bool {
         current >= ContractVersion(major: 1, minor: 21)

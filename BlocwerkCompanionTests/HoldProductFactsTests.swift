@@ -88,7 +88,7 @@ struct HoldProductFactsTests {
         let (source, client, _) = source { request in
             request.url?.path().contains("/walls/") == true ? (404, Data()) : (200, Data(shared.utf8))
         }
-        #expect(await source.ownVersion(of: product, wallId: wall) == .noRoute)
+        #expect(await source.showsOwnVersion(of: product, wallId: wall) == false)
         let read = try await client.holdProduct(product, wallId: wall)
         #expect(read.name == "n" && read.prices == nil && read.changedForWall == nil)
     }

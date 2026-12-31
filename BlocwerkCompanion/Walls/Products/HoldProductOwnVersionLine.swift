@@ -7,6 +7,7 @@ struct HoldProductOwnVersionLine: View {
     let wallId: UUID
 
     @Environment(\.wallDataSource) private var source
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
     @State private var isOwn = false
 
     var body: some View {
@@ -17,11 +18,18 @@ struct HoldProductOwnVersionLine: View {
                 Color.clear.frame(height: 0).accessibilityHidden(true)
             }
         }
-        .task(id: productId) {
+        .task(id: question) {
             guard let source else {
                 return
             }
-            isOwn = await HoldProductOwnVersions.shared.shows(productId, wallId: wallId, source: source)
+            isOwn = await HoldProductOwnVersions.shared.shows(
+                productId, wallId: wallId, source: source, served: contract?.served)
         }
+    }
+
+    /// Changes whenever the answer may have: another product, forgotten answers, the instance saying what it serves.
+    private var question: String {
+        let age = HoldProductOwnVersions.shared.ages[wallId] ?? 0
+        return "\(productId) \(age) \(contract?.served?.showsWallProducts == true)"
     }
 }

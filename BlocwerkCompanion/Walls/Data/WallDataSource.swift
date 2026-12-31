@@ -44,7 +44,7 @@ protocol WallDataSource: Sendable {
     func holdProductImage(_ id: UUID, wallId: UUID, version: String) async throws -> Data?
 
     /// Whether the wall shows its own version of the product; false where nobody can say.
-    func ownVersion(of productId: UUID, wallId: UUID) async -> OwnVersion
+    func showsOwnVersion(of productId: UUID, wallId: UUID) async -> Bool?
 
     /// Whether the reader may only look (a share link, the demo wall): every write control becomes "Sign in to …".
     var isReadOnly: Bool { get }
@@ -94,8 +94,8 @@ extension WallDataSource {
         nil
     }
 
-    func ownVersion(of productId: UUID, wallId: UUID) async -> OwnVersion {
-        .no
+    func showsOwnVersion(of productId: UUID, wallId: UUID) async -> Bool? {
+        false
     }
 
     var isReadOnly: Bool {

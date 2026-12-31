@@ -251,6 +251,7 @@ struct HoldEditorPage: View {
         session = opened
         next.know(uses)
         knowContract(next)
+        next.onProductSaved = { [wallId] in HoldProductOwnVersions.shared.forget(wallId) }
         opened.readFirst()
     }
 

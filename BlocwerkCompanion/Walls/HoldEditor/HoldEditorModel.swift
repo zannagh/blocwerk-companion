@@ -14,6 +14,8 @@ final class HoldEditorModel {
     var hasLabelArrows = false
     /// The instance can end a suggested pull direction without another one.
     var endsSuggestions = false
+    /// Called after a save that named a hold's product.
+    @ObservationIgnored var onProductSaved: (() -> Void)?
     private let source: PanelHoldSource
     /// The saved holds as the instance has them.
     private(set) var original: [UUID: EditedHold] = [:]
@@ -331,6 +333,10 @@ final class HoldEditorModel {
         defer {
             isSaving = false
             history.clear()
+            // Also after a failed save: it may have arrived.
+            if batch.updated.contains(where: { $0.productId != nil }) {
+                onProductSaved?()
+            }
             if restored > 0, notice == nil {
                 notice = HoldEditorText.savedSoFar(restored: restored)
             }
