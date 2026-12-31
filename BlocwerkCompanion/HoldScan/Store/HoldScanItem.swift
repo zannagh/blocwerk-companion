@@ -5,6 +5,8 @@ struct HoldScanItem: Identifiable, Equatable, Sendable {
     let folder: HoldScanFolder
     var record: HoldScanRecord
     var pictures: Int
+    /// Room the scan takes, with all its files.
+    var bytes: Int64 = 0
 
     var id: UUID { record.id }
 

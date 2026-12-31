@@ -31,13 +31,12 @@ enum PackageArchiver {
         return target
     }
 
-    /// Removes exports left in the temporary directory, for example when the app ended while
+    /// Removes exports of walls and holds left in the temporary directory, for example when the app ended while
     /// the share sheet was open.
     @concurrent
-    static func removeStaleArchives() async {
-        let folder = URL.temporaryDirectory
+    static func removeStaleArchives(in folder: URL = .temporaryDirectory) async {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.pathExtension == fileExtension {
+        for file in files where [fileExtension, "zip", "usdz"].contains(file.pathExtension) {
             try? FileManager.default.removeItem(at: file)
         }
     }

@@ -10,6 +10,8 @@ struct HoldScanCaptureTests {
         #expect(AppleHoldCapture.Leaving(.capturing) == .finishes)
         #expect(AppleHoldCapture.Leaving(.finishing) == .waits)
         #expect(AppleHoldCapture.Leaving(.completed) == .waits)
+        #expect(AppleHoldCapture.Leaving(.finishing, waited: .seconds(14)) == .waits)
+        #expect(AppleHoldCapture.Leaving(.finishing, waited: .seconds(15)) == .goes)
         #expect(AppleHoldCapture.Leaving(.ready) == .cancels)
         #expect(AppleHoldCapture.Leaving(.detecting) == .cancels)
     }

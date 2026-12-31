@@ -54,6 +54,9 @@ struct HoldScanPage: View {
             if case .failed(let reason) = item.record.state {
                 BWNotice(text: reason, kind: .danger)
             }
+            if let problem = item.record.problem {
+                BWNotice(text: problem, kind: .warning)
+            }
         }
     }
 
@@ -90,10 +93,11 @@ struct HoldScanPage: View {
             if item.hasModel {
                 HoldScanShareButton(item: item, content: .model)
             }
-            HoldScanShareButton(item: item, content: .everything)
-            Text("The whole scan has all pictures, for computing a finer model on a Mac.")
+            Text("The whole scan is for computing a finer model on a Mac. It has all pictures, which may show the room, "
+                + "with depth and camera places, the iPhone's model, the iOS version and the times.")
                 .bwFont(.small)
                 .foregroundStyle(.bwTextSecondary)
+            HoldScanShareButton(item: item, content: .everything)
         }
     }
 

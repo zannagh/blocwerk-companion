@@ -25,7 +25,13 @@ struct HoldScanView: View {
             HoldScanListCard(library: library, showsNumbers: isAdmin)
         }
         .bwTopBar()
-        .task { library.reload() }
+        .task {
+            library.reload()
+            if HoldScanLibrary.isSupported {
+                library.resume()
+            }
+        }
+        .task { await PackageArchiver.removeStaleArchives() }
         .task(id: instances.active) {
             isAdmin = (try? await ProfileServices.current(instances: instances)?.profile())?.isAdmin ?? false
         }

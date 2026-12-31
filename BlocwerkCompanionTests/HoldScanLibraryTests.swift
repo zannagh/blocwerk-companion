@@ -12,7 +12,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let id = try scan()
         var runs = 0
-        let library = HoldScanLibrary(store: store) { _, _ in
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
             runs += 1
             if runs == 1 {
                 throw HoldScanError.notPlaced
@@ -33,7 +33,7 @@ struct HoldScanLibraryTests {
         let id = try scan()
         var runs = 0
         weak var running: HoldScanLibrary?
-        let library = HoldScanLibrary(store: store) { _, _ in
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
             runs += 1
             if runs == 1 {
                 running?.appWasHidden()
@@ -53,7 +53,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let first = try scan()
         let second = try scan()
-        let library = HoldScanLibrary(store: store) { item, _ in
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { item, _ in
             if item.id == first {
                 try? await Task.sleep(for: .seconds(60))
                 // Ends a while after the stop, as Apple's computation does.
@@ -70,6 +70,86 @@ struct HoldScanLibraryTests {
 
         try await until { library.item(second)?.hasModel == true }
         #expect(library.item(first)?.record.state == .captured)
+    }
+
+    @Test func aFailedSecondTryKeepsTheModel() async throws {
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let id = try scan()
+        var runs = 0
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { item, _ in
+            runs += 1
+            if runs > 1 {
+                throw HoldScanError.notPlaced
+            }
+            try Data([1]).write(to: item.folder.model)
+            try FileManager.default.createDirectory(at: item.folder.checkpoint, withIntermediateDirectories: true)
+            return (Self.result, [])
+        }
+        library.compute([id])
+        try await until { library.item(id)?.hasModel == true }
+        let item = try #require(library.item(id))
+        #expect(!FileManager.default.fileExists(atPath: item.folder.checkpoint.path))
+        #expect(item.bytes > 12)
+
+        library.compute([id])
+
+        try await until { library.item(id)?.record.problem != nil }
+        #expect(library.item(id)?.hasModel == true)
+        #expect(library.item(id)?.record.result == Self.result)
+    }
+
+    @Test func aNearlyFullIPhoneComputesNothing() async throws {
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let ids = [try scan(), try scan()]
+        var runs = 0
+        let library = HoldScanLibrary(store: store, hasRoom: { false }) { _, _ in
+            runs += 1
+            return (Self.result, [])
+        }
+
+        library.compute(ids)
+
+        try await until { library.errorMessage != nil }
+        #expect(runs == 0)
+        #expect(!library.isComputing)
+        #expect(library.item(ids[0])?.record.state == .captured)
+        #expect(library.item(ids[0])?.record.problem != nil)
+    }
+
+    @Test func theLineGoesOnAfterARestartButNotWithTheOneThatRan() async throws {
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let ran = try scan()
+        let waited = try scan()
+        store.write(HoldScanLine(waiting: [waited, UUID()], running: ran))
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in (Self.result, []) }
+
+        library.resume()
+
+        try await until { library.item(waited)?.hasModel == true && !library.isComputing }
+        #expect(library.item(ran)?.hasModel == false)
+        #expect(library.item(ran)?.record.problem != nil)
+        #expect(store.readLine() == HoldScanLine())
+    }
+
+    @Test func theLineIsSavedWhileComputing() async throws {
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let first = try scan()
+        let second = try scan()
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
+            try await Task.sleep(for: .seconds(60))
+            return (Self.result, [])
+        }
+
+        library.compute([first, second])
+        try await until { library.progress?.id == first }
+        #expect(store.readLine() == HoldScanLine(waiting: [second], running: first))
+        // Ended in the background, both go on.
+        library.appWasHidden()
+        #expect(store.readLine() == HoldScanLine(waiting: [first, second]))
+        library.stop()
+
+        try await until { !library.isComputing }
+        #expect(store.readLine() == HoldScanLine())
     }
 
     private static let result = HoldScanResult(pictures: 12, size: [0.1, 0.1, 0.1], triangles: 1, modelBytes: 1)

@@ -111,8 +111,9 @@ struct HoldReconstruction {
     }
 
     private func finishLoose(pictures: Int) throws -> HoldScanResult {
+        // Read first: a model that cannot be read must not replace an earlier good one.
+        let mesh = try HoldModelFile.read(uncut).mesh
         try Data(contentsOf: uncut).write(to: model, options: .atomic)
-        let mesh = try HoldModelFile.read(model).mesh
         return HoldScanResult(
             pictures: pictures, size: mesh.size, triangles: mesh.triangleCount, modelBytes: Self.bytes(of: model))
     }

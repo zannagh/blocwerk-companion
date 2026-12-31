@@ -9,6 +9,15 @@ struct WallScanRecorder: View {
     @Environment(CaptureController.self) private var controller
 
     var body: some View {
+        // Only the recording ends its session: that also switches auto-lock on again, which a computation must not have.
+        if HoldScanLibrary.shared.isComputing {
+            HoldComputingNotice(library: .shared, close: close)
+        } else {
+            recorder
+        }
+    }
+
+    private var recorder: some View {
         WallCaptureView()
             // A bar of its own above the capture screen's badge and notices.
             .safeAreaInset(edge: .top) {

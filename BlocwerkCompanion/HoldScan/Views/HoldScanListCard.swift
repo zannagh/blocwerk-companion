@@ -38,7 +38,7 @@ struct HoldScanListCard: View {
         HStack(spacing: BWSpace.xl) {
             VStack(alignment: .leading, spacing: BWSpace.xxs) {
                 Text(item.record.name).bwFont(.body).foregroundStyle(.bwText)
-                Text(item.wayTitle).bwFont(.small).foregroundStyle(.bwTextSecondary)
+                Text("\(item.wayTitle), \(item.bytes.formatted(.byteCount(style: .file)))").bwFont(.small).foregroundStyle(.bwTextSecondary)
                 Text(HoldScanStatus.text(for: item, in: library)).bwFont(.small).foregroundStyle(.bwTextSecondary)
             }
             Spacer(minLength: 0)
