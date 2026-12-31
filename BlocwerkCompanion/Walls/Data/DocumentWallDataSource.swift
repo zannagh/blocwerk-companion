@@ -50,6 +50,7 @@ extension DocumentWallDataSource {
     /// The index, the documents it names and the reader's marks.
     func readWall(_ id: UUID) async throws -> WallData {
         let index = try await index(of: id)
+        await HoldProductOwnVersions.shared.forget(id)
         async let holds: HoldsDocument? = optional(id, .holds, in: index)
         async let boulders: BouldersDocument? = optional(id, .boulders, in: index)
         async let comments: CommentsDocument? = optional(id, .comments, in: index)

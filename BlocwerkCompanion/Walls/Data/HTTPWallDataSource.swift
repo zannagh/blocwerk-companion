@@ -138,18 +138,18 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         try await send(WallPaths.holdProductImage(id, wallId: wallId, version: version))
     }
 
-    func ownVersion(of productId: UUID, wallId: UUID) async -> OwnVersion {
+    /// Nil without an answer; a 404 is this product's alone: removed, merged, or on a wall the reader may not see.
+    func showsOwnVersion(of productId: UUID, wallId: UUID) async -> Bool? {
         struct Version: Decodable {
             let changedForWall: Bool?
         }
         do {
             guard let data = try await send(WallPaths.wallHoldProduct(productId, wallId: wallId)) else {
-                return .noRoute
+                return false
             }
-            let answer = try DocumentDecoder.decode(Version.self, from: data)
-            return answer.changedForWall == true ? .yes : .no
+            return try DocumentDecoder.decode(Version.self, from: data).changedForWall == true
         } catch {
-            return .unknown
+            return nil
         }
     }
 
