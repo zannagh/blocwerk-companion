@@ -21,15 +21,17 @@ struct HoldPlaceRows: View {
         return HStack {
             Text("Which one").bwFont(.secondary).foregroundStyle(.bwText)
             Spacer()
-            Picker("Which one of the set", selection: selection) {
-                Text("Not set").tag(UUID?.none)
-                ForEach(set) { member in
-                    Text(taken.contains(member.id) ? "\(member.name) ✓" : member.name)
-                        .accessibilityLabel(taken.contains(member.id) ? "\(member.name), already on this photo" : member.name)
-                        .tag(UUID?.some(member.id))
+            WrappingMenu(name: "Which one of the set", value: set.first { $0.id == hold.setMemberId }?.name ?? "Not set") {
+                Picker("Which one of the set", selection: selection) {
+                    Text("Not set").tag(UUID?.none)
+                    ForEach(set) { member in
+                        Text(taken.contains(member.id) ? "\(member.name) ✓" : member.name)
+                            .accessibilityLabel(
+                                taken.contains(member.id) ? "\(member.name), already on this photo" : member.name)
+                            .tag(UUID?.some(member.id))
+                    }
                 }
             }
-            .pickerStyle(.menu)
         }
     }
 
