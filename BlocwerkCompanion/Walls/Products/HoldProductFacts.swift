@@ -25,7 +25,7 @@ struct HoldProductFacts: View {
                 ForEach(prices.others, id: \.region) { line(words($0)) }
             }
             if !prices.others.isEmpty {
-                Button(showsAll ? "Fewer prices" : prices.picked == nil ? "Prices elsewhere" : "Other prices") {
+                Button(showsAll ? "Fewer prices" : "Prices for other regions") {
                     showsAll.toggle()
                 }
                 .buttonStyle(.plain)
@@ -33,7 +33,7 @@ struct HoldProductFacts: View {
                 .foregroundStyle(.bwAccent)
                 .frame(minHeight: 44)
                 .contentShape(.rect)
-                .accessibilityLabel("\(showsAll ? "Fewer" : "Other") prices of \(product.name)")
+                .accessibilityLabel(showsAll ? "Fewer prices of \(product.name)" : "Prices for other regions of \(product.name)")
             }
         }
     }

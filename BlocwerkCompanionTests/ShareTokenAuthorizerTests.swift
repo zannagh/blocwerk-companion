@@ -10,7 +10,7 @@ struct ShareTokenAuthorizerTests {
     private func authorized(_ path: String) async throws -> URLRequest {
         var request = URLRequest(url: APIClient.url(for: path, on: base))
         request.setValue("Bearer bwk_other", forHTTPHeaderField: "Authorization")
-        return try await ShareTokenAuthorizer(wallId: wallId, token: "t/1").authorize(request)
+        return try await ShareTokenAuthorizer(wallId: wallId, token: "t/1", instance: base).authorize(request)
     }
 
     @Test func addsTheTokenOnTheWallsRoutes() async throws {
@@ -40,7 +40,7 @@ struct ShareTokenAuthorizerTests {
             var request = URLRequest(url: APIClient.url(for: WallPaths.index(wallId), on: base))
             request.httpMethod = method
             await #expect(throws: APIError.status(405)) {
-                try await ShareTokenAuthorizer(wallId: wallId, token: "t").authorize(request)
+                try await ShareTokenAuthorizer(wallId: wallId, token: "t", instance: base).authorize(request)
             }
         }
     }

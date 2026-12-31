@@ -39,10 +39,10 @@ struct HoldPlaceRows: View {
             Text("Mounted with: \(label) (this product takes only that)")
                 .bwFont(.small).foregroundStyle(.bwTextSecondary)
         } else {
-            VStack(alignment: .leading, spacing: BWSpace.s) {
+            VStack(alignment: .leading, spacing: BWSpace.xs) {
                 Text("Mounted with").bwFont(.secondary).foregroundStyle(.bwText)
                 ForEach(Self.ways, id: \.0) { way, label in
-                    Toggle(label, isOn: toggle(way)).bwFont(.secondary)
+                    Toggle(label, isOn: toggle(way)).bwFont(.secondary).frame(minHeight: 44)
                 }
             }
         }

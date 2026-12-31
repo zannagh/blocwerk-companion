@@ -14,7 +14,7 @@ struct HoldProductPicture: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
-                Color.clear
+                Image(systemName: "circle.hexagongrid").font(.system(size: 22)).foregroundStyle(.bwTextSecondary)
             }
         }
         .frame(width: 48, height: 48)

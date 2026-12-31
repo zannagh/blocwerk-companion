@@ -44,9 +44,11 @@ struct HoldInventory: Hashable, Sendable {
                 guard let product = products[id], let holds = byProduct[id] else {
                     return nil
                 }
+                let members = Set(product.set?.map(\.id) ?? [])
+                let numbered = holds.compactMap(\.setMember).filter { members.isEmpty || members.contains($0) }
                 return HoldInventoryGroup(
                     product: product, count: holds.count, panels: HoldInventoryPanels.count(holds, namer: namer),
-                    setHolds: Set(holds.compactMap(\.setMember)))
+                    setHolds: Set(numbered), unnumbered: holds.count - numbered.count)
             },
             by: .mostFirst)
         holdCount = live.count
