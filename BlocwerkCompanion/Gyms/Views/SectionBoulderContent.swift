@@ -61,7 +61,8 @@ struct SectionBoulderContent: View {
         .modifier(GymBarOffer(gymId: gymId, service: service, mayModerate: model.detail?.mayModerate == true, reads: pulls))
         // Opened again by a link while it is in front.
         .onChange(of: navigator.openings) { Task { await readAgain() } }
-        // The queue raises the revision when a write of this section was applied.
+        .modifier(LiveSectionModifier(sectionId: place.wallId))
+        // The feed raises the revision, and so does the queue when a write of this section was applied.
         .task(id: live.revision(of: place.wallId)) { await reload() }
         .onReceive(NotificationCenter.default.publisher(for: .termsAgreed)) { _ in
             Task { await reload() }
