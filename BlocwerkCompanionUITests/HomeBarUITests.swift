@@ -154,6 +154,8 @@ final class HomeBarUITests: XCTestCase {
         keep(app, "session-gym")
         go.tap()
         XCTAssertTrue(go.waitForNonExistence(timeout: 10))
+        // The gym's walls are on its Info page.
+        app.turnGym(to: "Info")
         let wall = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Spray wall'"))
         XCTAssertTrue(wall.firstMatch.waitForExistence(timeout: 10), "the gym's page is not shown")
         keep(app, "gym-page")
@@ -209,6 +211,8 @@ final class HomeBarUITests: XCTestCase {
         }
         keep(app, "choose-gyms")
         gym.tap()
+        // The gym's address is on its Info page.
+        app.turnGym(to: "Info")
         let address = app.staticTexts["Hallenstraße 4, 80331 Munich"]
         XCTAssertTrue(address.waitForExistence(timeout: 10), "the gym did not open")
         XCTAssertTrue(home.isSelected)
@@ -216,6 +220,7 @@ final class HomeBarUITests: XCTestCase {
         app.buttons["Browse"].firstMatch.tap()
         XCTAssertTrue(address.waitForNonExistence(timeout: 10))
         home.tap()
+        app.turnGym(to: "Info")
         XCTAssertTrue(address.waitForExistence(timeout: 10), "Home did not open the gym again")
         XCTAssertTrue(home.isSelected)
     }
