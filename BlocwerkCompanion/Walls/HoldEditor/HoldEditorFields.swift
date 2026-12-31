@@ -74,13 +74,14 @@ struct HoldEditorFields: View {
         return HStack {
             Text(title).bwFont(.secondary).foregroundStyle(.bwText)
             Spacer()
-            Picker(title, selection: selection) {
-                Text("Not set").tag(String?.none)
-                ForEach(names + (value.map { names.contains($0) ? [] : [$0] } ?? []), id: \.self) { name in
-                    Text(name).tag(String?.some(name))
+            WrappingMenu(name: title, value: value ?? "Not set") {
+                Picker(title, selection: selection) {
+                    Text("Not set").tag(String?.none)
+                    ForEach(names + (value.map { names.contains($0) ? [] : [$0] } ?? []), id: \.self) { name in
+                        Text(name).tag(String?.some(name))
+                    }
                 }
             }
-            .pickerStyle(.menu)
         }
     }
 

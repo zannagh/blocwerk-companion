@@ -7,7 +7,7 @@ struct HoldInventoryControls: View {
 
     var body: some View {
         HStack(spacing: BWSpace.xl) {
-            menu("Sort products", model.sort.title) {
+            WrappingMenu(name: "Sort products", value: model.sort.title, tint: .bwText) {
                 Picker("Sort products", selection: $model.sort) {
                     ForEach(HoldInventorySort.allCases) { sort in
                         Text(sort.title).tag(sort)
@@ -15,7 +15,10 @@ struct HoldInventoryControls: View {
                 }
             }
             if manufacturers.count > 1 {
-                menu("Filter by manufacturer", model.manufacturer.isEmpty ? "All manufacturers" : model.manufacturer) {
+                WrappingMenu(
+                    name: "Filter by manufacturer",
+                    value: model.manufacturer.isEmpty ? "All manufacturers" : model.manufacturer, tint: .bwText
+                ) {
                     Picker("Filter by manufacturer", selection: $model.manufacturer) {
                         Text("All manufacturers").tag("")
                         ForEach(manufacturers, id: \.self) { name in
@@ -26,21 +29,5 @@ struct HoldInventoryControls: View {
             }
             Spacer(minLength: 0)
         }
-    }
-
-    /// A menu whose words wrap and take the height they need: the system's menu picker does not at the large sizes.
-    private func menu(_ name: String, _ value: String, @ViewBuilder _ picker: () -> some View) -> some View {
-        Menu {
-            picker()
-        } label: {
-            HStack(spacing: BWSpace.s) {
-                Text(value).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "chevron.up.chevron.down")
-            }
-            .foregroundStyle(.bwText)
-            .frame(minHeight: 44)
-        }
-        .accessibilityLabel(name)
-        .accessibilityValue(value)
     }
 }

@@ -8,10 +8,12 @@ struct HoldProductWebsiteLink: View {
 
     var body: some View {
         if let wallId, let url = instances.pageURL(WallRoute.holdInventory(wallId).webPath) {
-            Link("Change it on the website", destination: url)
-                .bwFont(.secondary)
-                .frame(minHeight: 44)
-                .accessibilityHint("Opens the browser")
+            Link(destination: url) {
+                Text("Change it on the website").multilineTextAlignment(.leading)
+            }
+            .bwFont(.secondary)
+            .frame(minHeight: 44)
+            .accessibilityHint("Opens the browser")
         }
     }
 }
