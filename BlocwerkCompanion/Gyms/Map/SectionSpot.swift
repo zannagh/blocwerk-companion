@@ -27,6 +27,12 @@ struct SectionSpot: Equatable, Sendable {
 
     /// The picture's height: by the box's shape, within limits that a wide page raises.
     func height(width: CGFloat, page: CGFloat) -> CGFloat {
-        min(max(width * box.height / box.width, 110), page >= 900 ? 300 : 220)
+        min(max(width * box.height / box.width, 110), Self.room(page: page))
+    }
+
+    /// The most a picture takes, and what a section's page gives it whatever its shape: the page holds this room
+    /// before it has read the map.
+    static func room(page: CGFloat) -> CGFloat {
+        page >= 900 ? 300 : 220
     }
 }

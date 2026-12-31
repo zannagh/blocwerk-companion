@@ -15,20 +15,17 @@ struct SectionMapView: View {
 
     @State private var memo = GymMapWordMemo()
     @State private var isHeld = false
-    @State private var width: CGFloat = 0
     @State private var page: CGFloat = 0
     @Environment(\.gradeReader) private var reader
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pushWallRoute) private var push
 
     var body: some View {
-        if let spot = model.spot(for: section),
+        if model.spot(for: section) != nil,
            let picture = model.picture(of: shown, reader: reader, like: like) {
             VStack(alignment: .leading, spacing: BWSpace.s) {
                 stage(picture, name: section.name)
-                    .frame(height: spot.height(width: width, page: page))
-                    .clipShape(.rect(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.bwBorder, lineWidth: 1))
+                    .modifier(SectionMapRoom(page: $page))
                 if picture.dots.contains(where: \.isPale) {
                     Text("Pale dots are what climbers say.")
                         .bwFont(.secondary)
@@ -36,8 +33,10 @@ struct SectionMapView: View {
                 }
                 unplaced
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .onGeometryChange(for: CGFloat.self) { $0.bounds(of: .scrollView)?.width ?? 0 } action: { page = $0 }
+        } else if model.keepsRoom(for: section) {
+            Color.bwMapGround
+                .modifier(SectionMapRoom(page: $page))
+                .accessibilityHidden(true)
         }
     }
 
