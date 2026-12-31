@@ -25,7 +25,7 @@ struct MainTabView: View {
         VStack(spacing: 0) {
             // The system's tab view keeps each screen alive; its own bar is replaced below.
             TabView(selection: $selection) {
-                ForEach(AppTab.allCases, id: \.self) { tab in
+                ForEach(bar.tabs(keeping: selection), id: \.self) { tab in
                     Tab(value: tab) {
                         tab.screen
                             .toolbarVisibility(.hidden, for: .tabBar)

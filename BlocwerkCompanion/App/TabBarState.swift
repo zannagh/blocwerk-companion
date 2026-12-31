@@ -76,6 +76,19 @@ final class TabBarState {
         return [.tab(.walls), .tab(.activity)] + [middle, dot].compactMap { $0 } + [.tab(.tools), .tab(.profile)]
     }
 
+    /// The tabs the system's tab view holds. Beyond five it moves the last ones into its own "More" list, whose bar
+    /// offers a way back to that list; so Session and Logging are there only while they exist, and come last.
+    func tabs(keeping selection: AppTab) -> [AppTab] {
+        var tabs: [AppTab] = [.walls, .activity, .tools, .profile]
+        if session != nil || selection == .session {
+            tabs.append(.session)
+        }
+        if logging.session != nil || selection == .logging {
+            tabs.append(.logging)
+        }
+        return tabs
+    }
+
     /// Asks the active instance; signed out, there is nothing to show.
     func refresh(instances: InstanceStore, signedIn: Bool, accountId: UUID? = nil) async {
         if let samples = DebugLaunch.tabSamples {
