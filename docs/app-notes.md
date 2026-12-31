@@ -657,7 +657,11 @@ whose video is missing are left out, and the manifest gets `recovery` (`recovere
 
 ## Releases
 
-The official app is built and uploaded by its author; that process is not documented here. To ship your own build, archive with `scripts/archive.sh` (an unsigned archive in `build/`, ad-hoc signed so that it carries `BlocwerkCompanion.entitlements`), then sign and distribute it with your own team's profile and certificate. `MARKETING_VERSION` is set in `Signing.xcconfig`. HealthKit with background delivery, push and Sign in with Apple need to be enabled for your App ID.
+To ship your own build, use your team's profile and certificate. Enable HealthKit with background delivery, push and Sign in with Apple for your App ID. `scripts/archive.sh` makes an archive in `build/` with an ad-hoc signature that records the app's entitlements.
+
+1. Check out the release commit with the release tags available locally. Run `scripts/version.sh` to print its version and `scripts/testflight.py next 0.3.0` (using that version) to get the next build number.
+2. Set `VERSION` and `BUILD_NUMBER` when running `scripts/archive.sh`. They default to the calculated version and `1`. Run `scripts/upload-testflight.sh`, then use the printed pair with `scripts/testflight.py wait 0.3.0 1` and `scripts/testflight.py publish 0.3.0 1 FILE`.
+3. After the first successful upload for that version, tag the exact archived commit by hand with `git tag -a v0.3.0 <commit> -m "Release 0.3.0"` and publish the tag with `git push origin v0.3.0`. Further builds of that version keep the tag and increment the build number.
 
 ## License
 
