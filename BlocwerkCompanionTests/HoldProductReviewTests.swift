@@ -89,7 +89,8 @@ struct HoldProductReviewTests {
 
     @Test func aSetNobodyRecordedIsNotMissing() {
         #expect(HoldProductText.onWall(set, holds: [], unnumbered: 3) == "Set of 2, not recorded which ones")
-        #expect(HoldProductText.onWall(set, holds: [member], unnumbered: 1) == "1 of 2 on this wall")
+        #expect(HoldProductText.onWall(set, holds: [member], unnumbered: 1) == "1 of 2 recorded")
+        #expect(HoldProductText.onWall(set, holds: [member, second], unnumbered: 1) == "2 of 2 on this wall")
         #expect(HoldProductText.onWall(set, holds: [member], unnumbered: 0) == "1 of 2 on this wall\nMissing: 2/2")
     }
 }
