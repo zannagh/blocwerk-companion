@@ -1,0 +1,177 @@
+import Observation
+import RealityKit
+import UIKit
+
+/// The saved scans and the line of those to compute, one after the other.
+@MainActor
+@Observable
+final class HoldScanLibrary {
+    static let shared = HoldScanLibrary()
+
+    struct Progress: Equatable {
+        var id: UUID
+        var step: HoldStepTime.Step
+        var fraction: Double
+    }
+
+    typealias Compute = @MainActor (
+        HoldScanItem, @escaping @Sendable (HoldStepTime.Step, Double) -> Void
+    ) async throws -> (result: HoldScanResult, times: [HoldStepTime])
+
+    private(set) var items: [HoldScanItem] = []
+    private(set) var waiting: [UUID] = []
+    private(set) var progress: Progress?
+    var errorMessage: String?
+
+    @ObservationIgnored let store: HoldScanStore
+    @ObservationIgnored private let compute: Compute
+    @ObservationIgnored private var work: Task<Void, Never>?
+    /// Whether the app was in the background since the running computation began: iOS stops it there.
+    @ObservationIgnored private var wasHidden = false
+
+    init(store: HoldScanStore = HoldScanStore(), compute: @escaping Compute = HoldScanLibrary.reconstruct) {
+        self.store = store
+        self.compute = compute
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appWasHidden() }
+        }
+        reload()
+    }
+
+    var isComputing: Bool { progress != nil }
+
+    /// False in the simulator and on an iPhone without the LiDAR scanner.
+    static var isSupported: Bool { PhotogrammetrySession.isSupported }
+
+    var canComputeAny: Bool { Self.isSupported && !uncomputed.isEmpty }
+
+    /// With those that failed: a second try may work, for example with more free space.
+    private var uncomputed: [HoldScanItem] {
+        items.filter { $0.canCompute && !$0.hasModel && !waiting.contains($0.id) && progress?.id != $0.id }
+    }
+
+    func reload() {
+        items = store.items()
+    }
+
+    func item(_ id: UUID) -> HoldScanItem? {
+        items.first { $0.id == id }
+    }
+
+    func create(_ way: HoldScanWay) -> HoldScanItem? {
+        do {
+            return try store.create(
+                way: way, device: CaptureDevice.current.model, system: UIDevice.current.systemVersion)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    func delete(_ item: HoldScanItem) {
+        waiting.removeAll { $0 == item.id }
+        do {
+            try store.delete(item)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reload()
+    }
+
+    /// Oldest first, in the order they were taken.
+    func computeAll() {
+        compute(uncomputed.reversed().map(\.id))
+    }
+
+    func compute(_ ids: [UUID]) {
+        waiting += ids.filter { !waiting.contains($0) && progress?.id != $0 }
+        if work == nil {
+            startWork()
+        }
+    }
+
+    private func startWork() {
+        work = Task {
+            // A locked iPhone stops the computation.
+            UIApplication.shared.isIdleTimerDisabled = true
+            while !waiting.isEmpty, !Task.isCancelled {
+                await untilVisible()
+                if !waiting.isEmpty, !Task.isCancelled {
+                    await computeOne(waiting.removeFirst())
+                }
+            }
+            UIApplication.shared.isIdleTimerDisabled = false
+            work = nil
+            // Asked for after a stop, while the stopped one was still ending.
+            if !waiting.isEmpty {
+                startWork()
+            }
+        }
+    }
+
+    private func untilVisible() async {
+        while UIApplication.shared.applicationState == .background, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+    }
+
+    func appWasHidden() {
+        wasHidden = true
+    }
+
+    func stop() {
+        waiting = []
+        work?.cancel()
+    }
+
+    private func computeOne(_ id: UUID) async {
+        guard var item = item(id) else {
+            return
+        }
+        progress = Progress(id: id, step: .place, fraction: 0)
+        wasHidden = false
+        do {
+            let (result, times) = try await compute(item) { [weak self] step, fraction in
+                Task { @MainActor in
+                    self?.show(step, fraction, of: id)
+                }
+            }
+            for time in times {
+                item.record.times.set(time.step, seconds: time.seconds)
+            }
+            item.record.result = result
+            item.record.state = .computed
+        } catch where Task.isCancelled || error is CancellationError || wasHidden {
+            // Not a failure: the scan stays as it was. After the background it is the next one again.
+            if wasHidden, !Task.isCancelled {
+                waiting.insert(id, at: 0)
+            }
+        } catch {
+            item.record.state = .failed(error.localizedDescription)
+        }
+        progress = nil
+        do {
+            try item.folder.write(item.record)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reload()
+    }
+
+    /// The computation itself. A closure stands for it in tests: the simulator cannot compute.
+    static let reconstruct: Compute = { item, progress in
+        let folder = item.folder
+        try FileManager.default.createDirectory(at: folder.checkpoint, withIntermediateDirectories: true)
+        let reconstruction = HoldReconstruction(
+            folder: folder, record: item.record, uncut: folder.uncut, model: folder.model, checkpoint: folder.checkpoint)
+        return try await reconstruction.run(progress: progress)
+    }
+
+    private func show(_ step: HoldStepTime.Step, _ fraction: Double, of id: UUID) {
+        if progress?.id == id {
+            progress = Progress(id: id, step: step, fraction: fraction)
+        }
+    }
+}
