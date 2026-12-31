@@ -96,6 +96,9 @@ final class HoldStageView: UIView {
         if newWindow == nil {
             session.cancelReshaping()
             lens.ended()
+            sharp.leave()
+        } else {
+            sharp.comeBack()
         }
     }
 
