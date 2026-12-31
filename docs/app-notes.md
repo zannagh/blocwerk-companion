@@ -674,9 +674,12 @@ plane is then found again in the computed points. The mesh is cut 3 to 12 mm abo
 in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box.
 
 A scan is a folder in `Documents/HoldScans`: `scan.json`, `times.txt`, `pictures/`, `hold.usdz` (the hold), `uncut.usdz`
-(with the wall) and `checkpoint/` (Apple's progress, left out of an export). Each picture is complete on disk before the
+(with the wall) and `checkpoint/` (Apple's progress, left out of an export and
+deleted once the model is there). Each picture is complete on disk before the
 next is taken, so a capture that ended early can still be computed. iOS stops the computation in the background; it is
-not a failure, and the scan is the next one again when the app is back. *Share* gives the
+not a failure, and the scan is the next one again when the app is back. The waiting
+scans are kept in `line.json` and go on after a restart; the one being computed in front when the app ended does not, in
+case it was the reason. A wall scan does not start while a hold is computed. *Share* gives the
 USDZ or the whole folder as a zip, which `tools/hold-model` computes on a Mac.
 
 ## Releases

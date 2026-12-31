@@ -25,12 +25,17 @@ final class HoldScanLibrary {
 
     @ObservationIgnored let store: HoldScanStore
     @ObservationIgnored private let compute: Compute
+    @ObservationIgnored private let hasRoom: () -> Bool
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Whether the app was in the background since the running computation began: iOS stops it there.
     @ObservationIgnored private var wasHidden = false
 
-    init(store: HoldScanStore = HoldScanStore(), compute: @escaping Compute = HoldScanLibrary.reconstruct) {
+    init(
+        store: HoldScanStore = HoldScanStore(), hasRoom: @escaping () -> Bool = { HoldScanStore.hasRoom() },
+        compute: @escaping Compute = HoldScanLibrary.reconstruct
+    ) {
         self.store = store
+        self.hasRoom = hasRoom
         self.compute = compute
         NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -40,7 +45,7 @@ final class HoldScanLibrary {
         reload()
     }
 
-    var isComputing: Bool { progress != nil }
+    var isComputing: Bool { progress != nil || !waiting.isEmpty }
 
     /// False in the simulator and on an iPhone without the LiDAR scanner.
     static var isSupported: Bool { PhotogrammetrySession.isSupported }
@@ -72,6 +77,7 @@ final class HoldScanLibrary {
 
     func delete(_ item: HoldScanItem) {
         waiting.removeAll { $0 == item.id }
+        saveLine()
         do {
             try store.delete(item)
         } catch {
@@ -87,9 +93,54 @@ final class HoldScanLibrary {
 
     func compute(_ ids: [UUID]) {
         waiting += ids.filter { !waiting.contains($0) && progress?.id != $0 }
+        saveLine()
         if work == nil {
             startWork()
         }
+    }
+
+    /// Takes up the line of an app that ended.
+    func resume() {
+        guard work == nil, waiting.isEmpty else {
+            return
+        }
+        let line = store.readLine()
+        if let id = line.running, let item = item(id) {
+            note("The app ended while this model was computed.", on: item)
+        }
+        let ids = line.waiting.filter { item($0)?.canCompute == true }
+        if ids.isEmpty {
+            saveLine()
+        } else {
+            compute(ids)
+        }
+    }
+
+    private func saveLine() {
+        guard let running = progress?.id else {
+            store.write(HoldScanLine(waiting: waiting))
+            return
+        }
+        // In the background iOS may end the app at any time, which is not the computation's fault.
+        store.write(
+            wasHidden
+                ? HoldScanLine(waiting: [running] + waiting) : HoldScanLine(waiting: waiting, running: running))
+    }
+
+    /// Says why there is no new model and leaves the scan as it was.
+    private func note(_ problem: String, on item: HoldScanItem) {
+        var record = item.record
+        record.problem = problem
+        save(record, in: item.folder)
+    }
+
+    private func save(_ record: HoldScanRecord, in folder: HoldScanFolder) {
+        do {
+            try folder.write(record)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reload()
     }
 
     private func startWork() {
@@ -119,10 +170,12 @@ final class HoldScanLibrary {
 
     func appWasHidden() {
         wasHidden = true
+        saveLine()
     }
 
     func stop() {
         waiting = []
+        store.write(HoldScanLine())
         work?.cancel()
     }
 
@@ -130,8 +183,18 @@ final class HoldScanLibrary {
         guard var item = item(id) else {
             return
         }
+        guard hasRoom() else {
+            let problem = "The iPhone is nearly full. Free at least 1 GB to compute a model."
+            waiting = []
+            saveLine()
+            note(problem, on: item)
+            errorMessage = problem
+            return
+        }
         progress = Progress(id: id, step: .place, fraction: 0)
         wasHidden = false
+        saveLine()
+        item.record.problem = nil
         do {
             let (result, times) = try await compute(item) { [weak self] step, fraction in
                 Task { @MainActor in
@@ -143,21 +206,21 @@ final class HoldScanLibrary {
             }
             item.record.result = result
             item.record.state = .computed
+            // Only of use for this computation, and large.
+            try? FileManager.default.removeItem(at: item.folder.checkpoint)
         } catch where Task.isCancelled || error is CancellationError || wasHidden {
             // Not a failure: the scan stays as it was. After the background it is the next one again.
             if wasHidden, !Task.isCancelled {
                 waiting.insert(id, at: 0)
             }
+        } catch where item.hasModel && FileManager.default.fileExists(atPath: item.folder.model.path) {
+            item.record.problem = "Computing again did not work, the earlier model is kept. \(error.localizedDescription)"
         } catch {
             item.record.state = .failed(error.localizedDescription)
         }
         progress = nil
-        do {
-            try item.folder.write(item.record)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        reload()
+        saveLine()
+        save(item.record, in: item.folder)
     }
 
     /// The computation itself. A closure stands for it in tests: the simulator cannot compute.

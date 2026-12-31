@@ -22,4 +22,7 @@ struct HoldScanRecord: Codable, Equatable, Sendable, Identifiable {
     var box: HoldBox?
     var times: [HoldStepTime] = []
     var result: HoldScanResult?
+    /// Why the last computation gave nothing new, where that does not change the state: an earlier model is kept, the
+    /// iPhone was full, or the app ended.
+    var problem: String?
 }

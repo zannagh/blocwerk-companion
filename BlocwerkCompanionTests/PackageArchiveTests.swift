@@ -74,4 +74,17 @@ struct PackageArchiveTests {
         }
         #expect(names == ["manifest.json", "depth/f000000.png", "frames.jsonl"])
     }
+
+    @Test func leftFilesOfWallsAndHoldsAreRemoved() async throws {
+        let folder = URL.temporaryDirectory.appending(path: "PackageArchiveTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for name in ["wall.bwscan", "Hold-1-wallGuide.zip", "Hold-1.usdz", "plan.pdf"] {
+            try Data([1]).write(to: folder.appending(path: name))
+        }
+
+        await PackageArchiver.removeStaleArchives(in: folder)
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["plan.pdf"])
+    }
 }

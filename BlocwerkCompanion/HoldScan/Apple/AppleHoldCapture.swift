@@ -14,6 +14,9 @@ final class AppleHoldCapture {
     private(set) var end: String?
 
     @ObservationIgnored private let log: HoldCaptureLog
+    @ObservationIgnored private var savingSince: ContinuousClock.Instant?
+
+    nonisolated static let longestSaving = Duration.seconds(15)
 
     static var isSupported: Bool { ObjectCaptureSession.isSupported }
 
@@ -48,10 +51,14 @@ final class AppleHoldCapture {
             case .failed(let error):
                 close("\(error.localizedDescription) The pictures taken so far are saved.")
                 return
+            case .finishing:
+                savingSince = savingSince ?? .now
             default:
                 break
             }
         }
+        // Apple's states ended without a last word.
+        close("The capture stopped. The pictures taken so far are saved.")
     }
 
     /// The one button before the pictures: find the hold, then start. An area needs no box.
@@ -65,6 +72,7 @@ final class AppleHoldCapture {
     }
 
     func finish() {
+        savingSince = .now
         session.finish()
     }
 
@@ -72,13 +80,16 @@ final class AppleHoldCapture {
     enum Leaving {
         case finishes
         case waits
+        case goes
         case cancels
 
-        init(_ state: ObjectCaptureSession.CaptureState) {
+        /// - Parameter waited: how long the pictures have been in saving.
+        init(_ state: ObjectCaptureSession.CaptureState, waited: Duration = .zero) {
             self = switch state {
             case .capturing: .finishes
-            // The pictures are still being saved: `run` ends the capture right after.
-            case .finishing, .completed: .waits
+            // The pictures are still being saved: `run` ends the capture right after. Should Apple never say so, the
+            // way out opens all the same.
+            case .finishing, .completed: waited < AppleHoldCapture.longestSaving ? .waits : .goes
             default: .cancels
             }
         }
@@ -90,12 +101,15 @@ final class AppleHoldCapture {
         guard end == nil else {
             return true
         }
-        switch Leaving(session.state) {
+        switch Leaving(session.state, waited: savingSince?.duration(to: .now) ?? .zero) {
         case .finishes:
-            session.finish()
+            finish()
             return false
         case .waits:
             return false
+        case .goes:
+            close("")
+            return true
         case .cancels:
             session.cancel()
             return true
@@ -114,6 +128,9 @@ final class AppleHoldCapture {
     }
 
     private func close(_ words: String) {
+        guard end == nil else {
+            return
+        }
         log.captureEnds()
         end = words
     }

@@ -36,13 +36,31 @@ struct HoldScanStore: Sendable {
             if record.state == .capturing {
                 record.state = .captured
             }
-            return HoldScanItem(folder: folder, record: record, pictures: folder.pictureCount)
+            return HoldScanItem(folder: folder, record: record, pictures: folder.pictureCount, bytes: Self.bytes(in: url))
         }
         .sorted { $0.record.createdAt > $1.record.createdAt }
     }
 
     func delete(_ item: HoldScanItem) throws {
         try FileManager.default.removeItem(at: item.folder.url)
+    }
+
+    private var line: URL { root.appending(path: "line.json") }
+
+    func readLine() -> HoldScanLine {
+        (try? JSONDecoder().decode(HoldScanLine.self, from: Data(contentsOf: line))) ?? HoldScanLine()
+    }
+
+    /// Losing it costs a tap, so a full disk is no reason to stop.
+    func write(_ value: HoldScanLine) {
+        try? JSONEncoder().encode(value).write(to: line, options: .atomic)
+    }
+
+    private static func bytes(in folder: URL) -> Int64 {
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey])
+        return (files?.allObjects as? [URL] ?? []).reduce(0) { total, file in
+            total + Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
     }
 
     static func hasRoom(free: Int64? = FreeSpace.available()) -> Bool {
