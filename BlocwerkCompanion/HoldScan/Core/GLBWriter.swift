@@ -27,7 +27,9 @@ enum GLBWriter {
             add(picture)
         }
         let text = try JSONSerialization.data(
-            withJSONObject: description(of: mesh, views: views, bytes: binary.count, hasPicture: picture != nil))
+            withJSONObject: description(of: mesh, views: views, bytes: binary.count, hasPicture: picture != nil),
+            // The same model gives the same file.
+            options: .sortedKeys)
         return file(text: text, binary: binary)
     }
 

@@ -57,7 +57,7 @@ struct ScanLinkTests {
         #expect(server.changes.withLock { $0 } == ["PUT \(FakeShapeServer.member)"])
         let sent = try #require(server.bodies.withLock { $0.first })
         #expect(sent.prefix(4) == Data("glTF".utf8))
-        #expect(link?.sha256 == "sha-1")
+        #expect(link?.sha256 == server.shapes.withLock { $0[FakeShapeServer.member] })
         #expect(link?.text == "Linked to Technical Crimp, 3/4, on The Attic")
         // Kept with the scan for the next start of the app.
         #expect(library.store.items().first?.record.link == link)

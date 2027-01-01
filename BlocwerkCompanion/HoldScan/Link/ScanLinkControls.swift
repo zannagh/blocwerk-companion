@@ -49,8 +49,32 @@ struct ScanLinkControls: View {
             Button("Link to a hold") { open(source) }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
         }
+        older
         if let notice {
             BWNotice(text: notice, kind: .warning)
+        }
+    }
+
+    /// Places linked before where the shape may still be.
+    @ViewBuilder
+    private var older: some View {
+        ForEach(item.record.oldLinks ?? [], id: \.self) { old in
+            let isHere = old.instance == source?.instance
+            BWNotice(text: ScanLinkText.stillThere(old, isHere: isHere), kind: .warning)
+            if isHere, let source {
+                Button("Remove it") { removeOld(source: source) }
+                    .buttonStyle(BWSecondaryButtonStyle())
+                    .disabled(isRemoving)
+            }
+        }
+    }
+
+    private func removeOld(source: ScanLinkSource) {
+        isRemoving = true
+        notice = nil
+        Task {
+            notice = await ScanLinkCleanup.run(scanId: item.id, library: library, source: source)
+            isRemoving = false
         }
     }
 
@@ -98,9 +122,9 @@ struct ScanLinkControls: View {
                 if try await ScanLinkRemoval.remove(link, source: source) == .replaced {
                     notice = ScanLinkText.replacedSince
                 }
-                library.setLink(nil, of: item.id)
+                library.unlink(item.id)
             } catch {
-                notice = ScanLinkText.message(for: error)
+                notice = ScanLinkText.removal(error)
             }
             isRemoving = false
         }

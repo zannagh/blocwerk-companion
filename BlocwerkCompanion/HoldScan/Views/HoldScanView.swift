@@ -80,8 +80,8 @@ struct HoldScanView: View {
         VStack(alignment: .leading, spacing: BWSpace.m) {
             Text("Move slowly round the hold. The iPhone takes the pictures by itself and makes a 3D model of them.")
             Text("Good, even light helps. A hold in one plain colour is harder; chalk marks on it help.")
-            Text("Pictures and models stay on this iPhone until you share or delete them. "
-                + "The iPhone's backup leaves them out.")
+            Text("Pictures and models stay on this iPhone until you share or delete them; linking a scan to a hold "
+                + "sends its model. The iPhone's backup leaves them out.")
         }
         .bwFont(.secondary)
         .foregroundStyle(.bwTextSecondary)

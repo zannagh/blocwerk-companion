@@ -18,8 +18,9 @@ extension ScanLinkSource {
                 return read
             },
             search: { _ in shelf },
+            wallProduct: { try await shelf.product($1) },
             send: { _, link in try await shelf.product(link.productId) },
-            remove: { _ in },
+            remove: { _ in true },
             pictures: nil)
     }
 }

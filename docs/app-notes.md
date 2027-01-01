@@ -693,7 +693,8 @@ USDZ or the whole folder as a zip, which `tools/hold-model` computes on a Mac.
 **Link to a hold** (app API 1.27.0) sends a finished model to a hold product (one hold of its set) on a wall whose holds
 the reader may edit. `GLBWriter` makes it a small GLB (one mesh, one JPEG of 1024 pixels, at most 5 MB); the pictures
 stay. The link is kept in `scan.json`. Linking elsewhere and *Unlink* take the old shape off the wall, unless somebody
-else has replaced it since. `-bwHoldScan YES -bwScanLinkSample YES` shows it in the simulator, with nothing sent.
+else has replaced it since (the removal sends `If-Match`). A shape that cannot be removed stays listed with *Remove it*.
+A shared scan leaves the link out of its `scan.json`. `-bwHoldScan YES -bwScanLinkSample YES` shows it in the simulator, with nothing sent.
 
 ## Releases
 

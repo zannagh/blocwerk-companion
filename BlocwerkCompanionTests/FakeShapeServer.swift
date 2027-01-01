@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Synchronization
 @testable import Blocwerk
@@ -7,6 +8,13 @@ final class FakeShapeServer: Sendable {
     static let wall = "5b000000-0000-4000-8000-000000000001"
     static let product = "7e000000-0000-4000-8000-000000000001"
     static let member = "9c000000-0000-4000-8000-000000000003"
+    /// A product that can be merged into `product`.
+    static let other = "7e000000-0000-4000-8000-0000000000aa"
+
+    /// `other` has become `product`: every route answers for the latter.
+    let isMerged = Mutex(false)
+    /// The reader can no longer see the wall: its routes are gone, the shared product stays.
+    let isWallGone = Mutex(false)
 
     /// What the wall shows, by hold of the set.
     let shapes = Mutex<[String: String]>([:])
@@ -36,25 +44,47 @@ final class FakeShapeServer: Sendable {
             if let refused = refusal.withLock({ $0 }) {
                 return (refused.0, Data(refused.1.utf8))
             }
+            if isWallGone.withLock({ $0 }) {
+                return (404, Data())
+            }
             if method == "DELETE" {
+                let wanted = request.value(forHTTPHeaderField: "If-Match")
+                if let wanted, shapes.withLock({ $0[member].map { "\"\($0)\"" } }) != wanted {
+                    return (409, Data(#"{"message":"The shape has changed."}"#.utf8))
+                }
                 shapes.withLock { $0[member] = nil }
                 return (204, Data())
             }
-            bodies.withLock { $0.append(Self.body(of: request)) }
-            let number = changes.withLock { $0.count }
-            shapes.withLock { $0[member] = "sha-\(number)" }
+            let body = Self.body(of: request)
+            bodies.withLock { $0.append(body) }
+            // As the real one: the same file gives the same shape.
+            shapes.withLock { $0[member] = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined() }
             return (200, answer())
         }
-        return path.hasSuffix("/hold-products/\(Self.product)") ? (200, answer()) : (404, Data())
+        return read(path)
     }
 
-    private func answer() -> Data {
-        let models = shapes.withLock { $0 }.map { member, sha in
+    private func read(_ path: String) -> (Int, Data) {
+        let id = String(path.split(separator: "/").last ?? "")
+        guard path.contains("hold-products/"), id == Self.product || id == Self.other else {
+            return (404, Data())
+        }
+        if path.hasPrefix("/api/v1/hold-products/") {
+            return (200, answer(id: id, showsShapes: false))
+        }
+        if isWallGone.withLock({ $0 }) {
+            return (404, Data())
+        }
+        return (200, answer(id: isMerged.withLock { $0 } ? Self.product : id))
+    }
+
+    private func answer(id: String = FakeShapeServer.product, showsShapes: Bool = true) -> Data {
+        let models = shapes.withLock { showsShapes ? $0 : [:] }.map { member, sha in
             let place = member.isEmpty ? "null" : "\"\(member)\""
             return #"{"setMember":\#(place),"url":"/m","sha256":"\#(sha)","bytes":1,"ownOfThisWall":true}"#
         }
         return Data("""
-            {"id":"\(Self.product)","manufacturerId":"7d000000-0000-4000-8000-000000000001","manufacturer":"Kieselform",
+            {"id":"\(id)","manufacturerId":"7d000000-0000-4000-8000-000000000001","manufacturer":"Kieselform",
              "name":"Technical Crimp","buyUrl":null,"imageSha":null,"approval":"Approved",
              "set":[{"id":"9c000000-0000-4000-8000-000000000001","name":"1/4"},{"id":"\(Self.member)","name":"3/4"}],
              "models":[\(models.joined(separator: ","))]}

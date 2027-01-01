@@ -2,7 +2,7 @@ import Foundation
 
 /// Where a scan's shape was sent: a hold product (one hold of its set) on one wall of one instance, with the words to
 /// say so without asking the instance again.
-struct HoldScanLink: Codable, Equatable, Sendable {
+struct HoldScanLink: Codable, Hashable, Sendable {
     /// The instance's cache partition, and its host for the words.
     var instance: String
     var host: String

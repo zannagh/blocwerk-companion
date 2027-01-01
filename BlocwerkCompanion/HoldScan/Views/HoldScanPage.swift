@@ -118,6 +118,10 @@ struct HoldScanPage: View {
                         dismiss()
                         library.delete(item)
                     }
+                } message: {
+                    if let stays = ScanLinkText.staysAfterDelete(item.record) {
+                        Text(stays)
+                    }
                 }
         }
     }

@@ -18,6 +18,8 @@ final class ScanLinkModel {
     var memberId: UUID?
     private(set) var failure: String?
     private(set) var isSending = false
+    /// The product tapped last.
+    @ObservationIgnored private var wanted: UUID?
     private(set) var isDone = false
     /// Called once the scan is linked, with what is left to say: the pages close. (A page under another one hears
     /// nothing of a changed value, so it is not watched.)
@@ -79,7 +81,7 @@ final class ScanLinkModel {
     }
 
     func choose(_ next: MeWall) async {
-        (wall, wallProducts, picked, memberId, failure) = (next, nil, nil, nil, nil)
+        (wall, wallProducts, picked, memberId, failure, wanted) = (next, nil, nil, nil, nil, nil)
         do {
             let products = try await source.wallProducts(next.id)
             if wall == next {
@@ -101,15 +103,19 @@ final class ScanLinkModel {
             return
         }
         failure = nil
+        wanted = productId
         do {
             let product = try await source.search(wall.id).product(productId)
-            if self.wall == wall {
+            // A slower answer to an earlier tap is of no interest.
+            if self.wall == wall, wanted == productId {
                 (picked, memberId) = (product, nil)
             }
         } catch is CancellationError {
             return
         } catch {
-            failure = ScanLinkText.message(for: error)
+            if wanted == productId {
+                failure = ScanLinkText.message(for: error)
+            }
         }
     }
 
@@ -120,35 +126,22 @@ final class ScanLinkModel {
         isSending = true
         failure = nil
         defer { isSending = false }
-        var link = HoldScanLink(
+        let link = HoldScanLink(
             instance: source.instance, host: source.host, wallId: wall.id, wallName: wall.name, productId: picked.id,
             productName: picked.name, setMemberId: member?.id, setMemberName: member?.name)
+        let before = picked.models?.first { $0.setMember == link.setMemberId && $0.ownOfThisWall }?.sha256
         do {
             let glb = try await Self.shape(of: item.folder.model)
-            let answer = try await source.send(glb, link)
-            link.sha256 = answer.models?.first { $0.setMember == link.setMemberId && $0.ownOfThisWall }?.sha256
+            let sent = try await ScanLinkSending.send(glb, link: link, before: before, source: source)
+            library.relink(to: sent, of: scanId)
         } catch {
             failure = ScanLinkText.message(for: error)
             return
         }
-        let old = library.item(scanId)?.record.link
-        library.setLink(link, of: scanId)
-        var leftOver: String?
-        if let old, old.instance == link.instance, !old.isSamePlace(as: link) {
-            leftOver = await removeOld(old)
-        }
+        // Linked elsewhere before: that shape goes, so a wrong link does not stay behind.
+        let leftOver = await ScanLinkCleanup.run(scanId: scanId, library: library, source: source)
         isDone = true
         done(leftOver)
-    }
-
-    /// Linked elsewhere before: that shape goes, so a wrong link does not stay behind.
-    private func removeOld(_ old: HoldScanLink) async -> String? {
-        do {
-            let outcome = try await ScanLinkRemoval.remove(old, source: source)
-            return outcome == .replaced ? ScanLinkText.replacedSince : nil
-        } catch {
-            return "The old shape on \(old.productName) could not be removed. \(ScanLinkText.message(for: error))"
-        }
     }
 
     /// The scan's model as the server takes it, made off the main thread.
