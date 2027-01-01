@@ -24,6 +24,8 @@ struct HoldReconstruction {
     /// Where the two models go.
     let uncut: URL
     let model: URL
+    /// Where the model of a split hold with what was cut off goes; nil keeps none.
+    var wholeModel: URL?
     /// Apple's saved progress. Used only for Apple's own pictures, see `configuration`.
     var checkpoint: URL?
     /// Only for the app's own pictures: Apple's pictures are read by Apple's computation itself.
@@ -140,22 +142,27 @@ struct HoldReconstruction {
         // Read first: a model that cannot be read must not replace an earlier good one.
         let mesh = try HoldModelFile.read(uncut).mesh
         try Data(contentsOf: uncut).write(to: model, options: .atomic)
+        if let wholeModel {
+            try? FileManager.default.removeItem(at: wholeModel)
+        }
         return HoldScanResult(
             pictures: pictures, size: mesh.size, triangles: mesh.triangleCount, modelBytes: Self.bytes(of: model))
     }
 
     private func cut(_ placement: HoldPlacement, pictures: Int) throws -> HoldScanResult {
-        var file = try HoldModelFile.read(uncut)
+        let file = try HoldModelFile.read(uncut)
         guard let cut = HoldCutter.cut(placement.inOwnAxes(file.mesh), width: placement.box.width) else {
             throw HoldScanError.nothingInTheMiddle
         }
-        file.mesh = cut.mesh
-        try file.write(to: model)
+        // A stopped computation leaves the earlier model as it was.
+        try Task.checkCancellation()
+        let other = try HoldShapeFiles(model: model, wholeModel: wholeModel).write(cut, as: file)
         return HoldScanResult(
             pictures: pictures, takenPictures: folder.pictureCount, placedPictures: placement.placedPictures,
             size: cut.mesh.size,
             triangles: cut.mesh.triangleCount, modelBytes: Self.bytes(of: model), poseError: placement.fit.error,
-            scale: placement.fit.scale, cutHeight: cut.height, wallOffset: placement.wallOffset, isFree: cut.isFree)
+            scale: placement.fit.scale, cutHeight: cut.height, wallOffset: placement.wallOffset, isFree: cut.isFree,
+            isSplit: cut.isSplit ? true : nil, other: other)
     }
 
     private static func bytes(of file: URL) -> Int {

@@ -43,7 +43,11 @@ enum HoldTimesText {
         }
         if let isFree = result.isFree {
             let clipped = HoldCutText.missingBack(of: result).map { "Yes, but its back \($0) mm are missing" }
-            numbers.append(("Free of wall and neighbours", isFree ? clipped ?? "Yes" : "No"))
+            let isShownFree = isFree && result.keepsPart != true
+            numbers.append(("Free of wall and neighbours", isShownFree ? clipped ?? "Yes" : "No"))
+        }
+        if result.isSplit == true {
+            numbers.append(("Part along a crease", result.keepsPart == true ? "Put back" : "Cut off"))
         }
         return numbers.map { (title: $0.0, value: $0.1) }
     }

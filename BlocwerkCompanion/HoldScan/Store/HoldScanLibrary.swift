@@ -257,7 +257,8 @@ final class HoldScanLibrary {
             try FileManager.default.createDirectory(at: folder.checkpoint, withIntermediateDirectories: true)
         }
         let reconstruction = HoldReconstruction(
-            folder: folder, record: item.record, uncut: folder.uncut, model: folder.model, checkpoint: folder.checkpoint)
+            folder: folder, record: item.record, uncut: folder.uncut, model: folder.model,
+            wholeModel: folder.wholeModel, checkpoint: folder.checkpoint)
         return try await reconstruction.run(progress: progress)
     }
 

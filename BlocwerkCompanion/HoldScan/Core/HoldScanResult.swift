@@ -19,4 +19,20 @@ struct HoldScanResult: Codable, Equatable, Sendable {
     var wallOffset: Float?
     /// False when wall or a neighbour may still be part of the model.
     var isFree: Bool?
+    /// True when something that ran out of the box was cut off along a crease.
+    var isSplit: Bool?
+    /// Of a split hold the shape that is not shown: with what was cut off, or without it. Nil in older scans.
+    var other: HoldModelNumbers?
+    /// True when what was cut off was put back. `size`, `triangles` and `modelBytes` are of the shown shape.
+    var keepsPart: Bool?
+
+    /// Shows the other shape of a split hold, with its numbers.
+    mutating func changeShape() {
+        guard let next = other else {
+            return
+        }
+        other = HoldModelNumbers(size: size, triangles: triangles, modelBytes: modelBytes)
+        (size, triangles, modelBytes) = (next.size, next.triangles, next.modelBytes)
+        keepsPart = keepsPart == true ? nil : true
+    }
 }

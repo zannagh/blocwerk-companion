@@ -39,6 +39,12 @@ struct HoldScanStore: Sendable {
             if record.state == .capturing {
                 record.state = .captured
             }
+            // The app ended between removing the second model and saving the record.
+            if record.result?.keepsPart == true,
+               !FileManager.default.fileExists(atPath: folder.wholeModel.path) {
+                record.result?.changeShape()
+                record.result?.other = nil
+            }
             return HoldScanItem(folder: folder, record: record, pictures: folder.pictureCount, bytes: Self.bytes(in: url))
         }
         .sorted { $0.record.createdAt > $1.record.createdAt }
