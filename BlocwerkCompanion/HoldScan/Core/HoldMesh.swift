@@ -27,6 +27,15 @@ struct HoldMesh: Equatable, Sendable {
         return simd_length(simd_cross(corners[1] - corners[0], corners[2] - corners[0])) / 2
     }
 
+    /// Without the triangles that have a point that is no number.
+    func withoutBrokenTriangles() -> HoldMesh {
+        let isSound = { (point: SIMD3<Float>) in point.x.isFinite && point.y.isFinite && point.z.isFinite }
+        guard !positions.allSatisfy(isSound) else {
+            return self
+        }
+        return keeping(triangles: (0..<triangleCount).filter { corners(ofTriangle: $0).allSatisfy(isSound) })
+    }
+
     /// Only these triangles, without the points no triangle uses.
     func keeping(triangles: [Int]) -> HoldMesh {
         var result = HoldMesh()

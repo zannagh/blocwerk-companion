@@ -45,6 +45,27 @@ struct HoldScanShapeChoiceTests {
         #expect(!FileManager.default.fileExists(atPath: item.folder.wholeModel.path))
     }
 
+    /// The app ended between removing the second model and saving the record.
+    @Test func aPutBackShapeThatIsGoneIsNotClaimed() throws {
+        let store = HoldScanStore(root: .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory))
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let item = try store.create(way: .wallGuide, device: "iPhone", system: "26")
+        var record = item.record
+        var result = Self.split
+        result.changeShape()
+        (record.state, record.result) = (.computed, result)
+        try item.folder.write(record)
+        try Data("cut".utf8).write(to: item.folder.model)
+
+        let read = try #require(store.items().first)
+
+        #expect(read.shownModel == read.folder.model && !read.hasOtherShape)
+        let shown = try #require(read.record.result)
+        #expect(shown.keepsPart == nil && shown.triangles == Self.split.triangles && shown.size == Self.split.size)
+        #expect(HoldCutText.warning(for: shown)?.contains("put back") != true)
+        #expect(!HoldTimesText.numbers(of: shown).contains { $0.value == "Put back" })
+    }
+
     @Test func aScanWithoutTheSecondModelOffersNoChange() throws {
         let store = HoldScanStore(root: .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory))
         defer { try? FileManager.default.removeItem(at: store.root) }

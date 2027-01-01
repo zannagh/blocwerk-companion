@@ -9,30 +9,28 @@ struct HoldModelView: View {
     var bringsLight = false
 
     @State private var failed = false
+    /// Holds the model on screen.
+    @State private var stage = Entity()
     /// The file, by name and date, that is on screen: a large model takes seconds, and the box would be empty.
     @State private var shown: String?
 
     var body: some View {
+        // One view for as long as the page is there: a new one in the place of the old stayed empty on screen.
         RealityView { content in
-            guard let model = try? await Entity(contentsOf: url) else {
-                failed = true
-                return
-            }
-            // Holds differ in size: each fills the view the same.
-            let bounds = model.visualBounds(relativeTo: nil)
-            let largest = max(bounds.extents.x, bounds.extents.y, bounds.extents.z, 0.001)
-            let holder = Entity()
-            model.position = -bounds.center
-            holder.addChild(model)
-            holder.scale = SIMD3(repeating: 2 / largest)
-            content.add(holder)
+            await load()
+            content.add(stage)
             if bringsLight {
                 let light = DirectionalLight()
                 light.light.intensity = 3000
                 light.look(at: .zero, from: [1, 1.5, 3], relativeTo: nil)
                 content.add(light)
             }
-            shown = version
+        }
+        // Another file, or the same one computed again: the model is exchanged. The first one is loaded above.
+        .task(id: version) {
+            if shown != version, shown != nil || failed {
+                await load()
+            }
         }
         .realityViewCameraControls(.orbit)
         .frame(height: height)
@@ -47,8 +45,30 @@ struct HoldModelView: View {
         }
         .accessibilityElement()
         .accessibilityLabel(isLoading ? "Loading the model of the hold" : "Model of the hold")
-        // A model computed again is another file with the same name.
-        .id(version)
+    }
+
+    /// Puts the model of the file on the stage, in place of the one there.
+    private func load() async {
+        let wanted = version
+        let model = try? await Entity(contentsOf: url)
+        // Another file was asked for in the meantime.
+        guard wanted == version else {
+            return
+        }
+        stage.children.removeAll()
+        failed = model == nil
+        guard let model else {
+            return
+        }
+        // Holds differ in size: each fills the view the same.
+        let bounds = model.visualBounds(relativeTo: nil)
+        let largest = max(bounds.extents.x, bounds.extents.y, bounds.extents.z, 0.001)
+        let holder = Entity()
+        model.position = -bounds.center
+        holder.addChild(model)
+        holder.scale = SIMD3(repeating: 2 / largest)
+        stage.addChild(holder)
+        shown = wanted
     }
 
     private var isLoading: Bool {

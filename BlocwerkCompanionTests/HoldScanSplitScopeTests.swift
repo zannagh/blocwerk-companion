@@ -93,6 +93,17 @@ struct HoldScanSplitScopeTests {
         _ = HoldSplitter.split(broken, width: Self.width)
     }
 
+    @Test(arguments: [Float.nan, .infinity])
+    func aBrokenPointInTheMiddleIsLeftOut(value: Float) throws {
+        var broken = HoldScanShapes.twoDomes()
+        broken.positions[50 * 101 + 50] = [value, value, value]
+
+        let cut = try #require(HoldCutter.cut(broken, width: Self.width))
+
+        #expect(cut.mesh.positions.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        #expect(cut.isSplit)
+    }
+
     private static func mesh(_ positions: [SIMD3<Float>], _ indices: [UInt32]) -> HoldMesh {
         HoldMesh(
             positions: positions, normals: positions.map { _ in [0, 0, 1] },

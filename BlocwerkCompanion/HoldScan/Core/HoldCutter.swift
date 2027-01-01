@@ -14,6 +14,7 @@ enum HoldCutter {
     static func cut(
         _ mesh: HoldMesh, width: Float, heights: [Float] = heights, mostSplit: Int = HoldSplitter.mostTriangles
     ) -> HoldCut? {
+        let mesh = mesh.withoutBrokenTriangles()
         var last: HoldCut?
         var low: [HoldCut] = []
         var wasAsked = false
