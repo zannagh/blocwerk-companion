@@ -94,7 +94,7 @@ final class GymKeptUITests: XCTestCase {
 
     // MARK: The filter left on the map
 
-    func testTheFilterLeftOnTheMapIsThereAndOneTapClearsIt() {
+    func testTheFilterLeftOnTheMapShowsAndTheFiltersClearTakesItAway() {
         let app = launchMap("gyms,map,keptfilter")
         let filter = app.buttons["Filter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 20))

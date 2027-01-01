@@ -8,15 +8,12 @@ enum BarStripDrag: Equatable, Sendable {
     case back
     case nothing
 
-    /// As wide as the system's edge for the swipe back.
-    static let edge: CGFloat = 24
-
     static func meaning(startX: CGFloat, translation: CGSize) -> BarStripDrag {
         let (across, down) = (translation.width, translation.height)
         if down >= 20, down > abs(across) * 2 {
             return .fold
         }
-        if startX <= edge, across >= 80, across > abs(down) * 2 {
+        if startX <= SwipeBackRule.edge, across >= 80, across > abs(down) * 2 {
             return .back
         }
         return .nothing
