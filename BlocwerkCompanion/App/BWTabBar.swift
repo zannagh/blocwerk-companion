@@ -10,15 +10,7 @@ struct BWTabBar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button(action: collapse) {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.bwTextSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Hide navigation bar")
+            BarHideStrip(collapse: collapse)
             HStack(spacing: 0) {
                 ForEach(items) { item in
                     BWTabBarItem(item: item, isSelected: isSelected(item)) {
