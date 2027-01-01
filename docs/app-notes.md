@@ -688,7 +688,8 @@ phone's (`SimilarityFit`), which carries the box and the plane into the model an
 plane is then found again in the computed points (`ModelWall`): the largest flat surface in the box that is nearly parallel
 to the sensor's plane, at most 5 cm from it, and has nothing behind it, so never a volume or a flat hold. The sensor can be
 3 cm off; above 2 cm the scan's numbers say by how much (`wallOffset`). The mesh is cut 3 to 12 mm above the wall, and only the connected piece
-in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box.
+in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box. When the cut had to go
+above 5 mm the page says how much of the hold's back is missing (`HoldCutText`).
 
 A scan is a folder in `Documents/HoldScans`: `scan.json`, `times.txt`, `pictures/`, `hold.usdz` (the hold), `uncut.usdz`
 (with the wall) and `checkpoint/` (Apple's progress, left out of an export and
