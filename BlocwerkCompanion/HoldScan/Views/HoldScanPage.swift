@@ -41,8 +41,8 @@ struct HoldScanPage: View {
                 if let result = item.record.result {
                     line("Size", HoldTimesText.size(of: result))
                 }
-                if item.record.result?.isFree == false {
-                    BWNotice(text: "Some wall or a neighbour may still be part of the shape.", kind: .warning)
+                if let warning = item.record.result.flatMap(HoldCutText.warning) {
+                    BWNotice(text: warning, kind: .warning)
                 }
             } else {
                 Text(HoldScanStatus.text(for: item, in: library)).bwFont(.body)

@@ -36,12 +36,21 @@ actor CaptureRecorder: FrameRecording {
     var closingError: (any Error)?
     /// The first and the latest of the frames the encoder refused one after the other.
     var refusals: (first: TimeInterval, latest: TimeInterval)?
+    /// How often the video broke off and the recording went on.
+    var restarts = VideoRestarts()
+    /// The latest segment's settings, for the one that follows a broken video.
+    var cameraLock: CameraLockInfo?
+    /// Called each time the video breaks off and the recording goes on.
+    let videoBroke: @Sendable (VideoFailure) -> Void
     /// Set while frames are taken; nil while paused.
     var plan: SegmentPlan?
     var depthFiles: [PackageFile] = []
     var extraFiles: [PackageFile] = []
     var droppedFrames = 0
     var isClosed = false
+    /// Set when a video broke off and the recording went on: which of its last frames are on disk is found out at the
+    /// end.
+    var hasBrokenVideo = false
     /// Why recording a frame failed. Such a package is not complete.
     var failure: String?
 
@@ -51,7 +60,8 @@ actor CaptureRecorder: FrameRecording {
         closingLimit: Int = CaptureRecorder.closingLimit,
         makeVideo: @escaping @Sendable (URL, Int, Int) throws -> any VideoEncoding = {
             try VideoWriter(url: $0, width: $1, height: $2)
-        }
+        },
+        videoBroke: @escaping @Sendable (VideoFailure) -> Void = { _ in }
     ) {
         directory = root.appending(path: manifest.scanId.uuidString, directoryHint: .isDirectory)
         package = PackageWriter(directory: directory)
@@ -61,6 +71,7 @@ actor CaptureRecorder: FrameRecording {
         self.origin = origin
         self.closingLimit = closingLimit
         self.makeVideo = makeVideo
+        self.videoBroke = videoBroke
         plan = firstSegment
         OpenPackages.shared.open(directory)
     }
@@ -125,7 +136,7 @@ actor CaptureRecorder: FrameRecording {
             if let closingError {
                 throw closingError
             }
-            return try add(sample)
+            return try addOrRestart(sample)
         } catch {
             failure = failure ?? error.localizedDescription
             throw error

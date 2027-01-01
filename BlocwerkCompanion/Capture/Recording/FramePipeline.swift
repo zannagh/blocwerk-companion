@@ -37,7 +37,7 @@ struct FramePipeline: Sendable {
                     }
                 }
             } catch {
-                report(.recordingFailed(error.localizedDescription))
+                report(.recordingFailed(error))
             }
         }
     }

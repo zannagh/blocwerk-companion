@@ -77,6 +77,6 @@ final class VideoWriter: VideoEncoding, @unchecked Sendable {
     }
 
     private static func failure(of writer: AVAssetWriter) -> RecordingError {
-        .videoFailed(writer.error?.localizedDescription ?? "")
+        .videoFailed(VideoFailure(writer.error))
     }
 }

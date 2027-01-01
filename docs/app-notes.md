@@ -563,6 +563,11 @@ towards the nearest weak surface ("Nothing new from here: step left to the side 
 4. **Pause / resume** closes the segment and starts a new one in the same package. Leaving the app,
    an interruption or a hot iPhone pause too. On return ARKit looks for the old origin for 20 s;
    if it is not found, the capture is saved as it is and a new one starts.
+   When iOS' video writer gives up while recording, the recording goes on by itself: a second of
+   frames is left out, then a new segment starts, and a note asks to film the last seconds again. After
+   five failures in a row (each without ten good seconds before it) the recording stops. The codes
+   are in `raw/events.jsonl` (`videoBroke`, `recordingFailed`). *Finish* completes such a package like an
+   interrupted one: the broken piece keeps what was on disk, at most five seconds are lost.
 5. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
    package; the summary offers the `.bwscan` export.
 
@@ -666,9 +671,20 @@ If writing fails, or iOS gives too little background time to close a recording, 
 kept and the manifest says `complete: false`, with the reason in `error` where it could be saved.
 
 A recording the app never closed (it ended while recording or paused) is finalised when *Saved
-scans* opens: the frames come from the frame journal, the videos and depth maps from disk, frames
-whose video is missing are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
+scans* opens: the frames come from the frame journal, the videos and depth maps from disk, the last
+frames of a video that was cut off are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
 `meshMissing`, `framesFromJournal`, `framesDropped`). The list marks it "Recovered scan".
+
+For every video piece the manifest lists exactly the frames a decoder gets out of it: the recovery counts the stored
+frames (`VideoSamples`), not the track's length. A video holds the first frames listed for it, without a gap. Only a file
+that was not closed (`VideoFileState`) may lack some, and only the last 7 s. In any other case (a file that cannot be
+read at that moment, a count or times that do not fit) nothing is written and the next pass tries again. The lists from
+before the recovery stay in the package's folder as hidden files (`RecoveryBackup`), which are neither uploaded nor
+exported, until the instance has the scan or it is deleted. The number in a depth map's name is its frame's place in the whole
+`frames` list, so when frames are left out before it, the map gets a new name (`depth/r1-f000012.png`, the same for
+`confidence/`). Packages that builds up to 9 recovered with a frame too many are put right at launch and when *Saved
+scans* opens (`PackageMender`), and before an upload starts. A right one is not written to, and neither is one whose
+upload goes on.
 
 ## Hold scan
 
@@ -685,8 +701,11 @@ guide on the wall and the times and numbers of a scan.
 
 `PhotogrammetrySession` computes the model. It takes no camera poses, but it gives back its own; the app fits those to the
 phone's (`SimilarityFit`), which carries the box and the plane into the model and gives it the phone's metres. The wall
-plane is then found again in the computed points. The mesh is cut 3 to 12 mm above the wall, and only the connected piece
-in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box.
+plane is then found again in the computed points (`ModelWall`): the largest flat surface in the box that is nearly parallel
+to the sensor's plane, at most 5 cm from it, and has nothing behind it, so never a volume or a flat hold. The sensor can be
+3 cm off; above 2 cm the scan's numbers say by how much (`wallOffset`). The mesh is cut 3 to 12 mm above the wall, and only the connected piece
+in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box. When the cut had to go
+above 5 mm the page says how much of the hold's back is missing (`HoldCutText`).
 
 A scan is a folder in `Documents/HoldScans`: `scan.json`, `times.txt`, `pictures/`, `hold.usdz` (the hold), `uncut.usdz`
 (with the wall) and `checkpoint/` (Apple's progress, left out of an export and

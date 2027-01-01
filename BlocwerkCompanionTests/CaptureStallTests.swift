@@ -38,7 +38,7 @@ struct CaptureStallTests {
     @Test func aPieceThatCannotBeClosedStopsTheRecording() async throws {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
-        let failing = StubVideo { throw RecordingError.videoFailed("The disk is full.") }
+        let failing = StubVideo { throw RecordingError.videoFailed(VideoFailure(message: "The disk is full.")) }
         let recorder = CaptureRecorder(
             root: root, manifest: Fixtures.manifest(), pieceDuration: 1,
             makeVideo: StubVideo.factory { $0 == "seg0-000.mov" ? failing : StubVideo() })
@@ -76,11 +76,11 @@ struct CaptureStallTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let gate = AsyncGate()
         let secondClosed = Recorder<Bool>()
-        let first = StubVideo { throw RecordingError.videoFailed("first") }
+        let first = StubVideo { throw RecordingError.videoFailed(VideoFailure(message: "first")) }
         let second = StubVideo {
             await gate.wait()
             _ = secondClosed.add(true)
-            throw RecordingError.videoFailed("second")
+            throw RecordingError.videoFailed(VideoFailure(message: "second"))
         }
         let recorder = CaptureRecorder(
             root: root, manifest: Fixtures.manifest(), pieceDuration: 1,
@@ -108,7 +108,7 @@ struct CaptureStallTests {
         }
         gate.release()
 
-        let firstError = RecordingError.videoFailed("first").localizedDescription
+        let firstError = RecordingError.videoFailed(VideoFailure(message: "first")).localizedDescription
         #expect(await pausing.value == "\(firstError) after 1 closed")
     }
 
@@ -116,7 +116,7 @@ struct CaptureStallTests {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let gate = AsyncGate()
-        let failing = StubVideo { throw RecordingError.videoFailed("first") }
+        let failing = StubVideo { throw RecordingError.videoFailed(VideoFailure(message: "first")) }
         let held = StubVideo { await gate.wait() }
         let recorder = CaptureRecorder(
             root: root, manifest: Fixtures.manifest(), pieceDuration: 1,
@@ -142,7 +142,7 @@ struct CaptureStallTests {
         let gate = AsyncGate()
         let video = StubVideo {
             await gate.wait()
-            throw RecordingError.videoFailed("The disk is full.")
+            throw RecordingError.videoFailed(VideoFailure(message: "The disk is full."))
         }
         let recorder = makeRecorder(in: root, video)
         try await record(recorder, at: 0)
@@ -284,8 +284,8 @@ struct CaptureStallTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let failures = Recorder<String>()
         let pipeline = FramePipeline(recorder: makeRecorder(in: root, StubVideo(takesFrames: false))) { event in
-            if case .recordingFailed(let message) = event {
-                _ = failures.add(message)
+            if case .recordingFailed(let error) = event {
+                _ = failures.add(error.localizedDescription)
             }
         }
         for time in stride(from: 0.0, through: 5, by: 0.5) {

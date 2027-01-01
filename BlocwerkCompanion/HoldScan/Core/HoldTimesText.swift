@@ -38,8 +38,12 @@ enum HoldTimesText {
         if let height = result.cutHeight {
             numbers.append(("Cut above the wall", millimetres(height)))
         }
+        if let offset = result.wallOffset {
+            numbers.append(("Depth sensor off by", millimetres(abs(offset))))
+        }
         if let isFree = result.isFree {
-            numbers.append(("Free of wall and neighbours", isFree ? "Yes" : "No"))
+            let clipped = HoldCutText.missingBack(of: result).map { "Yes, but its back \($0) mm are missing" }
+            numbers.append(("Free of wall and neighbours", isFree ? clipped ?? "Yes" : "No"))
         }
         return numbers.map { (title: $0.0, value: $0.1) }
     }

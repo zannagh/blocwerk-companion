@@ -76,10 +76,13 @@ extension CaptureController {
                 overlay = geometry
                 overlayVersion += 1
             }
-        case .recordingFailed(let message):
-            log("recordingFailed", ["message": message])
-            errorMessage = "Recording stopped: \(message)"
+        case .recordingFailed(let error):
+            log("recordingFailed", RecordingError.logFields(of: error))
+            errorMessage = "Recording stopped: \(error.localizedDescription)"
             await finishRecording()
+        case .videoBroke(let failure):
+            log("videoBroke", RecordingError.logFields(of: RecordingError.videoFailed(failure)))
+            note = "The video broke off for a moment. The recording goes on: film the last few seconds again."
         case .interrupted:
             await pauseRecording()
         case .interruptionEnded:

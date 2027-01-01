@@ -48,6 +48,10 @@ final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         active.withLock { $0 = ActiveRecording(pipeline: pipeline) }
     }
 
+    func report(_ event: CaptureEvent) {
+        continuation.yield(event)
+    }
+
     /// Stops taking frames and waits for the queued ones to be written.
     func stop() async {
         let finished = active.withLock { state in

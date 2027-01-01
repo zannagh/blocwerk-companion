@@ -66,10 +66,14 @@ struct ScanUploadCenterTests {
     @Test func anUploadRunsToReceivedAndIsKept() async throws {
         let rig = try Rig()
         let center = rig.center()
+        // What a recovered scan keeps from before is no longer needed once the instance has the scan.
+        let kept = rig.folder.appending(path: RecoveryBackup.manifestName)
+        try Data([1]).write(to: kept)
 
         rig.start(center)
 
         #expect(await eventually { center.record(rig.package.scanId)?.status.isReceived == true })
+        #expect(await eventually { !FileManager.default.fileExists(atPath: kept.path) })
         #expect(center.progress[rig.package.scanId]?.fraction == 1)
         #expect(rig.store.load().first?.status.isReceived == true)
         #expect(rig.store.load().first?.wallName == "The Attic")

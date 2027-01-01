@@ -2,11 +2,7 @@ import simd
 
 /// Finds the wall in a cloud of points: the plane with the most points near it.
 enum PlaneFit {
-    /// - Parameters:
-    ///   - near: a plane the answer has to be close to (from the depth sensor), nil when nothing is known.
-    static func wall(
-        in points: [SIMD3<Float>], tolerance: Float, near: HoldPlane? = nil, tries: Int = 400
-    ) -> HoldPlane? {
+    static func wall(in points: [SIMD3<Float>], tolerance: Float, tries: Int = 400) -> HoldPlane? {
         guard points.count >= 30 else {
             return nil
         }
@@ -18,7 +14,7 @@ enum PlaneFit {
         var bestCount = 0
         for _ in 0..<tries {
             let corners = (0..<3).map { _ in points[Int.random(in: 0..<points.count, using: &random)] }
-            guard let plane = plane(through: corners), isClose(plane, to: near) else {
+            guard let plane = plane(through: corners) else {
                 continue
             }
             let count = sample.count { abs(plane.height(of: $0)) < tolerance }
@@ -35,20 +31,13 @@ enum PlaneFit {
         return plane
     }
 
-    private static func plane(through corners: [SIMD3<Float>]) -> HoldPlane? {
+    static func plane(through corners: [SIMD3<Float>]) -> HoldPlane? {
         let normal = simd_cross(corners[1] - corners[0], corners[2] - corners[0])
         let length = simd_length(normal)
         return length > 1e-8 ? HoldPlane(point: corners[0], normal: normal / length) : nil
     }
 
-    private static func isClose(_ plane: HoldPlane, to other: HoldPlane?) -> Bool {
-        guard let other else {
-            return true
-        }
-        return abs(simd_dot(plane.normal, other.normal)) > 0.97 && abs(plane.height(of: other.point)) < 0.02
-    }
-
-    private static func leastSquares(_ points: [SIMD3<Float>]) -> HoldPlane? {
+    static func leastSquares(_ points: [SIMD3<Float>]) -> HoldPlane? {
         guard points.count >= 3 else {
             return nil
         }

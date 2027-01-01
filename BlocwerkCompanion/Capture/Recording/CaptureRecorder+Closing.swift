@@ -27,7 +27,7 @@ extension CaptureRecorder {
         }
         do {
             try saveMesh(mesh)
-            let files = try describeFiles()
+            let files = hasBrokenVideo ? [] : try describeFiles()
             manifest.files = failure == nil && problem == nil ? files : []
         } catch is CancellationError {
             problem = problem ?? RecordingError.outOfTimeToClose
@@ -39,6 +39,8 @@ extension CaptureRecorder {
             journal?.close()
             journal = nil
             try? FileManager.default.removeItem(at: package.url(FrameJournal.fileName))
+        } else if hasBrokenVideo, failure == nil, problem == nil, !Task.isCancelled {
+            await completeBroken()
         }
         if let problem {
             throw problem

@@ -5,9 +5,17 @@ import Synchronization
 /// An encoder that takes frames, or not, as told, and closes its file as the test says.
 final class StubVideo: VideoEncoding {
     private let takesFrames: Mutex<Bool>
+    /// Frames the encoder still takes before it fails with `failure`.
+    private let framesLeft: Mutex<Int>
+    private let failure: (any Error)?
     private let closing: @Sendable () async throws -> Void
 
-    init(takesFrames: Bool = true, closing: @escaping @Sendable () async throws -> Void = {}) {
+    init(
+        takesFrames: Bool = true, failure: (any Error)? = nil, after frames: Int = 0,
+        closing: @escaping @Sendable () async throws -> Void = {}
+    ) {
+        self.failure = failure
+        framesLeft = Mutex(frames)
         self.takesFrames = Mutex(takesFrames)
         self.closing = closing
     }
@@ -28,10 +36,15 @@ final class StubVideo: VideoEncoding {
     }
 
     func isReady() throws -> Bool {
-        takesFrames.withLock { $0 }
+        if let failure, framesLeft.withLock({ $0 }) <= 0 {
+            throw failure
+        }
+        return takesFrames.withLock { $0 }
     }
 
-    func append(_ image: CameraImage, at seconds: TimeInterval) throws {}
+    func append(_ image: CameraImage, at seconds: TimeInterval) throws {
+        framesLeft.withLock { $0 -= 1 }
+    }
 
     func finish() async throws {
         try await closing()

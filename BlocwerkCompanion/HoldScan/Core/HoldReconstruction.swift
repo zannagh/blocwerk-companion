@@ -155,7 +155,7 @@ struct HoldReconstruction {
             pictures: pictures, takenPictures: folder.pictureCount, placedPictures: placement.placedPictures,
             size: cut.mesh.size,
             triangles: cut.mesh.triangleCount, modelBytes: Self.bytes(of: model), poseError: placement.fit.error,
-            scale: placement.fit.scale, cutHeight: cut.height, isFree: cut.isFree)
+            scale: placement.fit.scale, cutHeight: cut.height, wallOffset: placement.wallOffset, isFree: cut.isFree)
     }
 
     private static func bytes(of file: URL) -> Int {

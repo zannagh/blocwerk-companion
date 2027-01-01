@@ -11,6 +11,11 @@ struct HoldPlacement: Sendable {
     /// In the phone's world, in metres.
     var box: HoldBox
     var placedPictures: Int
+    /// How far in front of the depth sensor's plane the pictures found the wall, in metres; negative behind it. Only
+    /// when that is more than `usualOffset`.
+    var wallOffset: Float?
+
+    private static let usualOffset: Float = 0.02
 
     /// - Parameters:
     ///   - known: the phone's camera place for each picture number.
@@ -33,13 +38,19 @@ struct HoldPlacement: Sendable {
         let width = marked?.width ?? areaWidth
         // The wall round the hold, not a corner of the gym behind the climber.
         let near = points.map { fit.undo($0) }.filter { simd_distance($0, middle) < width * 1.5 }
-        // The depth sensor is a few millimetres off; the pictures know better where the wall is.
-        let wall = PlaneFit.wall(in: near, tolerance: 0.003, near: marked?.plane)
+        // The depth sensor is millimetres to centimetres off; the pictures know better where the wall is.
+        let wall = if let marked {
+            ModelWall.find(in: near, marked: marked)
+        } else {
+            PlaneFit.wall(in: near, tolerance: 0.003)
+        }
         guard let plane = wall ?? marked?.plane, let camera = pairs.first?.from else {
             throw HoldScanError.noWall
         }
         let box = HoldBox(plane: plane.facing(camera), around: middle, width: width)
-        return HoldPlacement(fit: fit, box: box, placedPictures: pairs.count)
+        let offset = marked.map { $0.plane.facing(camera).height(of: box.centre) } ?? 0
+        return HoldPlacement(
+            fit: fit, box: box, placedPictures: pairs.count, wallOffset: abs(offset) > usualOffset ? offset : nil)
     }
 
     /// The box in the model's world, along the model's axes: it holds the marked box whole.

@@ -15,6 +15,8 @@ struct HoldScanResult: Codable, Equatable, Sendable {
     /// Scale of the model against the phone's metres, 1 when both agree.
     var scale: Float?
     var cutHeight: Float?
+    /// How far in front of the depth sensor's plane the pictures found the wall, in metres. Nil up to 2 cm.
+    var wallOffset: Float?
     /// False when wall or a neighbour may still be part of the model.
     var isFree: Bool?
 }
