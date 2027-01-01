@@ -74,7 +74,7 @@ final class HoldOptionsUITests: XCTestCase {
         XCTAssertTrue(line.firstMatch.waitForExistence(timeout: 5), "the card does not say that the hold is virtual")
         keep("card-virtual", of: app)
         app.buttons["More"].firstMatch.tap()
-        let list = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Boulders' AND label CONTAINS 'Boulder 2'")).firstMatch
+        let list = app.staticTexts["Boulder 2"].firstMatch
         let card = app.scrollViews.containing(.button, identifier: "Let go of this hold").firstMatch
         for _ in 0..<8 where !(list.exists && list.isHittable) {
             card.swipeUp(velocity: .slow)

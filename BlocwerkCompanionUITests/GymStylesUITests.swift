@@ -78,7 +78,9 @@ final class GymStylesUITests: XCTestCase {
         let show = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Show [0-9]+ boulders?")).firstMatch
         scroll(to: show, in: app)
         show.tap()
-        XCTAssertTrue(app.staticTexts["Dynamic. Pale dots are what climbers say."].waitForExistence(timeout: 5))
+        let map = app.descendants(matching: .any)["gym-map"]
+        let said = NSPredicate(format: "value CONTAINS %@", "Dynamic. Pale dots are what climbers say.")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: said, evaluatedWith: map)], timeout: 5), .completed)
         keep(app, "styles-map")
     }
 

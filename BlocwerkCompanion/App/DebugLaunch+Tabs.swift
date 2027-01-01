@@ -14,6 +14,11 @@ extension DebugLaunch {
         #endif
     }
 
+    /// The sample gyms let every account add one, unless `suggestonly` stands in for an instance that does not.
+    static var samplesAddGyms: Bool {
+        tabSamples.map { $0.contains("gyms") && !$0.contains("suggestonly") } ?? false
+    }
+
     static func sampleSession(_ samples: Set<String>) -> ClimbingSession {
         let project = SessionProject(
             boulderId: UUID(uuidString: "745cf9e7-78cd-40b7-bc70-6ce9f2e76e8e")!, wallId: sampleWallId, name: "Pinky To(e) Pinky", grade: "6B",

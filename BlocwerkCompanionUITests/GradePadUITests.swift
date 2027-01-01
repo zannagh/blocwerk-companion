@@ -146,7 +146,7 @@ final class GradePadUITests: XCTestCase {
         app.buttons["Other"].tap()
         XCTAssertTrue(app.textFields["Minutes"].waitForExistence(timeout: 5))
         keep(app, "past-other")
-        app.buttons["2 h"].tap()
+        app.buttons["2h"].tap()
         next.tap()
         // Where one climbed: grades only is today's way.
         let gradesOnly = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Just count grades'")).firstMatch

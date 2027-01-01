@@ -15,9 +15,10 @@ final class BoulderGestureUITests: XCTestCase {
         edgeSwipeGoesBack(at: 0.5)
     }
 
-    /// Low on the page, away from the photo (whose press-and-hold lens follows every touch).
+    /// Low on the page, away from the photo (whose press-and-hold lens follows every touch), and above the bar's
+    /// hide strip, which is as wide as the screen.
     func testLeftEdgeSwipeLowOnThePageGoesBack() {
-        edgeSwipeGoesBack(at: 0.85)
+        edgeSwipeGoesBack(at: 0.78)
     }
 
     private func edgeSwipeGoesBack(at height: CGFloat) {
@@ -61,7 +62,7 @@ final class BoulderGestureUITests: XCTestCase {
         app.launchArguments = [
             // A placeholder instance gets past the welcome page; the fixtures stand in for it.
             "-activeInstance", "https://blocwerk.invalid", "-bwInitialTab", "walls", "-bwAuthStub", "signedIn", "-bwWallFixtures", "YES",
-            "-bwOpenWall", wall, "-bwOpenBoulder", boulder,
+            "-bwOpenWall", wall, "-bwOpenBoulder", boulder, "-tabBarCollapsed", "NO",
         ]
         app.launch()
         return app
