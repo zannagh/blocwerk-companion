@@ -2,8 +2,11 @@ import Foundation
 
 /// The hold scans on this iPhone, one folder each under Documents/HoldScans. They stay until someone deletes them.
 struct HoldScanStore: Sendable {
-    /// Below this much free space no picture is taken: computing the model needs room as well.
-    static let smallestFreeSpace: Int64 = 1_000_000_000
+    /// Below this much free space no scan and no computation starts. Apple's computation asks for room by the number of
+    /// pictures the iPhone could take, probably 3 to 4.5 GB, and refuses otherwise.
+    static let smallestFreeSpace: Int64 = 5_000_000_000
+    /// A scan that has begun goes on down to this. Its pictures are kept and can be computed later.
+    static let smallestWhileTaking: Int64 = 1_000_000_000
 
     var root = URL.documentsDirectory.appending(path: "HoldScans", directoryHint: .isDirectory)
 
@@ -63,7 +66,22 @@ struct HoldScanStore: Sendable {
         }
     }
 
-    static func hasRoom(free: Int64? = FreeSpace.available()) -> Bool {
-        free.map { $0 >= smallestFreeSpace } ?? true
+    static func hasRoomForAPicture(free: Int64? = FreeSpace.available()) -> Bool {
+        free.map { $0 >= smallestWhileTaking } ?? true
+    }
+
+    /// Why there is too little room, nil when there is enough.
+    /// - Parameter what: what needs the room, as the start of the sentence.
+    static func missingRoom(for what: String, free: Int64? = FreeSpace.available()) -> String? {
+        guard let free, free < smallestFreeSpace else {
+            return nil
+        }
+        // Rounded down: 4.99 GB must not read as the 5 GB that are needed.
+        let shown = free / 100_000_000 * 100_000_000
+        return "\(what) needs \(text(smallestFreeSpace)) of free space. This iPhone has \(text(shown)) free."
+    }
+
+    private static func text(_ bytes: Int64) -> String {
+        bytes.formatted(.byteCount(style: .file))
     }
 }

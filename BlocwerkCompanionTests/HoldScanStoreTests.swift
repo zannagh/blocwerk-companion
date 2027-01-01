@@ -85,9 +85,21 @@ struct HoldScanStoreTests {
     }
 
     @Test func aNearlyFullDiskTakesNoPictures() {
-        #expect(!HoldScanStore.hasRoom(free: 900_000_000))
-        #expect(HoldScanStore.hasRoom(free: 2_000_000_000))
-        #expect(HoldScanStore.hasRoom(free: nil))
+        #expect(!HoldScanStore.hasRoomForAPicture(free: 900_000_000))
+        #expect(HoldScanStore.hasRoomForAPicture(free: 2_000_000_000))
+        #expect(HoldScanStore.hasRoomForAPicture(free: nil))
+    }
+
+    @Test func tooLittleRoomSaysHowMuchIsNeededAndFree() {
+        func size(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }
+        #expect(HoldScanStore.missingRoom(for: "Computing a model", free: 1_260_000_000)
+            == "Computing a model needs \(size(5_000_000_000)) of free space. "
+            + "This iPhone has \(size(1_200_000_000)) free.")
+        // Never "needs 5 GB, has 5 GB".
+        #expect(HoldScanStore.missingRoom(for: "Computing a model", free: 4_999_999_999)?
+            .contains(size(4_900_000_000)) == true)
+        #expect(HoldScanStore.missingRoom(for: "Computing a model", free: 5_000_000_000) == nil)
+        #expect(HoldScanStore.missingRoom(for: "Computing a model", free: nil) == nil)
     }
 
     @Test func aStepDoneAgainReplacesItsTime() {
