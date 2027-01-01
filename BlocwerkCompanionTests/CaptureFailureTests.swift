@@ -35,17 +35,11 @@ struct CaptureFailureTests {
         try await recorder.record(Fixtures.frame(at: 1, withDepth: true))
         let repeated = try Fixtures.frame(at: 1, withDepth: false)
         try #require(await waits {
-            do {
-                try await recorder.record(repeated)
-                return false
-            } catch {
-                return true
-            }
+            _ = try? await recorder.record(repeated)
+            return await recorder.failure != nil
         })
 
-        await #expect(throws: RecordingError.self) {
-            try await recorder.finish()
-        }
+        _ = try await recorder.finish()
 
         let manifest = try manifest(in: recorder.directory)
         #expect(!manifest.isComplete)

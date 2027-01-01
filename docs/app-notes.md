@@ -563,6 +563,11 @@ towards the nearest weak surface ("Nothing new from here: step left to the side 
 4. **Pause / resume** closes the segment and starts a new one in the same package. Leaving the app,
    an interruption or a hot iPhone pause too. On return ARKit looks for the old origin for 20 s;
    if it is not found, the capture is saved as it is and a new one starts.
+   When iOS' video writer gives up while recording, the recording goes on by itself: a second of
+   frames is left out, then a new segment starts, and a note asks to film the last seconds again. After
+   five failures in a row (each without ten good seconds before it) the recording stops. The codes
+   are in `raw/events.jsonl` (`videoBroke`, `recordingFailed`). Such a package is finalised like an
+   interrupted one: the broken piece keeps what was on disk, at most five seconds are lost.
 5. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
    package; the summary offers the `.bwscan` export.
 

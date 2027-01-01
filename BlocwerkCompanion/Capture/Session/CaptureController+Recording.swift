@@ -21,7 +21,8 @@ extension CaptureController {
         // The package counts from here: the time since the iPhone started is not to leave it.
         let recorder = CaptureRecorder(
             root: PackageStore.defaultRoot, manifest: manifest, firstSegment: plan,
-            origin: session.currentFrame?.timestamp ?? ProcessInfo.processInfo.systemUptime)
+            origin: session.currentFrame?.timestamp ?? ProcessInfo.processInfo.systemUptime,
+            videoBroke: { [processor] in processor.report(.videoBroke($0)) })
         self.recorder = recorder
         ScanOwners.app.set(scanOwner, for: recorder.directory.lastPathComponent)
         openRaw(for: recorder)

@@ -84,6 +84,7 @@ extension CaptureRecorder {
             id: index, startTime: sample.timestamp, endTime: sample.timestamp,
             exposureLock: ExposureLock(lock(for: plan, sample), at: sample.timestamp, withFlags: true)))
         self.plan = nil
+        cameraLock = plan.cameraLock
         let opened = try openPiece(segment: index, with: sample)
         // An early manifest lets an interrupted recording still explain itself. Later
         // segments write theirs at the pause, off the actor.

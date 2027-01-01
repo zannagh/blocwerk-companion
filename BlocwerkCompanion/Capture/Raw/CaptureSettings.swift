@@ -34,8 +34,8 @@ struct CaptureSettings: Codable, Equatable, Sendable {
             content: "JSON lines {t, event, wallClock, ...}: recording, segment, pause, resume, finish, tracking "
                 + "(state and reason), session runs and resets, interruptions, relocalisation, thermal state, "
                 + "memory warnings, exposure changes, the guidance shown (stage, hint, slower, stageSkipped), "
-                + "taps ignored while recording and the one-time low-light note. The tracking state of a frame is the "
-                + "last tracking event before it.",
+                + "taps ignored while recording, a video that broke off (with its error codes) and the one-time "
+                + "low-light note. The tracking state of a frame is the last tracking event before it.",
             rate: "on change"),
         RawStreamInfo(
             file: RawCapture.anchorsFile,
