@@ -29,6 +29,9 @@ enum HoldTimesText {
             ("Triangles", result.triangles.formatted()),
             ("File size", result.modelBytes.formatted(.byteCount(style: .file))),
         ]
+        if let taken = result.takenPictures {
+            numbers.insert(("Pictures in the scan", "\(taken)"), at: 1)
+        }
         if let error = result.poseError {
             numbers.append(("Camera places fit to", millimetres(error)))
         }

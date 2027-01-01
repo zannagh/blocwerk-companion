@@ -53,6 +53,59 @@ struct HoldScanSamplesTests {
         #expect(CVPixelBufferGetHeight(sample.image) == 300)
     }
 
+    @Test func aLargeScanGoesInWithFortyPicturesSpreadOverIt() throws {
+        defer { try? FileManager.default.removeItem(at: folder.url) }
+        try FileManager.default.createDirectory(at: folder.pictures, withIntermediateDirectories: true)
+        for number in 1...80 {
+            try folder.write(picture(number), image: Data([1]), depth: nil)
+        }
+
+        let numbers = reconstruction.samples.pictures.map(\.number)
+
+        #expect(numbers.count == 40)
+        #expect(numbers.first == 1)
+        #expect(numbers.last == 80)
+        #expect(zip(numbers, numbers.dropFirst()).allSatisfy { (2...3).contains($1 - $0) })
+        #expect(folder.readPictures().count == 80)
+        // As on a Mac.
+        var unlimited = reconstruction
+        unlimited.mostPictures = nil
+        #expect(unlimited.samples.pictures.count == 80)
+    }
+
+    @Test(arguments: [0, 1, 39, 40, 41, 42, 57, 79, 80, 81, 200])
+    func theSpreadKeepsBothEndsAndNoPictureTwice(count: Int) {
+        let all = Array(0..<count)
+
+        let some = all.spread(atMost: 40)
+
+        #expect(some.count == min(count, 40))
+        #expect(some.first == all.first)
+        #expect(some.last == all.last)
+        #expect(Set(some).count == some.count)
+        #expect(some == some.sorted())
+        let gaps = zip(some, some.dropFirst()).map { $1 - $0 }
+        #expect((gaps.max() ?? 0) - (gaps.min() ?? 0) <= 1)
+    }
+
+    @Test func theScanSaysHowManyPicturesWereUsedOfHowMany() {
+        var result = HoldScanResult(
+            pictures: 40, takenPictures: 80, placedPictures: 39, size: [0.1, 0.1, 0.1], triangles: 1, modelBytes: 1)
+        var lines = HoldTimesText.numbers(of: result).map { "\($0.title): \($0.value)" }
+        #expect(lines.contains("Pictures used: 39 of 40"))
+        #expect(lines.contains("Pictures in the scan: 80"))
+
+        result.takenPictures = nil
+        lines = HoldTimesText.numbers(of: result).map(\.title)
+        #expect(!lines.contains("Pictures in the scan"))
+    }
+
+    private func picture(_ number: Int, width: Int = 4, height: Int = 3) -> HoldPicture {
+        HoldPicture(
+            number: number, takenAt: .now, pose: (0..<16).map(Float.init), focalLength: [1, 1], principalPoint: [1, 1],
+            width: width, height: height, depthWidth: 4, depthHeight: 3)
+    }
+
     private var reconstruction: HoldReconstruction {
         let record = HoldScanRecord(
             id: UUID(), name: "Hold 1", way: .wallGuide, createdAt: .now, device: "iPhone17,1", system: "27.3")
@@ -72,10 +125,7 @@ struct HoldScanSamplesTests {
             kCGImagePropertyExifPixelYDimension as String: height,
         ]
         let image = try HoldPictureWriter.heic(of: #require(context.makeImage()), exif: exif, device: "iPhone17,1")
-        let picture = HoldPicture(
-            number: 1, takenAt: .now, pose: (0..<16).map(Float.init), focalLength: [1, 1], principalPoint: [1, 1],
-            width: width, height: height, depthWidth: 4, depthHeight: 3)
-        try folder.write(picture, image: image, depth: Data(count: 4 * 3 * 4))
+        try folder.write(picture(1, width: width, height: height), image: image, depth: Data(count: 4 * 3 * 4))
         return image
     }
 
