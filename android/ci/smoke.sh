@@ -23,6 +23,7 @@ adb exec-out screencap -p > "$out/2-site.png"
 adb shell dumpsys activity activities | grep -E 'ResumedActivity' | tee "$out/activity.txt"
 adb logcat -d > "$out/logcat.txt"
 if grep -A3 'FATAL EXCEPTION' "$out/logcat.txt" | grep -q "Process: $package"; then
+  adb logcat -d -b crash
   echo "::error::The app crashed."
   exit 1
 fi

@@ -63,6 +63,14 @@
             </intent-filter>
         </activity>
 
+        <!-- The launcher switches this on or off at every start, and crashes where it is not declared. It is the
+             "site settings" shortcut on the app's icon, where the browser offers one. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="https://blocwerk.app/walls" />
+        </activity>
+
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
 
