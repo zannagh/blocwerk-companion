@@ -38,6 +38,7 @@ extension ScanUploadCenter {
                 progress[scanId] = ScanUploadProgress(phase: .received, sentBytes: state.totalBytes, totalBytes: state.totalBytes, filesLeft: 0)
                 settle(scanId, .received(at: .now))
                 ScanChunkFiles.removeAll(scanId: scanId)
+                RecoveryBackup.remove(from: folder(of: record))
                 return
             } catch is CancellationError {
                 return

@@ -30,11 +30,8 @@ extension CaptureRecorder {
     /// After the last manifest is written: leaves out the frames a broken video lost and completes the package, as for
     /// a recording the app never closed. If it does not get that far, the list of saved scans does it.
     func completeBroken() async {
-        OpenPackages.shared.close(directory)
         let recovery = PackageRecovery(root: directory.deletingLastPathComponent(), pieceDuration: pieceDuration)
-        // A pass that was running already may have looked at this package while it was open.
-        for _ in 0..<2 where !manifest.isComplete {
-            _ = await recovery.recoverAll()
+        if await recovery.recoverOpen(directory) {
             manifest = PackageRecovery.manifest(in: package) ?? manifest
         }
     }

@@ -239,6 +239,7 @@ final class ScanUploadCenter {
         defer { preparing.remove(scanId) }
         // A background task of the run before (an old photo or piece) must not go on sending beside the new choice.
         await stopScan(scanId)
+        await PackageRecovery.mendBeforeUpload(folder)
         try await Self.preparePhotos(photos, in: folder)
         guard FileManager.default.fileExists(atPath: folder.appending(path: CaptureManifest.fileName).path(percentEncoded: false)) else {
             throw ScanUploadError.package("This scan is no longer on this device.")

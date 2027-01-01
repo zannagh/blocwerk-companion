@@ -5,6 +5,10 @@ import Foundation
 /// journal give the frames; the files on disk give the videos and depth maps. The mesh is only
 /// saved at Finish, so such a package says it is missing.
 ///
+/// Only the last seconds of a video that was cut off are given up. When the files do not fit the frames in another way
+/// (`SegmentRebuilder.Unexplained`), the package stays as it is, and the next pass tries again. The lists from before
+/// stay beside the package (`RecoveryBackup`).
+///
 /// Never touches a package a recorder may still write to (`OpenPackages`), one without a manifest
 /// (it never got a frame), one without frames, or a complete one, unless an older build recovered it
 /// wrongly (`PackageMender`).
@@ -22,6 +26,24 @@ struct PackageRecovery: Sendable {
     /// - Returns: the packages that were finalised or mended.
     func recoverAll() async -> [URL] {
         await RecoveryFlights.shared.run(root) { await recoverEach() }
+    }
+
+    /// Finalises only this package, which the caller still holds open (`OpenPackages`), so that no pass takes it
+    /// meanwhile.
+    @concurrent
+    func recoverOpen(_ directory: URL) async -> Bool {
+        var recovery = self
+        recovery.openPackages = OpenPackages()
+        return (try? await recovery.recover(directory)) == true
+    }
+
+    /// For an upload about to start: an old package that is wrong is put right first. Nothing of it is being sent.
+    @concurrent
+    static func mendBeforeUpload(_ directory: URL) async {
+        let package = PackageWriter(directory: directory)
+        if let manifest = manifest(in: package), manifest.isComplete {
+            _ = try? await PackageMender(package: package, hasUpload: { _ in false }).mend(manifest)
+        }
     }
 
     /// Off the main actor: hashing walks the whole package.
@@ -57,7 +79,7 @@ struct PackageRecovery: Sendable {
         let rebuilder = SegmentRebuilder(
             package: package, saved: manifest.segments, pieceDuration: pieceDuration,
             framesPerSecond: manifest.video?.fps ?? 30)
-        let rebuilt = await rebuilder.rebuild(frames)
+        let rebuilt = try await rebuilder.rebuild(frames)
         guard !rebuilt.frames.isEmpty, !openPackages.contains(directory) else {
             return false
         }
@@ -71,9 +93,10 @@ struct PackageRecovery: Sendable {
         manifest.recovery = RecoveryInfo(
             recoveredAt: Date(), meshMissing: manifest.mesh == nil,
             framesFromJournal: frames.count, framesDropped: frames.count - rebuilt.frames.count)
+        try RecoveryBackup.keepManifest(of: package)
         try package.write(CaptureManifest.encoder().encode(manifest), to: CaptureManifest.fileName)
         depth.removeOldNames(in: package)
-        try? FileManager.default.removeItem(at: package.url(FrameJournal.fileName))
+        RecoveryBackup.keepJournal(of: package)
         return true
     }
 

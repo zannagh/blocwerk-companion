@@ -671,16 +671,20 @@ If writing fails, or iOS gives too little background time to close a recording, 
 kept and the manifest says `complete: false`, with the reason in `error` where it could be saved.
 
 A recording the app never closed (it ended while recording or paused) is finalised when *Saved
-scans* opens: the frames come from the frame journal, the videos and depth maps from disk, frames
-whose video is missing are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
+scans* opens: the frames come from the frame journal, the videos and depth maps from disk, the last
+frames of a video that was cut off are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
 `meshMissing`, `framesFromJournal`, `framesDropped`). The list marks it "Recovered scan".
 
 For every video piece the manifest lists exactly the frames a decoder gets out of it: the recovery counts the stored
-frames (`VideoSamples`), not the track's length. The number in a depth map's name is its frame's place in the whole
+frames (`VideoSamples`), not the track's length. A video holds the first frames listed for it, without a gap. Only a file
+that was not closed (`VideoFileState`) may lack some, and only the last 7 s. In any other case (a file that cannot be
+read at that moment, a count or times that do not fit) nothing is written and the next pass tries again. The lists from
+before the recovery stay in the package's folder as hidden files (`RecoveryBackup`), which are neither uploaded nor
+exported, until the instance has the scan or it is deleted. The number in a depth map's name is its frame's place in the whole
 `frames` list, so when frames are left out before it, the map gets a new name (`depth/r1-f000012.png`, the same for
 `confidence/`). Packages that builds up to 9 recovered with a frame too many are put right at launch and when *Saved
-scans* opens (`PackageMender`); a right one is not written to, and neither is one whose upload has begun, because the
-server keeps the manifest it was sent.
+scans* opens (`PackageMender`), and before an upload starts. A right one is not written to, and neither is one whose
+upload goes on.
 
 ## Hold scan
 

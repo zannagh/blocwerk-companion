@@ -4,8 +4,12 @@ import Foundation
 /// and left the depth maps' names as they were when frames before them were left out. The server takes such a package,
 /// but nothing can be computed from it.
 ///
-/// A package that is right is not written to, so this may look at it again at every pass.
+/// A package that is right is not written to, so this may look at it again at every pass. At most the last few frames of
+/// a video that was cut off go; if more would have to, something else is wrong and the package stays as it is.
 struct PackageMender: Sendable {
+    /// The older builds listed one too many.
+    private static let mostLost = 3
+
     let package: PackageWriter
     /// Whether an upload of the scan has begun: the server keeps the manifest it was sent.
     let hasUpload: @Sendable (URL) -> Bool
@@ -18,13 +22,12 @@ struct PackageMender: Sendable {
         // Each frame is in a listed piece already: no piece is to be looked for.
         let rebuilder = SegmentRebuilder(
             package: package, saved: manifest.segments, pieceDuration: .infinity,
-            framesPerSecond: manifest.video?.fps ?? 30)
-        let rebuilt = await rebuilder.rebuild(manifest.frames.enumerated().map {
+            framesPerSecond: manifest.video?.fps ?? 30, mostLost: Self.mostLost)
+        let rebuilt = try await rebuilder.rebuild(manifest.frames.enumerated().map {
             IndexedFrame(index: $0.offset, frame: $0.element)
         })
         let frames = rebuilt.frames.map(\.frame)
         let depth = DepthRenumbering(manifest.depth, frames: frames)
-        // A video that cannot be read now may be readable later: its frames are not given up.
         guard rebuilt.segments.flatMap(\.videos) == manifest.segments.flatMap(\.videos),
               frames.count != manifest.frames.count || depth.entries != manifest.depth
         else {
@@ -49,6 +52,7 @@ struct PackageMender: Sendable {
         manifest.frames = frames
         manifest.depth = depth.entries
         manifest.files = files(of: manifest, renamed: depth.renamed)
+        try RecoveryBackup.keepManifest(of: package)
         try depth.link(in: package)
         try package.write(CaptureManifest.encoder().encode(manifest), to: CaptureManifest.fileName)
         depth.removeOldNames(in: package)
