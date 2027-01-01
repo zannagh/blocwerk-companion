@@ -15,7 +15,13 @@ struct RequesterAccountPreview: View {
             VStack(alignment: .leading, spacing: BWSpace.xs) {
                 Text(account.name).bwFont(.button).foregroundStyle(.bwTextHeading)
                 if let email = account.email {
-                    Text(email).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
+                    Text(email)
+                        .bwFont(.secondary)
+                        .foregroundStyle(.bwTextSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if account.showsNotConfirmed {
+                    BWBadge(text: "not confirmed", kind: .warning)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

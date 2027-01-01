@@ -4,4 +4,10 @@ import Foundation
 struct RequesterAccount: Decodable, Equatable, Sendable {
     let name: String
     let email: String?
+    var emailConfirmed: Bool? = nil
+
+    /// There is an address and the server says it is not confirmed; the admins read the same.
+    var showsNotConfirmed: Bool {
+        email != nil && emailConfirmed == false
+    }
 }

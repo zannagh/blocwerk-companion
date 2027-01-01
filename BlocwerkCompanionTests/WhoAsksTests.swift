@@ -45,6 +45,17 @@ struct WhoAsksTests {
         #expect(body["shownName"] as? String == "Al")
     }
 
+    @Test(arguments: [
+        (#""email":"a@example.com","emailConfirmed":false"#, true),
+        (#""email":"a@example.com","emailConfirmed":true"#, false),
+        (#""email":"a@example.com""#, false),
+        (#""email":null,"emailConfirmed":false"#, false),
+    ])
+    func theFormSaysNotConfirmedAsTheAdminsReadIt(fields: String, says: Bool) async {
+        let (model, _) = await model(serves: true, answering: #","account":{"name":"Alex",\#(fields)}"#)
+        #expect(model.shownAccount?.showsNotConfirmed == says)
+    }
+
     @Test func theSentenceNamesTheAddressOnlyWhereThereIsOne() {
         #expect(RequesterAccountPreview.sentence(hasEmail: true)
             == "The wall's admins will see your name and e-mail address.")
