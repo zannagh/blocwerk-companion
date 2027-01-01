@@ -25,6 +25,10 @@ enum MeshPieces {
         var parent = Array(0..<positions.count)
         var byPlace: [SIMD3<Int32>: Int] = [:]
         for (index, position) in positions.enumerated() {
+            // A point that is no number, or kilometres away, is at no place of another one.
+            guard abs(position.x) < 1000, abs(position.y) < 1000, abs(position.z) < 1000 else {
+                continue
+            }
             // In steps of 0.02 mm.
             let place = SIMD3<Int32>((position * 50_000).rounded(.toNearestOrEven))
             if let same = byPlace[place] {

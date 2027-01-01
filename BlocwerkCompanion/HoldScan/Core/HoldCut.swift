@@ -7,4 +7,6 @@ struct HoldCut: Sendable {
     var isFree: Bool
     /// A touching neighbour was cut off along the crease between them.
     var isSplit = false
+    /// The shape at the same height with what was cut off along a crease still on it; nil when nothing was cut off.
+    var withNeighbour: HoldMesh?
 }

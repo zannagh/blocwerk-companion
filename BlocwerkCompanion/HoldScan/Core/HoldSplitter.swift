@@ -20,20 +20,36 @@ struct HoldSplitter {
     /// The cut through the side of the box is exact; this is for rounding.
     private static let rounding: Float = 0.0001
 
+    /// A mesh with more triangles is not split, so that the work has an end. Four scans of 1 January 2027 had up to
+    /// 6,100 above the wall. A long hold without a crease, tried at three heights, took about 3 s at this size on a Mac
+    /// and 8 s at 38,000.
+    static let mostTriangles = 25_000
+
     private let mesh: HoldMesh
+    private let width: Float
     private let centres: [SIMD3<Float>]
     private let edges: [SurfaceEdge]
     private let middle: Set<Int>
     private let side: Set<Int>
 
     /// - Parameter mesh: one connected piece in the hold's own axes, cut off at the sides of the box.
-    /// - Returns: the hold without its neighbours, nil when it is not clear where they part.
-    static func split(_ mesh: HoldMesh, width: Float) -> HoldMesh? {
-        HoldSplitter(mesh, width: width).split()
+    /// - Returns: the hold without its neighbours, nil when it is not clear where they part, the mesh has too many
+    ///   triangles or the computation was stopped.
+    static func split(_ mesh: HoldMesh, width: Float, mostTriangles: Int = mostTriangles) -> HoldMesh? {
+        guard mesh.triangleCount <= mostTriangles, !Task.isCancelled else {
+            return nil
+        }
+        let hold = HoldSplitter(mesh, width: width).split()
+        // A stopped search has no answer to give.
+        guard !Task.isCancelled, let hold, !HoldCutter.reachesSide(hold, width: width) else {
+            return nil
+        }
+        return hold
     }
 
     private init(_ mesh: HoldMesh, width: Float) {
         self.mesh = mesh
+        self.width = width
         let triangles = 0..<mesh.triangleCount
         let centres = triangles.map { mesh.corners(ofTriangle: $0).reduce(SIMD3.zero, +) / 3 }
         let limit = width / 2 - Self.rounding
@@ -54,7 +70,9 @@ struct HoldSplitter {
             return nil
         }
         let neighbours = neighbours(in: pieces(of: all.subtracting(near)))
-        let hold = neighbours.reduce(all) { $0.subtracting($1) }
+        let rest = neighbours.reduce(all) { $0.subtracting($1) }
+        // A scrap of a neighbour that hung on it by a single point belongs to nothing any more.
+        let hold = middlePiece(of: rest)
         let top = hold.map { centres[$0].z }.max() ?? 0
         guard !neighbours.isEmpty, neighbours.allSatisfy({ isClear($0, beside: hold, top: top) }),
               area(hold) >= Self.leastRest * area(all)
@@ -136,6 +154,14 @@ struct HoldSplitter {
             pieces.append(piece)
         }
         return pieces
+    }
+
+    /// Of the parts connected by edges, the one with the most surface near the middle of the box.
+    private func middlePiece(of region: Set<Int>) -> Set<Int> {
+        let near = { (piece: Set<Int>) in
+            area(piece.filter { simd_length(SIMD2(centres[$0].x, centres[$0].y)) < width / 4 })
+        }
+        return pieces(of: region).max { near($0) < near($1) } ?? []
     }
 
     private func area(_ triangles: Set<Int>) -> Float {

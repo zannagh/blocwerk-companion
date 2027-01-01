@@ -26,6 +26,10 @@ struct FlowNetwork {
         var isSink = [Bool](repeating: false, count: outgoing.count)
         sinks.forEach { isSink[$0] = true }
         while true {
+            // Stopped: the answer is not used.
+            if Task.isCancelled {
+                return [Bool](repeating: true, count: outgoing.count)
+            }
             // The shortest way that still takes something, by breadth.
             var arrival = [Int32](repeating: -1, count: outgoing.count)
             var seen = [Bool](repeating: false, count: outgoing.count)
