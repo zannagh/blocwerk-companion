@@ -22,6 +22,10 @@ struct HoldScanRecord: Codable, Equatable, Sendable, Identifiable {
     var box: HoldBox?
     var times: [HoldStepTime] = []
     var result: HoldScanResult?
+    /// The hold this scan's shape was sent to; nil for a scan that is not linked.
+    var link: HoldScanLink?
+    /// Places linked before whose shape is not known to be gone.
+    var oldLinks: [HoldScanLink]?
     /// Why the last computation gave nothing new, where that does not change the state: an earlier model is kept, the
     /// iPhone was full, or the app ended.
     var problem: String?

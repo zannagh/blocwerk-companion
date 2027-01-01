@@ -87,9 +87,10 @@ struct HoldScanPage: View {
         .foregroundStyle(.bwText)
     }
 
-    /// What the scan is for. "Add to a product" gets its place at the top of this card.
+    /// What the scan is for, with its link to a hold first.
     private func use(_ item: HoldScanItem) -> some View {
         BWCard(title: "Use this scan") {
+            ScanLinkControls(library: library, item: item)
             if item.hasModel {
                 HoldScanShareButton(item: item, content: .model)
             }
@@ -116,6 +117,10 @@ struct HoldScanPage: View {
                     Button("Delete", role: .destructive) {
                         dismiss()
                         library.delete(item)
+                    }
+                } message: {
+                    if let stays = ScanLinkText.staysAfterDelete(item.record) {
+                        Text(stays)
                     }
                 }
         }

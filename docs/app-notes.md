@@ -665,7 +665,7 @@ whose video is missing are left out, and the manifest gets `recovery` (`recovere
 
 ## Hold scan
 
-*Tools, Scan a hold* scans one hold and computes its 3D model on the iPhone. Nothing is sent to a server. The row shows for
+*Tools, Scan a hold* scans one hold and computes its 3D model on the iPhone. Nothing is sent to a server unless the scan is linked to a hold. The row shows for
 everyone who is signed in, on an iPhone that can do it (`HoldScanView.canCapture`: LiDAR scanner and Object Capture). In
 the simulator `-bwHoldScan YES` shows it. Administrators (`-bwProfileFixtures YES -bwProfileAdmin YES`) also see Apple's
 guide on the wall and the times and numbers of a scan.
@@ -689,6 +689,12 @@ not a failure, and the scan is the next one again when the app is back. The wait
 scans are kept in `line.json` and go on after a restart; the one being computed in front when the app ended does not, in
 case it was the reason. A wall scan does not start while a hold is computed. *Share* gives the
 USDZ or the whole folder as a zip, which `tools/hold-model` computes on a Mac.
+
+**Link to a hold** (app API 1.27.0) sends a finished model to a hold product (one hold of its set) on a wall whose holds
+the reader may edit. `GLBWriter` makes it a small GLB (one mesh, one JPEG of 1024 pixels, at most 5 MB); the pictures
+stay. The link is kept in `scan.json`. Linking elsewhere and *Unlink* take the old shape off the wall, unless somebody
+else has replaced it since (the removal sends `If-Match`). A shape that cannot be removed stays listed with *Remove it*.
+A shared scan leaves the link out of its `scan.json`. `-bwHoldScan YES -bwScanLinkSample YES` shows it in the simulator, with nothing sent.
 
 ## Releases
 

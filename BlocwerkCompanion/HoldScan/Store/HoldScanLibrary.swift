@@ -131,10 +131,10 @@ final class HoldScanLibrary {
     private func note(_ problem: String, on item: HoldScanItem) {
         var record = item.record
         record.problem = problem
-        save(record, in: item.folder)
+        save(withCurrentLinks(record), in: item.folder)
     }
 
-    private func save(_ record: HoldScanRecord, in folder: HoldScanFolder) {
+    func save(_ record: HoldScanRecord, in folder: HoldScanFolder) {
         do {
             try folder.write(record)
         } catch {
@@ -220,7 +220,7 @@ final class HoldScanLibrary {
         }
         progress = nil
         saveLine()
-        save(item.record, in: item.folder)
+        save(withCurrentLinks(item.record), in: item.folder)
     }
 
     /// The computation itself. A closure stands for it in tests: the simulator cannot compute.

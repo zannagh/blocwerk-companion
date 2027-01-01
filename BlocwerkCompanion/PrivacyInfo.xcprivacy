@@ -5,7 +5,7 @@
   <key>NSPrivacyTracking</key><false/>
   <key>NSPrivacyTrackingDomains</key><array/>
   <!-- Everything goes to the instance the user signed in to, nowhere else. The scan of a single hold (Tools, Scan a hold)
-       is not listed: its pictures, depth and model stay on the iPhone. -->
+       keeps its pictures and depth on the iPhone; its 3D model goes only with Link to a hold, as other user content. -->
   <key>NSPrivacyCollectedDataTypes</key>
   <array>
     <dict>

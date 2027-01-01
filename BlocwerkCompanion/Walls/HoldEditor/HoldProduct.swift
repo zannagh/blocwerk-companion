@@ -16,6 +16,8 @@ struct HoldProduct: Decodable, Equatable, Identifiable, Sendable {
     var wallImageSha: String? = nil
     /// True when the wall asked for shows its own version of some of it.
     var changedForWall: Bool? = nil
+    /// The 3D shapes the wall asked for shows (app API 1.27.0).
+    var models: [HoldProductModel]? = nil
 
     /// What the picture's view and cache read.
     var pictured: HoldsDocumentProduct {
