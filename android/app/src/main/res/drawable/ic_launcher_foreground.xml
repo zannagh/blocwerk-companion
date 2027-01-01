@@ -1,0 +1,17 @@
+<!-- The mark of the site's icon; also the monochrome layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.21"
+        android:scaleY="0.21"
+        android:translateX="0.87"
+        android:translateY="0.24">
+        <path
+            android:fillColor="@color/brand"
+            android:fillType="evenOdd"
+            android:pathData="M170,140h166v232h-166z M214,184v50h78v-50z M214,278v50h78v-50z" />
+    </group>
+</vector>

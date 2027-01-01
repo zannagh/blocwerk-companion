@@ -35,6 +35,8 @@ commit -m 'docs: two'
 expect 0.3.1 'patch once'
 git tag v1.2.3-rc.1
 expect 0.3.1 'ignore non-release tag'
+git tag android-v9.9.9-1
+expect 0.3.1 'ignore Android release tags'
 commit -m 'feat(settings): new screen'
 commit -m 'feat: new option'
 expect 0.4.0 'minor wins once'

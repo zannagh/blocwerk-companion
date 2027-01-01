@@ -1,0 +1,6 @@
+<resources>
+    <!-- The site's manifest and style sheet. -->
+    <color name="theme">#16162A</color>
+    <color name="background">#F5F4F1</color>
+    <color name="brand">#E94560</color>
+</resources>
