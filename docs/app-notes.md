@@ -729,6 +729,13 @@ more memory than iOS may give an app. The saved pictures stay complete and full 
 computation that ended the app only the first. A scan or a computation starts with at least 5 GB free. A wall scan does not start while a hold is computed. *Share* gives the
 USDZ or the whole folder as a zip, which `tools/hold-model` computes on a Mac.
 
+The list and the scan's page name two sizes (`HoldSizesText`): the model, and the pictures with everything else that
+only serves another computation (`onlyForComputing`: pictures and depth, Apple's checkpoint, the uncut model). *Delete
+the pictures* removes the latter from a finished scan that is not being computed or waiting. `scan.json` says
+`picturesAway` first, so a deletion the app did not finish is finished when the scans are next read. Such a scan is not
+computed again and not shared as a whole. That the pictures are not here is said by the record, never read from an empty
+folder.
+
 **Link to a hold** (app API 1.27.0) sends a finished model to a hold product (one hold of its set) on a wall whose holds
 the reader may edit. `GLBWriter` makes it a small GLB (one mesh, one JPEG of 1024 pixels, at most 5 MB); the pictures
 stay. The link is kept in `scan.json`. Linking elsewhere and *Unlink* take the old shape off the wall, unless somebody

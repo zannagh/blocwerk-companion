@@ -31,4 +31,6 @@ struct HoldScanRecord: Codable, Equatable, Sendable, Identifiable {
     /// Why the last computation gave nothing new, where that does not change the state: an earlier model is kept, the
     /// iPhone was full, or the app ended.
     var problem: String?
+    /// Nil while the pictures are here.
+    var picturesAway: HoldPicturesAway?
 }
