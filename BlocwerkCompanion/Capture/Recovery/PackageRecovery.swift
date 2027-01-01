@@ -5,16 +5,21 @@ import Foundation
 /// journal give the frames; the files on disk give the videos and depth maps. The mesh is only
 /// saved at Finish, so such a package says it is missing.
 ///
-/// Never touches a package a recorder may still write to (`OpenPackages`), a complete one, one
-/// without a manifest (it never got a frame), or one without frames.
+/// Never touches a package a recorder may still write to (`OpenPackages`), one without a manifest
+/// (it never got a frame), one without frames, or a complete one, unless an older build recovered it
+/// wrongly (`PackageMender`).
 struct PackageRecovery: Sendable {
     var root = PackageStore.defaultRoot
     var openPackages = OpenPackages.shared
     /// The recorder's piece length.
     var pieceDuration: TimeInterval = 60
+    /// Whether an upload of the package in this folder has begun.
+    var hasUpload: @Sendable (URL) -> Bool = { folder in
+        FileScanUploadStore().load().contains { $0.folderName == folder.lastPathComponent }
+    }
 
     /// Single-flight (`RecoveryFlights`): during a pass over the same folder, waits for it.
-    /// - Returns: the packages that were finalised.
+    /// - Returns: the packages that were finalised or mended.
     func recoverAll() async -> [URL] {
         await RecoveryFlights.shared.run(root) { await recoverEach() }
     }
@@ -37,9 +42,12 @@ struct PackageRecovery: Sendable {
     private func recover(_ directory: URL) async throws -> Bool {
         let package = PackageWriter(directory: directory)
         guard !openPackages.contains(directory),
-              var manifest = Self.manifest(in: package), !manifest.isComplete
+              var manifest = Self.manifest(in: package)
         else {
             return false
+        }
+        guard !manifest.isComplete else {
+            return try await PackageMender(package: package, hasUpload: hasUpload).mend(manifest)
         }
         let journal = JournalReader.frames(at: package.url(FrameJournal.fileName))
         let lines = journal ?? manifest.frames.map(Optional.some)
@@ -55,12 +63,16 @@ struct PackageRecovery: Sendable {
         }
         manifest.segments = rebuilt.segments
         manifest.frames = rebuilt.frames.map(\.frame)
-        manifest.depth = DepthRebuilder(package: package).entries(for: rebuilt.frames)
+        let depth = DepthRenumbering(
+            DepthRebuilder(package: package).entries(for: rebuilt.frames), frames: manifest.frames)
+        try depth.link(in: package)
+        manifest.depth = depth.entries
         try describeFiles(of: &manifest, in: package)
         manifest.recovery = RecoveryInfo(
             recoveredAt: Date(), meshMissing: manifest.mesh == nil,
             framesFromJournal: frames.count, framesDropped: frames.count - rebuilt.frames.count)
         try package.write(CaptureManifest.encoder().encode(manifest), to: CaptureManifest.fileName)
+        depth.removeOldNames(in: package)
         try? FileManager.default.removeItem(at: package.url(FrameJournal.fileName))
         return true
     }
@@ -85,7 +97,7 @@ struct PackageRecovery: Sendable {
         (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
     }
 
-    private static func manifest(in package: PackageWriter) -> CaptureManifest? {
+    static func manifest(in package: PackageWriter) -> CaptureManifest? {
         guard let data = try? Data(contentsOf: package.url(CaptureManifest.fileName)) else {
             return nil
         }

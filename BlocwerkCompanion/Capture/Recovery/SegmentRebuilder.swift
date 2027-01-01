@@ -1,7 +1,7 @@
-import AVFoundation
+import Foundation
 
 /// Rebuilds the segments of an interrupted package from its frames and the video pieces on
-/// disk. A frame stays only when its piece can be read and reaches its time.
+/// disk. A frame stays only when its piece can be read and holds it.
 struct SegmentRebuilder: Sendable {
     let package: PackageWriter
     /// The manifest's segments as last saved: at the first frame, then at each pause.
@@ -28,21 +28,17 @@ struct SegmentRebuilder: Sendable {
 
     private func rebuild(segment id: Int, _ frames: [IndexedFrame]) async -> (CaptureSegment, [IndexedFrame])? {
         let earlier = saved.first { $0.id == id }
-        let starts = pieceStarts(known: earlier?.videos.map(\.startTime) ?? [], frames: frames)
+        let listed = listedPieces(segment: id, known: earlier?.videos ?? [], frames: frames)
         var pieces: [VideoPiece] = []
         var kept: [IndexedFrame] = []
-        for (number, start) in starts.enumerated() {
-            let end = number + 1 < starts.count ? starts[number + 1] : .infinity
-            let name = CaptureRecorder.videoName(segment: id, piece: number)
-            guard let length = await duration(of: name) else {
+        for (number, piece) in listed.enumerated() {
+            let end = number + 1 < listed.count ? listed[number + 1].startTime : .infinity
+            guard package.size(piece.file) > 0, let times = await VideoSamples.times(of: package.url(piece.file)) else {
                 continue
             }
-            // A millisecond of slack for the last frame, whose duration may not be stored.
-            let inPiece = frames.filter {
-                $0.frame.t >= start && $0.frame.t < end && $0.frame.t - start <= length + 0.001
-            }
+            let inPiece = stored(frames.filter { $0.frame.t >= piece.startTime && $0.frame.t < end }, piece, at: times)
             if !inPiece.isEmpty {
-                pieces.append(VideoPiece(file: name, startTime: start))
+                pieces.append(piece)
                 kept.append(contentsOf: inPiece)
             }
         }
@@ -56,36 +52,36 @@ struct SegmentRebuilder: Sendable {
         return (CaptureSegment(id: id, startTime: first.t, endTime: end, videos: pieces, exposureLock: lock), kept)
     }
 
-    /// The saved pieces' starts, then where the recorder cut the rest: at the first frame a
-    /// piece length past the last start.
-    private func pieceStarts(known: [TimeInterval], frames: [IndexedFrame]) -> [TimeInterval] {
-        var starts = known
+    /// The saved pieces, then where the recorder cut the rest: at the first frame a piece length
+    /// past the last start.
+    private func listedPieces(segment id: Int, known: [VideoPiece], frames: [IndexedFrame]) -> [VideoPiece] {
+        var pieces = known
         for frame in frames {
-            guard let last = starts.last else {
-                starts.append(frame.frame.t)
+            if let last = pieces.last, frame.frame.t - last.startTime < pieceDuration {
                 continue
             }
-            if frame.frame.t - last >= pieceDuration {
-                starts.append(frame.frame.t)
-            }
+            let name = CaptureRecorder.videoName(segment: id, piece: pieces.count)
+            pieces.append(VideoPiece(file: name, startTime: frame.frame.t))
         }
-        return starts
+        return pieces
     }
 
-    /// Seconds of video in the piece; nil when it is missing or cannot be read. A piece cut off
-    /// by the app ending keeps what reached disk: the writer flushes a fragment every 5 s.
-    private func duration(of name: String) async -> TimeInterval? {
-        let url = package.url(name)
-        guard package.size(name) > 0 else {
-            return nil
+    /// The frames the video holds: one for each stored time. A piece cut off by the app ending, or
+    /// by a failed writer, keeps what reached disk: the writer flushes a fragment every 5 s.
+    private func stored(_ frames: [IndexedFrame], _ piece: VideoPiece, at times: [TimeInterval]) -> [IndexedFrame] {
+        // The file rounds its times to less than 2 ms; frames are far further apart.
+        let slack = 0.5 / Double(framesPerSecond)
+        var next = 0
+        return frames.filter { frame in
+            let time = frame.frame.t - piece.startTime
+            while next < times.count, times[next] < time - slack {
+                next += 1
+            }
+            guard next < times.count, times[next] <= time + slack else {
+                return false
+            }
+            next += 1
+            return true
         }
-        let asset = AVURLAsset(url: url)
-        guard let tracks = try? await asset.loadTracks(withMediaType: .video), let track = tracks.first,
-              let range = try? await track.load(.timeRange), range.duration.isNumeric
-        else {
-            return nil
-        }
-        let seconds = range.end.seconds
-        return seconds > 0 ? seconds : nil
     }
 }

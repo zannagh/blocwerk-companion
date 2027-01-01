@@ -566,7 +566,7 @@ towards the nearest weak surface ("Nothing new from here: step left to the side 
    When iOS' video writer gives up while recording, the recording goes on by itself: a second of
    frames is left out, then a new segment starts, and a note asks to film the last seconds again. After
    five failures in a row (each without ten good seconds before it) the recording stops. The codes
-   are in `raw/events.jsonl` (`videoBroke`, `recordingFailed`). Such a package is finalised like an
+   are in `raw/events.jsonl` (`videoBroke`, `recordingFailed`). *Finish* completes such a package like an
    interrupted one: the broken piece keeps what was on disk, at most five seconds are lost.
 5. **Finish** (suggested from 90 % green, "finish anyway" below) saves the mesh and closes the
    package; the summary offers the `.bwscan` export.
@@ -674,6 +674,13 @@ A recording the app never closed (it ended while recording or paused) is finalis
 scans* opens: the frames come from the frame journal, the videos and depth maps from disk, frames
 whose video is missing are left out, and the manifest gets `recovery` (`recoveredAt`, `reason`,
 `meshMissing`, `framesFromJournal`, `framesDropped`). The list marks it "Recovered scan".
+
+For every video piece the manifest lists exactly the frames a decoder gets out of it: the recovery counts the stored
+frames (`VideoSamples`), not the track's length. The number in a depth map's name is its frame's place in the whole
+`frames` list, so when frames are left out before it, the map gets a new name (`depth/r1-f000012.png`, the same for
+`confidence/`). Packages that builds up to 9 recovered with a frame too many are put right at launch and when *Saved
+scans* opens (`PackageMender`); a right one is not written to, and neither is one whose upload has begun, because the
+server keeps the manifest it was sent.
 
 ## Hold scan
 

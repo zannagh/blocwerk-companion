@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import Synchronization
 
 /// Puts panel photos into a saved scan before its upload: copies them to `photos/`, lists them in the manifest's
 /// `files` with size and hash, and names each one's panel in `panelPhotos`. Photos added before are replaced, so it can
@@ -13,10 +12,6 @@ import Synchronization
 enum ScanPhotoAdder {
     /// The instance takes at most this many photos with a scan.
     static let maxPhotos = 20
-
-    /// One change or repair at a time: the repair at launch never sweeps the photos a reader's change has just
-    /// written and not yet listed.
-    private static let busy = Mutex(())
 
     /// Where `set` stops early, for the tests of an interrupted change.
     enum Stop: Error {
@@ -37,7 +32,9 @@ enum ScanPhotoAdder {
     static func set(
         _ photos: [ScanPhotoSource], in folder: URL, maxBytes: Int = ScanPhotoSizing.maxBytes, stop: Stop? = nil
     ) throws -> Int {
-        try busy.withLock { _ in try setLocked(photos, in: folder, maxBytes: maxBytes, stop: stop) }
+        // One change or repair at a time: the repair at launch never sweeps the photos a reader's change has just
+        // written and not yet listed.
+        try ManifestLock.hold { try setLocked(photos, in: folder, maxBytes: maxBytes, stop: stop) }
     }
 
     private static func setLocked(_ photos: [ScanPhotoSource], in folder: URL, maxBytes: Int, stop: Stop?) throws -> Int {
@@ -65,7 +62,7 @@ enum ScanPhotoAdder {
     /// Deletes photos the manifest does not list (a change the app did not finish), and the side folders of an older
     /// version of this code. Never touches a listed file.
     static func repair(_ folder: URL) {
-        busy.withLock { _ in repairLocked(folder) }
+        ManifestLock.hold { repairLocked(folder) }
     }
 
     private static func repairLocked(_ folder: URL) {

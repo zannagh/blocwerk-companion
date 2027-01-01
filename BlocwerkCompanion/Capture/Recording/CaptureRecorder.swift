@@ -48,6 +48,9 @@ actor CaptureRecorder: FrameRecording {
     var extraFiles: [PackageFile] = []
     var droppedFrames = 0
     var isClosed = false
+    /// Set when a video broke off and the recording went on: which of its last frames are on disk is found out at the
+    /// end.
+    var hasBrokenVideo = false
     /// Why recording a frame failed. Such a package is not complete.
     var failure: String?
 

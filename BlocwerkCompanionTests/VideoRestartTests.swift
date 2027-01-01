@@ -26,7 +26,7 @@ struct VideoRestartTests {
 
     /// The real writer: a repeated presentation time makes it fail with the same words as the
     /// recordings of 1 January 2027 that ended by themselves.
-    @Test func aRealWriterThatFailsIsFollowedByANewSegmentAndBothAreRecovered() async throws {
+    @Test func aRealWriterThatFailsIsFollowedByANewSegmentAndBothAreSaved() async throws {
         let root = Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let failures = Recorder<VideoFailure>()
@@ -51,12 +51,10 @@ struct VideoRestartTests {
         #expect(failures.all.first?.domain == AVFoundationErrorDomain)
         #expect(failures.all.first?.code == -11800)
         #expect(failures.all.first?.underlying?.hasPrefix(NSOSStatusErrorDomain) == true)
-        #expect(try manifest(in: directory).isComplete == false)
-
-        #expect(await PackageRecovery(root: root).recoverAll().count == 1)
-
         let recovered = try manifest(in: directory)
-        #expect(recovered.isComplete)
+        // At once, not only when the saved scans are opened.
+        #expect(recovered.isComplete && recovered.recovery != nil)
+        #expect(await PackageRecovery(root: root).recoverAll().isEmpty)
         #expect(recovered.segments.map(\.id) == [0, 1])
         // The first segment keeps what the writer had put on disk, five seconds at a time.
         #expect(recovered.frames.filter { $0.segment == 0 }.count >= 10)

@@ -36,7 +36,7 @@ struct CaptureFailureTests {
         let repeated = try Fixtures.frame(at: 1, withDepth: false)
         try #require(await waits {
             _ = try? await recorder.record(repeated)
-            return await recorder.failure != nil
+            return await recorder.hasBrokenVideo
         })
 
         _ = try await recorder.finish()
