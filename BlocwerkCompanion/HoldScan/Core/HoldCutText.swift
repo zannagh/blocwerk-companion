@@ -12,6 +12,10 @@ enum HoldCutText {
             let rest = "Some wall or a neighbour may still be part of the shape."
             return missing.map { rest + " The back \($0) mm of the hold are missing." } ?? rest
         }
+        if result.isSplit == true {
+            return "The hold touches a neighbour, which was cut off along the crease between them. "
+                + "Look whether the shape is whole there."
+        }
         return missing.map {
             "The hold touches a neighbour or an uneven wall. To free it the cut had to go higher: "
                 + "its back \($0) mm are missing."

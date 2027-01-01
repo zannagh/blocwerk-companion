@@ -18,11 +18,13 @@ struct HoldMesh: Equatable, Sendable {
         return high - low
     }
 
+    func corners(ofTriangle index: Int) -> [SIMD3<Float>] {
+        (0..<3).map { positions[Int(indices[index * 3 + $0])] }
+    }
+
     func area(ofTriangle index: Int) -> Float {
-        let a = positions[Int(indices[index * 3])]
-        let b = positions[Int(indices[index * 3 + 1])]
-        let c = positions[Int(indices[index * 3 + 2])]
-        return simd_length(simd_cross(b - a, c - a)) / 2
+        let corners = corners(ofTriangle: index)
+        return simd_length(simd_cross(corners[1] - corners[0], corners[2] - corners[0])) / 2
     }
 
     /// Only these triangles, without the points no triangle uses.

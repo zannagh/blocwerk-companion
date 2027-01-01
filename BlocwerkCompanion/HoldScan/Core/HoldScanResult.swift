@@ -19,4 +19,6 @@ struct HoldScanResult: Codable, Equatable, Sendable {
     var wallOffset: Float?
     /// False when wall or a neighbour may still be part of the model.
     var isFree: Bool?
+    /// True when a touching neighbour was cut off along the crease between them.
+    var isSplit: Bool?
 }
