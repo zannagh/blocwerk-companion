@@ -91,7 +91,7 @@ def judge(expected, first, again):
     return result
 
 
-def shard_run(shard, shards, device, out):
+def shard_run(shard, shards, device, out, save):
     tests = enumerate_tests(device, out)
     classes = shard_classes(tests, shard, shards)
     expected = sum(1 for test in tests if test.split('/')[0] in classes)
@@ -99,6 +99,9 @@ def shard_run(shard, shards, device, out):
         return {'total': len(tests), 'error': 'no tests for this shard'}
     first = run(device, out, 'first', classes)
     failed = failed_names(first)
+    if failed:
+        # The time limit may cut the retry: the first run's failures must not go with it.
+        save({'total': len(tests), **judge(expected, first, None), 'failed': failed, 'error': 'the retry did not finish'})
     again = run(device, out, 'retry', failed) if failed and all('/' in name for name in failed) else None
     result = judge(expected, first, again)
     if failed and again is None:
@@ -110,10 +113,16 @@ def main(shard, shards, device, out):
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
     summary = {'shard': shard, 'shards': shards, 'error': 'the shard did not finish'}
-    try:
-        summary = {'shard': shard, 'shards': shards, **shard_run(shard, shards, device, out)}
-    finally:
+
+    def save(part):
+        summary.update(part)
         (out / f'shard-{shard}.json').write_text(json.dumps(summary, indent=1))
+
+    try:
+        done = shard_run(shard, shards, device, out, save)
+        summary = {'shard': shard, 'shards': shards, **done}
+    finally:
+        save({})
         print(json.dumps(summary, indent=1))
     return 0 if not summary.get('error') and not summary.get('failed') else 1
 

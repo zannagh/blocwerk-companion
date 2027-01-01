@@ -38,14 +38,16 @@ jobs:
         run: |
           private="$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)"
           if [ "$private" != false ]; then
-            echo "The repository is not public: GitHub's Macs would cost money, so nothing runs."
+            # An error: a night that tested nothing must not count as the last green one.
+            echo "::error::The repository is not public: GitHub's Macs would cost money, so nothing was tested."
             echo "public=false" >>"$GITHUB_OUTPUT"
             echo "run=false" >>"$GITHUB_OUTPUT"
-            exit 0
+            exit 1
           fi
           since="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-ui.yml --branch main --status success \
             --limit 1 --json headSha --jq '.[0].headSha // ""')"
           run=true
+          # A skipped night is a run of that very commit, so the last green commit stays where it is.
           if [ "$EVENT" = schedule ] && [ "$since" = "$GITHUB_SHA" ]; then
             echo "Nothing changed since the last green night."
             run=false
@@ -62,7 +64,7 @@ jobs:
     # Only on a clear "public": GitHub's Macs are free there and cost money for a private repository.
     if: needs.gate.outputs.public == 'true' && needs.gate.outputs.run == 'true'
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 105
     strategy:
       fail-fast: false
       matrix:
@@ -97,6 +99,8 @@ jobs:
           -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
 
       - name: Run this part, and what failed once more
+        # Before the job's own limit, so that the results are still kept.
+        timeout-minutes: 75
         env:
           DEVICE: ${{ steps.simulator.outputs.id }}
           SHARD: ${{ matrix.shard }}
@@ -116,10 +120,12 @@ jobs:
   verdict:
     name: Verdict
     needs: [gate, ui]
-    # Also when a part, or the gate itself, failed: a broken night must not look like no night.
+    # Also when a part, or the gate itself, failed or timed out: a broken night must not look like no night. Not when
+    # somebody cancelled the run: that opens no issue, and a cancelled run is not a green one either.
     if: >
-      always() && github.event.repository.private != true &&
-      (needs.gate.result == 'failure' || (needs.gate.outputs.public == 'true' && needs.gate.outputs.run == 'true'))
+      !cancelled() && github.event.repository.private != true && needs.gate.outputs.public != 'false' &&
+      (needs.gate.result == 'failure' || needs.gate.result == 'cancelled' ||
+      (needs.gate.outputs.public == 'true' && needs.gate.outputs.run == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

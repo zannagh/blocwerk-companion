@@ -66,24 +66,26 @@ def gh(*args, text=None):
     return done.stdout
 
 
-def open_issue():
-    """The number of the open issue this workflow made, or None."""
-    listed = json.loads(gh('issue', 'list', '--state', 'open', '--author', 'app/github-actions', '--limit', '100',
+def open_issues():
+    """The numbers of the open issues this workflow made, the newest first."""
+    # "github-actions[bot]": `app/github-actions` matches nothing here.
+    listed = json.loads(gh('issue', 'list', '--state', 'open', '--author', 'github-actions[bot]', '--limit', '100',
                            '--json', 'number,title'))
-    return next((issue['number'] for issue in listed if issue['title'] == TITLE), None)
+    return [str(issue['number']) for issue in listed if issue['title'] == TITLE]
 
 
 def tell(red, text, flaky, run_url):
-    number = open_issue()
-    if red and number is None:
+    numbers = open_issues()
+    if red and not numbers:
         gh('issue', 'create', '--title', TITLE, '--body-file', '-', text=text)
     elif red:
-        gh('issue', 'edit', str(number), '--body-file', '-', text=text)
-        gh('issue', 'comment', str(number), '--body', f'Red again: {run_url}')
-    elif number is not None:
+        gh('issue', 'edit', numbers[0], '--body-file', '-', text=text)
+        gh('issue', 'comment', numbers[0], '--body', f'Red again: {run_url}')
+    else:
         note = f'Green again: {run_url}\n' + block('Flaky (passed on the second try)', flaky)
-        gh('issue', 'comment', str(number), '--body-file', '-', text=note)
-        gh('issue', 'close', str(number))
+        for number in numbers:
+            gh('issue', 'comment', number, '--body-file', '-', text=note)
+            gh('issue', 'close', number)
 
 
 def main(folder, shards):
