@@ -35,7 +35,8 @@ struct JoinRequestRow: View {
                 .accessibilityLabel("Report the request of \(request.name)")
             }
             if let email = request.email {
-                RequesterAddress(email: email, isConfirmed: request.emailConfirmed != false, name: request.name)
+                RequesterAddress(email: email, isConfirmed: request.emailConfirmed != false,
+                    copyLabel: "Copy the address of \(request.name)")
             }
             if let note = request.note, !note.isEmpty {
                 Text("“\(note)”").bwFont(.body).foregroundStyle(.bwText)

@@ -59,7 +59,8 @@ struct WhoAsksTests {
     @Test func theSentenceNamesTheAddressOnlyWhereThereIsOne() {
         #expect(RequesterAccountPreview.sentence(hasEmail: true)
             == "The wall's admins will see your name and e-mail address.")
-        #expect(RequesterAccountPreview.sentence(hasEmail: false) == "The wall's admins will see your name.")
+        #expect(RequesterAccountPreview.sentence(hasEmail: false)
+            == "The wall's admins will see your name, and your e-mail address if you add one.")
     }
 
     @Test(arguments: [

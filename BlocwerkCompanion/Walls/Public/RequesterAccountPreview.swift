@@ -32,6 +32,8 @@ struct RequesterAccountPreview: View {
     }
 
     static func sentence(hasEmail: Bool) -> String {
-        "The wall's admins will see your name\(hasEmail ? " and e-mail address" : "")."
+        hasEmail
+            ? "The wall's admins will see your name and e-mail address."
+            : "The wall's admins will see your name, and your e-mail address if you add one."
     }
 }

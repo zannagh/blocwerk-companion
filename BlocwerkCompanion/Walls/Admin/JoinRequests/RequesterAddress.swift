@@ -5,8 +5,8 @@ import UIKit
 struct RequesterAddress: View {
     let email: String
     let isConfirmed: Bool
-    /// Whose it is, for VoiceOver.
-    let name: String
+    /// What VoiceOver calls the button.
+    let copyLabel: String
 
     @State private var copied = false
 
@@ -50,6 +50,6 @@ struct RequesterAddress: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(copied ? "Address copied" : "Copy the address of \(name)")
+        .accessibilityLabel(copied ? "Address copied" : copyLabel)
     }
 }
