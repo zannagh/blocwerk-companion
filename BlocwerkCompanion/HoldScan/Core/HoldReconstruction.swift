@@ -5,6 +5,16 @@ import simd
 /// Computes the model of one scan from its pictures, on the iPhone and, with more detail, on a Mac.
 struct HoldReconstruction {
     static let fewestPictures = 12
+    /// On an iPhone the saved pictures (4032 x 3024) go in at half the side. In a test on a Mac with an iPhone's limits
+    /// for 4 GB, 41 full ones took 5.9 GB and half the side 2.8 GB, with the same shape.
+    #if os(iOS)
+    static let longestSide: Int? = 2016
+    /// The app takes up to 80, but with the same limits 80 took 4.5 GB. The saved pictures stay complete.
+    static let mostPictures: Int? = 40
+    #else
+    static let longestSide: Int? = nil
+    static let mostPictures: Int? = nil
+    #endif
 
     let folder: HoldScanFolder
     let record: HoldScanRecord
@@ -14,7 +24,12 @@ struct HoldReconstruction {
     /// Where the two models go.
     let uncut: URL
     let model: URL
+    /// Apple's saved progress. Used only for Apple's own pictures, see `configuration`.
     var checkpoint: URL?
+    /// Only for the app's own pictures: Apple's pictures are read by Apple's computation itself.
+    var longestSide = Self.longestSide
+    /// As `longestSide`, only for the app's own pictures.
+    var mostPictures = Self.mostPictures
 
     /// - Parameter progress: the step and how much of it is done, 0 to 1.
     @concurrent
@@ -51,26 +66,37 @@ struct HoldReconstruction {
         return (result, clock.finish())
     }
 
-    private func makeSession() throws -> PhotogrammetrySession {
+    var configuration: PhotogrammetrySession.Configuration {
         var configuration = PhotogrammetrySession.Configuration()
-        configuration.checkpointDirectory = checkpoint
+        // iOS ends the app at once for a checkpoint with pictures handed over one by one (`HoldSamples`); a Mac takes it.
+        configuration.checkpointDirectory = record.way.usesAppleCapture ? checkpoint : nil
         // On a wall there is no lone object to find: everything counts, and the box and the cut free the hold.
         configuration.isObjectMaskingEnabled = !record.way.isOnWall
         configuration.ignoreBoundingBox = record.way.isOnWall
         configuration.featureSensitivity = sensitivity
         configuration.sampleOrdering = .sequential
+        return configuration
+    }
+
+    private var usedPictures: [HoldPicture] {
+        folder.readPictures().spread(atMost: mostPictures)
+    }
+
+    var samples: HoldSamples {
+        HoldSamples(folder: folder, pictures: usedPictures, longestSide: longestSide)
+    }
+
+    private func makeSession() throws -> PhotogrammetrySession {
         if record.way.usesAppleCapture {
             return try PhotogrammetrySession(input: folder.pictures, configuration: configuration)
         }
-        let samples = HoldSamples(folder: folder, pictures: folder.readPictures())
         return try PhotogrammetrySession(input: samples, configuration: configuration)
     }
 
     /// By picture number; for Apple's capture by the place of the file in the folder.
     private func knownPoses() -> [Int: simd_float4x4] {
         guard record.way.usesAppleCapture else {
-            let pictures = folder.readPictures()
-            return Dictionary(uniqueKeysWithValues: pictures.compactMap { picture in
+            return Dictionary(uniqueKeysWithValues: usedPictures.compactMap { picture in
                 picture.transform.map { (picture.number, $0) }
             })
         }
@@ -126,7 +152,8 @@ struct HoldReconstruction {
         file.mesh = cut.mesh
         try file.write(to: model)
         return HoldScanResult(
-            pictures: pictures, placedPictures: placement.placedPictures, size: cut.mesh.size,
+            pictures: pictures, takenPictures: folder.pictureCount, placedPictures: placement.placedPictures,
+            size: cut.mesh.size,
             triangles: cut.mesh.triangleCount, modelBytes: Self.bytes(of: model), poseError: placement.fit.error,
             scale: placement.fit.scale, cutHeight: cut.height, isFree: cut.isFree)
     }

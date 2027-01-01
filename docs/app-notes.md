@@ -694,7 +694,12 @@ deleted once the model is there). Each picture is complete on disk before the
 next is taken, so a capture that ended early can still be computed. iOS stops the computation in the background; it is
 not a failure, and the scan is the next one again when the app is back. The waiting
 scans are kept in `line.json` and go on after a restart; the one being computed in front when the app ended does not, in
-case it was the reason. A wall scan does not start while a hold is computed. *Share* gives the
+case it was the reason: it keeps its pictures, says so and waits for a tap. On iOS `PhotogrammetrySession` ends the app
+when pictures are handed over one by one (the app's own guide) and a `checkpointDirectory` is set, which a Mac allows; so
+only Apple's own pictures, read as a folder, get one. On an iPhone the app's own pictures go into the computation at
+2016 x 1512 (`HoldSamples`) and at most 40 of them, spread evenly in the order they were taken: full size ones or 80 need
+more memory than iOS may give an app. The saved pictures stay complete and full size, and a Mac computes with all of them. `scan.json` and `times.txt` hold the memory iOS gave the app and the most it used; after a
+computation that ended the app only the first. A scan or a computation starts with at least 5 GB free. A wall scan does not start while a hold is computed. *Share* gives the
 USDZ or the whole folder as a zip, which `tools/hold-model` computes on a Mac.
 
 **Link to a hold** (app API 1.27.0) sends a finished model to a hold product (one hold of its set) on a wall whose holds
