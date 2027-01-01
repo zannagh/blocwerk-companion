@@ -52,6 +52,15 @@ jobs:
             echo "Nothing changed since the last green night."
             run=false
           fi
+          # Nor when only the Android app changed. The list ends at 300 files, so a longer one counts as a change.
+          if [ "$EVENT" = schedule ] && [ "$run" = true ] && [ -n "$since" ]; then
+            if changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/$since...$GITHUB_SHA" --jq '.files[].filename')" &&
+              [ "$(wc -l <<<"$changed")" -lt 300 ] &&
+              ! grep -qvE '^(android/|\.github/workflows/android)' <<<"$changed"; then
+              echo "Only the Android app changed since the last green night."
+              run=false
+            fi
+          fi
           {
             echo "public=true"
             echo "run=$run"

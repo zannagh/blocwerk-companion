@@ -1,0 +1,14 @@
+<!-- Android 7, which has no adaptive icons: the site's icon as it is. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="@color/theme"
+        android:pathData="M0,0h512v512h-512z" />
+    <path
+        android:fillColor="@color/brand"
+        android:fillType="evenOdd"
+        android:pathData="M170,140h166v232h-166z M214,184v50h78v-50z M214,278v50h78v-50z" />
+</vector>
