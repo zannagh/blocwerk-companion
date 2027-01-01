@@ -31,6 +31,7 @@ final class MoveClimbUITests: XCTestCase {
     func testClimbsByGradeHaveChangeToo() {
         let app = launch()
         openGym(in: app)
+        app.turnGym(to: "Info")
         let change = app.buttons["Change the day of the 6B climb"]
         for _ in 0..<14 where !change.isHittable {
             app.swipeUp(velocity: .slow)

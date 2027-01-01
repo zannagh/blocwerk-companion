@@ -140,7 +140,7 @@ final class GymTeamUITests: XCTestCase {
     }
 
     private func suggest(_ name: String, _ more: [String] = []) {
-        let app = openGyms("gyms", role: "climber", more)
+        let app = openGyms("gyms,suggestonly", role: "climber", more)
         let button = app.buttons["Suggest a gym"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()

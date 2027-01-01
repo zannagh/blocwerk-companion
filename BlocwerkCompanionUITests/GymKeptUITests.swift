@@ -94,17 +94,20 @@ final class GymKeptUITests: XCTestCase {
 
     // MARK: The filter left on the map
 
-    func testTheFilterLeftOnTheMapIsThereAndOneTapClearsIt() {
+    func testTheFilterLeftOnTheMapShowsAndTheFiltersClearTakesItAway() {
         let app = launchMap("gyms,map,keptfilter")
         let filter = app.buttons["Filter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "here match")).firstMatch
-            .waitForExistence(timeout: 5), "the kept filter is not on the map")
+        XCTAssertTrue(app.buttons["Ground floor, 1 match"].waitForExistence(timeout: 5), "the kept filter is not on the map")
         XCTAssertTrue(filter.isSelected)
         XCTAssertFalse(app.buttons["Clear filter"].exists, "nothing is gone: no line about it")
         keep(app, "filter-kept-light")
-        app.buttons["Clear"].tap()
-        XCTAssertTrue(app.staticTexts["4 sections on this floor"].waitForExistence(timeout: 5))
+        filter.tap()
+        let clear = app.buttons["Clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "the filter has no Clear")
+        clear.tap()
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Show [0-9]+ boulders?")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Ground floor, 1 match"].waitForNonExistence(timeout: 5), "the filter is still on")
         XCTAssertFalse(filter.isSelected)
     }
 

@@ -26,7 +26,7 @@ final class ActivityAddMenuUITests: XCTestCase {
         let past = app.buttons["Log a past session"]
         XCTAssertTrue(past.waitForExistence(timeout: 5))
         past.tap()
-        XCTAssertTrue(app.buttons["Next: add climbs"].waitForExistence(timeout: 5), "the past session's form is missing")
+        XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5), "the past session's form is missing")
         keep(app, "add-menu-past-form")
     }
 

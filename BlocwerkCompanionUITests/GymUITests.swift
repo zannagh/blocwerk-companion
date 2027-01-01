@@ -170,6 +170,7 @@ final class GymUITests: XCTestCase {
         gym("Blockhaus", in: app).tap()
         XCTAssertTrue(app.buttons["6B"].waitForExistence(timeout: 5))
         keep(app, "gym-toplogger")
+        app.turnGym(to: "Info")
         let more = app.buttons["Show more"]
         for _ in 0..<5 where !more.isHittable {
             app.swipeUp(velocity: .slow)
@@ -313,13 +314,22 @@ final class GymUITests: XCTestCase {
 
     private func tapGrade(_ grade: String, in app: XCUIApplication) {
         let button = app.buttons[grade]
+        // The pad is not built while it is scrolled off the top: back down to it first.
+        for _ in 0..<5 where !button.waitForExistence(timeout: 1) {
+            app.swipeDown(velocity: .slow)
+        }
         // A grade scrolled under the top bar counts as hittable too, but the tap lands on the bar.
         let top = app.frame.height * 0.15
         for _ in 0..<5 where button.frame.minY < top {
             app.swipeDown(velocity: .slow)
         }
-        for _ in 0..<5 where !button.isHittable {
-            app.swipeUp(velocity: .slow)
+        // In small steps: at the largest text little of the page shows, and a swipe jumps past the button.
+        for _ in 0..<16 where !button.isHittable {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let step: CGFloat = button.frame.midY > app.frame.height * 0.7 ? -120 : 120
+            from.press(
+                forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: step)), withVelocity: .slow,
+                thenHoldForDuration: 0.1)
         }
         waitUntilStill(button)
         button.tap()

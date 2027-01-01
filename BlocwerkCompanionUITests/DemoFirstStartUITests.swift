@@ -53,7 +53,9 @@ final class DemoFirstStartUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts[Self.banner].exists, "a signed-in reader got the sign-in banner")
 
         offer.tap()
-        XCTAssertTrue(app.buttons["Sign in to invite climbers"].waitForExistence(timeout: 10), "the offered demo is not read-only")
+        XCTAssertTrue(app.buttons["Hold inventory"].waitForExistence(timeout: 10), "the offered demo did not open")
+        XCTAssertFalse(app.buttons["Invite"].exists, "the offered demo is not read-only")
+        XCTAssertFalse(app.buttons["Sign in to invite climbers"].exists, "signing in would not help who is signed in")
     }
 
     /// Starts from a demo that was read (and saved) signed out; the first wall of one's own forgets it, so the next

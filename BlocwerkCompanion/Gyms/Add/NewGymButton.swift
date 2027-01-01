@@ -6,7 +6,7 @@ struct NewGymButton: View {
     @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
 
     var body: some View {
-        if contract?.served?.letsAccountsAddGyms == true || DebugLaunch.tabSamples?.contains("gyms") == true {
+        if contract?.served?.letsAccountsAddGyms == true || DebugLaunch.samplesAddGyms {
             NavigationLink("Add a gym", value: WallRoute.addGym)
                 .buttonStyle(BWSecondaryButtonStyle(compact: true))
         } else {

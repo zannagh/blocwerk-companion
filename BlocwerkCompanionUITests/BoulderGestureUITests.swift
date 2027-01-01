@@ -15,7 +15,8 @@ final class BoulderGestureUITests: XCTestCase {
         edgeSwipeGoesBack(at: 0.5)
     }
 
-    /// Low on the page, away from the photo (whose press-and-hold lens follows every touch).
+    /// Low on the page, away from the photo (whose press-and-hold lens follows every touch): on the bar's hide strip,
+    /// which is as wide as the screen.
     func testLeftEdgeSwipeLowOnThePageGoesBack() {
         edgeSwipeGoesBack(at: 0.85)
     }
@@ -29,6 +30,7 @@ final class BoulderGestureUITests: XCTestCase {
         UITestSwipes.edgeBack(in: app, at: height)
 
         XCTAssertTrue(attempt.waitForNonExistence(timeout: 5), "the edge swipe did not leave the boulder page")
+        XCTAssertTrue(app.buttons["Hide navigation bar"].exists, "the swipe folded the bar")
         attach(app, "after edge swipe at \(height)")
     }
 
@@ -63,7 +65,12 @@ final class BoulderGestureUITests: XCTestCase {
             "-activeInstance", "https://blocwerk.invalid", "-bwInitialTab", "walls", "-bwAuthStub", "signedIn", "-bwWallFixtures", "YES",
             "-bwOpenWall", wall, "-bwOpenBoulder", boulder,
         ]
+        // Not forced open by an argument: that would hide a fold, which is saved.
         app.launch()
+        let show = app.buttons["Show navigation bar"]
+        if show.waitForExistence(timeout: 2) {
+            show.tap()
+        }
         return app
     }
 
