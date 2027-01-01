@@ -19,7 +19,7 @@ enum HoldScanExport {
     static func file(_ content: Content, of item: HoldScanItem) async throws -> URL {
         let target = url(content, of: item)
         if content == .model {
-            try Data(contentsOf: item.folder.model).write(to: target, options: .atomic)
+            try Data(contentsOf: item.shownModel).write(to: target, options: .atomic)
         } else {
             try archive(item, to: target)
         }

@@ -33,7 +33,7 @@ final class ScanLinkModel {
 
     /// The scan's model, to look at before it is sent.
     var shapeFile: URL? {
-        library.item(scanId)?.folder.model
+        library.item(scanId)?.shownModel
     }
 
     /// The wall's products, with the chosen one first when the search found it elsewhere.
@@ -131,7 +131,7 @@ final class ScanLinkModel {
             productName: picked.name, setMemberId: member?.id, setMemberName: member?.name)
         let before = picked.models?.first { $0.setMember == link.setMemberId && $0.ownOfThisWall }?.sha256
         do {
-            let glb = try await Self.shape(of: item.folder.model)
+            let glb = try await Self.shape(of: item.shownModel)
             let sent = try await ScanLinkSending.send(glb, link: link, before: before, source: source)
             library.relink(to: sent, of: scanId)
         } catch {

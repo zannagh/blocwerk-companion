@@ -15,6 +15,14 @@ struct HoldScanItem: Identifiable, Equatable, Sendable {
     var hasModel: Bool { record.state == .computed }
 
     var wayTitle: String { record.way.title }
+
+    /// The model that is shown, shared and linked.
+    var shownModel: URL { record.result?.keepsPart == true ? folder.wholeModel : folder.model }
+
+    /// A split hold whose second shape is there to change to.
+    var hasOtherShape: Bool {
+        record.result?.other != nil && FileManager.default.fileExists(atPath: folder.wholeModel.path)
+    }
 }
 
 extension HoldScanWay {

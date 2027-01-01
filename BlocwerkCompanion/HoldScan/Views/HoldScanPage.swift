@@ -34,7 +34,7 @@ struct HoldScanPage: View {
     private func model(_ item: HoldScanItem) -> some View {
         BWCard(title: item.wayTitle) {
             if item.hasModel {
-                HoldModelView(url: item.folder.model)
+                HoldModelView(url: item.shownModel)
                 Text("Drag to turn it, pinch to come closer.")
                     .bwFont(.small)
                     .foregroundStyle(.bwTextSecondary)
@@ -43,6 +43,9 @@ struct HoldScanPage: View {
                 }
                 if let warning = item.record.result.flatMap(HoldCutText.warning) {
                     BWNotice(text: warning, kind: .warning)
+                }
+                if item.hasOtherShape, library.progress?.id != id, !library.waiting.contains(id) {
+                    changeShape(item)
                 }
             } else {
                 Text(HoldScanStatus.text(for: item, in: library)).bwFont(.body)
@@ -57,6 +60,18 @@ struct HoldScanPage: View {
             if let problem = item.record.problem {
                 BWNotice(text: problem, kind: .warning)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func changeShape(_ item: HoldScanItem) -> some View {
+        let isPutBack = item.record.result?.keepsPart == true
+        Button(isPutBack ? "Cut it off again" : "Keep the part that was cut off") { library.changeShape(of: id) }
+            .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
+        if item.record.link != nil {
+            Text("The hold it is linked to keeps the shape you sent. Link again to send this one.")
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
         }
     }
 

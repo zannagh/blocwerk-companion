@@ -24,6 +24,8 @@ struct HoldReconstruction {
     /// Where the two models go.
     let uncut: URL
     let model: URL
+    /// Where the model of a split hold with what was cut off goes; nil keeps none.
+    var wholeModel: URL?
     /// Apple's saved progress. Used only for Apple's own pictures, see `configuration`.
     var checkpoint: URL?
     /// Only for the app's own pictures: Apple's pictures are read by Apple's computation itself.
@@ -140,6 +142,7 @@ struct HoldReconstruction {
         // Read first: a model that cannot be read must not replace an earlier good one.
         let mesh = try HoldModelFile.read(uncut).mesh
         try Data(contentsOf: uncut).write(to: model, options: .atomic)
+        _ = try writeWhole(nil, as: HoldModelFile(mesh: mesh))
         return HoldScanResult(
             pictures: pictures, size: mesh.size, triangles: mesh.triangleCount, modelBytes: Self.bytes(of: model))
     }
@@ -149,14 +152,32 @@ struct HoldReconstruction {
         guard let cut = HoldCutter.cut(placement.inOwnAxes(file.mesh), width: placement.box.width) else {
             throw HoldScanError.nothingInTheMiddle
         }
+        // A stopped computation leaves the earlier model as it was.
+        try Task.checkCancellation()
         file.mesh = cut.mesh
         try file.write(to: model)
+        let other = try writeWhole(cut.withNeighbour, as: file)
         return HoldScanResult(
             pictures: pictures, takenPictures: folder.pictureCount, placedPictures: placement.placedPictures,
             size: cut.mesh.size,
             triangles: cut.mesh.triangleCount, modelBytes: Self.bytes(of: model), poseError: placement.fit.error,
             scale: placement.fit.scale, cutHeight: cut.height, wallOffset: placement.wallOffset, isFree: cut.isFree,
-            isSplit: cut.isSplit ? true : nil)
+            isSplit: cut.isSplit ? true : nil, other: other)
+    }
+
+    /// Writes the second shape of a split hold, or removes that of an earlier run.
+    private func writeWhole(_ mesh: HoldMesh?, as file: HoldModelFile) throws -> HoldModelNumbers? {
+        guard let wholeModel else {
+            return nil
+        }
+        guard let mesh else {
+            try? FileManager.default.removeItem(at: wholeModel)
+            return nil
+        }
+        var whole = file
+        whole.mesh = mesh
+        try whole.write(to: wholeModel)
+        return HoldModelNumbers(size: mesh.size, triangles: mesh.triangleCount, modelBytes: Self.bytes(of: wholeModel))
     }
 
     private static func bytes(of file: URL) -> Int {

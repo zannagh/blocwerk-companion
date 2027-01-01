@@ -8,13 +8,19 @@ enum HoldCutText {
     /// Nil for a hold that came out clean and for a loose one.
     static func warning(for result: HoldScanResult) -> String? {
         let missing = missingBack(of: result)
+        let clipped = missing.map { " The back \($0) mm of the hold are missing." } ?? ""
+        if result.keepsPart == true {
+            return "The part cut off along a crease is put back. It ran out of the box, so some wall or a neighbour "
+                + "may be part of the shape." + clipped
+        }
         if result.isFree == false {
             let rest = "Some wall or a neighbour may still be part of the shape."
             return missing.map { rest + " The back \($0) mm of the hold are missing." } ?? rest
         }
         if result.isSplit == true {
-            return "The hold touches a neighbour, which was cut off along the crease between them. "
-                + "Look whether the shape is whole there."
+            let choice = result.other == nil ? "" : " If it did, that part can be put back."
+            return "Something ran out of the box, so the shape was cut along a crease there. "
+                + "Look whether that took a part of the hold." + choice + clipped
         }
         return missing.map {
             "The hold touches a neighbour or an uneven wall. To free it the cut had to go higher: "

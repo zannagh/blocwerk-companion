@@ -9,8 +9,8 @@ struct HoldModelView: View {
     var bringsLight = false
 
     @State private var failed = false
-    /// The file, by its date, that is on screen: a large model takes seconds, and the box would be empty.
-    @State private var shown: Date?
+    /// The file, by name and date, that is on screen: a large model takes seconds, and the box would be empty.
+    @State private var shown: String?
 
     var body: some View {
         RealityView { content in
@@ -32,7 +32,7 @@ struct HoldModelView: View {
                 light.look(at: .zero, from: [1, 1.5, 3], relativeTo: nil)
                 content.add(light)
             }
-            shown = modified
+            shown = version
         }
         .realityViewCameraControls(.orbit)
         .frame(height: height)
@@ -48,14 +48,16 @@ struct HoldModelView: View {
         .accessibilityElement()
         .accessibilityLabel(isLoading ? "Loading the model of the hold" : "Model of the hold")
         // A model computed again is another file with the same name.
-        .id(modified)
+        .id(version)
     }
 
     private var isLoading: Bool {
-        !failed && shown != modified
+        !failed && shown != version
     }
 
-    private var modified: Date? {
-        try? URL(filePath: url.path).resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    private var version: String {
+        let date = try? URL(filePath: url.path).resourceValues(forKeys: [.contentModificationDateKey])
+            .contentModificationDate
+        return "\(url.lastPathComponent) \(date?.timeIntervalSince1970 ?? 0)"
     }
 }

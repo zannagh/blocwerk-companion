@@ -704,13 +704,18 @@ phone's (`SimilarityFit`), which carries the box and the plane into the model an
 plane is then found again in the computed points (`ModelWall`): the largest flat surface in the box that is nearly parallel
 to the sensor's plane, at most 5 cm from it, and has nothing behind it, so never a volume or a flat hold. The sensor can be
 3 cm off; above 2 cm the scan's numbers say by how much (`wallOffset`). The mesh is cut 3 to 12 mm above the wall, and only the connected piece
-in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box. A neighbour that touches
-the hold is cut off along the crease between them (`HoldSplitter`), which keeps the hold's back. Only in a clear case: the line
-bends inward nearly everywhere, runs below 55 % of the hold's height, and no other crease of up to 1.5 times its length could
-be meant. The record says so (`isSplit`), and the page asks to look at the shape there. Otherwise the cut goes higher, and above
-5 mm the page says how much of the hold's back is missing (`HoldCutText`). The limits rest on one real hold with two neighbours.
+in the middle of the box is kept (`HoldCutter`), so neighbours go even when they reach into the box. Where no cut up to
+8 mm frees the hold, what runs out of the box is cut off along a crease (`HoldSplitter`), which keeps the hold's back. Only
+in a clear case: the line bends inward nearly everywhere, runs below 55 % of the hold's height, and no other crease of up to
+1.5 times its length could be meant. What is left is the piece connected by edges round the middle, and it must not reach
+the side of the box. Models of more than 25,000 triangles above the wall are not split, to bound the time. A hold with two
+domes looks the same as a hold with a neighbour, so the shape with the cut-off part is kept too (`whole.usdz`), and the
+climber changes between the two on the scan's page (`isSplit`, `keepsPart`). The shown one is what is shared and linked.
+Without a split the cut goes higher, and above 5 mm the page says how much of the hold's back is missing (`HoldCutText`).
+The limits rest on one real hold with two neighbours.
 
-A scan is a folder in `Documents/HoldScans`: `scan.json`, `times.txt`, `pictures/`, `hold.usdz` (the hold), `uncut.usdz`
+A scan is a folder in `Documents/HoldScans`: `scan.json`, `times.txt`, `pictures/`, `hold.usdz` (the hold), `whole.usdz` (a split
+hold with the cut-off part), `uncut.usdz`
 (with the wall) and `checkpoint/` (Apple's progress, left out of an export and
 deleted once the model is there). Each picture is complete on disk before the
 next is taken, so a capture that ended early can still be computed. iOS stops the computation in the background; it is

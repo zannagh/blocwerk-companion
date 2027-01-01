@@ -10,6 +10,8 @@ struct HoldScanFolder: Equatable, Hashable, Sendable {
     var times: URL { url.appending(path: "times.txt") }
     var pictures: URL { url.appending(path: "pictures", directoryHint: .isDirectory) }
     var model: URL { url.appending(path: "hold.usdz") }
+    /// Of a split hold the model with what was cut off still on it; `model` is the one without.
+    var wholeModel: URL { url.appending(path: "whole.usdz") }
     /// The model before the cut: the hold with the wall round it.
     var uncut: URL { url.appending(path: "uncut.usdz") }
     /// Apple's saved progress. Only of use on this iPhone, so an export leaves it out.
