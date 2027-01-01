@@ -26,6 +26,7 @@ struct HoldScanView: View {
         }
         .bwTopBar()
         .task {
+            DebugLaunch.writeScanLinkSample()
             library.reload()
             if HoldScanLibrary.isSupported {
                 library.resume()

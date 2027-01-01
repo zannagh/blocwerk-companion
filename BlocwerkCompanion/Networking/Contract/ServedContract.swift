@@ -33,6 +33,11 @@ struct ServedContract: Equatable, Sendable {
         current >= ContractVersion(major: 1, minor: 25)
     }
 
+    /// A scanned hold's 3D shape can be linked to a hold product on a wall.
+    var takesHoldModels: Bool {
+        current >= ContractVersion(major: 1, minor: 27)
+    }
+
     /// A save can end a hold's suggested pull direction, and say that a pull is a kept one.
     var endsPullSuggestions: Bool {
         current >= ContractVersion(major: 1, minor: 21)

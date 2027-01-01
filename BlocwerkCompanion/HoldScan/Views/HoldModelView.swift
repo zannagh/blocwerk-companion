@@ -4,6 +4,9 @@ import SwiftUI
 /// The computed hold, to turn with a finger.
 struct HoldModelView: View {
     let url: URL
+    var height: CGFloat = 320
+    /// For a view over another one of these, which gets none of the default light and would draw black.
+    var bringsLight = false
 
     @State private var failed = false
 
@@ -21,9 +24,15 @@ struct HoldModelView: View {
             holder.addChild(model)
             holder.scale = SIMD3(repeating: 2 / largest)
             content.add(holder)
+            if bringsLight {
+                let light = DirectionalLight()
+                light.light.intensity = 3000
+                light.look(at: .zero, from: [1, 1.5, 3], relativeTo: nil)
+                content.add(light)
+            }
         }
         .realityViewCameraControls(.orbit)
-        .frame(height: 320)
+        .frame(height: height)
         .background(.bwBgSurfaceAlt, in: .rect(cornerRadius: BWRadius.md))
         .clipShape(.rect(cornerRadius: BWRadius.md))
         .overlay {

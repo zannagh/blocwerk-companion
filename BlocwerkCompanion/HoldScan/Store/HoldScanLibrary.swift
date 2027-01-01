@@ -86,6 +86,15 @@ final class HoldScanLibrary {
         reload()
     }
 
+    func setLink(_ link: HoldScanLink?, of id: UUID) {
+        guard let item = item(id) else {
+            return
+        }
+        var record = item.record
+        record.link = link
+        save(record, in: item.folder)
+    }
+
     /// Oldest first, in the order they were taken.
     func computeAll() {
         compute(uncomputed.reversed().map(\.id))

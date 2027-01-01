@@ -8,6 +8,7 @@ enum HoldScanError: LocalizedError, Equatable {
     case noWall
     case emptyModel
     case nothingInTheMiddle
+    case unreadableColours
     case stopped(String)
 
     var errorDescription: String? {
@@ -21,6 +22,7 @@ enum HoldScanError: LocalizedError, Equatable {
         case .noWall: "The wall behind the hold was not found in the pictures. Take them again with more wall in view."
         case .emptyModel: "The computation gave no shape."
         case .nothingInTheMiddle: "There is no hold in the middle of the box. Scan it again and tap the hold itself."
+        case .unreadableColours: "The picture of the model cannot be read."
         case .stopped(let reason): reason
         }
     }

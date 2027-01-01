@@ -4,7 +4,7 @@ import ImageIO
 import simd
 import UniformTypeIdentifiers
 
-/// One model as a binary glTF: the mesh as it is, the colours as one small JPEG.
+/// One model as a binary glTF: the mesh as it is, the colours as one small JPEG. The Mac tool writes the same.
 enum GLBWriter {
     static func data(for model: HoldModelFile, pictureSide: Int) throws -> Data {
         let mesh = model.mesh
@@ -92,7 +92,7 @@ enum GLBWriter {
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
               let target = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil)
         else {
-            throw ToolError(errorDescription: "The picture of the model cannot be read.")
+            throw HoldScanError.unreadableColours
         }
         CGImageDestinationAddImage(target, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
         CGImageDestinationFinalize(target)

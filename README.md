@@ -35,7 +35,7 @@ To run on a device, open `BlocwerkCompanion.xcodeproj`, select your own team und
 
 ## Privacy
 
-The scan of a single hold (*Tools > Scan a hold*) stays on the iPhone: its pictures and its model are not sent to an instance.
+The scan of a single hold (*Tools > Scan a hold*) stays on the iPhone. Only *Link to a hold* sends something to an instance: the 3D model, never the pictures.
 
 Apple Health access is off until you switch it on, per instance and account. What an instance stores about you is described on its privacy page, `/privacy` (*Profile > App settings > About*).
 
