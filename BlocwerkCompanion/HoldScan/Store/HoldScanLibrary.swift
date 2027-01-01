@@ -28,18 +28,18 @@ final class HoldScanLibrary {
 
     @ObservationIgnored let store: HoldScanStore
     @ObservationIgnored private let compute: Compute
-    @ObservationIgnored private let hasRoom: () -> Bool
+    @ObservationIgnored private let freeSpace: () -> Int64?
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Whether the app was in the background since the running computation began: iOS stops it there.
     @ObservationIgnored private var wasHidden = false
     @ObservationIgnored private var isHidden = false
 
     init(
-        store: HoldScanStore = HoldScanStore(), hasRoom: @escaping () -> Bool = { HoldScanStore.hasRoom() },
+        store: HoldScanStore = HoldScanStore(), freeSpace: @escaping () -> Int64? = { FreeSpace.available() },
         compute: @escaping Compute = HoldScanLibrary.reconstruct
     ) {
         self.store = store
-        self.hasRoom = hasRoom
+        self.freeSpace = freeSpace
         self.compute = compute
         NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -206,8 +206,7 @@ final class HoldScanLibrary {
         guard var item = item(id) else {
             return
         }
-        guard hasRoom() else {
-            let problem = "The iPhone is nearly full. Free at least 1 GB to compute a model."
+        if let problem = HoldScanStore.missingRoom(for: "Computing a model", free: freeSpace()) {
             waiting = []
             saveLine()
             note(problem, on: item)
@@ -218,6 +217,10 @@ final class HoldScanLibrary {
         wasHidden = false
         saveLine()
         item.record.problem = nil
+        let meter = MemoryMeter()
+        // Saved before: when iOS ends the app for its memory, this still tells how much it had.
+        item.record.memory = HoldScanMemory(allowed: meter.allowed)
+        save(withCurrentLinks(item.record), in: item.folder)
         do {
             let (result, times) = try await compute(item) { [weak self] step, fraction in
                 Task { @MainActor in
@@ -241,6 +244,7 @@ final class HoldScanLibrary {
         } catch {
             item.record.state = .failed(error.localizedDescription)
         }
+        item.record.memory = await meter.finish()
         progress = nil
         saveLine()
         save(withCurrentLinks(item.record), in: item.folder)

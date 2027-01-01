@@ -9,12 +9,14 @@ import RealityKit
 struct HoldSamples: Sequence {
     let folder: HoldScanFolder
     let pictures: [HoldPicture]
+    /// Larger pictures are handed over smaller, with this many pixels on the long side. Nil: as they are.
+    var longestSide: Int?
 
     func makeIterator() -> AnyIterator<PhotogrammetrySample> {
         var rest = pictures.makeIterator()
         return AnyIterator {
             while let picture = rest.next() {
-                if let sample = autoreleasepool(invoking: { Self.sample(picture, in: folder) }) {
+                if let sample = autoreleasepool(invoking: { sample(picture) }) {
                     return sample
                 }
             }
@@ -22,33 +24,57 @@ struct HoldSamples: Sequence {
         }
     }
 
-    private static func sample(_ picture: HoldPicture, in folder: HoldScanFolder) -> PhotogrammetrySample? {
+    private func sample(_ picture: HoldPicture) -> PhotogrammetrySample? {
         let file = folder.pictures.appending(path: picture.imageFile)
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              let buffer = pixelBuffer(image)
+              let buffer = Self.pixelBuffer(image, size: size(for: image))
         else {
             return nil
         }
         var sample = PhotogrammetrySample(id: picture.number, image: buffer)
         if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] {
-            sample.metadata = properties
+            sample.metadata = Self.notes(
+                properties, width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
         }
-        sample.depthDataMap = depth(of: picture, in: folder)
+        sample.depthDataMap = Self.depth(of: picture, in: folder)
         return sample
     }
 
-    private static func pixelBuffer(_ image: CGImage) -> CVPixelBuffer? {
-        guard let buffer = makeBuffer(image.width, image.height, kCVPixelFormatType_32BGRA) else {
+    private func size(for image: CGImage) -> (width: Int, height: Int) {
+        let side = Swift.max(image.width, image.height)
+        guard let longestSide, side > longestSide else {
+            return (image.width, image.height)
+        }
+        let scale = Double(longestSide) / Double(side)
+        return (Int((Double(image.width) * scale).rounded()), Int((Double(image.height) * scale).rounded()))
+    }
+
+    /// The camera's notes with the size of the picture handed over, which may be smaller than the saved one.
+    private static func notes(_ notes: [String: Any], width: Int, height: Int) -> [String: Any] {
+        var notes = notes
+        notes[kCGImagePropertyPixelWidth as String] = width
+        notes[kCGImagePropertyPixelHeight as String] = height
+        if var exif = notes[kCGImagePropertyExifDictionary as String] as? [String: Any] {
+            exif[kCGImagePropertyExifPixelXDimension as String] = width
+            exif[kCGImagePropertyExifPixelYDimension as String] = height
+            notes[kCGImagePropertyExifDictionary as String] = exif
+        }
+        return notes
+    }
+
+    private static func pixelBuffer(_ image: CGImage, size: (width: Int, height: Int)) -> CVPixelBuffer? {
+        guard let buffer = makeBuffer(size.width, size.height, kCVPixelFormatType_32BGRA) else {
             return nil
         }
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         let context = CGContext(
-            data: CVPixelBufferGetBaseAddress(buffer), width: image.width, height: image.height, bitsPerComponent: 8,
+            data: CVPixelBufferGetBaseAddress(buffer), width: size.width, height: size.height, bitsPerComponent: 8,
             bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: CGColorSpace(name: CGColorSpace.sRGB)!,
             bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context?.interpolationQuality = .high
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
         return context == nil ? nil : buffer
     }
 

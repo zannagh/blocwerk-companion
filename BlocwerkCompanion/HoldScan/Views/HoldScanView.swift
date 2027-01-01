@@ -59,8 +59,8 @@ struct HoldScanView: View {
         help
         if library.isComputing {
             BWNotice(text: "A model is being computed. Scan the next hold after it, or stop it below.", kind: .info)
-        } else if !HoldScanStore.hasRoom() {
-            BWNotice(text: "The iPhone is nearly full. Free at least 1 GB to scan a hold.", kind: .warning)
+        } else if let problem = HoldScanStore.missingRoom(for: "Scanning a hold") {
+            BWNotice(text: problem, kind: .warning)
         } else {
             Button("Loose on a table") { start(.looseObject) }
                 .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))

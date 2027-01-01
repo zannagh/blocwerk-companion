@@ -169,7 +169,7 @@ final class HoldGuide {
     }
 
     private func shoot(_ direction: SIMD3<Float>, spare: DepthPicture?) {
-        guard HoldScanStore.hasRoom() else {
+        guard HoldScanStore.hasRoomForAPicture() else {
             finish("The iPhone is nearly full, so no more pictures are taken. The \(pictures) taken so far are saved.")
             return
         }

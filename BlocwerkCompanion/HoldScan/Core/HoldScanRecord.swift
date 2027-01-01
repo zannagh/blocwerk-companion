@@ -22,6 +22,8 @@ struct HoldScanRecord: Codable, Equatable, Sendable, Identifiable {
     var box: HoldBox?
     var times: [HoldStepTime] = []
     var result: HoldScanResult?
+    /// Of the last computation, also of one that failed or ended the app.
+    var memory: HoldScanMemory?
     /// The hold this scan's shape was sent to; nil for a scan that is not linked.
     var link: HoldScanLink?
     /// Places linked before whose shape is not known to be gone.

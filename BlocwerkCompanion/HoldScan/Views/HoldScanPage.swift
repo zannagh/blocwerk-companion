@@ -77,6 +77,15 @@ struct HoldScanPage: View {
                 }
             }
         }
+        // Also of a computation that failed or ended the app.
+        let memory = HoldTimesText.memory(of: item.record)
+        if !memory.isEmpty {
+            BWCard(title: "Memory") {
+                ForEach(memory, id: \.title) { number in
+                    line(number.title, number.value)
+                }
+            }
+        }
     }
 
     private func line(_ title: String, _ value: String) -> some View {

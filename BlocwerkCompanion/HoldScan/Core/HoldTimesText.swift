@@ -10,6 +10,11 @@ enum HoldTimesText {
             lines.append("")
             lines += numbers(of: result).map { "\($0.title): \($0.value)" }
         }
+        let memory = memory(of: record)
+        if !memory.isEmpty {
+            lines.append("")
+            lines += memory.map { "\($0.title): \($0.value)" }
+        }
         if case .failed(let reason) = record.state {
             lines += ["", "Failed: \(reason)"]
         }
@@ -34,6 +39,13 @@ enum HoldTimesText {
             numbers.append(("Free of wall and neighbours", isFree ? "Yes" : "No"))
         }
         return numbers.map { (title: $0.0, value: $0.1) }
+    }
+
+    static func memory(of record: HoldScanRecord) -> [(title: String, value: String)] {
+        [("Memory iOS gives the app", record.memory?.allowed), ("Most memory used", record.memory?.peak)]
+            .compactMap { title, bytes in
+                bytes.map { (title: title, value: $0.formatted(.byteCount(style: .file))) }
+            }
     }
 
     static func size(of result: HoldScanResult) -> String {

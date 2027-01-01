@@ -5,6 +5,13 @@ import simd
 /// Computes the model of one scan from its pictures, on the iPhone and, with more detail, on a Mac.
 struct HoldReconstruction {
     static let fewestPictures = 12
+    /// On an iPhone the saved pictures (4032 x 3024) go in at half the side. In a test on a Mac with an iPhone's limits
+    /// for 4 GB, 41 full ones took 5.9 GB and half the side 2.8 GB, with the same shape.
+    #if os(iOS)
+    static let longestSide: Int? = 2016
+    #else
+    static let longestSide: Int? = nil
+    #endif
 
     let folder: HoldScanFolder
     let record: HoldScanRecord
@@ -16,6 +23,8 @@ struct HoldReconstruction {
     let model: URL
     /// Apple's saved progress. Used only for Apple's own pictures, see `configuration`.
     var checkpoint: URL?
+    /// Only for the app's own pictures: Apple's pictures are read by Apple's computation itself.
+    var longestSide = Self.longestSide
 
     /// - Parameter progress: the step and how much of it is done, 0 to 1.
     @concurrent
@@ -64,11 +73,14 @@ struct HoldReconstruction {
         return configuration
     }
 
+    var samples: HoldSamples {
+        HoldSamples(folder: folder, pictures: folder.readPictures(), longestSide: longestSide)
+    }
+
     private func makeSession() throws -> PhotogrammetrySession {
         if record.way.usesAppleCapture {
             return try PhotogrammetrySession(input: folder.pictures, configuration: configuration)
         }
-        let samples = HoldSamples(folder: folder, pictures: folder.readPictures())
         return try PhotogrammetrySession(input: samples, configuration: configuration)
     }
 

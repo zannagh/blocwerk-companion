@@ -29,7 +29,7 @@ struct ScanLinkStateTests {
     }
 
     @Test func aLinkMadeWhileTheModelIsComputedStays() async throws {
-        let computing = HoldScanLibrary(store: scan.library.store, hasRoom: { true }) { [scan] _, _ in
+        let computing = HoldScanLibrary(store: scan.library.store, freeSpace: { nil }) { [scan] _, _ in
             scan.computing?.relink(to: ScanLinkScan.sampleLink, of: scan.id)
             throw HoldScanError.emptyModel
         }

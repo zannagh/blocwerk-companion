@@ -12,7 +12,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let id = try scan()
         var runs = 0
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { _, _ in
             runs += 1
             if runs == 1 {
                 throw HoldScanError.notPlaced
@@ -33,7 +33,7 @@ struct HoldScanLibraryTests {
         let id = try scan()
         var runs = 0
         weak var running: HoldScanLibrary?
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { _, _ in
             runs += 1
             if runs == 1 {
                 running?.appWasHidden()
@@ -53,7 +53,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let first = try scan()
         let second = try scan()
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { item, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { item, _ in
             if item.id == first {
                 try? await Task.sleep(for: .seconds(60))
                 // Ends a while after the stop, as Apple's computation does.
@@ -76,7 +76,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let id = try scan()
         var runs = 0
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { item, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { item, _ in
             runs += 1
             if runs > 1 {
                 throw HoldScanError.notPlaced
@@ -102,7 +102,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let ids = [try scan(), try scan()]
         var runs = 0
-        let library = HoldScanLibrary(store: store, hasRoom: { false }) { _, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { 1_260_000_000 }) { _, _ in
             runs += 1
             return (Self.result, [])
         }
@@ -113,7 +113,8 @@ struct HoldScanLibraryTests {
         #expect(runs == 0)
         #expect(!library.isComputing)
         #expect(library.item(ids[0])?.record.state == .captured)
-        #expect(library.item(ids[0])?.record.problem != nil)
+        #expect(library.item(ids[0])?.record.problem == library.errorMessage)
+        #expect(library.errorMessage?.hasPrefix("Computing a model needs 5") == true)
     }
 
     @Test func theLineGoesOnAfterARestartButNotWithTheOneThatRan() async throws {
@@ -121,7 +122,7 @@ struct HoldScanLibraryTests {
         let ran = try scan()
         let waited = try scan()
         store.write(HoldScanLine(waiting: [waited, UUID()], running: ran))
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in (Self.result, []) }
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { _, _ in (Self.result, []) }
 
         library.resume()
 
@@ -140,7 +141,7 @@ struct HoldScanLibraryTests {
         try FileManager.default.createDirectory(at: folder.checkpoint, withIntermediateDirectories: true)
         store.write(HoldScanLine(running: id))
         var runs = 0
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { _, _ in
             runs += 1
             return (Self.result, [])
         }
@@ -166,7 +167,7 @@ struct HoldScanLibraryTests {
         defer { try? FileManager.default.removeItem(at: store.root) }
         let first = try scan()
         let second = try scan()
-        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
+        let library = HoldScanLibrary(store: store, freeSpace: { nil }) { _, _ in
             try await Task.sleep(for: .seconds(60))
             return (Self.result, [])
         }
