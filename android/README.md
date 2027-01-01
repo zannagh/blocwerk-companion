@@ -42,6 +42,10 @@ same key, and secrets cannot be read back.
 
 ## What the website needs
 
+The app starts at `https://blocwerk.app/open` (the walls list, or for a guest what can be browsed). That address
+exists from the first website release after 1.37.0: **deploy that before an APK is released**, or the app opens on
+"page not found".
+
 `https://blocwerk.app/.well-known/assetlinks.json` must name the package `me.zannagh.blocwerk` and the SHA-256
 fingerprint of the signing key:
 
