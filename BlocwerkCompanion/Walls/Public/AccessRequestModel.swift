@@ -22,10 +22,18 @@ final class AccessRequestModel {
     private(set) var message: String?
     var note = ""
     var shownName = ""
+    /// The instance serves app API 1.28.0 or newer.
+    var servesAccounts = false
+    private var account: RequesterAccount?
 
     init(wallId: UUID, client: APIClient?) {
         self.wallId = wallId
         api = client.map { AccessRequestAPI(client: $0) }
+    }
+
+    /// What the form shows as seen by the admins; nil keeps the form of older servers.
+    var shownAccount: RequesterAccount? {
+        servesAccounts ? account : nil
     }
 
     var isSignedIn: Bool {
@@ -38,7 +46,7 @@ final class AccessRequestModel {
         }
         load = .loading
         do {
-            load = .loaded(try await api.phase(of: wallId))
+            take(try await api.state(of: wallId))
         } catch AccessRequestFailure.unavailable, AccessRequestFailure.notFromThisDevice {
             load = .unavailable
         } catch {
@@ -55,7 +63,8 @@ final class AccessRequestModel {
         message = nil
         defer { isSending = false }
         do {
-            load = .loaded(try await api.request(wallId, AccessRequestBody(note: note, shownName: shownName)))
+            let body = AccessRequestBody(note: note, shownName: shownName, showsAccount: shownAccount != nil)
+            take(try await api.request(wallId, body))
             return true
         } catch AccessRequestFailure.refused(let sentence) {
             message = sentence
@@ -65,5 +74,10 @@ final class AccessRequestModel {
             message = "The request could not be sent. Check your connection and try again."
         }
         return false
+    }
+
+    private func take(_ state: AccessState) {
+        load = .loaded(state.phase)
+        account = state.account ?? account
     }
 }

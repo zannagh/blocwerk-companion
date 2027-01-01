@@ -14,7 +14,8 @@ enum AttentionSamples {
                 kind: "AccessRequest", group: "PeopleAsking", entryId: UUID(), title: "Robin wants to join Garage",
                 text: "We met at the gym on Tuesday.", detail: "account 2 months old", time: ago(5),
                 path: "/walls/garage?view=settings", wallId: wall,
-                answers: ["Approve", "ApproveAsGuest", "Decline", "DeclineAndBlock"]),
+                answers: ["Approve", "ApproveAsGuest", "Decline", "DeclineAndBlock"], email: "robin@example.com",
+                emailConfirmed: false),
             AttentionEntry(
                 kind: "GymSuggestion", group: "PeopleAsking", entryId: UUID(), title: "Boulder Barn",
                 detail: "Suggested by Kim · climbs there", time: ago(30), path: "/administration/gym-requests",

@@ -24,6 +24,10 @@ struct AttentionEntryCard: View {
             if let text = entry.text, !text.isEmpty {
                 Text("“\(text)”").bwFont(.body).foregroundStyle(.bwText)
             }
+            if entry.known == .accessRequest, let email = entry.email {
+                RequesterAddress(
+                    email: email, isConfirmed: entry.emailConfirmed != false, copyLabel: "Copy the e-mail address")
+            }
             if let detail = entry.detail {
                 Text(detail).bwFont(.secondary).foregroundStyle(.bwTextSecondary)
             }

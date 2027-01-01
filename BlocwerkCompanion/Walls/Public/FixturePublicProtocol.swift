@@ -91,7 +91,8 @@ final class FixturePublicProtocol: URLProtocol {
         let list = request.url?.query() == nil
             ? #"{"walls":[\#(walls)],"nextPage":1}"# : #"{"walls":[],"nextPage":null}"#
         let phase = DebugLaunch.tabSamples?.contains("joined") == true ? "alreadyMember" : "canRequest"
-        return path == PublicWallsAPI.path ? list : #"{"phase":"\#(phase)"}"#
+        let account = #""account":{"name":"Alex Example","email":"alex.example@example.com"}"#
+        return path == PublicWallsAPI.path ? list : #"{"phase":"\#(phase)",\#(account)}"#
     }
 
     override func stopLoading() {}

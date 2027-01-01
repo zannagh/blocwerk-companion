@@ -38,6 +38,11 @@ struct ServedContract: Equatable, Sendable {
         current >= ContractVersion(major: 1, minor: 27)
     }
 
+    /// A wall's admins see the account's name and address of who asks to join; the request says the person was told.
+    var showsRequesterAccounts: Bool {
+        current >= ContractVersion(major: 1, minor: 28)
+    }
+
     /// A save can end a hold's suggested pull direction, and say that a pull is a kept one.
     var endsPullSuggestions: Bool {
         current >= ContractVersion(major: 1, minor: 21)

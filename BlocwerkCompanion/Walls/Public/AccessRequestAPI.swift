@@ -29,10 +29,13 @@ enum AccessPhase: Equatable, Sendable {
 struct AccessRequestBody: Encodable, Equatable, Sendable {
     let note: String?
     let shownName: String?
+    /// The reader was shown that the admins see their account's name and address, which then stand for a typed name.
+    let showsAccount: Bool?
 
-    init(note: String, shownName: String) {
+    init(note: String, shownName: String, showsAccount: Bool = false) {
         self.note = Self.optional(note)
-        self.shownName = Self.optional(shownName)
+        self.shownName = showsAccount ? nil : Self.optional(shownName)
+        self.showsAccount = showsAccount ? true : nil
     }
 
     private static func optional(_ text: String) -> String? {
@@ -65,28 +68,29 @@ struct AccessRequestAPI: Sendable {
 
     private struct Answer: Decodable {
         let phase: String
+        var account: RequesterAccount? = nil
     }
 
     static func path(_ wallId: UUID) -> String {
         "/api/v1/walls/\(WallPaths.id(wallId))/access-requests"
     }
 
-    func phase(of wallId: UUID) async throws -> AccessPhase {
+    func state(of wallId: UUID) async throws -> AccessState {
         try await answer(client.response(Self.path(wallId), method: "GET"))
     }
 
-    func request(_ wallId: UUID, _ body: AccessRequestBody) async throws -> AccessPhase {
+    func request(_ wallId: UUID, _ body: AccessRequestBody) async throws -> AccessState {
         try await answer(client.response(Self.path(wallId), method: "POST", body: JSONEncoder().encode(body)))
     }
 
-    private func answer(_ reply: (Data, HTTPURLResponse)) async throws -> AccessPhase {
+    private func answer(_ reply: (Data, HTTPURLResponse)) async throws -> AccessState {
         let (data, http) = reply
         switch http.statusCode {
         case 200..<300:
-            guard let phase = try? JSONDecoder().decode(Answer.self, from: data).phase else {
+            guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else {
                 throw AccessRequestFailure.failed
             }
-            return AccessPhase(word: phase)
+            return AccessState(phase: AccessPhase(word: answer.phase), account: answer.account)
         case 401:
             await client.onUnauthorized()
             throw APIError.unauthorized

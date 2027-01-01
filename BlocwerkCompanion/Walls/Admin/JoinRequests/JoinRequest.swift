@@ -1,7 +1,7 @@
 import Foundation
 
-/// Somebody who asked to join a public wall, as its admins see them (`GET …/access-requests/pending`): never their
-/// e-mail and never their account's id.
+/// Somebody who asked to join a public wall, as its admins see them (`GET …/access-requests/pending`): the address only
+/// where the person was told before sending, and never their account's id.
 struct JoinRequest: Codable, Hashable, Identifiable, Sendable {
     let id: UUID
     let name: String
@@ -10,6 +10,8 @@ struct JoinRequest: Codable, Hashable, Identifiable, Sendable {
     let accountAgeDays: Int
     let note: String?
     let createdAt: Date
+    var email: String? = nil
+    var emailConfirmed: Bool? = nil
 
     /// "account 12 days old", in the website's words.
     var accountAge: String {

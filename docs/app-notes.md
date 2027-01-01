@@ -147,6 +147,13 @@ answers requests to join a wall and disputed grades itself (a disputed grade onl
 other answer is given on the website. Entries open in the app where it has the page, else on the website. Debug:
 `-bwAttention full|empty|many|old` and `-bwOpenAttention YES`.
 
+## Who asks to join
+
+From app API 1.28.0 a wall's admins see the account's name and e-mail address of who asks to join, in *Wall Settings >
+Requests* and on the attention page, where the address can be copied. The request form says so before sending and shows
+both (`account` of `GET …/access-requests`), and only then sends `showsAccount`. Below 1.28.0, or without those values,
+the form is the older one with its optional name. Debug: `-bwTabSamples none,public` and `-bwAttention full`.
+
 ## Wall Training
 
 *Tools > Wall Training* lists each photo with what became of it in the web list's words: its stage, a note where the

@@ -7,7 +7,11 @@ actor FixtureJoinRequestService: JoinRequestService {
     private var waiting = [
         JoinRequest(
             id: UUID(), name: "Sam Sender", nameIsTheirOwnChoice: false, accountAgeDays: 210,
-            note: "I climb here on Sundays with Jo.", createdAt: .now.addingTimeInterval(-90_000)),
+            note: "I climb here on Sundays with Jo.", createdAt: .now.addingTimeInterval(-90_000),
+            email: "sam.sender@example.com", emailConfirmed: true),
+        JoinRequest(
+            id: UUID(), name: "Kim Newcomer", nameIsTheirOwnChoice: false, accountAgeDays: 12, note: nil,
+            createdAt: .now.addingTimeInterval(-40_000), email: "kim.newcomer@example.com", emailConfirmed: false),
         JoinRequest(
             id: UUID(), name: "Robin", nameIsTheirOwnChoice: true, accountAgeDays: 3, note: nil,
             createdAt: .now.addingTimeInterval(-3_600)),
