@@ -144,7 +144,7 @@ struct HoldScanPage: View {
             if library.canDeletePictures(of: id) {
                 HoldScanPicturesButton(library: library, item: item)
             }
-            Button("Delete", role: .destructive) { asksToDelete = true }
+            Button("Delete the scan", role: .destructive) { asksToDelete = true }
                 .buttonStyle(BWDangerButtonStyle(fullWidth: true))
                 .confirmationDialog(
                     item.record.picturesAway == nil
@@ -152,7 +152,7 @@ struct HoldScanPage: View {
                     isPresented: $asksToDelete,
                     titleVisibility: .visible
                 ) {
-                    Button("Delete", role: .destructive) {
+                    Button("Delete the scan", role: .destructive) {
                         dismiss()
                         library.delete(item)
                     }
