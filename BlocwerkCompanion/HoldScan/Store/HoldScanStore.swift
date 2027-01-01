@@ -45,7 +45,13 @@ struct HoldScanStore: Sendable {
                 record.result?.changeShape()
                 record.result?.other = nil
             }
-            return HoldScanItem(folder: folder, record: record, pictures: folder.pictureCount, bytes: Self.bytes(in: url))
+            // Also finishes a deletion the app did not get to the end of.
+            if record.picturesAway == .deleted {
+                try? removePictures(of: folder)
+            }
+            return HoldScanItem(
+                folder: folder, record: record, pictures: folder.pictureCount, bytes: Self.bytes(in: url),
+                pictureBytes: Self.pictureBytes(of: folder))
         }
         .sorted { $0.record.createdAt > $1.record.createdAt }
     }
@@ -65,7 +71,7 @@ struct HoldScanStore: Sendable {
         try? JSONEncoder().encode(value).write(to: line, options: .atomic)
     }
 
-    private static func bytes(in folder: URL) -> Int64 {
+    static func bytes(in folder: URL) -> Int64 {
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey])
         return (files?.allObjects as? [URL] ?? []).reduce(0) { total, file in
             total + Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)

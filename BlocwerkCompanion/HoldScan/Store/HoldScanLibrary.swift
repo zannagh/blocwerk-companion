@@ -101,7 +101,7 @@ final class HoldScanLibrary {
     }
 
     func compute(_ ids: [UUID]) {
-        waiting += ids.filter { !waiting.contains($0) && progress?.id != $0 }
+        waiting += ids.filter { !waiting.contains($0) && progress?.id != $0 && item($0)?.record.picturesAway == nil }
         saveLine()
         if work == nil {
             startWork()

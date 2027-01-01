@@ -7,10 +7,12 @@ struct HoldScanItem: Identifiable, Equatable, Sendable {
     var pictures: Int
     /// Room the scan takes, with all its files.
     var bytes: Int64 = 0
+    /// Of `bytes`, what only serves another computation: pictures, depth, Apple's progress and the uncut model.
+    var pictureBytes: Int64 = 0
 
     var id: UUID { record.id }
 
-    var canCompute: Bool { pictures >= HoldReconstruction.fewestPictures }
+    var canCompute: Bool { record.picturesAway == nil && pictures >= HoldReconstruction.fewestPictures }
 
     var hasModel: Bool { record.state == .computed }
 

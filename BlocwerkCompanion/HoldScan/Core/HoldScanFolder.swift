@@ -17,6 +17,9 @@ struct HoldScanFolder: Equatable, Hashable, Sendable {
     /// Apple's saved progress. Only of use on this iPhone, so an export leaves it out.
     var checkpoint: URL { url.appending(path: "checkpoint", directoryHint: .isDirectory) }
 
+    /// What only serves another computation of the model; a finished scan can do without.
+    var onlyForComputing: [URL] { [pictures, checkpoint, uncut] }
+
     func readRecord() throws -> HoldScanRecord {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

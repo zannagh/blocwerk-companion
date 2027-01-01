@@ -33,6 +33,9 @@ struct HoldScanPage: View {
     @ViewBuilder
     private func model(_ item: HoldScanItem) -> some View {
         BWCard(title: item.wayTitle) {
+            Text(HoldSizesText.text(for: item))
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
             if item.hasModel {
                 HoldModelView(url: item.shownModel)
                 Text("Drag to turn it, pinch to come closer.")
@@ -118,11 +121,17 @@ struct HoldScanPage: View {
             if item.hasModel {
                 HoldScanShareButton(item: item, content: .model)
             }
-            Text("The whole scan is for computing a finer model on a Mac. It has all pictures, which may show the room, "
-                + "with depth and camera places, the iPhone's model, the iOS version and the times.")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
-            HoldScanShareButton(item: item, content: .everything)
+            if item.record.picturesAway == nil {
+                Text("The whole scan is for computing a finer model on a Mac. It has all pictures, which may show the "
+                    + "room, with depth and camera places, the iPhone's model, the iOS version and the times.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+                HoldScanShareButton(item: item, content: .everything)
+            } else {
+                Text("The pictures of this scan were deleted, so its model cannot be computed again.")
+                    .bwFont(.small)
+                    .foregroundStyle(.bwTextSecondary)
+            }
         }
     }
 
@@ -132,13 +141,18 @@ struct HoldScanPage: View {
                 Button(item.hasModel ? "Compute again" : "Compute the model") { library.compute([id]) }
                     .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
             }
-            Button("Delete", role: .destructive) { asksToDelete = true }
+            if library.canDeletePictures(of: id) {
+                HoldScanPicturesButton(library: library, item: item)
+            }
+            Button("Delete the scan", role: .destructive) { asksToDelete = true }
                 .buttonStyle(BWDangerButtonStyle(fullWidth: true))
                 .confirmationDialog(
-                    "Delete this scan with its pictures and model?", isPresented: $asksToDelete,
+                    item.record.picturesAway == nil
+                        ? "Delete this scan with its pictures and model?" : "Delete this scan with its model?",
+                    isPresented: $asksToDelete,
                     titleVisibility: .visible
                 ) {
-                    Button("Delete", role: .destructive) {
+                    Button("Delete the scan", role: .destructive) {
                         dismiss()
                         library.delete(item)
                     }
