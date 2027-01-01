@@ -28,6 +28,8 @@ final class ScanLinkUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(
             NSPredicate(format: "label CONTAINS 'Everyone who can see The Attic'")).firstMatch.exists)
         XCTAssertFalse(app.buttons["Link"].isEnabled)
+        // The spinner goes once the model is there.
+        XCTAssertTrue(app.descendants(matching: .any)["Model of the hold"].waitForExistence(timeout: 20))
         tap(app.buttons["Hold 2/3"])
         XCTAssertTrue(app.buttons["Hold 2/3"].isSelected)
         XCTAssertTrue(app.buttons["Link"].isEnabled)

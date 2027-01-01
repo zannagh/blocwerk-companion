@@ -9,6 +9,8 @@ struct HoldModelView: View {
     var bringsLight = false
 
     @State private var failed = false
+    /// The file, by its date, that is on screen: a large model takes seconds, and the box would be empty.
+    @State private var shown: Date?
 
     var body: some View {
         RealityView { content in
@@ -30,6 +32,7 @@ struct HoldModelView: View {
                 light.look(at: .zero, from: [1, 1.5, 3], relativeTo: nil)
                 content.add(light)
             }
+            shown = modified
         }
         .realityViewCameraControls(.orbit)
         .frame(height: height)
@@ -38,12 +41,18 @@ struct HoldModelView: View {
         .overlay {
             if failed {
                 Text("The model cannot be shown.").bwFont(.secondary)
+            } else if isLoading {
+                ProgressView()
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Model of the hold")
+        .accessibilityLabel(isLoading ? "Loading the model of the hold" : "Model of the hold")
         // A model computed again is another file with the same name.
         .id(modified)
+    }
+
+    private var isLoading: Bool {
+        !failed && shown != modified
     }
 
     private var modified: Date? {
