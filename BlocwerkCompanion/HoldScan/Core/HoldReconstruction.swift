@@ -14,6 +14,7 @@ struct HoldReconstruction {
     /// Where the two models go.
     let uncut: URL
     let model: URL
+    /// Apple's saved progress. Used only for Apple's own pictures, see `configuration`.
     var checkpoint: URL?
 
     /// - Parameter progress: the step and how much of it is done, 0 to 1.
@@ -51,14 +52,19 @@ struct HoldReconstruction {
         return (result, clock.finish())
     }
 
-    private func makeSession() throws -> PhotogrammetrySession {
+    var configuration: PhotogrammetrySession.Configuration {
         var configuration = PhotogrammetrySession.Configuration()
-        configuration.checkpointDirectory = checkpoint
+        // iOS ends the app at once for a checkpoint with pictures handed over one by one (`HoldSamples`); a Mac takes it.
+        configuration.checkpointDirectory = record.way.usesAppleCapture ? checkpoint : nil
         // On a wall there is no lone object to find: everything counts, and the box and the cut free the hold.
         configuration.isObjectMaskingEnabled = !record.way.isOnWall
         configuration.ignoreBoundingBox = record.way.isOnWall
         configuration.featureSensitivity = sensitivity
         configuration.sampleOrdering = .sequential
+        return configuration
+    }
+
+    private func makeSession() throws -> PhotogrammetrySession {
         if record.way.usesAppleCapture {
             return try PhotogrammetrySession(input: folder.pictures, configuration: configuration)
         }

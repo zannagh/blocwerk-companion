@@ -127,8 +127,39 @@ struct HoldScanLibraryTests {
 
         try await until { library.item(waited)?.hasModel == true && !library.isComputing }
         #expect(library.item(ran)?.hasModel == false)
-        #expect(library.item(ran)?.record.problem != nil)
+        #expect(library.item(ran)?.record.problem == HoldScanLibrary.endedTheApp)
         #expect(store.readLine() == HoldScanLine())
+    }
+
+    /// As a scan of build 7 whose computation crashed: nothing of it is lost, and one tap computes it.
+    @Test func aScanThatEndedTheAppIsKeptAndComputedOnlyWhenAsked() async throws {
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let id = try scan()
+        let folder = HoldScanFolder(url: store.root.appending(path: id.uuidString))
+        // A checkpoint may be what ended the app, so the next try starts without it.
+        try FileManager.default.createDirectory(at: folder.checkpoint, withIntermediateDirectories: true)
+        store.write(HoldScanLine(running: id))
+        var runs = 0
+        let library = HoldScanLibrary(store: store, hasRoom: { true }) { _, _ in
+            runs += 1
+            return (Self.result, [])
+        }
+
+        library.resume()
+        library.resume()
+
+        #expect(!library.isComputing)
+        #expect(runs == 0)
+        let item = try #require(library.item(id))
+        #expect(item.record.state == .captured)
+        #expect(item.pictures == HoldReconstruction.fewestPictures)
+        #expect(item.canCompute)
+        #expect(item.record.problem == HoldScanLibrary.endedTheApp)
+        #expect(!FileManager.default.fileExists(atPath: folder.checkpoint.path))
+
+        library.compute([id])
+        try await until { library.item(id)?.hasModel == true }
+        #expect(library.item(id)?.record.problem == nil)
     }
 
     @Test func theLineIsSavedWhileComputing() async throws {
@@ -146,6 +177,9 @@ struct HoldScanLibraryTests {
         // Ended in the background, both go on.
         library.appWasHidden()
         #expect(store.readLine() == HoldScanLine(waiting: [first, second]))
+        // In front again, an end of the app is the computation's fault again.
+        library.appIsBack()
+        #expect(store.readLine() == HoldScanLine(waiting: [second], running: first))
         library.stop()
 
         try await until { !library.isComputing }

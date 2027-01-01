@@ -18,6 +18,9 @@ final class HoldScanLibrary {
         HoldScanItem, @escaping @Sendable (HoldStepTime.Step, Double) -> Void
     ) async throws -> (result: HoldScanResult, times: [HoldStepTime])
 
+    static let endedTheApp = "The app ended while it computed this model. The pictures are kept. "
+        + "It is not tried again by itself, only when you ask for it."
+
     private(set) var items: [HoldScanItem] = []
     private(set) var waiting: [UUID] = []
     private(set) var progress: Progress?
@@ -29,6 +32,7 @@ final class HoldScanLibrary {
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Whether the app was in the background since the running computation began: iOS stops it there.
     @ObservationIgnored private var wasHidden = false
+    @ObservationIgnored private var isHidden = false
 
     init(
         store: HoldScanStore = HoldScanStore(), hasRoom: @escaping () -> Bool = { HoldScanStore.hasRoom() },
@@ -41,6 +45,11 @@ final class HoldScanLibrary {
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.appWasHidden() }
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appIsBack() }
         }
         reload()
     }
@@ -106,7 +115,9 @@ final class HoldScanLibrary {
         }
         let line = store.readLine()
         if let id = line.running, let item = item(id) {
-            note("The app ended while this model was computed.", on: item)
+            // It may be what ended the app, and it only saves time.
+            try? FileManager.default.removeItem(at: item.folder.checkpoint)
+            note(Self.endedTheApp, on: item)
         }
         let ids = line.waiting.filter { item($0)?.canCompute == true }
         if ids.isEmpty {
@@ -123,7 +134,7 @@ final class HoldScanLibrary {
         }
         // In the background iOS may end the app at any time, which is not the computation's fault.
         store.write(
-            wasHidden
+            isHidden
                 ? HoldScanLine(waiting: [running] + waiting) : HoldScanLine(waiting: waiting, running: running))
     }
 
@@ -170,7 +181,19 @@ final class HoldScanLibrary {
 
     func appWasHidden() {
         wasHidden = true
+        isHidden = true
         saveLine()
+    }
+
+    /// In front again, an end of the app counts as the computation's fault again.
+    func appIsBack() {
+        guard isHidden else {
+            return
+        }
+        isHidden = false
+        if progress != nil {
+            saveLine()
+        }
     }
 
     func stop() {
@@ -226,7 +249,9 @@ final class HoldScanLibrary {
     /// The computation itself. A closure stands for it in tests: the simulator cannot compute.
     static let reconstruct: Compute = { item, progress in
         let folder = item.folder
-        try FileManager.default.createDirectory(at: folder.checkpoint, withIntermediateDirectories: true)
+        if item.record.way.usesAppleCapture {
+            try FileManager.default.createDirectory(at: folder.checkpoint, withIntermediateDirectories: true)
+        }
         let reconstruction = HoldReconstruction(
             folder: folder, record: item.record, uncut: folder.uncut, model: folder.model, checkpoint: folder.checkpoint)
         return try await reconstruction.run(progress: progress)
