@@ -19,10 +19,13 @@ struct AttentionEntry: Codable, Equatable, Sendable, Identifiable {
     var website: String? = nil
     /// A disputed grade's votes as they were when the list was read, which an answer is checked against.
     var seen: [GradeVoteCount]? = nil
+    /// Of somebody who asks to join and was told the admins see it; app API 1.28.0.
+    var email: String? = nil
+    var emailConfirmed: Bool? = nil
 
     private enum CodingKeys: String, CodingKey {
         case entryId = "id"
-        case kind, group, title, text, detail, time, path, wallId, gymId, grade, answers, website
+        case kind, group, title, text, detail, time, path, wallId, gymId, grade, answers, website, email, emailConfirmed
     }
 
     var id: String {

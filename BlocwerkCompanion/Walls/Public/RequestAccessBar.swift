@@ -6,19 +6,27 @@ struct RequestAccessBar: View {
     let wallId: UUID
     @Environment(InstanceStore.self) private var instances
     @Environment(AuthStore.self) private var auth
+    @Environment(ContractNoticeModel.self) private var contract: ContractNoticeModel?
+
+    private var servesAccounts: Bool {
+        DebugLaunch.sampleAccessClient != nil || contract?.served?.showsRequesterAccounts == true
+    }
 
     var body: some View {
         Content(
             wallId: wallId,
-            client: DebugLaunch.sampleAccessClient ?? (auth.state.isSignedIn ? instances.client : nil))
+            client: DebugLaunch.sampleAccessClient ?? (auth.state.isSignedIn ? instances.client : nil),
+            servesAccounts: servesAccounts)
             .id(auth.state.isSignedIn)
     }
 
     private struct Content: View {
         @State private var model: AccessRequestModel
         @State private var asking = false
+        private let servesAccounts: Bool
 
-        init(wallId: UUID, client: APIClient?) {
+        init(wallId: UUID, client: APIClient?, servesAccounts: Bool) {
+            self.servesAccounts = servesAccounts
             _model = State(initialValue: AccessRequestModel(wallId: wallId, client: client))
         }
 
@@ -33,6 +41,7 @@ struct RequestAccessBar: View {
                     .background(.bwBgSurface)
             }
                 .task { await model.refresh() }
+                .onChange(of: servesAccounts, initial: true) { model.servesAccounts = servesAccounts }
                 .onChange(of: model.load) {
                     if model.load == .loaded(.alreadyMember) {
                         NotificationCenter.default.post(name: .wallJoined, object: model.wallId)
@@ -71,71 +80,6 @@ struct RequestAccessBar: View {
             Text(text)
                 .bwFont(.secondary)
                 .foregroundStyle(.bwTextSecondary)
-        }
-    }
-}
-
-/// An optional note to the wall's admins, and the name to show them. The limits are the server's.
-struct RequestAccessSheet: View {
-    @Bindable var model: AccessRequestModel
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: BWSpace.xl) {
-                HStack {
-                    Text("Request access")
-                        .bwFont(.sectionTitle)
-                        .foregroundStyle(.bwTextHeading)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(.bwTextSecondary)
-                        .disabled(model.isSending)
-                }
-                if let message = model.message {
-                    BWNotice(text: message, kind: .warning)
-                }
-                field("Note (optional)", text: $model.note, prompt: "Why you would like to join", lines: 3...6)
-                field("Name to show the admins (optional)", text: $model.shownName, prompt: "Your first name", lines: 1...1)
-                Text("The admins see this name only when your account does not share its info on public walls.")
-                    .bwFont(.small)
-                    .foregroundStyle(.bwTextSecondary)
-                Button {
-                    Task {
-                        if await model.send() {
-                            dismiss()
-                        }
-                    }
-                } label: {
-                    if model.isSending {
-                        ProgressView().tint(.bwOnAccent)
-                    } else {
-                        Text("Send request")
-                    }
-                }
-                .buttonStyle(BWPrimaryButtonStyle(fullWidth: true))
-                .disabled(model.isSending)
-            }
-            .padding(BWSpace.xxxl)
-        }
-        .presentationBackground(.bwBgSurface)
-        .presentationDetents([.large])
-        .interactiveDismissDisabled(model.isSending)
-    }
-
-    private func field(_ title: String, text: Binding<String>, prompt: String, lines: ClosedRange<Int>) -> some View {
-        VStack(alignment: .leading, spacing: BWSpace.s) {
-            Text(title)
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
-            TextField(prompt, text: text, axis: .vertical)
-                .lineLimit(lines)
-                .bwFont(.body)
-                .padding(BWSpace.l)
-                .background(.bwInputBg, in: .rect(cornerRadius: BWRadius.md))
-                .overlay { RoundedRectangle(cornerRadius: BWRadius.md).strokeBorder(.bwBorder) }
         }
     }
 }

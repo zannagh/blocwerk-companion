@@ -44,7 +44,7 @@ enum WallStanding: Equatable, Sendable {
             return .member
         }
         do {
-            return WallStanding(try await access.phase(of: wallId))
+            return WallStanding(try await access.state(of: wallId).phase)
         } catch AccessRequestFailure.unavailable {
             return .gone
         } catch {
