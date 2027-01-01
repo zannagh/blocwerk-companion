@@ -38,6 +38,9 @@ enum HoldTimesText {
         if let height = result.cutHeight {
             numbers.append(("Cut above the wall", millimetres(height)))
         }
+        if let offset = result.wallOffset {
+            numbers.append(("Depth sensor off by", millimetres(abs(offset))))
+        }
         if let isFree = result.isFree {
             numbers.append(("Free of wall and neighbours", isFree ? "Yes" : "No"))
         }

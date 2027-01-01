@@ -17,4 +17,9 @@ struct HoldPlane: Codable, Equatable, Sendable {
     func facing(_ position: SIMD3<Float>) -> HoldPlane {
         height(of: position) < 0 ? HoldPlane(point: point, normal: -normal) : self
     }
+
+    /// The same plane with its normal on the side `direction` points to.
+    func turned(along direction: SIMD3<Float>) -> HoldPlane {
+        simd_dot(normal, direction) < 0 ? HoldPlane(point: point, normal: -normal) : self
+    }
 }
