@@ -4,7 +4,8 @@ name: Nightly UI tests
 
 on:
   schedule:
-    - cron: "0 1 * * *"
+    # Not at the full hour: GitHub starts runs late then, or drops them. The first one, 2 January, was 3.5 hours late and not there yet.
+    - cron: "23 1 * * *"
   workflow_dispatch:
 
 permissions:
