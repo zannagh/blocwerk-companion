@@ -30,6 +30,14 @@ final class HoldScanLibrary {
     @ObservationIgnored private let compute: Compute
     @ObservationIgnored private let freeSpace: () -> Int64?
     @ObservationIgnored private var work: Task<Void, Never>?
+    /// See `closeOlderModels`.
+    @ObservationIgnored var closingWork: Task<Void, Never>?
+    /// Puts a closed model in the place of the open one; tests end it in the middle.
+    @ObservationIgnored var replaceFile: (_ file: URL, _ aside: URL) throws -> Void = { file, aside in
+        _ = try FileManager.default.replaceItemAt(file, withItemAt: aside)
+    }
+    /// How often all scans were read from disk.
+    @ObservationIgnored private(set) var timesRead = 0
     /// Whether the app was in the background since the running computation began: iOS stops it there.
     @ObservationIgnored private var wasHidden = false
     @ObservationIgnored private var isHidden = false
@@ -67,6 +75,7 @@ final class HoldScanLibrary {
     }
 
     func reload() {
+        timesRead += 1
         items = store.items()
     }
 
@@ -152,6 +161,20 @@ final class HoldScanLibrary {
             errorMessage = error.localizedDescription
         }
         reload()
+    }
+
+    /// Saves one scan without reading all of them again.
+    func keep(_ record: HoldScanRecord, in folder: HoldScanFolder) -> Bool {
+        do {
+            try folder.write(record)
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+        if let index = items.firstIndex(where: { $0.id == record.id }) {
+            items[index].record = record
+        }
+        return true
     }
 
     private func startWork() {

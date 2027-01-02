@@ -21,6 +21,9 @@ struct HoldScanResult: Codable, Equatable, Sendable {
     var isFree: Bool?
     /// True when something that ran out of the box was cut off along a crease.
     var isSplit: Bool?
+    /// True when the shown shape is one closed body, with a flat back and added faces where it was open. False when it
+    /// could not be closed. Nil for a loose hold and for a model of an older build that was not tried yet.
+    var closed: Bool?
     /// Of a split hold the shape that is not shown: with what was cut off, or without it. Nil in older scans.
     var other: HoldModelNumbers?
     /// True when what was cut off was put back. `size`, `triangles` and `modelBytes` are of the shown shape.
@@ -31,8 +34,8 @@ struct HoldScanResult: Codable, Equatable, Sendable {
         guard let next = other else {
             return
         }
-        other = HoldModelNumbers(size: size, triangles: triangles, modelBytes: modelBytes)
-        (size, triangles, modelBytes) = (next.size, next.triangles, next.modelBytes)
+        other = HoldModelNumbers(size: size, triangles: triangles, modelBytes: modelBytes, closed: closed)
+        (size, triangles, modelBytes, closed) = (next.size, next.triangles, next.modelBytes, next.closed)
         keepsPart = keepsPart == true ? nil : true
     }
 }

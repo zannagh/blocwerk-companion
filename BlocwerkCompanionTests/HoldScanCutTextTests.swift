@@ -31,6 +31,16 @@ struct HoldScanCutTextTests {
         #expect(freeLine(clipped) == "Yes, but its back \(missing) mm are missing")
     }
 
+    @Test func ofAClosedModelTheBackIsSaidToBeAGuess() throws {
+        var closed = result(height: 0.012, free: true)
+        closed.closed = true
+
+        let warning = try #require(HoldCutText.warning(for: closed))
+
+        #expect(warning.contains("back 12 mm of the hold were not measured"))
+        #expect(!warning.contains("missing"))
+    }
+
     @Test func aHoldThatIsNotFreeSaysSoFirst() throws {
         let stuck = result(height: 0.012, free: false)
 

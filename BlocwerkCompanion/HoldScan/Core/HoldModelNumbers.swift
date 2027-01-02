@@ -4,4 +4,6 @@ struct HoldModelNumbers: Codable, Equatable, Sendable {
     var size: SIMD3<Float>
     var triangles: Int
     var modelBytes: Int
+    /// As `HoldScanResult.closed`.
+    var closed: Bool?
 }

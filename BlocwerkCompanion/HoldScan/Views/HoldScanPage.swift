@@ -47,8 +47,13 @@ struct HoldScanPage: View {
                 if let warning = item.record.result.flatMap(HoldCutText.warning) {
                     BWNotice(text: warning, kind: .warning)
                 }
+                if item.record.result?.closed == false {
+                    BWNotice(text: "This model is still open: it could not be closed cleanly.", kind: .warning)
+                }
                 if item.hasOtherShape, library.progress?.id != id, !library.waiting.contains(id) {
                     changeShape(item)
+                } else if item.record.link?.isOfOlderShape == true {
+                    keepsSentShape
                 }
             } else {
                 Text(HoldScanStatus.text(for: item, in: library)).bwFont(.body)
@@ -72,10 +77,14 @@ struct HoldScanPage: View {
         Button(isPutBack ? "Cut it off again" : "Keep the part that was cut off") { library.changeShape(of: id) }
             .buttonStyle(BWSecondaryButtonStyle(fullWidth: true))
         if item.record.link != nil {
-            Text("The hold it is linked to keeps the shape you sent. Link again to send this one.")
-                .bwFont(.small)
-                .foregroundStyle(.bwTextSecondary)
+            keepsSentShape
         }
+    }
+
+    private var keepsSentShape: some View {
+        Text("The hold it is linked to keeps the shape you sent. Link again to send this one.")
+            .bwFont(.small)
+            .foregroundStyle(.bwTextSecondary)
     }
 
     @ViewBuilder

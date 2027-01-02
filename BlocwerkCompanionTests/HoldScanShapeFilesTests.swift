@@ -37,10 +37,17 @@ struct HoldScanShapeFilesTests {
 
         let other = try files.write(cut, as: HoldModelFile(mesh: cut.mesh))
 
-        #expect(other?.triangles == cut.withNeighbour?.triangleCount)
+        // Both shapes are closed, so each has more triangles than were measured.
+        #expect(other.shape.closed == true && other.other?.closed == true)
+        #expect(other.shape.triangles > cut.mesh.triangleCount)
+        #expect((other.other?.triangles ?? 0) > cut.withNeighbour?.triangleCount ?? 0)
+        for url in [files.model, try #require(files.wholeModel)] {
+            let read = try HoldModelFile.read(url)
+            HoldScanClosingShapes.expectClosedBody(read.mesh, try #require(read.closing))
+        }
         #expect(try Data(contentsOf: files.model) != Self.earlier)
         cut.withNeighbour = nil
-        #expect(try files.write(cut, as: HoldModelFile(mesh: cut.mesh)) == nil)
+        #expect(try files.write(cut, as: HoldModelFile(mesh: cut.mesh)).other == nil)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["hold.usdz"])
     }
 }

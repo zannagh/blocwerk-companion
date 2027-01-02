@@ -31,6 +31,7 @@ struct HoldScanView: View {
             if HoldScanLibrary.isSupported {
                 library.resume()
             }
+            library.closeOlderModels()
         }
         .task { await PackageArchiver.removeStaleArchives() }
         .task(id: instances.active) {

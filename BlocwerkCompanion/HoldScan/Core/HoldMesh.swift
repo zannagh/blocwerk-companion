@@ -27,6 +27,25 @@ struct HoldMesh: Equatable, Sendable {
         return simd_length(simd_cross(corners[1] - corners[0], corners[2] - corners[0])) / 2
     }
 
+    /// In cubic metres, of a closed mesh.
+    var volume: Float {
+        // From a point of the mesh: from far away the sum would lose its digits.
+        let from = positions.first ?? .zero
+        return (0..<triangleCount).reduce(0) { sum, triangle in
+            let corners = corners(ofTriangle: triangle)
+            return sum + simd_dot(corners[0] - from, simd_cross(corners[1] - from, corners[2] - from)) / 6
+        }
+    }
+
+    /// Adds the triangles of another mesh, with its points.
+    mutating func append(_ other: HoldMesh) {
+        let first = UInt32(positions.count)
+        positions += other.positions
+        normals += other.normals
+        textureCoordinates += other.textureCoordinates
+        indices += other.indices.map { $0 + first }
+    }
+
     /// Without the triangles that have a point that is no number.
     func withoutBrokenTriangles() -> HoldMesh {
         let isSound = { (point: SIMD3<Float>) in point.x.isFinite && point.y.isFinite && point.z.isFinite }
