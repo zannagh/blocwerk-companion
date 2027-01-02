@@ -5,6 +5,13 @@ enum ProductModelWords {
     static let loading = "Loading the 3D shape."
     static let slow = "Still loading. The connection is slow."
     static let hint = "Turn with one finger, pinch to come closer."
+    static let shown = "3D shape shown."
+    static let turnedLeft = "Turned left."
+    static let turnedRight = "Turned right."
+    static let moreFromAbove = "Seen more from above."
+    static let moreFromBelow = "Seen more from below."
+    static let closer = "Closer."
+    static let farther = "Farther."
 
     static func failure(_ error: ProductModelLoadError) -> String {
         switch error {

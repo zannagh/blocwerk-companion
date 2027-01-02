@@ -29,6 +29,8 @@ struct ProductModelPage: View {
         }
         .padding(BWSpace.xl)
         .background(.bwBg)
+        // VoiceOver's two-finger scrub.
+        .accessibilityAction(.escape) { dismiss() }
         .task(id: attempt) { await model.load() }
     }
 
@@ -52,21 +54,17 @@ struct ProductModelPage: View {
 
     @ViewBuilder
     private var stage: some View {
-        if case .shown(let mesh) = model.state {
-            ProductModelStage(mesh: mesh, orbit: $model.orbit)
+        if case .shown(let renderer) = model.state {
+            ProductModelStage(renderer: renderer, orbit: $model.orbit)
                 .accessibilityElement()
                 .accessibilityLabel("3D shape of \(shape.title)")
                 .accessibilityAddTraits(.isImage)
-                .accessibilityAction(named: "Closer") { model.orbit.zoom(by: 1.25) }
-                .accessibilityAction(named: "Farther") { model.orbit.zoom(by: 0.8) }
-                .accessibilityAction(named: "See more from above") { tip(-1) }
-                .accessibilityAction(named: "See more from below") { tip(1) }
+                .accessibilityAction(named: "Closer") { model.zoom(by: 1.25) }
+                .accessibilityAction(named: "Farther") { model.zoom(by: 0.8) }
+                .accessibilityAction(named: "See more from above") { model.tip(-1) }
+                .accessibilityAction(named: "See more from below") { model.tip(1) }
         } else {
             ProductModelWaiting(model: model) { attempt += 1 }
         }
-    }
-
-    private func tip(_ step: Float) {
-        model.orbit.turn(across: 0, down: step * ProductModelPageModel.step)
     }
 }

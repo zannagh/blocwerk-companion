@@ -1,5 +1,5 @@
 enum ProductModelPageState {
     case loading(slow: Bool)
-    case shown(ProductModelMesh)
+    case shown(ProductModelRenderer)
     case failed(ProductModelLoadError)
 }

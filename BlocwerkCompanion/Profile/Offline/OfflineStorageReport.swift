@@ -5,6 +5,8 @@ struct OfflineStorageReport: Equatable {
     var total: Int64 = 0
     var documentBytes: Int64 = 0
     var photoBytes: Int64 = 0
+    /// The 3D shapes of holds.
+    var modelBytes: Int64 = 0
     var walls: [OfflineWallUsage] = []
 
     var isEmpty: Bool {

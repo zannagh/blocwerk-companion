@@ -1,14 +1,14 @@
 import MetalKit
 
 /// The shape's numbers and picture in the graphics chip's memory.
-struct ProductModelBuffers {
+/// Written once while made and only read after, so they may cross threads.
+struct ProductModelBuffers: @unchecked Sendable {
     let positions: any MTLBuffer
     let normals: any MTLBuffer
     let uvs: any MTLBuffer
     let indices: any MTLBuffer
     let picture: (any MTLTexture)?
 
-    @MainActor
     init?(mesh: ProductModelMesh, queue: any MTLCommandQueue) {
         let device = queue.device
         func buffer<T>(_ values: [T]) -> (any MTLBuffer)? {
@@ -36,7 +36,6 @@ struct ProductModelBuffers {
     }
 
     /// sRGB, rows from the top, with its smaller copies.
-    @MainActor
     private static func texture(of image: CGImage, queue: any MTLCommandQueue) -> (any MTLTexture)? {
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 255, count: width * height * 4)

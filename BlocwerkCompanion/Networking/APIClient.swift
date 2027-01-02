@@ -55,16 +55,7 @@ struct APIClient: Sendable {
         _ path: String, method: String, body: Data? = nil, contentType: String = "application/json",
         headers: [String: String] = [:], timeout: TimeInterval? = nil
     ) async throws -> (Data, HTTPURLResponse) {
-        var request = URLRequest(url: Self.url(for: path, on: baseURL))
-        request.httpMethod = method
-        if let timeout {
-            request.timeoutInterval = timeout
-        }
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.identifyApp()
-        for (field, value) in headers {
-            request.setValue(value, forHTTPHeaderField: field)
-        }
+        var request = request(path, method: method, headers: headers, timeout: timeout)
         if let body {
             request.httpBody = body
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")
@@ -76,6 +67,21 @@ struct APIClient: Sendable {
         }
         UpdateRequiredSignal.observe(status: http.statusCode, body: data)
         return (data, http)
+    }
+
+    /// A request to `path` with what every call carries, not yet signed in.
+    func request(_ path: String, method: String, headers: [String: String], timeout: TimeInterval?) -> URLRequest {
+        var request = URLRequest(url: Self.url(for: path, on: baseURL))
+        request.httpMethod = method
+        if let timeout {
+            request.timeoutInterval = timeout
+        }
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.identifyApp()
+        for (field, value) in headers {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
+        return request
     }
 
     /// `path` with an optional `?query`: the path is appended to the base and the query is kept as a query. Never

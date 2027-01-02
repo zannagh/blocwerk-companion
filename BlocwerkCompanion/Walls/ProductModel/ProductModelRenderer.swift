@@ -1,15 +1,14 @@
 import MetalKit
 
-/// Draws one shape, only when asked to.
-@MainActor
-final class ProductModelRenderer {
+/// Draws one shape, only when asked to. Made off the main thread: the first shader takes a while.
+final class ProductModelRenderer: Sendable {
     static let colorFormat = MTLPixelFormat.bgra8Unorm_srgb
     static let depthFormat = MTLPixelFormat.depth32Float
     static let samples = 4
 
     let device: any MTLDevice
     let queue: any MTLCommandQueue
-    private let mesh: ProductModelMesh
+    let mesh: ProductModelMesh
     private let pipeline: any MTLRenderPipelineState
     private let depth: any MTLDepthStencilState
     private let buffers: ProductModelBuffers
@@ -37,6 +36,12 @@ final class ProductModelRenderer {
         }
         (self.device, self.queue, self.mesh, self.buffers) = (device, queue, mesh, buffers)
         (self.pipeline, self.depth) = (pipeline, depth)
+    }
+
+    /// Nil where this iPhone cannot draw it: no chip to draw with, no shader, no pipeline or no picture.
+    @concurrent
+    static func make(mesh: ProductModelMesh) async -> ProductModelRenderer? {
+        ProductModelRenderer(mesh: mesh)
     }
 
     func encode(

@@ -4,16 +4,19 @@ import SwiftUI
 /// Draws the stage and turns the fingers' moves into the camera's.
 @MainActor
 final class ProductModelStageCoordinator: NSObject, MTKViewDelegate {
-    let renderer: ProductModelRenderer?
+    let renderer: ProductModelRenderer
     var orbit: Binding<ProductModelOrbit>
 
-    init(mesh: ProductModelMesh, orbit: Binding<ProductModelOrbit>) {
-        renderer = ProductModelRenderer(mesh: mesh)
+    init(renderer: ProductModelRenderer, orbit: Binding<ProductModelOrbit>) {
+        self.renderer = renderer
         self.orbit = orbit
     }
 
     func addGestures(to view: MTKView) {
-        view.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(panned)))
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(panned))
+        // Two fingers only zoom.
+        pan.maximumNumberOfTouches = 1
+        view.addGestureRecognizer(pan)
         view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched)))
     }
 
@@ -22,7 +25,7 @@ final class ProductModelStageCoordinator: NSObject, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) {
-        guard let renderer, let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
+        guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
               let commands = renderer.queue.makeCommandBuffer()
         else {
             return

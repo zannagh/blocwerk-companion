@@ -67,7 +67,7 @@ struct ProductModelLoaderTests {
         await #expect(throws: ProductModelLoadError.notSaved) { try await offline.data(for: ref(other)) }
     }
 
-    @Test(arguments: [(404, ProductModelLoadError.gone), (500, .failed), (StubURLProtocol.timedOut, .notSaved)])
+    @Test(arguments: [(404, ProductModelLoadError.gone), (500, .failed), (StubURLProtocol.timedOut, .failed)])
     func saysWhatWentWrong(status: Int, expected: ProductModelLoadError) async throws {
         let (loader, _) = loader(Self.folder()) { _ in (status, Data()) }
         await #expect(throws: expected) { try await loader.data(for: ref(Data("x".utf8))) }

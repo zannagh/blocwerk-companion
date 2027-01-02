@@ -16,6 +16,11 @@ struct ProductModelStore: Sendable {
         self.capBytes = capBytes
     }
 
+    /// This instance's files.
+    var folder: URL {
+        files.folder
+    }
+
     /// Counts the removals, so that a download begun before a sign-out is not kept after it.
     var generation: Int {
         ScanFileGenerations.current(files)

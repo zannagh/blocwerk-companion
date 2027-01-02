@@ -19,11 +19,11 @@ struct ProductModelPageTests {
         let glb = try Samples.glb()
         let model = ProductModelPageModel { glb }
         await model.load()
-        guard case .shown(let mesh) = model.state else {
+        guard case .shown(let renderer) = model.state else {
             Issue.record("not shown: \(model.state)")
             return
         }
-        #expect(mesh.indices.count == 6)
+        #expect(renderer.mesh.indices.count == 6)
         #expect(model.status == nil)
         #expect(model.size == "20.0 x 20.0 x 0.0 cm")
     }

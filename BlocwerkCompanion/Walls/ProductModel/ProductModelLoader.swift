@@ -5,9 +5,16 @@ import Foundation
 struct ProductModelLoader: Sendable {
     /// As long as the website's viewer waits.
     static let timeout: TimeInterval = 30
+    /// For the whole download, however steadily it trickles in.
+    static let longest = Duration.seconds(60)
+    /// What the network says when this iPhone has no connection at all.
+    private static let noConnection: Set<URLError.Code> = [
+        .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff
+    ]
 
     let client: APIClient
     let store: ProductModelStore
+    var longest = Self.longest
 
     /// The one address a shape is read from.
     static func path(for shape: ProductModelRef) -> String {
@@ -21,7 +28,7 @@ struct ProductModelLoader: Sendable {
         }
         let began = store.generation
         let data = try await fetched(Self.path(for: shape))
-        guard data.count <= ProductModelReader.maxBytes, HTTPWallDataSource.sha256(data) == shape.sha256 else {
+        guard HTTPWallDataSource.sha256(data) == shape.sha256 else {
             throw ProductModelLoadError.damaged
         }
         // Left while it was on its way: nothing of it stays.
@@ -33,11 +40,14 @@ struct ProductModelLoader: Sendable {
     private func fetched(_ path: String) async throws -> Data {
         let answer: (Data, HTTPURLResponse)
         do {
-            answer = try await client.response(
-                path, method: "GET", headers: ["Accept": "model/gltf-binary"], timeout: Self.timeout)
+            answer = try await client.cappedResponse(
+                path, headers: ["Accept": "model/gltf-binary"], silence: Self.timeout, longest: longest,
+                maxBytes: ProductModelReader.maxBytes)
         } catch let error as URLError {
             try Task.checkCancellation()
-            throw error.code == .cancelled ? ProductModelLoadError.failed : .notSaved
+            throw Self.noConnection.contains(error.code) ? ProductModelLoadError.notSaved : .failed
+        } catch ResponseLimitError.tooLarge {
+            throw ProductModelLoadError.damaged
         } catch is CancellationError {
             throw CancellationError()
         } catch {
