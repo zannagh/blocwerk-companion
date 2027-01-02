@@ -64,7 +64,7 @@ struct HoldScanClosingTests {
     }
 
     @Test func theOpeningOfASplitIsClosedDownToTheWall() throws {
-        let cut = try #require(HoldCutter.cut(HoldScanShapes.knobBesideALedge(), width: HoldScanShapes.width))
+        let cut = try #require(HoldCutter.cut(HoldScanShapes.twoDomes(), width: HoldScanShapes.width))
         #expect(cut.isSplit)
 
         let closing = try #require(HoldClosing.closing(of: cut.mesh))
@@ -73,6 +73,13 @@ struct HoldScanClosingTests {
         // The wall below the cut stays inside the outline of the hold.
         let reach = cut.mesh.positions.map(\.x).max()!
         #expect(closing.positions.allSatisfy { $0.x <= reach + 1e-5 })
+    }
+
+    /// The cut at 8 mm leaves rim points closer together than the mesh tells apart.
+    @Test func aRimWithPointsAlmostInOnePlaceIsClosed() throws {
+        let cut = try #require(HoldCutter.cut(HoldScanShapes.knobBesideALedge(), width: HoldScanShapes.width))
+
+        HoldScanClosingShapes.expectClosedBody(cut.mesh, try #require(HoldClosing.closing(of: cut.mesh)))
     }
 
     @Test func aClosedBodyNeedsNothing() throws {
