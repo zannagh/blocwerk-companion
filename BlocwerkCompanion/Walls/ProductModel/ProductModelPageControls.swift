@@ -4,37 +4,54 @@ import SwiftUI
 struct ProductModelPageControls: View {
     let model: ProductModelPageModel
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var isShown: Bool {
         model.status == nil
     }
 
     var body: some View {
         VStack(spacing: BWSpace.m) {
-            if isShown {
-                Text(ProductModelWords.hint)
-                    .bwFont(.small)
-                    .foregroundStyle(.bwTextSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            // At the large text sizes the buttons come first: below the words they would be off the screen.
+            if typeSize.isAccessibilitySize {
+                buttons
+                words
+            } else {
+                words
+                buttons
             }
-            if let size = model.size {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        label
-                        Spacer(minLength: BWSpace.m)
-                        value(size)
-                    }
-                    VStack { label; value(size) }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: BWSpace.m) { turns }
-                VStack(spacing: BWSpace.m) { turns }
-            }
-            .disabled(!isShown)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var words: some View {
+        if isShown {
+            Text(ProductModelWords.hint)
+                .bwFont(.small)
+                .foregroundStyle(.bwTextSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let size = model.size {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    label
+                    Spacer(minLength: BWSpace.m)
+                    value(size)
+                }
+                VStack { label; value(size) }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var buttons: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: BWSpace.m) { turns }
+            VStack(spacing: BWSpace.m) { turns }
+        }
+        .disabled(!isShown)
     }
 
     private var label: some View {
