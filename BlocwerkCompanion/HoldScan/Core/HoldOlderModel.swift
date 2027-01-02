@@ -14,7 +14,8 @@ struct HoldOlderModel: Sendable {
         var file: URL
         /// Nil for a model that stays as it is: closed already, or one that cannot be closed.
         var aside: URL?
-        var numbers: HoldModelNumbers
+        /// Nil for a file that cannot be read: the scan keeps the numbers it has.
+        var numbers: HoldModelNumbers?
     }
 
     /// - Returns: the shape without what was cut off, and the one with it where there is one.
@@ -26,17 +27,20 @@ struct HoldOlderModel: Sendable {
         guard FileManager.default.fileExists(atPath: folder.wholeModel.path) else {
             return (model, nil)
         }
-        return (model, try close(folder.wholeModel, hold: hold))
+        do {
+            return (model, try close(folder.wholeModel, hold: hold))
+        } catch {
+            model.aside.map { try? FileManager.default.removeItem(at: $0) }
+            throw error
+        }
     }
 
     private func close(_ url: URL, hold: HoldModelFile?) throws -> Closed {
-        let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-        let file = try? HoldModelFile.read(url)
-        let body = file?.body ?? HoldMesh()
-        var numbers = HoldModelNumbers(
-            size: body.size, triangles: body.triangleCount, modelBytes: bytes, closed: file?.closing != nil)
-        guard let file, let hold, file.closing == nil,
-              file.mesh.positions.allSatisfy({ $0.z > cutHeight - Self.tolerance }),
+        guard let file = try? HoldModelFile.read(url) else {
+            return Closed(file: url)
+        }
+        var numbers = try Self.numbers(of: file.body, at: url, closed: file.closing != nil)
+        guard let hold, file.closing == nil, file.mesh.positions.allSatisfy({ $0.z > cutHeight - Self.tolerance }),
               let closed = file.closed(colouredLike: hold.mesh)
         else {
             return Closed(file: url, numbers: numbers)
@@ -46,12 +50,17 @@ struct HoldOlderModel: Sendable {
             return Closed(file: url, numbers: numbers)
         }
         let aside = url.appendingPathExtension("closed")
-        try closed.write(to: aside)
-        let written = closed.body
-        numbers = HoldModelNumbers(
-            size: written.size, triangles: written.triangleCount,
-            modelBytes: try URL(filePath: aside.path).resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0,
-            closed: true)
-        return Closed(file: url, aside: aside, numbers: numbers)
+        do {
+            try closed.write(to: aside)
+            return Closed(file: url, aside: aside, numbers: try Self.numbers(of: closed.body, at: aside, closed: true))
+        } catch {
+            try? FileManager.default.removeItem(at: aside)
+            throw error
+        }
+    }
+
+    private static func numbers(of body: HoldMesh, at url: URL, closed: Bool) throws -> HoldModelNumbers {
+        let bytes = try URL(filePath: url.path).resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        return HoldModelNumbers(size: body.size, triangles: body.triangleCount, modelBytes: bytes, closed: closed)
     }
 }

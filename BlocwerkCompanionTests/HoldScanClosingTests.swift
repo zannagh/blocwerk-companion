@@ -82,6 +82,39 @@ struct HoldScanClosingTests {
         HoldScanClosingShapes.expectClosedBody(cut.mesh, try #require(HoldClosing.closing(of: cut.mesh)))
     }
 
+    @Test func aRimHighAboveTheWallGetsNoLidInTheAir() throws {
+        var mesh = try HoldScanClosingShapes.dome()
+        mesh.positions = mesh.positions.map { $0 + [0, 0, 0.02] }
+
+        #expect(HoldClosing.closing(of: mesh) == nil)
+    }
+
+    @Test func aBackThatWouldCutThroughTheHoldIsNotAdded() throws {
+        // A small closed piece that stands through the wall plane, where the flat back would be.
+        var spike = HoldScanClosingShapes.tetrahedron()
+        spike.positions = spike.positions.map { $0 * 0.1 + [0, 0, -0.002] }
+        let mesh = HoldScanClosingShapes.joined(try HoldScanClosingShapes.dome(), spike)
+
+        #expect(HoldClosing.closing(of: mesh) == nil)
+    }
+
+    /// Some hundred shapes with ragged rims, narrow bays, openings and overhangs.
+    @Test func whateverIsAddedCutsThroughNothing() {
+        var closed = 0
+        for number in 0..<200 {
+            let mesh = HoldScanRandomShapes.shape(number)
+            guard mesh.triangleCount > 0, let closing = HoldClosing.closing(of: mesh) else {
+                continue
+            }
+            closed += 1
+            HoldScanClosingShapes.expectClosedBody(mesh, closing)
+            #expect(!HoldScanRandomShapes.passesThrough(closing, mesh), "shape \(number)")
+        }
+
+        // Most of them close, or the check above says little.
+        #expect(closed > 120)
+    }
+
     @Test func aClosedBodyNeedsNothing() throws {
         let closing = try #require(HoldClosing.closing(of: HoldScanClosingShapes.tetrahedron()))
 

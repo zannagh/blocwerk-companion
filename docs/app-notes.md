@@ -724,7 +724,7 @@ and the last triangles of the GLB. They all show one spot of the hold's own pict
 hue, it is the median of those of that group whose colour is nearly as strong as the strongest (`HoldPlasticColour`), so
 chalk does not pale it; otherwise it is the geometric median of all but the darkest and brightest 15 %, coloured ones
 counting more than grey ones. Both shapes of a split hold are closed. Sizes and triangle numbers are of the closed body,
-so a hold is taller by the height of the cut. A mesh that cannot be closed soundly stays as it was and the page says so.
+so a hold is taller by the height of the cut. A mesh that cannot be closed soundly, also one where an added face would pass through a measured one, stays as it was and the page says so.
 A loose hold is left as it is: it has no wall, and a back would be a plate through a hold seen from all sides. Models of
 an older build are closed from their own files when the scans are shown (`closeOlderModels`); a linked one is not sent
 again by itself.

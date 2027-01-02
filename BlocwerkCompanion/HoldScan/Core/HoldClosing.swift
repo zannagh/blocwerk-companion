@@ -17,6 +17,11 @@ enum HoldClosing {
         }
         let open = OpenEdges(mesh)
         let rim = rim(of: open.loops, in: mesh)
+        // An outer opening that stays far from the wall is not the rim: a patch over it would be a lid in the air.
+        guard rim != nil || !open.loops.contains(where: { signedArea($0.points.map { mesh.positions[$0] }) > 0 })
+        else {
+            return nil
+        }
         var added = HoldMesh()
         for (index, loop) in open.loops.enumerated() {
             let part = index == rim
@@ -27,7 +32,8 @@ enum HoldClosing {
             }
             added.append(part)
         }
-        return ClosedBody.holds(mesh, added) ? added : nil
+        let isSound = ClosedBody.holds(mesh, added) && !HoldCrossings.exist(measured: mesh, added: added)
+        return isSound ? added : nil
     }
 
     private static func rim(of loops: [OpenEdges.Loop], in mesh: HoldMesh) -> Int? {
