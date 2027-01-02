@@ -4,7 +4,13 @@ import Foundation
 /// a cut mesh together with its pictures.
 enum HoldModelText {
     static func text(for model: HoldModelFile) -> String {
-        let mesh = model.mesh
+        var parts = [shape("Shape", model.mesh, material: "Material"), material("Material", model, model.bumps)]
+        if let closing = model.closing {
+            // The added faces show one spot of the picture, so the bumps there would only tilt their light.
+            parts += [
+                shape(HoldModelFile.closingName, closing, material: "Plain"), material("Plain", model, nil),
+            ]
+        }
         return """
         #usda 1.0
         (
@@ -17,7 +23,15 @@ enum HoldModelText {
             kind = "component"
         )
         {
-            def Mesh "Shape" (
+        \(parts.joined(separator: "\n\n"))
+        }
+
+        """
+    }
+
+    private static func shape(_ name: String, _ mesh: HoldMesh, material: String) -> String {
+        """
+            def Mesh "\(name)" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
@@ -32,24 +46,21 @@ enum HoldModelText {
                 texCoord2f[] primvars:st = [\(list(mesh.textureCoordinates))] (
                     interpolation = "vertex"
                 )
-                rel material:binding = </Hold/Material>
+                rel material:binding = </Hold/\(material)>
             }
-
-        \(material(for: model))
-        }
-
         """
     }
 
-    private static func material(for model: HoldModelFile) -> String {
+    private static func material(_ name: String, _ model: HoldModelFile, _ bumpPicture: StoredZip.Entry?) -> String {
+        let path = "/Hold/\(name)"
         let colour = model.colour == nil
             ? "color3f inputs:diffuseColor = (0.7, 0.7, 0.7)"
-            : "color3f inputs:diffuseColor.connect = </Hold/Material/Colour.outputs:rgb>"
-        let bumps = model.bumps == nil ? "" : "normal3f inputs:normal.connect = </Hold/Material/Bumps.outputs:rgb>"
+            : "color3f inputs:diffuseColor.connect = <\(path)/Colour.outputs:rgb>"
+        let bumps = bumpPicture == nil ? "" : "normal3f inputs:normal.connect = <\(path)/Bumps.outputs:rgb>"
         return """
-            def Material "Material"
+            def Material "\(name)"
             {
-                token outputs:surface.connect = </Hold/Material/Surface.outputs:surface>
+                token outputs:surface.connect = <\(path)/Surface.outputs:surface>
 
                 def Shader "Surface"
                 {
@@ -66,13 +77,15 @@ enum HoldModelText {
                     string inputs:varname = "st"
                     float2 outputs:result
                 }
-        \(texture("Colour", model.colour, isColour: true))
-        \(texture("Bumps", model.bumps, isColour: false))
+        \(texture("Colour", model.colour, in: path, isColour: true))
+        \(texture("Bumps", bumpPicture, in: path, isColour: false))
             }
         """
     }
 
-    private static func texture(_ name: String, _ picture: StoredZip.Entry?, isColour: Bool) -> String {
+    private static func texture(
+        _ name: String, _ picture: StoredZip.Entry?, in material: String, isColour: Bool
+    ) -> String {
         guard let picture else {
             return ""
         }
@@ -87,7 +100,7 @@ enum HoldModelText {
                 {
                     uniform token info:id = "UsdUVTexture"
                     asset inputs:file = @textures/\(file)@
-                    float2 inputs:st.connect = </Hold/Material/Coordinates.outputs:result>
+                    float2 inputs:st.connect = <\(material)/Coordinates.outputs:result>
                     token inputs:sourceColorSpace = "\(isColour ? "sRGB" : "raw")"\(range)
                     float3 outputs:rgb
                 }

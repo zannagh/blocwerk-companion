@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 /// One model as a binary glTF: the mesh as it is, the colours as one small JPEG. The Mac tool writes the same.
 enum GLBWriter {
     static func data(for model: HoldModelFile, pictureSide: Int) throws -> Data {
-        let mesh = model.mesh
+        // One mesh and one material, as the server keeps it: the added faces are only its last triangles.
+        let mesh = model.body
         let picture = try model.colour.map { try jpeg($0.data, side: pictureSide) }
         var binary = Data()
         var views: [[String: Any]] = []

@@ -4,17 +4,27 @@ import simd
 
 /// A model with its pictures, read from and written to USDZ.
 struct HoldModelFile: Sendable {
+    /// What was measured.
     var mesh: HoldMesh
+    /// The faces added to close the hold: a guess, kept apart from what was measured. Nil where none were added.
+    var closing: HoldMesh?
     /// PNG or JPEG data as it lies in the file.
     var colour: StoredZip.Entry?
     var bumps: StoredZip.Entry?
+
+    /// Names the added faces in the file.
+    static let closingName = "Closing"
 
     static func read(_ url: URL) throws -> HoldModelFile {
         let asset = MDLAsset(url: url)
         let meshes = asset.childObjects(of: MDLMesh.self).compactMap { $0 as? MDLMesh }
         var all = HoldMesh()
-        for mesh in meshes {
+        var closing = HoldMesh()
+        for mesh in meshes where mesh.name != closingName {
             append(mesh, to: &all)
+        }
+        for mesh in meshes where mesh.name == closingName {
+            append(mesh, to: &closing)
         }
         guard all.triangleCount > 0 else {
             throw HoldScanError.emptyModel
@@ -24,7 +34,9 @@ struct HoldModelFile: Sendable {
         }
         let colour = pictures.first { $0.name.contains("_tex") || $0.name.contains("diffuse") } ?? pictures.first
         let bumps = pictures.first { $0.name.contains("_norm") }
-        return HoldModelFile(mesh: all, colour: colour, bumps: bumps == colour ? nil : bumps)
+        return HoldModelFile(
+            mesh: all, closing: closing.triangleCount == 0 ? nil : closing, colour: colour,
+            bumps: bumps == colour ? nil : bumps)
     }
 
     func write(to url: URL) throws {

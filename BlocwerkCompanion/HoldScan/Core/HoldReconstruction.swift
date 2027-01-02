@@ -156,13 +156,13 @@ struct HoldReconstruction {
         }
         // A stopped computation leaves the earlier model as it was.
         try Task.checkCancellation()
-        let other = try HoldShapeFiles(model: model, wholeModel: wholeModel).write(cut, as: file)
+        let (shape, other) = try HoldShapeFiles(model: model, wholeModel: wholeModel).write(cut, as: file)
         return HoldScanResult(
             pictures: pictures, takenPictures: folder.pictureCount, placedPictures: placement.placedPictures,
-            size: cut.mesh.size,
-            triangles: cut.mesh.triangleCount, modelBytes: Self.bytes(of: model), poseError: placement.fit.error,
+            size: shape.size,
+            triangles: shape.triangles, modelBytes: shape.modelBytes, poseError: placement.fit.error,
             scale: placement.fit.scale, cutHeight: cut.height, wallOffset: placement.wallOffset, isFree: cut.isFree,
-            isSplit: cut.isSplit ? true : nil, other: other)
+            isSplit: cut.isSplit ? true : nil, closed: shape.closed, other: other)
     }
 
     private static func bytes(of file: URL) -> Int {
