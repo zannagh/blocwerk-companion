@@ -25,7 +25,9 @@ jobs:
     if: github.event.repository.private == false
     # GitHub's Mac with Xcode 27; macos-latest still has Xcode 26.
     runs-on: xcode-27
-    timeout-minutes: 45
+    # Room for a hung test runner and the full second try (scripts/test.sh): the two builds have taken up to 24 min, the
+    # hung try about 15 (the simulator's start, then xcodebuild's 600 s wait), a full test run up to 24. 63 min, and margin.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
