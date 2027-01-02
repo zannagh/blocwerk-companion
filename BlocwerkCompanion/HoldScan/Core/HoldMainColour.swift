@@ -4,8 +4,9 @@ import simd
 /// The one main colour of a hold, as the place of its own picture that shows it: the added faces then need no picture
 /// of their own, and the model stays one material.
 ///
-/// The colour is found in points spread evenly over the hold's surface. The darkest and the brightest of them are left
-/// out (shadow, bolt, rubber marks; chalk and glare), and of the rest the middle one of all is taken (the geometric
+/// The colour is found in points spread evenly over the hold's surface. A clearly coloured hold shows its plastic's
+/// colour (`HoldPlasticColour`). For any other (grey, white, black) the darkest and the brightest points are left out
+/// (shadow, bolt, rubber marks; chalk and glare), and of the rest the middle one of all is taken (the geometric
 /// median), where a colour counts more than a grey, as chalk and dirt are.
 enum HoldMainColour {
     private static let samples = 4000
@@ -22,12 +23,14 @@ enum HoldMainColour {
         let found = coordinates(spreadOver: mesh).map { pixels.pixel(at: $0) }
         let byLight = found.map { (pixel: $0, colour: pixels.colour($0)) }
             .sorted { light($0.colour) < light($1.colour) }
-        let cut = Int(Double(byLight.count) * leftOut)
+        let plastic = HoldPlasticColour.points(among: byLight.map(\.colour))
+        // The plastic may be the darkest there is on a chalked hold.
+        let cut = plastic == nil ? Int(Double(byLight.count) * leftOut) : 0
         let kept = byLight.dropFirst(cut).dropLast(cut)
         guard !kept.isEmpty else {
             return nil
         }
-        let main = median(of: kept.map(\.colour))
+        let main = median(of: plastic ?? kept.map(\.colour))
         let step = max(1, kept.count / places)
         let nearest = kept.sorted { simd_distance($0.colour, main) < simd_distance($1.colour, main) }
             .prefix(places * step)
@@ -63,7 +66,7 @@ enum HoldMainColour {
         return found
     }
 
-    private static func light(_ colour: SIMD3<Float>) -> Float {
+    static func light(_ colour: SIMD3<Float>) -> Float {
         simd_dot(colour, [0.2126, 0.7152, 0.0722])
     }
 
@@ -74,9 +77,7 @@ enum HoldMainColour {
             var sum = SIMD3<Float>.zero
             var weights: Float = 0
             for colour in colours {
-                let high = colour.max()
-                let strength = high > 0 ? (high - colour.min()) / high : 0
-                let weight = (0.25 + strength) / max(simd_distance(colour, middle), 0.01)
+                let weight = (0.25 + HoldPlasticColour.strength(colour)) / max(simd_distance(colour, middle), 0.01)
                 sum += colour * weight
                 weights += weight
             }

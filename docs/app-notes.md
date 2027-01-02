@@ -717,13 +717,15 @@ The limits rest on one real hold with two neighbours.
 A hold cut out of its wall is written as one closed body (`HoldClosing`), which takes nothing from the measured surface.
 The rim, the largest opening seen from the front that comes within 12.5 mm of the wall, gets a short wall down to the
 wall's plane and a flat back on it; a part cut off along a crease is part of that rim, so its opening is closed the same
-way. Every other opening (a bolt hole, which gets a floor at the height of the cut, or a gap of the computation) is filled
-where it is with the triangles of the smallest area. The added faces are a second mesh, `Closing`, in the USDZ and the
-last triangles of the GLB. They all show one spot of the hold's own picture in its main colour (`HoldMainColour`): of
-points spread over the surface, without the darkest and brightest 15 %, the geometric median, coloured ones counting
-more than grey ones. Both shapes of a split hold are closed. Sizes and triangle numbers are of the closed body, so a
-hold is taller by the height of the cut. A mesh that cannot be closed soundly stays as it was and the page says so. A
-loose hold is left as it is: it has no wall, and a back would be a plate through a hold seen from all sides. Models of
+way. Every other opening (a bolt hole, which gets a floor at the height of the cut, or a gap of the computation) is
+filled where it is with the triangles of the smallest area. The added faces are a second mesh, `Closing`, in the USDZ
+and the last triangles of the GLB. They all show one spot of the hold's own picture in its main colour
+(`HoldMainColour`), found in points spread over the surface. Where at least 15 % of them are clearly coloured in one
+hue, it is the median of those of that group whose colour is nearly as strong as the strongest (`HoldPlasticColour`), so
+chalk does not pale it; otherwise it is the geometric median of all but the darkest and brightest 15 %, coloured ones
+counting more than grey ones. Both shapes of a split hold are closed. Sizes and triangle numbers are of the closed body,
+so a hold is taller by the height of the cut. A mesh that cannot be closed soundly stays as it was and the page says so.
+A loose hold is left as it is: it has no wall, and a back would be a plate through a hold seen from all sides. Models of
 an older build are closed from their own files when the scans are shown (`closeOlderModels`); a linked one is not sent
 again by itself.
 

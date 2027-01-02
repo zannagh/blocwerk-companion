@@ -25,6 +25,55 @@ struct HoldScanClosedModelTests {
         #expect(simd_distance(pixels.colour(pixels.pixel(at: place)), Self.red) < 0.05)
     }
 
+    /// More than half under chalk: white where it lies thick, pale where it is smeared, by little or by much.
+    @Test(arguments: [SIMD3<Float>(0.5, 0.57, 0.72), SIMD3<Float>(0.45, 0.55, 0.8)])
+    func aHalfChalkedHoldShowsItsPlastic(smeared: SIMD3<Float>) throws {
+        let blue: SIMD3<Float> = [0.08, 0.16, 0.55]
+
+        let found = try Self.colour { x, _ in x < 0.15 ? [0.94, 0.94, 0.92] : x < 0.7 ? smeared : blue }
+
+        #expect(simd_distance(found, blue) < 0.05)
+    }
+
+    /// A shadow keeps the strength of the colour, even a little more of it, and must not make the colour dark.
+    @Test func aDeepShadowDoesNotDarkenThePlastic() throws {
+        let blue: SIMD3<Float> = [0.08, 0.16, 0.55]
+
+        let found = try Self.colour { x, _ in x < 0.4 ? [0.01, 0.025, 0.14] : blue }
+
+        #expect(simd_distance(found, blue) < 0.05)
+    }
+
+    /// A dark reddish shadow has a strong colour for its darkness: without leaving out the darkest it would win.
+    @Test func aShadowedGreyHoldIsNotTheShadowsColour() throws {
+        let grey: SIMD3<Float> = [0.5, 0.5, 0.52]
+
+        let found = try Self.colour { x, _ in x < 0.27 ? [0.1, 0.02, 0.02] : x < 0.77 ? grey : [0.93, 0.93, 0.93] }
+
+        #expect(simd_distance(found, grey) < 0.05)
+    }
+
+    /// A little tape or another hold's rubber on it does not make a grey hold that colour.
+    @Test func aGreyHoldStaysGrey() throws {
+        let grey: SIMD3<Float> = [0.5, 0.5, 0.52]
+
+        let found = try Self.colour { x, y in
+            if x < 0.1 { return [0.75, 0.1, 0.1] }
+            if y < 0.2 { return [0.08, 0.08, 0.08] }
+            return x > 0.7 ? [0.93, 0.93, 0.93] : grey
+        }
+
+        #expect(simd_distance(found, grey) < 0.05)
+    }
+
+    /// The colour of the spot that is found for a dome with this picture.
+    private static func colour(_ paint: (Float, Float) -> SIMD3<Float>) throws -> SIMD3<Float> {
+        let picture = try Self.picture(paint)
+        let place = try #require(HoldMainColour.place(in: try texturedDome(), picture: picture))
+        let pixels = try #require(HoldPicturePixels(picture))
+        return pixels.colour(pixels.pixel(at: place))
+    }
+
     @Test func theAddedFacesAreKeptApartAndShowThatColour() throws {
         let mesh = try Self.texturedDome()
         let colour = StoredZip.Entry(name: "textures/a_tex0.png", data: try Self.picture { _, _ in Self.red })
