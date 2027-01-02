@@ -30,6 +30,8 @@ final class HoldScanLibrary {
     @ObservationIgnored private let compute: Compute
     @ObservationIgnored private let freeSpace: () -> Int64?
     @ObservationIgnored private var work: Task<Void, Never>?
+    /// See `closeOlderModels`.
+    @ObservationIgnored var closingWork: Task<Void, Never>?
     /// Whether the app was in the background since the running computation began: iOS stops it there.
     @ObservationIgnored private var wasHidden = false
     @ObservationIgnored private var isHidden = false
