@@ -25,6 +25,10 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         WallCaches.partition(for: client.baseURL)
     }
 
+    var productModels: ProductModelLoader? {
+        ProductModelLoader(client: client, store: ProductModelStore(partition: cacheIdentity))
+    }
+
     var cacheFolders: WallCacheFolders? {
         WallCacheFolders(documents: store, scanFiles: scanStore, images: WallCaches.images(partition: cacheIdentity))
     }
@@ -58,6 +62,7 @@ struct HTTPWallDataSource: DocumentWallDataSource {
         ScanFileGenerations.removeAll(WallCaches.scanFiles(partition: cacheIdentity))
         WallImageCache.shared.removeAll()
         HoldProductImages.shared.removeAll()
+        ProductModelStore(partition: cacheIdentity).removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(cacheIdentity)")
     }
 

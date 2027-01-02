@@ -43,6 +43,9 @@ protocol WallDataSource: Sendable {
     /// The picture a wall shows of its own (`wallImageSha`, contract 1.25.0).
     func holdProductImage(_ id: UUID, wallId: UUID, version: String) async throws -> Data?
 
+    /// Reads and keeps the products' 3D shapes; nil where the reader is not signed in, and then none is offered.
+    var productModels: ProductModelLoader? { get }
+
     /// Whether the wall shows its own version of the product; false where nobody can say.
     func showsOwnVersion(of productId: UUID, wallId: UUID) async -> Bool?
 
@@ -100,6 +103,10 @@ extension WallDataSource {
 
     var isReadOnly: Bool {
         false
+    }
+
+    var productModels: ProductModelLoader? {
+        nil
     }
 
     var instanceSource: HTTPWallDataSource? {

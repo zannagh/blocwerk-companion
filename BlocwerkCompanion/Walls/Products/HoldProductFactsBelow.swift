@@ -12,6 +12,7 @@ struct HoldProductFactsBelow: ViewModifier {
                 product: group.product,
                 setLine: HoldProductText.onWall(group.product.set, holds: group.setHolds, unnumbered: group.unnumbered))
             HoldProductOwnVersionLine(productId: group.id, wallId: wallId)
+            ProductModelButtons(shapes: ProductModelRef.all(of: group.product, wallId: wallId))
         }
     }
 }
