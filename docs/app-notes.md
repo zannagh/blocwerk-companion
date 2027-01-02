@@ -399,7 +399,8 @@ The page (`Walls/ProductModel`) turns with one finger, comes closer by pinch, an
 file is read from `/api/v1/walls/{w}/hold-products/{p}/model?v={sha}` with the device key, never from the address a
 document names, checked against its SHA-256 and read by `ProductModelReader`, which takes only the binary glTF the
 server writes (one mesh, at most one JPEG, 5 MB). It is kept in `Caches/hold-models` per instance, 100 MB together, the
-longest unused going first; signing out removes it with the other caches. `ProductModelShader` lights it as the
+longest unused going first; signing out removes it with the other caches, and *Offline storage* counts it. The download
+is broken off past 5 MB or 60 s (`APIClient+Capped`) and goes past `URLCache`. `ProductModelShader` lights it as the
 website's `hold-shape-viewer.js` does: a change to that viewer's lights or camera belongs here too.
 
 ## Creating a wall
