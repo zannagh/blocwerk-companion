@@ -20,7 +20,8 @@ enum HoldMainColour {
             return nil
         }
         let found = coordinates(spreadOver: mesh).map { pixels.pixel(at: $0) }
-        let byLight = found.map { (pixel: $0, colour: pixels.colour($0)) }.sorted { light($0.colour) < light($1.colour) }
+        let byLight = found.map { (pixel: $0, colour: pixels.colour($0)) }
+            .sorted { light($0.colour) < light($1.colour) }
         let cut = Int(Double(byLight.count) * leftOut)
         let kept = byLight.dropFirst(cut).dropLast(cut)
         guard !kept.isEmpty else {
