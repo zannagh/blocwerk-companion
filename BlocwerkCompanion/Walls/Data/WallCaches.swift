@@ -73,6 +73,7 @@ enum WallCaches {
         ScanFileGenerations.removeAll(scanFiles(partition: partition))
         WallImageCache.shared.removeAll()
         HoldProductImages.shared.removeAll()
+        ProductModelStore(partition: partition).removeAll()
         UserDefaults.standard.removeObject(forKey: "meChangesCursor-\(partition)")
         SessionStore(partition: partition).save(nil)
         if let reader {

@@ -30,7 +30,10 @@ final class OfflineStorageModel {
         }
         let documents = WallCaches.documents(for: instance)
         let images = WallCaches.images(partition: WallCaches.partition(for: instance))
-        report = await Task.detached { OfflineStorageReader.read(documents: documents, images: images) }.value
+        let models = ProductModelStore(partition: WallCaches.partition(for: instance)).folder
+        report = await Task.detached {
+            OfflineStorageReader.read(documents: documents, images: images, models: models)
+        }.value
         availableBytes = Self.available()
         isLoaded = true
     }

@@ -41,6 +41,7 @@ struct BoulderHoldProductsCard: View {
                 .accessibilityLabel(Self.label(row))
                 HoldProductFacts(product: row.product, setLine: HoldProductText.set(row.product.set, holds: row.setHolds))
                 HoldProductOwnVersionLine(productId: row.id, wallId: wallId)
+                ProductModelButtons(shapes: ProductModelRef.all(of: row.product, wallId: wallId))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let url = row.buyURL {

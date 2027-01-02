@@ -17,6 +17,8 @@ struct HoldsDocumentProduct: Codable, Hashable, Sendable, Identifiable {
     var prices: [HoldProductPrice]? = nil
     /// The picture this wall shows, which is its own where it differs from `imageSha`.
     var wallImageSha: String? = nil
+    /// The 3D shapes this wall shows of it; nil without one, and from an instance older than 1.27.0.
+    var models: [HoldProductModel]? = nil
 
     /// The hash of the picture to show.
     var shownImageSha: String? {

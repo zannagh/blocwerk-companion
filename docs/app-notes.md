@@ -392,6 +392,17 @@ pictures come from `/api/hold-products/{id}/image` and are kept by product and `
 editor carries the three fields but its batch never sends them, so the instance keeps them. An older instance without
 them shows nothing new.
 
+A product with a 3D shape on the wall (`models` in the holds document and in the wall's product, app API 1.27.0) has a
+*3D* button in the inventory, on a boulder's *Holds* card and on the hold editor's card (there only the shape of the hold
+picked; one button per hold of a set elsewhere). Only a signed-in reader is offered it (not the demo or a public wall).
+The page (`Walls/ProductModel`) turns with one finger, comes closer by pinch, and has *Turn left* and *Turn right*. The
+file is read from `/api/v1/walls/{w}/hold-products/{p}/model?v={sha}` with the device key, never from the address a
+document names, checked against its SHA-256 and read by `ProductModelReader`, which takes only the binary glTF the
+server writes (one mesh, at most one JPEG, 5 MB). It is kept in `Caches/hold-models` per instance, 100 MB together, the
+longest unused going first; signing out removes it with the other caches, and *Offline storage* counts it. The download
+is broken off past 5 MB or 60 s (`APIClient+Capped`) and goes past `URLCache`. `ProductModelShader` lights it as the
+website's `hold-shape-viewer.js` does: a change to that viewer's lights or camera belongs here too.
+
 ## Creating a wall
 
 The people who run a gym find *Add a wall* under its walls (contract 1.11.0 or newer; `POST /api/v1/gyms/{g}/walls`): the

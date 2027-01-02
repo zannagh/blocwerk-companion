@@ -3,14 +3,16 @@ import Foundation
 /// Measures the wall caches of one instance: the documents folder (the wall list, each wall's index and its documents
 /// by sha) and the photos folder (renditions by sha and width). Reading only.
 enum OfflineStorageReader {
-    static func read(documents: ShaFileStore, images: ShaFileStore) -> OfflineStorageReport {
+    static func read(documents: ShaFileStore, images: ShaFileStore, models: URL? = nil) -> OfflineStorageReport {
         let documentSizes = sizes(in: documents.folder)
         let photoSizes = sizes(in: images.folder)
         let usages = wallIndexNames(in: documentSizes).compactMap { usage(of: $0, documents: documents, documentSizes: documentSizes, photoSizes: photoSizes) }
         let documentBytes = documentSizes.values.reduce(0, +)
         let photoBytes = photoSizes.values.reduce(0, +)
+        let modelBytes = models.map { sizes(in: $0).values.reduce(0, +) } ?? 0
         return OfflineStorageReport(
-            total: documentBytes + photoBytes, documentBytes: documentBytes, photoBytes: photoBytes,
+            total: documentBytes + photoBytes + modelBytes, documentBytes: documentBytes, photoBytes: photoBytes,
+            modelBytes: modelBytes,
             walls: ownership(of: usages).sorted { $0.bytes > $1.bytes })
     }
 

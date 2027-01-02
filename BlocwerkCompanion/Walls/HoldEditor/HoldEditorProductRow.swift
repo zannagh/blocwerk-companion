@@ -19,6 +19,7 @@ struct HoldEditorProductRow: View {
             Divider()
             summary
             facts
+            shape
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(compact: true)) }
                 VStack(spacing: BWSpace.m) { buttons(BWSecondaryButtonStyle(fullWidth: true)) }
@@ -62,6 +63,14 @@ struct HoldEditorProductRow: View {
     private var facts: some View {
         if let product, product.changedForWall != nil {
             HoldEditorProductFacts(product: product)
+        }
+    }
+
+    /// The 3D shape of the hold picked, as the wall's version of the product has it.
+    @ViewBuilder
+    private var shape: some View {
+        if let product, read?.isOfWall == true, let wallId = source?.wallId {
+            ProductModelButtons(shapes: ProductModelRef.of(product, wallId: wallId, setMember: hold.setMemberId))
         }
     }
 
