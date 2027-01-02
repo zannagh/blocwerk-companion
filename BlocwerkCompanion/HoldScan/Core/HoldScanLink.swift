@@ -14,6 +14,8 @@ struct HoldScanLink: Codable, Hashable, Sendable {
     var setMemberName: String?
     /// What the instance serves for it, to tell when somebody else has replaced it since.
     var sha256: String?
+    /// True when the model on the iPhone was closed after it was sent.
+    var isOfOlderShape: Bool?
 
     /// The same shape on the instance: wall, product and hold of the set.
     func isSamePlace(as other: HoldScanLink) -> Bool {
